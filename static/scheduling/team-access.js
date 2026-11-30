@@ -1,4 +1,14 @@
 (() => {
+  document.querySelectorAll('[data-settings-dialog]').forEach(button => {
+    const dialog = document.getElementById(button.dataset.settingsDialog);
+    if (!dialog) return;
+    button.addEventListener('click', () => dialog.showModal());
+    dialog.querySelectorAll('[data-close-settings-dialog]').forEach(close => {
+      close.addEventListener('click', () => dialog.close());
+    });
+    dialog.addEventListener('close', () => button.focus());
+    if (dialog.hasAttribute('data-settings-error')) dialog.showModal();
+  });
   const pickers = document.querySelectorAll('.team-location-picker');
   pickers.forEach(picker => {
     const all = picker.querySelector('[value="all"]');
@@ -25,7 +35,7 @@
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') pickers.forEach(picker => {
-      if (picker.open) { picker.open = false; picker.querySelector('summary').focus(); }
+      if (picker.open) { event.preventDefault(); picker.open = false; picker.querySelector('summary').focus(); }
     });
   });
 })();

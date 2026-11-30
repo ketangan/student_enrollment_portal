@@ -4,6 +4,17 @@ This file is the canonical reference for decisions made, work completed, work in
 and work planned. Update it after every meaningful commit or decision. It is written for
 both human and AI readability — future sessions should read this before doing anything.
 
+November 29, 2026 local decision: unsupported "Other integrations" (generic
+Wix/Notion/Sheets adapters and their administrative projections) are retired from
+runtime routes, forms, registry and UI. Historical records/migrations remain for
+non-destructive compatibility; Square payment integrations and their shared
+credential vault are retained. Older integration plans below are historical,
+not current scope. This does not cancel the one-time Wix booking-data import
+needed for Plushie go-live. The existing Workshops/Parties customer entry page
+and its shared links are retained; it is not an unsupported provider integration.
+Current work, verification and pending Jasmine items
+are tracked in [the release tracker](docs/release-tracker.md). Not deployed.
+
 October 10 release completed: revision `31220c5` is live on the existing Render service
 and shared database after CI passed. All 28 migrations ran automatically. Hosted Plushumi
 is a demo-only tenant; SBMC scheduling remains disabled and its active subscription and

@@ -292,7 +292,9 @@ def test_upgrade_preserves_legacy_bindings_and_enrollment_school():
     old = [("scheduling", "0051_workshop_price")]
     try:
         executor.migrate(old)
-        apps = executor.loader.project_state(old).apps
+        # Other apps remain migrated; use the state actually present in the DB.
+        executor = MigrationExecutor(connection)
+        apps = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         school = apps.get_model("core", "School").objects.create(slug="square-upgrade", is_demo=True)
         enrollment = apps.get_model("core", "School").objects.create(slug="enrollment-unchanged", plan="custom")
         enrollment_before = apps.get_model("core", "School").objects.filter(pk=enrollment.pk).values().get()

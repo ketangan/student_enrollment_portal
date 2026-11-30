@@ -1,29 +1,52 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'shared/settings_base.html' %}
+{% load static %}
 {% block title %}Guest communication{% endblock %}
-{% block content %}
-<div class="section-heading"><h2>Design guide</h2></div>
-{% if current_guide %}<p><a href="{% url 'scheduling:design_guide' school_slug=business.slug %}" target="_blank" rel="noopener">View current guide</a> &middot; Updated {{ current_guide.created_at|date:"M j, Y" }}</p>{% endif %}
-{% if uploads_enabled %}
-<form method="post" enctype="multipart/form-data" class="setup-form" style="max-width:640px;margin:24px 0">{% csrf_token %}
-{{ form.non_field_errors }}{{ form.current_version }}{{ form.current_version.errors }}
-<div class="form-field">{{ form.file.label_tag }}{{ form.file }}{{ form.file.errors }}<p class="muted">{{ form.file.help_text }}</p></div>
-<button type="submit" class="primary">{% if current_guide %}Replace guide{% else %}Upload guide{% endif %}</button>
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review"><link rel="stylesheet" href="{% static 'scheduling/guest-communication.css' %}?v=20261129-history-cleanup">{% endblock %}
+{% block settings_content %}
+<div class="communication-settings">
+{% if demo_delivery %}<p class="notice warning">Automatic emails only apply to new demo bookings, not copied records.</p>{% endif %}
+<section class="settings-section communication-section" aria-labelledby="notification-heading">
+<div class="section-heading"><h2 id="notification-heading">Booking notifications</h2><a class="communication-back" href="{% url 'scheduling:email_settings' school_slug=business.slug %}?tab=templates{% if reminder_template_id %}&amp;template={{ reminder_template_id }}{% endif %}">Edit email templates <i data-lucide="arrow-right" aria-hidden="true"></i></a></div>
+<form method="post" class="settings-form communication-notifications" data-notification-settings>{% csrf_token %}<input type="hidden" name="action" value="notifications">
+{{ notification_form.non_field_errors }}
+<div class="communication-controls">
+{% include 'shared/settings/switch_row.html' with field=notification_form.party_notifications_enabled description='Sent when a party is booked, and to remind the host to finish the guest list.' %}
+{% include 'shared/settings/switch_row.html' with field=notification_form.workshop_notifications_enabled description='Sent when someone books a workshop.' %}
+{% include 'shared/settings/switch_row.html' with field=notification_form.appointment_reminders_enabled description='Sent 24 hours before each workshop or party.' %}
+</div>
+<div class="settings-actions communication-save"><p class="muted" role="status" data-notification-status></p><button type="submit" class="primary dash-action-btn dash-action-btn--primary">Save notifications</button></div>
 </form>
-{% else %}<p>Upload storage needs to be enabled by Pontora.</p>{% endif %}
-{% if guide_versions %}<h2>Upload history</h2>
+</section>
+<section class="settings-section communication-section" aria-labelledby="guide-heading">
+<div class="section-heading"><h2 id="guide-heading">Design guide</h2></div>
+<div class="communication-section-body">
+{% if uploads_enabled %}<form method="post" enctype="multipart/form-data" class="settings-form communication-guide" data-guide-upload>{% csrf_token %}
+{{ form.non_field_errors }}{{ form.current_version }}{{ form.current_version.errors }}
+{% endif %}
+<div class="communication-guide-file">
+<i data-lucide="file-text" aria-hidden="true"></i>
+<div class="communication-file-name"><strong>{% if current_guide %}{{ current_guide.original_name }}{% else %}No design guide uploaded{% endif %}</strong>{% if current_guide %}<span class="muted">Updated {{ current_guide.created_at|date:"M j, Y" }}</span>{% endif %}</div>
+<div class="communication-guide-actions">{% if current_guide %}<a class="button" href="{% url 'scheduling:design_guide' school_slug=business.slug %}" target="_blank" rel="noopener">View</a>{% endif %}
+{% if uploads_enabled %}<label class="button communication-file-picker" for="{{ form.file.id_for_label }}" hidden>{% if current_guide %}Replace{% else %}Choose PDF{% endif %}</label>{% endif %}</div>
+</div>
+{% if uploads_enabled %}<div class="settings-file-action">
+{% include 'shared/settings/field.html' with field=form.file %}
+<button type="submit" class="primary" data-guide-submit>{% if current_guide %}Replace guide{% else %}Upload guide{% endif %}</button>
+</div><p class="muted" data-guide-selection role="status"></p></form>
+{% else %}<p class="muted">Upload storage needs to be enabled by Pontora.</p>{% endif %}
+{% if guide_versions %}<details class="email-default"><summary>Upload history</summary>
 <div class="table-wrap" role="region" aria-label="Guide upload history" tabindex="0"><table><thead><tr><th>File</th><th>Uploaded</th><th>By</th></tr></thead><tbody>
 {% for guide in guide_versions %}<tr><td><a href="{% url 'scheduling:design_guide_version' school_slug=business.slug pk=guide.pk %}">{{ guide.original_name }}</a></td><td>{{ guide.created_at|date:"M j, Y, g:i A" }}</td><td>{{ guide.uploaded_by|default:'-' }}</td></tr>{% endfor %}
-</tbody></table></div>{% endif %}
-<section class="location-section"><h2>Booking notifications</h2>
-<form method="post">{% csrf_token %}<input type="hidden" name="action" value="notifications">
-{{ notification_form.non_field_errors }}
-<label style="display:flex;align-items:center;gap:10px;margin:16px 0">{{ notification_form.party_notifications_enabled }} {{ notification_form.party_notifications_enabled.label }}</label>
-<label style="display:flex;align-items:center;gap:10px;margin:16px 0">{{ notification_form.workshop_notifications_enabled }} {{ notification_form.workshop_notifications_enabled.label }}</label>
-<p class="muted">Applies to confirmed upcoming parties. Reminders stop once guest selections are submitted.</p>
-{% if demo_delivery %}<p class="muted">New demo bookings receive confirmations at the booking email address. Older bookings and automatic reminders are excluded.</p>{% elif not live_delivery %}<p class="muted">External delivery is disabled for this environment or has not been activated by Pontora.</p>{% endif %}
-<button type="submit" class="primary">Save notifications</button></form></section>
-{% if recent_messages %}<section class="location-section"><h2>Recent notifications</h2>
-<div class="table-wrap"><table><thead><tr><th>Message</th><th>Recipient</th><th>Status</th></tr></thead><tbody>
-{% for message in recent_messages %}<tr><td><a href="{% url 'scheduling:message_detail' school_slug=business.slug public_id=message.public_id %}">{{ message.subject }}</a></td><td>{{ message.recipient }}</td><td>{{ message.get_state_display }}</td></tr>{% endfor %}
-</tbody></table></div></section>{% endif %}
+</tbody></table></div></details>{% endif %}
+</div>
+</section>
+<section class="settings-section communication-section communication-history" aria-labelledby="recent-emails-heading" data-email-history>
+<div class="section-heading"><h2 id="recent-emails-heading">Recent emails</h2>
+<nav class="communication-filters" aria-label="Email status">{% for value,label,url in email_filters %}<a href="{{ url }}#recent-emails-heading" data-email-filter="{{ value }}" {% if email_status == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav></div>
+<div class="communication-email-columns" aria-hidden="true"><span>Status</span><span>Email</span><span>To</span><span>Date</span></div>
+<div data-email-list>{% include 'scheduling/email_history_page.html' %}</div>
+<p role="status" data-email-list-status></p>
+</section>
+</div>
 {% endblock %}
+{% block scripts %}<script defer src="{% static 'scheduling/notification-settings.js' %}?v=20261129-fixed-reminders"></script><script defer src="{% static 'scheduling/email-preview-size.js' %}?v=20261129"></script><script defer src="{% static 'scheduling/email-history.js' %}?v=20261129-history-cleanup"></script>{% endblock %}

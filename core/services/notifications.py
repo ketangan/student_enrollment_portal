@@ -682,6 +682,32 @@ def _resolve_from_email(config_raw: dict) -> str:
 
 
 
+def admin_message_bodies(*, message, school_name, school=None, is_html=False, preview=False):
+    from core.services.email_branding import brand, enabled, presentation
+    from core.services.email_content import clean_html
+    from django.utils.html import strip_tags as _strip_tags
+
+    if enabled(school):
+        body = message if is_html else '<p>' + escape(message).replace('\n', '<br>') + '</p>'
+        return presentation(body, brand(school), preview=preview)
+    safe_school = escape(school_name)
+    if is_html:
+        text_body = f"{_strip_tags(message)}\n\n\u2014 {school_name}"
+        content = clean_html(message, links=False) if preview else message
+        content = f'<div style="font-size:15px;line-height:1.6;">{content}</div>'
+    else:
+        text_body = f"{message}\n\n\u2014 {school_name}"
+        content = ''.join(
+            f'<p style="font-size:15px;line-height:1.6;margin:0 0 12px;">{p.replace(chr(10), "<br>")}</p>'
+            for p in escape(message).split('\n\n') if p.strip()
+        )
+    return text_body, (
+        '<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">'
+        f'{content}<hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;">'
+        f'<p style="font-size:13px;color:#64748b;">{safe_school}</p></div>'
+    )
+
+
 def send_admin_message(
     *,
     to_email: str,
@@ -700,36 +726,10 @@ def send_admin_message(
     editor) \u2014 it is embedded directly rather than escaped.
     Returns True on success, False on failure (exception is logged).
     """
-    from django.utils.html import strip_tags as _strip_tags
-
     sender = from_email or getattr(settings, "DEFAULT_FROM_EMAIL", "")
-    safe_school = escape(school_name)
-
-    if is_html:
-        text_body = f"{_strip_tags(message)}\n\n\u2014 {school_name}"
-        html_body = (
-            "<div style=\"font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;\">"
-            f"<div style=\"font-size:15px;line-height:1.6;\">{message}</div>"
-            "<hr style=\"border:none;border-top:1px solid #e2e8f0;margin:20px 0;\">"
-            f"<p style=\"font-size:13px;color:#64748b;\">{safe_school}</p>"
-            "</div>"
-        )
-    else:
-        safe_message = escape(message)
-        # Preserve paragraph breaks: blank lines \u2192 </p><p>, single newlines \u2192 <br>
-        paragraphs = safe_message.split("\n\n")
-        html_paragraphs = "".join(
-            f"<p style=\"font-size:15px;line-height:1.6;margin:0 0 12px;\">{p.replace(chr(10), '<br>')}</p>"
-            for p in paragraphs if p.strip()
-        )
-        text_body = f"{message}\n\n\u2014 {school_name}"
-        html_body = (
-            "<div style=\"font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;\">"
-            f"{html_paragraphs}"
-            "<hr style=\"border:none;border-top:1px solid #e2e8f0;margin:20px 0;\">"
-            f"<p style=\"font-size:13px;color:#64748b;\">{safe_school}</p>"
-            "</div>"
-        )
+    text_body, html_body = admin_message_bodies(
+        message=message, school_name=school_name, school=school, is_html=is_html,
+    )
 
     try:
         conn = get_school_email_connection(school)

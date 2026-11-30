@@ -1,26 +1,28 @@
 <div data-email-preview>
-  <form method="post" action="{{ template_action }}" class="setup-form email-template-form email-brand-layout" data-email-form data-preview-action="preview">
+  <form method="post" action="{{ template_action }}" class="settings-form setup-form email-template-form email-brand-layout" data-email-form data-preview-action="preview">
     {% csrf_token %}{{ template_form.non_field_errors }}
     <div class="email-template-fields">
-    <h2>{% if selected_template.pk %}{{ selected_template.name }}{% else %}Add template{% endif %}</h2>
-    <div class="form-field">{{ template_form.name.label_tag }}{{ template_form.name }}{{ template_form.name.errors }}</div>
-    {% if not selected_template.booking_event %}<div class="email-settings-fields">
-      <div class="form-field">{{ template_form.booking_kind.label_tag }}{{ template_form.booking_kind }}{{ template_form.booking_kind.errors }}</div>
+    <div class="section-heading email-editor-heading"><h2>{% if selected_template.pk %}{{ selected_template.name }}{% else %}Add template{% endif %}</h2>
+      <button type="button" data-preview-toggle aria-expanded="true" aria-controls="template-preview">Hide preview</button>
+    </div>
+    {% include 'shared/settings/field.html' with field=template_form.name %}
+    {% if template_form.booking_kind and not selected_template.booking_event %}<div class="email-settings-fields">
+      {% include 'shared/settings/field.html' with field=template_form.booking_kind %}
     </div>{% endif %}
-    <div class="form-field">{{ template_form.subject.label_tag }}{{ template_form.subject }}{{ template_form.subject.errors }}</div>
-    <div class="form-field">{{ template_form.heading.label_tag }}{{ template_form.heading }}{{ template_form.heading.errors }}</div>
+    {% include 'shared/settings/field.html' with field=template_form.subject %}
+    {% if template_form.heading %}{% include 'shared/settings/field.html' with field=template_form.heading %}{% endif %}
     {% include 'scheduling/email_editor.html' with body_field=template_form.body insert_fields=True %}
-    <fieldset class="email-link-options"><legend>Buttons &amp; links</legend>
+    {% if template_form.booking_links %}<fieldset class="email-link-options"><legend>Buttons &amp; links</legend>
       {% for option in template_form.booking_links %}<label class="email-link-option">
         <span><strong>{{ option.choice_label }}</strong></span>
         <span class="email-link-kind">{% if option.data.value == 'guide' %}Link{% else %}Button{% endif %}</span>
-        <span class="email-switch">{{ option.tag }}<span aria-hidden="true"></span></span>
+        {% include 'shared/settings/switch.html' with control=option.tag %}
       </label>{% endfor %}
       {{ template_form.booking_links.errors }}
-    </fieldset>
-    {% if selected_template.booking_event %}{{ template_form.is_active }}{% else %}<label class="email-tls">{{ template_form.is_active }}{{ template_form.is_active.label }}</label>{% endif %}
-    <div class="email-actions"><a class="button" href="?tab=templates&amp;template={{ selected_template.pk|default:'new' }}">Cancel</a><button type="submit" class="primary" name="action" value="save">Save template</button></div>
+    </fieldset>{% endif %}
+    {% if template_form.is_active.is_hidden %}{{ template_form.is_active }}{% else %}<label class="email-tls">{{ template_form.is_active }}{{ template_form.is_active.label }}</label>{% endif %}
+    <div class="email-actions"><a class="button" href="{{ email_tab_prefix|default:'?tab=' }}templates&amp;template={{ selected_template.pk|default:'new' }}">Cancel</a><button type="submit" class="primary" name="action" value="save">Save template</button></div>
     </div>
-    {% include 'scheduling/email_preview.html' with preview=template_preview test_control=True %}
+    {% include 'scheduling/email_preview.html' with preview=template_preview test_control=True preview_id='template-preview' %}
   </form>
 </div>

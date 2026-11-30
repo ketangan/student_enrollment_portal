@@ -1,6 +1,64 @@
 (() => {
   "use strict";
   function mount(root) {
+    root.querySelectorAll('[data-weekday-times]').forEach(area => {
+      if (area.dataset.timesMounted) return;
+      area.dataset.timesMounted = 'true';
+      const form = area.closest('form');
+      const setup = area.closest('[data-workshop-schedule]');
+      const prefix = setup ? 'schedule-' : '';
+      const field = name => form.querySelector(`[name="${prefix}${name}"]`);
+      const mode = field('mode');
+      const start = field('starts_at') || field('start_time');
+      const repeatDate = field('repeat_date');
+      const scope = () => form.querySelector('[name="scope"]:checked')?.value;
+      const days = [...form.querySelectorAll(`[name="${prefix}weekdays"]`)];
+      const dateList = form.querySelector('[data-recurrence-dates]');
+      function update() {
+        const repeat = mode ? mode.value === 'repeat' : scope() === 'following';
+        area.hidden = !repeat;
+        if (start) {
+          start.closest('.form-field').hidden = repeat;
+          start.required = !repeat && (!mode || mode.value === 'once');
+          if (repeatDate && !repeatDate.value && start.value) repeatDate.value = start.value.slice(0, 10);
+        }
+        if (repeatDate) {
+          repeatDate.closest('.form-field').hidden = !repeat;
+          repeatDate.required = repeat;
+        }
+        for (const row of area.querySelectorAll('[data-time-day]')) {
+          const input = row.querySelector('input');
+          const selected = !days.length || days.some(day => day.checked && day.value === row.dataset.timeDay);
+          row.hidden = !repeat || !selected;
+          input.disabled = row.hidden;
+          input.required = !row.hidden;
+          if (!input.value && start?.value) input.value = start.value.includes('T') ? start.value.split('T')[1].slice(0, 5) : start.value;
+        }
+        if (!dateList) return;
+        dateList.hidden = !repeat;
+        const from = repeatDate?.value, through = field('last_date')?.value;
+        const interval = Number(field('interval')?.value);
+        const unit = form.querySelector('[data-repeat-unit]');
+        if (unit) unit.textContent = interval === 1 ? 'week on' : 'weeks on';
+        const dates = [];
+        if (from && through && interval >= 1 && interval <= 26) {
+          const first = new Date(`${from}T00:00:00Z`), end = new Date(`${through}T00:00:00Z`);
+          const anchor = new Date(first); anchor.setUTCDate(anchor.getUTCDate() - (anchor.getUTCDay()+6)%7);
+          // Date-only preview; the server validates local times, DST and conflicts.
+          for (let date = new Date(first), n = 0; date <= end && n <= 180; n++, date.setUTCDate(date.getUTCDate()+1)) {
+            const day = (date.getUTCDay()+6)%7;
+            if (Math.floor((date-anchor)/604800000)%interval || !days.some(item=>item.checked && Number(item.value)===day)) continue;
+            dates.push(`${date.toLocaleDateString(undefined,{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})} · ${field(`weekday_time_${day}`).value}`);
+          }
+        }
+        dateList.querySelector('[data-recurrence-count]').textContent = `${dates.length} sessions`;
+        const list = dateList.querySelector('ul'); list.replaceChildren();
+        for (const text of dates) {const li = document.createElement('li'); li.textContent = text; list.append(li);}
+        const submit = form.querySelector('button[type="submit"]');
+        if (submit) submit.textContent = repeat ? `Create ${dates.length} sessions` : 'Create session';
+      }
+      form.addEventListener('input', update); form.addEventListener('change', update); update();
+    });
     root.querySelectorAll('[data-new-session], [data-session-preflight], [data-reservation-fields]').forEach(form => {
       if (form.dataset.sessionFieldsMounted) return;
       form.dataset.sessionFieldsMounted = "true";
@@ -32,6 +90,8 @@
             field.closest('.form-field').hidden = mode.value !== "repeat";
             field.required = mode.value === "repeat";
           }
+          const days = form.querySelector('.session-weekdays');
+          if (days) days.closest('.form-field').hidden = mode.value !== "repeat";
         };
         mode.addEventListener('change', update); update();
       }

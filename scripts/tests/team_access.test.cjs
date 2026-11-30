@@ -23,7 +23,8 @@ function fixture() {
   };
   const pickers = [makePicker(), makePicker()];
   vm.runInNewContext(source, {document: {
-    querySelectorAll: () => pickers, addEventListener: (name, fn) => { events[name] = fn; },
+    querySelectorAll: selector => selector === '.team-location-picker' ? pickers : [],
+    addEventListener: (name, fn) => { events[name] = fn; },
   }, window: {innerWidth: 390, innerHeight: 844}});
   return {pickers, events};
 }
@@ -53,12 +54,53 @@ test('dropdown stays inside viewport and closes with outside click or Escape', (
   assert.equal(a.menu.style.top, '656px');
   events.click({target: a.all});
   assert.equal(a.open, true);
-  events.keydown({key: 'Escape'});
+  let prevented = false;
+  events.keydown({key: 'Escape', preventDefault() { prevented = true; }});
+  assert.ok(prevented, 'Escape closes the picker without dismissing its parent dialog');
   assert.equal(a.open, false);
   assert.equal(a.summary.focused, true);
   a.open = true;
   events.click({target: {}});
   assert.equal(a.open, false);
+});
+
+test('member dialogs open, close, restore focus, and reveal server validation errors', () => {
+  for (const hasError of [false, true]) {
+    const events = {};
+    const close = {addEventListener: (name, fn) => { events.closeClick = fn; }};
+    const dialog = {
+      open: false,
+      showModal() { this.open = true; },
+      close() { this.open = false; events.close(); },
+      querySelectorAll: () => [close],
+      addEventListener: (name, fn) => { events[name] = fn; },
+      hasAttribute: name => name === 'data-settings-error' && hasError,
+    };
+    const button = {
+      dataset: {settingsDialog: 'member'},
+      addEventListener: (name, fn) => { events.openClick = fn; },
+      focus() { this.focused = true; },
+    };
+    vm.runInNewContext(source, {document: {
+      querySelectorAll: selector => selector === '[data-settings-dialog]' ? [button] : [],
+      getElementById: id => id === 'member' ? dialog : null,
+      addEventListener() {},
+    }});
+    assert.equal(dialog.open, hasError);
+    events.openClick();
+    assert.equal(dialog.open, true);
+    events.closeClick();
+    assert.equal(dialog.open, false);
+    assert.equal(button.focused, true);
+  }
+});
+
+test('an unavailable dialog does not break other page controls', () => {
+  assert.doesNotThrow(() => vm.runInNewContext(source, {document: {
+    querySelectorAll: selector => selector === '[data-settings-dialog]' ? [{dataset: {settingsDialog: 'missing'}}] : [],
+    getElementById: () => null,
+    addEventListener() {},
+  }}));
 });
 
 test('absent team controls is safe', () => {

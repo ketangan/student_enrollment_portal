@@ -1,25 +1,34 @@
-<section class="square-settings" aria-labelledby="terminal-heading">
-<div class="section-heading"><h2 id="terminal-heading">Square Terminals</h2></div>
-{% if business.is_demo %}<p class="muted">Sandbox devices simulate payments without charging a card.</p>{% endif %}
-<div class="square-accounts">
-{% for device in square_terminals %}<article class="square-account">
-  <div class="square-account-heading"><h3>{{ device.name }}</h3><span class="status">{{ device.get_status_display }}</span></div>
-  <p class="muted">{{ device.location.name }}{% if device.simulation %} &middot; Sandbox: {{ device.simulation_label }}{% endif %}</p>
-  {% if not device.simulation and device.status == 'paired' %}<form method="post" action="{% url 'scheduling:square_terminal_update' school_slug=business.slug %}" data-terminal-health data-active="{% if device.ping_status == 'PENDING' or device.ping_status == 'IN_PROGRESS' %}true{% else %}false{% endif %}">{% csrf_token %}<input type="hidden" name="device" value="{{ device.pk }}"><button name="action" value="ping">Check connection</button><p role="status" data-terminal-message>{% if device.ping_status == 'COMPLETED' %}Terminal responded at {{ device.ping_checked_at|date:"M j, g:i A" }}.{% elif device.ping_status == 'PENDING' or device.ping_status == 'IN_PROGRESS' %}Checking Terminal connection...{% elif device.ping_status == 'CANCELED' %}Terminal did not respond.{% endif %}</p></form>{% endif %}
-  <form method="post" action="{% url 'scheduling:square_terminal_update' school_slug=business.slug %}" class="actions">
-    {% csrf_token %}<input type="hidden" name="device" value="{{ device.pk }}">
-    {% if device.status == 'disabled' %}<button name="action" value="enable">Enable</button>{% else %}
-    {% if not device.simulation %}<button name="action" value="check">Check pairing</button>{% endif %}
-    <button name="action" value="disable">Disable</button>
-    {% endif %}
-  </form>
-</article>{% empty %}<p class="muted">No Terminals paired.</p>{% endfor %}
-</div>
-<details class="square-add-account"><summary class="button"><i data-lucide="plus" aria-hidden="true"></i>{% if business.is_demo %}Add sandbox device{% else %}Pair Terminal{% endif %}</summary>
-  <form method="post" action="{% url 'scheduling:square_terminal_update' school_slug=business.slug %}" class="setup-form terminal-setup-form">
-    {% csrf_token %}{{ terminal_form.key }}
-    {% for field in terminal_form.visible_fields %}<div class="form-field">{{ field.label_tag }}{{ field }}</div>{% endfor %}
-    <button name="action" value="add" class="primary">{% if business.is_demo %}Add device{% else %}Get pairing code{% endif %}</button>
-  </form>
-</details>
+<section class="settings-group square-settings" aria-labelledby="terminal-heading">
+<header class="settings-group-header">
+  <div><h2 id="terminal-heading">Square Terminals</h2>{% if business.is_demo %}<p class="muted">Sandbox devices simulate payments without charging a card.</p>{% endif %}</div>
+  <details class="settings-disclosure">
+    <summary class="button"><i data-lucide="plus" aria-hidden="true"></i>{% if business.is_demo %}Add sandbox device{% else %}Pair Terminal{% endif %}</summary>
+    <form method="post" action="{% url 'scheduling:square_terminal_update' school_slug=business.slug %}" class="settings-form settings-disclosure-body">
+      {% csrf_token %}{{ terminal_form.key }}
+      {% for field in terminal_form.visible_fields %}{% include 'shared/settings/field.html' %}{% endfor %}
+      <button name="action" value="add" class="primary">{% if business.is_demo %}Add device{% else %}Get pairing code{% endif %}</button>
+    </form>
+  </details>
+</header>
+<div class="table-wrap" role="region" aria-label="Square Terminals" tabindex="0"><table class="settings-table settings-terminal-table">
+<thead><tr><th>Device</th><th>Location</th>{% if business.is_demo %}<th>Simulates</th>{% endif %}<th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>{% for device in square_terminals %}<tr>
+  <td>{{ device.name }}</td><td>{{ device.location.name }}</td>
+  {% if business.is_demo %}<td>{{ device.simulation_label|default:"-" }}</td>{% endif %}
+  <td><span class="status {% if device.status == 'paired' %}confirmed{% else %}draft{% endif %}">{{ device.get_status_display }}</span></td>
+  <td><div class="settings-row-actions">
+    {% if not device.simulation and device.status == 'paired' %}
+    <form method="post" action="{% url 'scheduling:square_terminal_update' school_slug=business.slug %}" data-terminal-health data-active="{% if device.ping_status == 'PENDING' or device.ping_status == 'IN_PROGRESS' %}true{% else %}false{% endif %}">
+      {% csrf_token %}<input type="hidden" name="device" value="{{ device.pk }}"><button name="action" value="ping">Check connection</button>
+      <p role="status" data-terminal-message>{% if device.ping_status == 'COMPLETED' %}Terminal responded at {{ device.ping_checked_at|date:"M j, g:i A" }}.{% elif device.ping_status == 'PENDING' or device.ping_status == 'IN_PROGRESS' %}Checking Terminal connection...{% elif device.ping_status == 'CANCELED' %}Terminal did not respond.{% endif %}</p>
+    </form>{% endif %}
+    <form method="post" action="{% url 'scheduling:square_terminal_update' school_slug=business.slug %}" class="settings-row-actions">
+      {% csrf_token %}<input type="hidden" name="device" value="{{ device.pk }}">
+      {% if device.status == 'disabled' %}<button name="action" value="enable">Enable</button>{% else %}
+      {% if not device.simulation %}<button name="action" value="check">Check pairing</button>{% endif %}
+      <button name="action" value="disable">Disable</button>{% endif %}
+    </form>
+  </div></td>
+</tr>{% empty %}<tr><td colspan="{% if business.is_demo %}5{% else %}4{% endif %}" class="muted">No Terminals paired.</td></tr>{% endfor %}</tbody>
+</table></div>
 </section>

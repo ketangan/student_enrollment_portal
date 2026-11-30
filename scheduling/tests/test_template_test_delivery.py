@@ -28,9 +28,9 @@ def test_actual_automatic_email_preserves_wording_and_brand_mode(stock, booking,
     template.body = '<p><strong>Custom guests:</strong> {{participant_count}}</p>'
     template.booking_details_in_body = True
     template.save()
-    stock.profile.branded_booking_email = branded
-    stock.profile.email_brand_color = '#ff8a92'
-    stock.profile.save()
+    stock.profile.school.use_email_branding = branded
+    stock.profile.school.email_brand_color = '#ff8a92'
+    stock.profile.school.save()
     result = emails.payload(booking, 'party_confirmation', 'Old subject', 'Old body')
     message = messaging.capture(stock.profile, event_key='delivery-check', group_key='delivery-check',
         recipient='review@example.invalid', **result)
@@ -47,8 +47,8 @@ def test_actual_automatic_email_preserves_wording_and_brand_mode(stock, booking,
 def test_sample_delivery_no_save_no_real_links(stock, mailoutbox, branded):
     cache.clear()
     activate(stock)
-    stock.profile.branded_booking_email = branded
-    stock.profile.save()
+    stock.profile.school.use_email_branding = branded
+    stock.profile.school.save()
     template = SchoolEmailTemplate.objects.get(school=stock.school, booking_event='party_confirmation')
     template.booking_links = ['payment', 'guests', 'guide']
     template.save()
@@ -94,7 +94,7 @@ def test_test_email_transport_failure_is_not_success_or_retried(stock, mailoutbo
     activate(stock)
     template = SchoolEmailTemplate.objects.get(school=stock.school, booking_event='party_confirmation')
     path = reverse('scheduling:email_template_edit', args=[stock.school.slug, template.pk])
-    with patch('scheduling.email_settings.get_school_email_connection', side_effect=RuntimeError('secret')) as transport:
+    with patch('core.services.email_settings.get_school_email_connection', side_effect=RuntimeError('secret')) as transport:
         response = stock.client.post(path, draft(stock, template))
     assert response.status_code == 502 and b'secret' not in response.content
     assert transport.call_count == 1 and not mailoutbox
@@ -104,14 +104,14 @@ def test_brand_mode_persists_across_tabs_without_changing_other_brand_fields(sto
     activate(stock)
     path = reverse('scheduling:email_settings', args=[stock.school.slug])
     template = SchoolEmailTemplate.objects.get(school=stock.school, booking_event='party_confirmation')
-    original_color = stock.profile.email_brand_color
+    original_color = stock.profile.school.email_brand_color
     for enabled in (False, True):
         response = stock.client.post(path, dict(action='save_brand_mode',
             branded_booking_email=str(enabled).lower(), email_brand_color='#123456'))
         assert response.status_code == 200
-        stock.profile.refresh_from_db()
-        assert stock.profile.branded_booking_email is enabled
-        assert stock.profile.email_brand_color == original_color
+        stock.profile.school.refresh_from_db()
+        assert stock.profile.school.use_email_branding is enabled
+        assert stock.profile.school.email_brand_color == original_color
         for tab in ('templates', 'branding', 'delivery'):
             tab_page = stock.client.get(path, {'tab': tab})
             assert b'data-brand-mode-form' in tab_page.content
@@ -120,7 +120,7 @@ def test_brand_mode_persists_across_tabs_without_changing_other_brand_fields(sto
         assert b'Insert field' in page.content
         assert b'Buttons &amp; links' in page.content
         assert b'email-preview-test' in page.content
-        assert b'All booking emails' in page.content
+        assert b'Booking and template emails' in page.content
         groups = page.context['template_token_groups']
         assert {key for _, fields in groups for key, _ in fields} == set(dict(page.context['template_tokens']))
         assert (original_color in page.context['template_preview']['html']) is enabled

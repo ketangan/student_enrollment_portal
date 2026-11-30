@@ -67,6 +67,10 @@ def token_for(user, item):
 class BookingEditForm(PurchaserForm):
     edit_token = forms.CharField(widget=forms.HiddenInput)
     review_token = forms.CharField(required=False, widget=forms.HiddenInput)
+    notify_customer = forms.BooleanField(required=False, initial=True, label="Notify customer")
+    customer_message = forms.CharField(required=False, max_length=1000,
+        label="Personal note (optional)", widget=forms.Textarea(attrs={"rows": 2,
+            "placeholder": "e.g. Thanks for letting us know. See you then!"}))
 
     def __init__(self, *args, item, user, **kwargs):
         self.item = item
@@ -99,16 +103,17 @@ class BookingEditForm(PurchaserForm):
                     Q(is_published=True) | Q(pk=source.package_id)).select_related("room", "offering__location"))
             self.fields["quantity"] = forms.IntegerField(label="Participants", min_value=1,
                 max_value=max(item.quantity, party_policy(item.profile.school)["maximum_participants"]), initial=item.quantity)
-            self.fields["price_adjustment"] = forms.DecimalField(required=False, decimal_places=2, max_digits=8,
-                label=f"Price adjustment ({item.order.currency.upper()}{', before tax' if source.package_id else ''})",
-                widget=forms.NumberInput(attrs={"placeholder": "0.00", "step": "0.01"}))
-            self.fields["adjustment_note"] = forms.CharField(label="Adjustment note (optional)", required=False,
-                max_length=500, widget=forms.Textarea(attrs={"rows": 2}))
             rows = saved_rows(item)
             self.removal_count = len(rows)
             self.fields["remove"] = forms.MultipleChoiceField(label="Participants to remove", required=False,
                 choices=[(str(index), row.get("guest_name") or f"Participant {index + 1}") for index, row in enumerate(rows)],
                 widget=forms.CheckboxSelectMultiple)
+
+        self.fields["price_adjustment"] = forms.DecimalField(required=False, decimal_places=2, max_digits=8,
+            label=f"Price adjustment ({item.order.currency.upper()}{', before tax' if item.workshop_request_id or source.package_id else ''})",
+            widget=forms.NumberInput(attrs={"placeholder": "0.00", "step": "0.01"}))
+        self.fields["adjustment_note"] = forms.CharField(label="Adjustment note (optional)", required=False,
+            max_length=500, widget=forms.Textarea(attrs={"rows": 2}))
 
     def clean(self):
         values = super().clean()
@@ -122,27 +127,35 @@ class BookingEditForm(PurchaserForm):
         return values
 
 
-def price_for(item, quantity):
-    if quantity == item.quantity:
+def price_for(item, quantity, adjustment=Decimal("0")):
+    adjustment = adjustment or Decimal("0")
+    if quantity == item.quantity and not adjustment:
         return item.order.total_cents, item.order.deposit_cents, None
     saved = item.workshop_request.session_snapshot.get("price_breakdown", {})
     try:
-        unit, remainder = divmod(saved["subtotal_cents"], item.quantity)
-        deposit, deposit_remainder = divmod(item.order.deposit_cents, item.quantity)
+        previous_adjustment = int(saved.get("adjustment_cents", 0))
+        unit, remainder = divmod(saved["subtotal_cents"] - previous_adjustment, item.quantity)
+        deposit, deposit_remainder = divmod(saved.get("base_deposit_cents", item.order.deposit_cents), item.quantity)
         rate = Decimal(saved["tax_rate"])
         original_total = int(saved["total_cents"])
         if remainder or deposit_remainder or not rate.is_finite() or rate < 0:
             raise ValueError
     except (KeyError, ValueError, TypeError, ArithmeticError):
-        raise ValidationError("This booking has no reliable per-participant price. Its count cannot be changed here; contact details and time can still be edited.") from None
-    subtotal = unit * quantity
+        raise ValidationError("This booking has no reliable per-participant price. Its count and price cannot be changed here; contact details and time can still be edited.") from None
+    adjustment_cents = previous_adjustment + int(adjustment * 100)
+    subtotal = unit * quantity + adjustment_cents
+    if subtotal < 0:
+        raise ValidationError("The price adjustment cannot make the subtotal negative.")
     tax = int((Decimal(subtotal) * rate / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     breakdown = {"subtotal_cents": subtotal, "tax_cents": tax, "total_cents": subtotal + tax, "tax_rate": str(rate)}
+    if adjustment_cents:
+        breakdown["adjustment_cents"] = adjustment_cents
+    breakdown["base_deposit_cents"] = deposit * quantity
     # Retain any explicitly agreed difference from the original standard quote.
     total = item.order.total_cents + breakdown["total_cents"] - original_total
-    if total < 0 or total < deposit * quantity:
-        raise ValidationError("The revised price conflicts with the agreed deposit. Review the booking's pricing first.")
-    return total, deposit * quantity, breakdown
+    if not 0 <= total <= 99999999:
+        raise ValidationError("The revised price must be between $0.00 and $999,999.99.")
+    return total, min(total, deposit * quantity), breakdown
 
 
 def resize_workshop(item, quantity, removed):
@@ -236,7 +249,9 @@ def save(user, slug, public_id, data):
             reservations.ensure_party_capacity(candidate.room, candidate.starts_at, candidate.ends_at,
                 candidate.quantity, exclusive=candidate.exclusive, space=candidate.snapshot.get("space"), exclude=item.pk)
     before = evidence(item)
-    total, deposit, breakdown = price_for(item, values["quantity"]) if item.workshop_request_id else (item.order.total_cents, item.order.deposit_cents, None)
+    from . import booking_update_notifications
+    notice_before = booking_update_notifications.state(item)
+    total, deposit, breakdown = price_for(item, values["quantity"], values.get("price_adjustment")) if item.workshop_request_id else (item.order.total_cents, item.order.deposit_cents, None)
     if proposal:
         total, deposit = proposal["total"], proposal["deposit"]
     money = totals(item.order)
@@ -299,4 +314,6 @@ def save(user, slug, public_id, data):
     item.order.save(update_fields=["total_cents", "deposit_cents"])
     reservations._audit(user, item, "staff_booking_updated", before=before, after=evidence(item),
         adjustment_note=values.get("adjustment_note", ""), price_adjustment=str(values.get("price_adjustment") or "0"))
+    booking_update_notifications.capture(item, notice_before, digest(receipt),
+        notify=values["notify_customer"], note=values["customer_message"], actor=user)
     return item, form, None

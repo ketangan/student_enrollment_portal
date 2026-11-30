@@ -13,7 +13,7 @@ test('seat controls respect bounds, emit input for pricing and mount once', () =
     dispatchEvent(event){events.push(event);handlers.input();}};
   const form = {dataset:{},hasAttribute:()=>false,querySelector:s=>s.includes('capacity') ? seats : null,
     addEventListener:(name, fn)=>{handlers[name]=fn;}};
-  const document = {querySelectorAll:()=>[form],createElement(tag){
+  const document = {querySelectorAll:selector=>selector==='[data-weekday-times]' ? [] : [form],createElement(tag){
     const node={tag,dataset:{},children:[],attrs:{},handlers:{},
       append(...items){this.children.push(...items);},
       setAttribute(name,value){this.attrs[name]=value;},
@@ -47,17 +47,22 @@ test('session picker remains intact; repeat fields and notification choice stay 
   const notifications = [];
   const mode={...node(),value:'once'}, notify={...node(),checked:true}, hidden={value:'1',dispatchEvent(event){notifications.push(event);}};
   const interval={parent:{},closest(){return this.parent;}}, through={parent:{},closest(){return this.parent;}};
+  const weekdays={parent:{},closest(){return this.parent;}};
   const fields={'input[name="starts_at"]':start,'[name="mode"]':mode,
     '[name="interval"]':interval,'[name="last_date"]':through,
+    '.session-weekdays':weekdays,
     '[data-notify-customers]':notify,'[name="notify_customers"]':hidden};
   const form={dataset:{},querySelector:selector=>fields[selector] || null};
-  const document={querySelectorAll:()=>[form],createElement:()=>node()};
+  const document={querySelectorAll:selector=>selector==='[data-weekday-times]' ? [] : [form],createElement:()=>node()};
   vm.runInNewContext(source,{document,window:{},Event});
   assert.equal(pickerDestroyed,false);
   assert.equal(start.type,'datetime-local');assert.equal(start.required,true);
   assert.equal(parent.pair,undefined);
   assert.equal(interval.parent.hidden,true);assert.equal(through.required,false);
+  assert.equal(weekdays.parent.hidden,true);
   mode.value='repeat';mode.handlers.change();assert.equal(interval.parent.hidden,false);assert.equal(through.required,true);
+  assert.equal(weekdays.parent.hidden,false);
+  mode.value='once';mode.handlers.change();assert.equal(weekdays.parent.hidden,true);
   notify.checked=false;notify.handlers.change();assert.equal(hidden.value,'0');
   notify.checked=true;notify.handlers.change();assert.equal(hidden.value,'1');
   assert.equal(notifications.length,2);
@@ -69,6 +74,6 @@ for (const attribute of ['data-session-preflight', 'data-new-session']) test(`${
   const capacity = {before(){wrapped = true;}};
   const form = {dataset:{},hasAttribute:name=>name===attribute,
     querySelector:selector=>selector.includes('capacity') ? capacity : null};
-  vm.runInNewContext(source,{window:{},document:{querySelectorAll:()=>[form]}});
+  vm.runInNewContext(source,{window:{},document:{querySelectorAll:selector=>selector==='[data-weekday-times]' ? [] : [form]}});
   assert.equal(wrapped,false);
 });

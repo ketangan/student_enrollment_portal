@@ -15,6 +15,7 @@ Covers:
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 from django.test import Client
@@ -62,6 +63,53 @@ def test_settings_renders_200_for_owner():
     client = _make_client(school, "owner")
     response = _get(client, school)
     assert response.status_code == 200, f"Expected 200 for owner, got {response.status_code}"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('branding', [False, True])
+@pytest.mark.parametrize('tab', ['general', 'email', 'team', 'billing', 'forms'])
+def test_settings_share_one_layout_without_changing_preferences(branding, tab):
+    school = SchoolFactory(feature_flags={'enable_email_branding': branding})
+    client = _make_client(school)
+    response = _get(client, school, tab=tab)
+    assert response.status_code == 200
+    templates = {template.name for template in response.templates}
+    assert 'shared/settings_base.html' in templates
+    assert 'school_admin/base.html' in templates
+    assert 'school_admin/settings_navigation.html' in templates
+    assert 'scheduling/base.html' not in templates
+    content = response.content.decode()
+    assert content.count('data-settings-layout') == 1
+    assert content.count('class="settings-heading"') == 1
+    assert content.count('admin/settings.css') == 1
+    if branding and tab == 'email':
+        assert 'lucide.js' in content
+        assert 'lucide?.createIcons()' in content
+    school.refresh_from_db()
+    assert school.feature_flags == {'enable_email_branding': branding}
+    assert not school.use_email_branding
+
+
+@pytest.mark.django_db
+def test_branded_workspace_navigation_preserves_editor_permissions():
+    school = SchoolFactory(feature_flags={'enable_email_branding': True})
+    page = _get(_make_client(school, 'editor'), school, tab='email')
+    assert page.status_code == 200
+    content = page.content.decode()
+    assert '?tab=forms' in content and '?tab=general' in content
+    assert '?tab=team' not in content and '?tab=billing' not in content
+    assert 'data-brand-mode-form' not in content
+
+
+def test_migrated_settings_templates_cannot_bypass_shared_layout():
+    root = Path(__file__).resolve().parents[2] / 'templates'
+    for name in ['school_admin/settings.html', 'school_admin/email_workspace.html',
+                 'scheduling/email_settings.html', 'scheduling/email_template_form.html',
+                 'scheduling/guest_communication.html', 'scheduling/message_detail.html']:
+        source = (root / name).read_text()
+        assert 'shared/settings_base.html' in source.splitlines()[0], name
+        assert 'block settings_content' in source, name
+        assert 'block content ' not in source, name
 
 
 @pytest.mark.django_db
@@ -246,10 +294,10 @@ def test_settings_tab_bar_has_overflow_css():
     client = _make_client(school, "owner")
     content = _get(client, school).content.decode()
 
-    # The inline <style> block must contain the mobile overflow rule
-    assert "overflow-x:auto" in content, (
-        "Settings tab bar must include overflow-x:auto in its mobile media query"
-    )
+    assert 'admin/settings.css' in content
+    css = (Path(__file__).resolve().parents[2] / 'static/admin/settings.css').read_text()
+    assert 'overflow-x:auto' in css
+    assert 'flex-shrink:0' in css
 
 
 # ---------------------------------------------------------------------------

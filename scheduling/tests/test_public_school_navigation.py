@@ -14,6 +14,7 @@ from scheduling.templatetags.public_school_navigation import school_public_navig
     {"layout": "bookings", "simplified": True},
     {"layout": "school", "simplified": False},
     {"layout": "school"},
+    {"layout": "school", "simplified": True, "public_page_enabled": False},
 ])
 def test_default_pages_do_not_query_scheduling(policy):
     with patch("scheduling.public_school_context.navigation_policy", return_value=policy), \

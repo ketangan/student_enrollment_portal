@@ -83,7 +83,7 @@ def school_entry(user, school):
             resources = [{"label": "Rooms" if policy["single_location"] else "Locations and rooms", "action": "Manage rooms", "url": destination("locations")},
                          {"label": "Staff access", "action": "Manage access", "url": destination("access")}]
         return {"url": destination("school_schedule"), "programs_url": destination("school_programs"),
-            "public_url": destination("school_public"), "school_layout": True, "simplified": True,
+            "public_url": destination("school_public") if policy["public_page_enabled"] else "", "school_layout": True, "simplified": True,
             "links": resources, "groups": [{"label": "Resources", "links": resources}] if resources else []}
     links = []
 

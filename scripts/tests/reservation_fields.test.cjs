@@ -5,37 +5,82 @@ const vm = require('node:vm');
 const source = fs.readFileSync('static/scheduling/reservation-fields.js', 'utf8');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function page(options) {
+function page(options, calendarEnabled = false, adjustmentEnabled = false) {
   const node = tag => ({tag,children:[],listeners:{},append(...children){this.children.push(...children);},
     replaceChildren(){this.children=[];},addEventListener(name,fn){this.listeners[name]=fn;}});
-  const select = {value:'current'}, container = node('div'), label = {}, weekButtons = [node('button'),node('button')];
-  weekButtons[0].dataset={week:'-1'};weekButtons[1].dataset={week:'1'};
+  const select = {value:'current'}, container = node('div'), label = {}, dateInput = node('input');
   const summary = {};
   const picker = {dataset:{today:'2026-11-17'},
-    querySelector:s=>s==='script'?{textContent:JSON.stringify(options)}:s.includes('selected-session')?summary:s.includes('week-label')?label:container,
-    querySelectorAll:()=>weekButtons};
+    querySelector:s=>s==='script'?{textContent:JSON.stringify(options)}:s.includes('selected-session')?summary:s.includes('session-date')?dateInput:s.includes('session-day')?label:container};
   const requests = [], timers = [], events = {}, quantityEvents = {};
   const quantity = {value:'2', dispatchEvent(){}, addEventListener:(name, fn) => {quantityEvents[name] = fn;}};
+  const adjustment = node('input'); adjustment.value = '';
   const balance = {}, submit = {}, unitPrice = {};
   const breakdown = {children:[], replaceChildren(){this.children=[];}, append(row){this.children.push(row);}};
   const form = {dataset:{}, isConnected:true, action:'/reservation/',
-    querySelector(selector) {return selector.includes('quantity') ? quantity : selector.includes('data-balance') ? balance : selector.includes('data-price-breakdown') ? breakdown : selector.includes('data-unit-price') ? unitPrice : selector.includes('submit') ? submit : selector.includes('reservation-picker') ? (options ? picker : null) : selector.includes('select[name') ? (options ? select : null) : selector.includes('data-session-select') ? {} : null;},
+    querySelector(selector) {return selector.includes('price_adjustment') ? (adjustmentEnabled ? adjustment : null) : selector.includes('quantity') ? quantity : selector.includes('data-balance') ? balance : selector.includes('data-price-breakdown') ? breakdown : selector.includes('data-unit-price') ? unitPrice : selector.includes('submit') ? submit : selector.includes('reservation-picker') ? (options ? picker : null) : selector.includes('select[name') ? (options ? select : null) : selector.includes('data-session-select') ? {} : null;},
     addEventListener:(name, fn) => {events[name] = fn;}};
-  const window = {};
+  const nav = node('button'); nav.setAttribute=()=>{}; nav.click=()=>{nav.clicked=true;};
+  const calendarContainer={classList:{add(){}},setAttribute(){},querySelector:()=>nav};
+  let calendarConfig;
+  const window = calendarEnabled ? {flatpickr(input,config){calendarConfig=config;config.onReady([], '', {calendarContainer});}} : {};
   vm.runInNewContext(source, {window, URL, Intl, Event, location:{href:'http://localhost/'},
     document:{querySelectorAll:() => [form],createElement:node},
     setTimeout:fn => {timers.push(fn);return timers.length;}, clearTimeout() {},
     fetch:(url, options) => new Promise((resolve, reject) => requests.push({url,options,resolve,reject}))});
-  return {requests,timers,events,quantityEvents,quantity,balance,submit,form,window,breakdown,unitPrice,container,select,weekButtons,summary};
+  const chooseDay = day => {dateInput.value=day;dateInput.listeners.change();};
+  return {requests,timers,events,quantityEvents,quantity,adjustment,balance,submit,form,window,breakdown,unitPrice,container,select,chooseDay,summary,label,dateInput,calendarConfig,nav};
 }
 
-test('seat limit follows selected session even while browsing another week', () => {
+test('adjustment quotes replace stale prices and do not repeat on blur', async () => {
+  const p = page(undefined, false, true);
+  p.timers.pop()();
+  p.adjustment.value='-10'; p.adjustment.listeners.input(); p.timers.pop()();
+  assert.equal(p.requests[1].url.searchParams.get('quote_adjustment'), '-10');
+  p.requests[0].resolve({ok:true,json:async()=>({balance:14430,currency:'usd'})}); await tick();
+  assert.equal(p.submit.disabled,true);
+  p.requests[1].resolve({ok:true,json:async()=>({balance:13320,currency:'usd'})}); await tick();
+  assert.equal(p.submit.disabled,false);
+  assert.equal(p.balance.textContent,'$133.20');
+  p.adjustment.listeners.change(); assert.equal(p.timers.length,0);
+  p.adjustment.value=''; p.adjustment.listeners.input();
+  assert.equal(p.submit.disabled,true);
+});
+
+test('session time keeps its AM/PM suffix together for both full and open rows', () => {
+  const p = page([
+    {id:'current',date:'2026-11-17',open:5,label:'Wed, Dec 09 · 09:00 AM',name:'Cozy Creations',duration:25},
+    {id:'full',date:'2026-11-17',open:0,label:'Wed, Dec 09 · 01:00 PM',name:'Cozy Creations',duration:25},
+  ]);
+  assert.equal(p.container.children[0].children[1].children[0].textContent,'Wed, Dec 09 · 09:00\u00a0AM');
+  assert.equal(p.container.children[1].children[1].children[0].textContent,'Wed, Dec 09 · 01:00\u00a0PM');
+});
+
+test('inline month picker uses offered dates and preserves selection when browsing', () => {
+  const p=page([
+    {id:'current',date:'2026-11-17',open:4,label:'Current',name:'Workshop',duration:60},
+    {id:'later',date:'2026-12-03',open:8,label:'Later',name:'Workshop',duration:60},
+  ],true);
+  assert.equal(p.calendarConfig.inline,true);
+  assert.deepEqual(Array.from(p.calendarConfig.enable),['2026-11-17','2026-12-03']);
+  assert.equal(p.dateInput.hidden,true);
+  p.calendarConfig.onChange([], '');
+  assert.equal(p.container.children.length,1);
+  p.calendarConfig.onChange([], '2026-12-03');
+  assert.equal(p.select.value,'current');
+  assert.equal(p.summary.hidden,false);
+  p.nav.listeners.keydown({key:'Enter',preventDefault(){}});
+  assert.equal(p.nav.clicked,true);
+  p.nav.clicked=false;p.nav.listeners.keydown({key:'Tab'});assert.equal(p.nav.clicked,false);
+});
+
+test('seat limit and selected reservation survive browsing another day or month', () => {
   const p = page([
     {id:'current',open:2,limit:5,date:'2026-11-17',label:'Tue, Nov 17 · 11:15 AM',name:'Workshop',duration:110},
     {id:'next',open:8,limit:8,date:'2026-11-23',label:'Mon, Nov 23 · 12:00 PM',name:'Workshop',duration:120},
   ]);
   assert.equal(p.summary.hidden,true);
-  p.weekButtons[1].listeners.click();
+  p.chooseDay('2026-11-23');
   assert.equal(p.summary.hidden,false);
   assert.equal(p.summary.textContent,'Selected session: Tue, Nov 17 · 11:15 AM');
   assert.equal(p.select.value,'current');
@@ -47,15 +92,15 @@ test('seat limit follows selected session even while browsing another week', () 
   assert.equal(p.select.value,'next');
   assert.equal(p.quantity.max,'8');
   assert.equal(p.summary.hidden,true);
-  p.weekButtons[1].listeners.click();
+  p.chooseDay('2026-12-01');
   assert.equal(p.summary.hidden,false);
   assert.match(p.summary.textContent,/Mon, Nov 23/);
-  assert.equal(p.container.children[0].textContent,'No sessions this week.');
-  p.weekButtons[0].listeners.click();
+  assert.equal(p.container.children[0].textContent,'No sessions on this day.');
+  p.chooseDay('2026-11-23');
   assert.equal(p.summary.hidden,true);
 });
 
-test('session options must fit the whole group and update with seats and week navigation', () => {
+test('session options must fit the whole group and update with seats and day navigation', () => {
   const rows = [0,2,3,5].map((open,i)=>({id:i===3?'current':String(i),open,date:'2026-11-17',label:'Tuesday',name:'Workshop',duration:60}));
   const p = page(rows);
   const radios = () => p.container.children.map(row=>row.children[0]);
@@ -67,8 +112,23 @@ test('session options must fit the whole group and update with seats and week na
   assert.deepEqual(radios().map(r=>r.disabled),[true,false,false,false]);
   p.quantity.value='4';p.quantityEvents.input();
   assert.equal(p.submit.disabled,true);
-  p.weekButtons[1].listeners.click();p.weekButtons[0].listeners.click();
+  p.chooseDay('2026-11-18');p.chooseDay('2026-11-17');
   assert.deepEqual(radios().map(r=>r.disabled),[true,true,true,false]);
+});
+
+test('only the selected day is shown, including multiple times and full sessions', () => {
+  const p = page([
+    {id:'current',open:2,date:'2026-11-17',label:'Morning',name:'Workshop',duration:60},
+    {id:'later',open:0,date:'2026-11-17',label:'Afternoon',name:'Workshop',duration:60},
+    {id:'tomorrow',open:8,date:'2026-11-18',label:'Tomorrow',name:'Workshop',duration:60},
+  ]);
+  assert.equal(p.container.children.length,2);
+  assert.equal(p.container.children[1].children[0].disabled,true);
+  p.chooseDay('2026-11-18');
+  assert.equal(p.container.children.length,1);
+  assert.equal(p.select.value,'current');
+  assert.equal(p.quantity.value,'2');
+  assert.match(p.label.textContent,/Nov 18/);
 });
 
 test('current booking seats count toward the edit limit but not the open label', () => {

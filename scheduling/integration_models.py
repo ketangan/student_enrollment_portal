@@ -5,7 +5,7 @@ from django.db.models.functions import Lower
 
 
 class IntegrationConnection(models.Model):
-    """Saved preparation only; intentionally has no enabled/connected flag."""
+    """Archived setup records for retired integrations; no active read/write UI."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     profile = models.ForeignKey("scheduling.SchedulingProfile", on_delete=models.PROTECT, related_name="connections")
@@ -31,8 +31,3 @@ class IntegrationConnection(models.Model):
     @property
     def credential_saved(self):
         return bool(self.credential_ciphertext)
-
-    @property
-    def provider_spec(self):
-        from .integrations.registry import provider
-        return provider(self.provider)

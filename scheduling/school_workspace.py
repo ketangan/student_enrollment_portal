@@ -21,7 +21,7 @@ from core.services.portal_environment import request_environment, school_environ
 from core.services.school_permissions import get_school_membership
 from .access import location_restricted, require_access, require_location_access, staff_locations
 from .appointment_models import LessonBookingOffer
-from .appointments import preview_enabled
+from .appointments import preview_enabled, self_booking_enabled
 from .camps import check_registration, scoped_camps
 from .calendar import MAX_EVENTS, date_window, local_times
 from .capabilities import has_capability
@@ -30,7 +30,7 @@ from .lessons import scheduled_lessons
 from .location_filters import staff_location
 from .models import Camp, SchedulingProfile, Session
 from .requests import accepts_requests, catalogs_for
-from .school_navigation import navigation_policy
+from .school_navigation import navigation_policy, workflow_policy
 from .setup import records
 from .views import _context
 
@@ -243,7 +243,7 @@ def school_schedule(request, school_slug):
     form = ScheduleFilterForm(request.GET, profile=profile, lessons=features["lessons"])
     valid = form.is_valid() and context["location_filter"].is_valid()
     context.update(schedule_filter=form, journey_features=features, hide_setup_tabs=True,
-                   trial_booking_available=features["lessons"] and preview_enabled(), dashboard_location_form=None)
+                   trial_booking_available=features["lessons"] and self_booking_enabled(profile.school), dashboard_location_form=None)
     if valid:
         view_context, window = _schedule_views(request, profile, features, form, context["location_filter"])
         context.update(view_context)
@@ -286,12 +286,13 @@ def _enrollment_permissions(request, school):
 @require_GET
 def school_programs(request, school_slug):
     profile, role, features = _staff_access(request, school_slug)
+    features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
     context = _context(request, profile, role, "programs")
     location = context["location_filter"]
     enrollment, edit_enrollment = _enrollment_permissions(request, profile.school)
     context.update(journey_features=features, enrollment_available=enrollment,
                    can_edit_enrollment=edit_enrollment, hide_setup_tabs=True,
-                   trial_booking_available=features["lessons"] and preview_enabled())
+                   trial_booking_available=features["lessons"] and self_booking_enabled(profile.school))
     if location.is_valid():
         groups = []
         if enrollment:
@@ -337,14 +338,18 @@ def _public_context(request, school_slug):
     profile = get_object_or_404(profiles, school__slug=school_slug, enabled=True, school__is_active=True)
     features = _features(profile, _policy(profile.school))
     features["lessons"] &= profile.lessons_enabled
+    features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
     return {"profile": profile, "business": profile.school, "journey_features": features,
-            "trial_booking_available": features["lessons"] and preview_enabled()}
+            "trial_booking_available": features["lessons"] and self_booking_enabled(profile.school)}
 
 
 @never_cache
 @require_GET
 def school_public(request, school_slug):
-    return render(request, "scheduling/school/public.html", _public_context(request, school_slug))
+    context = _public_context(request, school_slug)
+    if not navigation_policy(context["business"])["public_page_enabled"]:
+        raise Http404("Page not found")
+    return render(request, "scheduling/school/public.html", context)
 
 
 PUBLIC_CAMP_SCAN_LIMIT = 100

@@ -107,6 +107,7 @@
 }
 .calendar-legend {color:var(--dash-muted);border-color:var(--dash-border);}
 #calendar-editor {--booking-dialog-width:640px;}
+#calendar-editor:has(.reservation-editor) {--booking-dialog-width:680px;}
 #calendar-editor header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
 .booking-admin #calendar-editor h2 {font-size:18px;margin:0;}
 #calendar-editor-body .setup-form {max-width:none;}

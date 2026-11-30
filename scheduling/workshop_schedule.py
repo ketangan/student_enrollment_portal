@@ -24,6 +24,28 @@ SALT = "scheduling.workshop-schedule.v1"
 WEEKDAYS = list(enumerate(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]))
 
 
+def add_weekday_times(form, defaults=None):
+    for day, label in WEEKDAYS:
+        form.fields[f"weekday_time_{day}"] = forms.TimeField(required=False,
+            label=label, widget=forms.TimeInput(format="%H:%M", attrs={"type": "time", "data-weekday-time": day}))
+        form.initial[f"weekday_time_{day}"] = (defaults or {}).get(day, form.initial.get("start_time"))
+
+
+def weekday_times(form, values, days):
+    values["weekday_times"] = {}
+    for day in days:
+        name = f"weekday_time_{day}"
+        value = values.get(name)
+        # Previously opened forms still submit the single start-time field.
+        if (value is None and form.add_prefix(name) not in form.data
+                and not form.data.get(form.add_prefix("repeat_date"))):
+            value = values.get("start_time")
+        if value is None:
+            form.add_error(name, "Choose a start time.")
+        else:
+            values["weekday_times"][day] = value
+
+
 def offering_for(user, slug, pk, action):
     profile, role = require_location_access(user, slug,
         "setup.edit" if action == "cancel" else "sessions.edit", capability="workshops")
@@ -78,12 +100,33 @@ class ScheduleForm(forms.Form):
                 self.fields["notify_customers"] = forms.ChoiceField(required=False, initial="1",
                     choices=[("1", "Notify customers"), ("0", "Do not notify customers")], widget=forms.HiddenInput)
                 self.initial.update(scope="following", duration_minutes=round((seed.ends_at-seed.starts_at).total_seconds()/60), capacity=seed.capacity)
+                zone = ZoneInfo(offering.location.timezone_name)
+                defaults = {}
+                for start in offering.sessions.filter(series_id=seed.series_id,
+                        starts_at__gte=seed.starts_at, canceled_at__isnull=True).order_by("starts_at").values_list("starts_at", flat=True):
+                    local = timezone.localtime(start, zone)
+                    defaults.setdefault(local.weekday(), local.time())
+                self.series_weekdays = list(defaults)
+                add_weekday_times(self, defaults)
+                for day in set(range(7)) - set(defaults):
+                    self.fields.pop(f"weekday_time_{day}")
+                self.fields["start_time"].required = False
+
+    @property
+    def weekday_time_fields(self):
+        return [self[name] for name in self.fields if name.startswith("weekday_time_")]
 
     def clean(self):
         values = super().clean()
         if self.errors:
             return values
         if self.seed and self.action != "create":
+            if self.action == "edit":
+                if values.get("scope") == "one":
+                    if not values.get("start_time"):
+                        self.add_error("start_time", "Choose a start time.")
+                else:
+                    weekday_times(self, values, self.series_weekdays)
             return values
         today = timezone.localdate(timezone=ZoneInfo(self.offering.location.timezone_name))
         if not today <= values["first_date"] <= values["last_date"] <= today + timedelta(days=180):
@@ -97,6 +140,8 @@ class WorkshopScheduleForm(ScheduleForm):
     """Optional initial schedule, validated by the existing recurrence form."""
     mode = forms.ChoiceField(required=False, initial="", label="Sessions",
         choices=[("", "Add times later"), ("once", "One session"), ("repeat", "Repeating sessions")])
+    weekdays = forms.TypedMultipleChoiceField(required=False, coerce=int,
+        choices=WEEKDAYS, label="Repeat on", widget=forms.CheckboxSelectMultiple)
 
     def __init__(self, *args, profile, **kwargs):
         from copy import deepcopy
@@ -104,7 +149,8 @@ class WorkshopScheduleForm(ScheduleForm):
         from .models import Offering
         super().__init__(*args, offering=Offering(), action="create", **kwargs)
         self.fields["mode"] = deepcopy(self.base_fields["mode"])
-        self.order_fields(["mode", "first_date", "last_date", "interval",
+        self.fields["weekdays"] = deepcopy(self.base_fields["weekdays"])
+        self.order_fields(["mode", "first_date", "weekdays", "last_date", "interval",
             "start_time", "duration_minutes", "room", "capacity"])
         self.fields.pop("preview_token")
         self.fields.pop("weekday")
@@ -113,14 +159,21 @@ class WorkshopScheduleForm(ScheduleForm):
         self.fields["room"].queryset = Room.objects.filter(location__in=staff_locations(profile))
         for field in self.fields.values():
             field.required = False
+        add_weekday_times(self)
 
     def clean(self):
         values = forms.Form.clean(self)
         if not values.get("mode"):
             return values
-        required = ["first_date", "start_time", "duration_minutes", "capacity"]
+        required = ["first_date", "duration_minutes", "capacity"]
+        if values["mode"] == "once":
+            required.append("start_time")
         if values["mode"] == "repeat":
             required += ["last_date", "interval"]
+            if not values.get("weekdays"):
+                self.add_error("weekdays", "Choose at least one day.")
+            weekday_times(self, values, values.get("weekdays", []))
+            values["start_time"] = values.get("start_time") or datetime.min.time()
         for name in required:
             if values.get(name) is None:
                 self.add_error(name, "This field is required.")
@@ -128,7 +181,7 @@ class WorkshopScheduleForm(ScheduleForm):
             return values
         values["weekday"] = values["first_date"].weekday()
         if values["mode"] == "once":
-            values.update(last_date=values["first_date"], weekday=values["first_date"].weekday(), interval=1)
+            values.update(last_date=values["first_date"], weekday=values["first_date"].weekday(), weekdays=[], interval=1)
         # Parent workshop validation can fail before a location is assigned.
         if not self.offering.location_id:
             return values
@@ -143,19 +196,24 @@ class NewSessionForm(ScheduleForm):
     starts_at = forms.DateTimeField(label="Date and time",
         widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}))
     mode = forms.ChoiceField(label="Repeats", initial="once",
-        choices=[("once", "Does not repeat"), ("repeat", "Repeats weekly")])
+        choices=[("once", "Does not repeat"), ("repeat", "Repeats every")])
     visibility = forms.ChoiceField(label="Visibility", initial="published", widget=forms.RadioSelect,
         choices=[("published", "Publish"), ("draft", "Save as draft")])
     creation_token = forms.CharField(required=False, widget=forms.HiddenInput)
+    weekdays = forms.TypedMultipleChoiceField(required=False, coerce=int,
+        choices=WEEKDAYS, label="Repeat on", widget=forms.CheckboxSelectMultiple)
+    repeat_date = forms.DateField(required=False, label="Starts on", widget=forms.DateInput(attrs={"type": "date"}))
 
     def __init__(self, *args, **kwargs):
         from copy import deepcopy
         super().__init__(*args, **kwargs)
-        for name in ("mode", "visibility", "creation_token", "starts_at"):
+        for name in ("mode", "visibility", "creation_token", "starts_at", "weekdays", "repeat_date"):
             self.fields[name] = deepcopy(self.base_fields[name])
         self.fields.pop("weekday")
         self.fields.pop("first_date")
         self.fields.pop("start_time")
+        self.fields["starts_at"].required = False
+        self.initial["repeat_date"] = self.initial.get("first_date")
         if self.initial.get("first_date") and self.initial.get("start_time"):
             self.initial["starts_at"] = f'{self.initial["first_date"]}T{self.initial["start_time"]}'
         # Accept already-open forms using the previous date/time fields.
@@ -171,8 +229,11 @@ class NewSessionForm(ScheduleForm):
             self.initial["room"] = rooms[0].pk
             self.fields["room"].disabled = True
             self.fields["room"].widget = forms.HiddenInput()
-        self.order_fields(["starts_at", "duration_minutes", "capacity", "mode", "interval",
+        if self.initial.get("first_date"):
+            self.initial.setdefault("weekdays", [self.initial["first_date"].weekday()])
+        self.order_fields(["starts_at", "duration_minutes", "capacity", "mode", "weekdays", "interval",
             "last_date", "room", "visibility", "preview_token"])
+        add_weekday_times(self)
 
     def full_clean(self):
         with timezone.override(ZoneInfo(self.offering.location.timezone_name)):
@@ -183,12 +244,19 @@ class NewSessionForm(ScheduleForm):
         if values.get("starts_at"):
             local = timezone.localtime(values["starts_at"], ZoneInfo(self.offering.location.timezone_name))
             values.update(first_date=local.date(), start_time=local.time())
+        if values.get("mode") == "repeat" and values.get("repeat_date"):
+            values.update(first_date=values["repeat_date"], start_time=values.get("start_time", datetime.min.time()))
+        if not values.get("first_date"):
+            self.add_error("repeat_date" if values.get("mode") == "repeat" else "starts_at", "Choose a start date and time.")
         if values.get("mode") == "once" and values.get("first_date"):
-            values.update(last_date=values["first_date"], interval=1)
+            values.update(last_date=values["first_date"], interval=1, weekdays=[])
         elif values.get("mode") == "repeat":
+            if not values.get("weekdays"):
+                self.add_error("weekdays", "Choose at least one day.")
             for name in ("last_date", "interval"):
                 if not values.get(name):
                     self.add_error(name, "This field is required.")
+            weekday_times(self, values, values.get("weekdays", []))
         if values.get("first_date"):
             values["weekday"] = values["first_date"].weekday()
         return super().clean()
@@ -219,10 +287,13 @@ def creation_plan(offering, values):
     zone = ZoneInfo(offering.location.timezone_name)
     rows = []
     series_id = uuid.uuid4()
-    for wall in rrule(WEEKLY, byweekday=values["weekday"], interval=values["interval"],
-            dtstart=datetime.combine(values["first_date"], values["start_time"]),
+    for wall in rrule(WEEKLY, byweekday=values.get("weekdays") or values["weekday"], wkst=0, interval=values["interval"],
+            dtstart=datetime.combine(values["first_date"], datetime.min.time()),
             until=datetime.combine(values["last_date"], datetime.max.time())):
-        start = local_datetime(wall.date(), wall.time(), zone)
+        start = local_datetime(wall.date(), values.get("weekday_times", {}).get(wall.weekday(), values["start_time"]), zone)
+        # A 24-hour session can overlap the next local day at a DST transition.
+        if rows and rows[-1].ends_at > start.astimezone(ZoneInfo("UTC")):
+            raise ValidationError(f"{wall:%b %d, %Y}: This session overlaps the previous session in this schedule. Shorten the duration or change the selected days.")
         session = Session(offering=offering, starts_at=start,
             ends_at=start.astimezone(ZoneInfo("UTC")) + timedelta(minutes=values["duration_minutes"]),
             room=values["room"], capacity=values["capacity"], is_published=True,
@@ -310,7 +381,7 @@ def save(user, slug, offering_pk, action, data, seed=None, *, session_editor=Fal
                     command.update({field.name: field.value() or "" for field in child.hidden_fields()})
                     if action == "edit":
                         local = timezone.localtime(session.starts_at, zone)
-                        start = local_datetime(local.date(), values["start_time"], zone)
+                        start = local_datetime(local.date(), values.get("weekday_times", {}).get(local.weekday(), values["start_time"]), zone)
                         for name, value in {"starts_at": start.isoformat(), "duration_minutes": values.get("duration_minutes", child.initial["duration_minutes"]),
                                 "room": str(session.room_id or ""), "capacity": values.get("capacity", session.capacity),
                                 "notify_customers": values.get("notify_customers", "1")}.items():

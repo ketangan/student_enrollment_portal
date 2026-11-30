@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ booking_navigation.section.label|default:'Bookings' }}{% endblock %} | Pontora</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
-  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261117-notification-visibility">
+  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261123-editor-surface">
   <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261115-select-controls">
-  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261116-participant-fit">
+  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261129-shared-settings">
+  <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261129-settings-review">
   <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
 <link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261006-color-settings">
 {% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261109-session-grids">{% endif %}
@@ -63,7 +64,7 @@
       <h1>{{ booking_navigation.section.label }}</h1>
       <p>{{ business }}</p>
     </div>{% endblock %}
-    {% if booking_navigation.section.tabs and not hide_setup_tabs %}{% include 'scheduling/settings/navigation.html' %}{% endif %}
+    {% block page_navigation %}{% if booking_navigation.section.tabs and not hide_setup_tabs %}{% include 'scheduling/settings/navigation.html' %}{% endif %}{% endblock %}
     {% endif %}
     {% for message in messages %}<div class="notice {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>{% endfor %}
     {% if dashboard_location_form.errors %}<div class="notice error" role="alert">Choose a valid location or select All locations. {{ dashboard_location_form.location.errors }}</div>
@@ -77,7 +78,7 @@
   <script defer src="{% static 'school_admin/column-filters.js' %}"></script>
   <script defer src="{% static 'scheduling/session-preflight.js' %}?v=20261117-notify-changes"></script>
   <script defer src="{% static 'scheduling/session-fields.js' %}?v=20261116-session-review"></script>
-  <script defer src="{% static 'scheduling/reservation-fields.js' %}?v=20261117-selected-seat-limit"></script>
+  <script defer src="{% static 'scheduling/reservation-fields.js' %}?v=20261123-editor-surface"></script>
   {% if simplified_school %}<script defer src="{% static 'scheduling/inline-editor.js' %}?v=20261109-grid-targets"></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>

@@ -1,19 +1,36 @@
-{% extends 'scheduling/base.html' %}
-{% block title %}{% if item.notice_kind == 'payment_request' %}Payment request{% else %}Confirmation message{% endif %}{% endblock %}
-{% block content %}
-{% if item.notice_kind == 'payment_request' %}<a href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.reservation.public_id %}">Back to reservation</a>{% elif item.reservation_id %}<a href="{% url 'scheduling:guest_communication' school_slug=business.slug %}">Back to guest communication</a>{% else %}<a href="{% url 'scheduling:messages' school_slug=business.slug %}">Messages</a>{% endif %}
-<h2>{{ item.subject }}</h2><p>To: {{ item.recipient }}</p>
-<p><strong>{{ item.get_state_display }}</strong> &middot; {{ item.attempts }} attempt{{ item.attempts|pluralize }}</p>
+{% extends 'shared/settings_base.html' %}
+{% load static %}
+{% block title %}{% if item.notice_kind == 'payment_request' %}Payment request{% else %}Email details{% endif %}{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review"><link rel="stylesheet" href="{% static 'scheduling/guest-communication.css' %}?v=20261129-history-cleanup">{% endblock %}
+{% block settings_content %}
+<div class="communication-message">
+<div class="section-heading communication-heading">
+{% if item.notice_kind == 'payment_request' %}<a class="communication-back" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.reservation.public_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to reservation</a>{% elif item.reservation_id %}<a class="communication-back" href="{% url 'scheduling:guest_communication' school_slug=business.slug %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to guest communication</a>{% else %}<a class="communication-back" href="{% url 'scheduling:messages' school_slug=business.slug %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Messages</a>{% endif %}
+<span data-message-status>{% include 'scheduling/message_status.html' with message=item compact=True %}</span>
+</div>
+<div data-message-content data-message-id="{{ item.public_id }}">
+{% if not history_preview %}
 {% if blocker %}<p class="notice">Waiting for an <a href="{% url 'scheduling:message_detail' school_slug=business.slug public_id=blocker.public_id %}">earlier message</a> ({{ blocker.get_state_display }}). This update will not be processed until that message is resolved.</p>{% endif %}
-{% if item.state == 'retry' %}<p>Next local attempt: {{ item.next_attempt_at|date:'M j, Y, g:i A' }}. Process the queue after that time.</p>{% endif %}
 {% if item.state == 'uncertain' %}<p class="notice error">The outcome is unknown. Automatic retries and later messages for this booking are blocked to avoid duplicates. Check the email provider before suppressing this message to release newer updates.{% if not item.reservation_id %} No external email was sent in this local preview.{% endif %}</p>{% endif %}
 {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
-<section class="location-section"><h3>Message preview</h3><pre class="message-body">{{ message_body|urlize }}</pre></section>
-{% if can_edit_setup %}{% if queue_available or item.can_suppress %}<form method="post" class="setup-form">{% csrf_token %}
-<div class="form-field check-field"><label for="message-confirm">I have reviewed this message and its status</label><input id="message-confirm" type="checkbox" name="confirm" value="yes" required></div>
-<div class="actions">{% if queue_available %}<button type="submit" name="action" value="queue">{% if item.reservation_id %}Queue notification{% else %}Queue local attempt{% endif %}</button>{% endif %}{% if item.can_suppress %}<button type="submit" name="action" value="suppress">Suppress message</button>{% endif %}</div>
+{% endif %}
+<div class="communication-email-detail">
+{% include 'scheduling/email_preview.html' with fit_content=True %}
+<div class="communication-email-info">
+<dl class="communication-metadata"><div><dt>Subject</dt><dd>{{ item.subject }}</dd></div><div><dt>To</dt><dd>{{ item.recipient }}</dd></div><div><dt>Created</dt><dd>{{ item.created_at|date:'M j, Y, g:i A' }}</dd></div><div><dt>Status</dt><dd>{{ item.get_state_display }}</dd></div><div><dt>Delivery attempts</dt><dd>{{ item.attempts }}</dd></div></dl>
+{% if not history_preview %}<details class="email-default communication-delivery" {% if error or item.state == 'uncertain' %}open{% endif %}>
+<summary>Delivery details</summary>
+{% if item.state == 'retry' %}<p>Next {% if not item.reservation_id %}local {% endif %}attempt: {{ item.next_attempt_at|date:'M j, Y, g:i A' }}.</p>{% endif %}
+{% if attempts %}<div class="table-scroll message-table" tabindex="0" role="region" aria-label="Attempt history"><table><thead><tr><th>Attempt</th><th>Started</th><th>Finished</th><th>Outcome</th><th>Reason</th></tr></thead>
+<tbody>{% for attempt in attempts %}<tr><td>{{ attempt.number }}</td><td>{{ attempt.started_at|date:'M j, g:i A' }}</td><td>{{ attempt.finished_at|date:'M j, g:i A'|default:'-' }}</td><td>{{ attempt.outcome_label }}</td><td>{{ attempt.result_label }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No delivery attempts.</p>{% endif %}
+{% if can_edit_setup %}{% if queue_available or item.can_suppress %}<form method="post" action="{% url 'scheduling:message_detail' school_slug=business.slug public_id=item.public_id %}" class="settings-form communication-delivery-actions">{% csrf_token %}
+<label class="email-tls"><input id="message-confirm-{{ item.public_id }}" type="checkbox" name="confirm" value="yes" required>I have reviewed this message and its status</label>
+<div class="email-actions">{% if queue_available %}<button type="submit" name="action" value="queue">{% if item.reservation_id %}Queue notification{% else %}Queue local attempt{% endif %}</button>{% endif %}{% if item.can_suppress %}<button type="submit" name="action" value="suppress">Suppress message</button>{% endif %}</div>
 </form>{% endif %}{% endif %}
-<section class="location-section"><h3>Attempt history</h3>
-<div class="table-scroll message-table" tabindex="0" role="region" aria-label="Attempt history"><table><thead><tr><th>Attempt</th><th>Started</th><th>Finished</th><th>Outcome</th><th>Reason</th></tr></thead>
-<tbody>{% for attempt in attempts %}<tr><td>{{ attempt.number }}</td><td>{{ attempt.started_at|date:'M j, g:i A' }}</td><td>{{ attempt.finished_at|date:'M j, g:i A'|default:'-' }}</td><td>{{ attempt.outcome_label }}</td><td>{{ attempt.result_label }}</td></tr>{% empty %}<tr><td colspan="5">No delivery attempts.</td></tr>{% endfor %}</tbody></table></div></section>
+</details>{% endif %}
+</div>
+</div>
+</div>
+</div>
 {% endblock %}
+{% block scripts %}<script defer src="{% static 'scheduling/email-preview-size.js' %}?v=20261129"></script>{% endblock %}

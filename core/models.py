@@ -15,7 +15,7 @@ from core.services.form_utils import resolve_label
 from core.services import feature_flags as ff
 from core.services.admin_themes import THEME_CHOICES, DEFAULT_THEME_KEY
 from django.conf import settings
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 
 # How many days a trial lasts. Single source of truth — do not hardcode elsewhere.
 TRIAL_LENGTH_DAYS = 30
@@ -117,6 +117,10 @@ class SchoolFeatures:
     def broadcast_enabled(self) -> bool:
         return bool(self._flags().get("broadcast_enabled", False))
 
+    @property
+    def enable_email_branding(self) -> bool:
+        return bool(self._flags().get("enable_email_branding", False))
+
 
 class School(models.Model):
     """
@@ -185,6 +189,12 @@ class School(models.Model):
     smtp_password = models.CharField(max_length=255, blank=True, default="")
     smtp_from_email = models.EmailField(max_length=255, blank=True, default="")
     smtp_use_tls = models.BooleanField(default=True)
+
+    use_email_branding = models.BooleanField(default=False)
+    email_brand_name = models.CharField(max_length=120, blank=True)
+    email_brand_color = models.CharField(max_length=7, default="#2563eb",
+        validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$", "Choose a six-digit hex color.")])
+    email_signoff = models.TextField(max_length=1000, blank=True)
 
     # School-managed overrides for YAML slot values (fees, URLs, messages).
     # Keys match slot keys declared in override_slots: section of the school's YAML.
@@ -527,7 +537,9 @@ class SchoolEmailTemplate(models.Model):
         ("", "Staff-composed email"), ("party_confirmation", "Party confirmation"),
         ("party_reminder", "Guest-selection reminder"), ("workshop_confirmation", "Workshop confirmation"),
         ("payment_request", "Party payment request"), ("rescheduled", "Workshop schedule update"),
-        ("canceled", "Workshop cancellation")])
+        ("canceled", "Workshop cancellation"), ("booking_updated", "Reservation update"),
+        ("party_appointment_reminder", "Party appointment reminder"),
+        ("workshop_appointment_reminder", "Workshop appointment reminder")])
     heading = models.CharField(max_length=160, blank=True)
     booking_action_enabled = models.BooleanField(default=True)
     booking_guide_enabled = models.BooleanField(default=True)

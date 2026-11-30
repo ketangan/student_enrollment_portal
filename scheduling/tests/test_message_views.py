@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from html.parser import HTMLParser
 import uuid
 
 import pytest
@@ -19,6 +20,19 @@ pytestmark = pytest.mark.django_db
 
 def route(profile,name,**extra):
     return reverse("scheduling:"+name,kwargs={"school_slug":profile.school.slug,**extra})
+
+
+class PreviewFrame(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        if tag == 'iframe':
+            self.frame = dict(attrs)
+
+
+def rendered_preview(response):
+    parser = PreviewFrame()
+    parser.feed(response.content.decode())
+    assert parser.frame['sandbox'] == ''
+    return parser.frame['srcdoc']
 
 
 def test_inbox_owner_settings_process_and_stale_edit(enabled,booking_member,booking_user,client,mailoutbox):
@@ -71,6 +85,27 @@ def test_detail_confirm_retry_suppression_and_scope(enabled,booking_member,booki
     assert client.get(route(enabled,"message_detail",public_id=uuid.uuid4())).status_code==404
 
 
+def test_inline_content_preserves_confirmation_errors_and_post_redirect(enabled, booking_member, booking_user, client):
+    item = capture(enabled)
+    client.force_login(booking_user)
+    path = route(enabled, 'message_detail', public_id=item.public_id)
+    response = client.get(path)
+    html = response.content.decode()
+    assert f'data-message-content data-message-id="{item.public_id}"' in html
+    assert f'id="message-confirm-{item.public_id}"' in html
+    assert f'action="{path}"' in html
+    invalid = client.post(path, {'action':'suppress'})
+    assert invalid.status_code == 400
+    assert b'data-message-content' in invalid.content
+    assert b'Confirm the message action first.' in invalid.content
+    saved = client.post(path, {'action':'suppress', 'confirm':'yes'}, follow=True)
+    assert saved.redirect_chain == [(path, 302)]
+    assert b'data-message-status' in saved.content and b'Suppressed' in saved.content
+    assert b'Suppress message' not in saved.content
+    item.refresh_from_db()
+    assert item.state == 'suppressed'
+
+
 def test_unknown_and_empty_attempt_history(enabled,booking_member,booking_user,client):
     item=capture(enabled)
     client.force_login(booking_user)
@@ -79,6 +114,60 @@ def test_unknown_and_empty_attempt_history(enabled,booking_member,booking_user,c
     msg.process_batch(enabled.pk,outcome="uncertain")
     result=client.get(url)
     assert b"outcome is unknown" in result.content and b"Queue local attempt" not in result.content
+
+
+@pytest.mark.parametrize("branded", [True, False])
+def test_detail_reuses_saved_email_preview_without_current_branding(enabled, booking_member, booking_user, client, branded):
+    from django.utils.html import escape
+    from scheduling.booking_email_templates import presentation
+    layout = {"branded": branded, "brand": "Saved business name", "color": "#ff8a92",
+        "heading": "Your booking", "details": [["Participants", "3"]],
+        "actions": [{"label": "Add guest details", "url": "https://example.invalid/private-guests", "kind": "guests"},
+                    {"label": "Make payment", "url": "https://example.invalid/private-payment", "kind": "payment"},
+                    {"label": "Design guide (PDF)", "url": "https://example.invalid/guide", "kind": "guide"}]}
+    item = capture(enabled, body="<p>Hello <strong>Sam</strong></p>", email_layout=layout)
+    client.force_login(booking_user)
+    response = client.get(route(enabled, "message_detail", public_id=item.public_id))
+    assert response.status_code == 200
+    assert "style-src-attr 'unsafe-inline'" in response["Content-Security-Policy"]
+    assert "default-src 'self'" in response["Content-Security-Policy"]
+    assert "frame-ancestors 'none'" in response["Content-Security-Policy"]
+    assert "no-store" in response["Cache-Control"]
+    html = response.content.decode()
+    preview = rendered_preview(response)
+    assert 'sandbox=""' in html
+    assert f'srcdoc="{escape(preview)}"' in html
+    assert preview == presentation(item.body, layout, preview=True)[1]
+    assert '<strong>Sam</strong>' in preview
+    assert "Participants" in preview and "3" in preview
+    assert all(action['label'] in preview for action in layout['actions'])
+    assert 'href=' not in preview
+    assert ("Saved business name" in preview) is branded
+    assert ("#ff8a92" in preview) is branded
+    assert '<details class="email-default communication-delivery" >' in html
+    assert '<table' not in html  # No empty delivery table; iframe markup is escaped.
+    item.refresh_from_db()
+    assert item.state == "queued" and item.attempts == 0
+    assert "style-src-attr" not in client.get(route(enabled, "messages"))["Content-Security-Policy"]
+
+
+@pytest.mark.parametrize("is_html", [True, False])
+def test_detail_formats_legacy_bodies_without_running_html(enabled, booking_member, booking_user, client, is_html):
+    body = '<p>Hello <strong>Sam</strong></p><script>alert(1)</script>' if is_html else 'Hello Sam\n\n2 < 3\n<fake>literal</fake>'
+    item = capture(enabled, body=body)
+    item.is_html = is_html
+    item.save(update_fields=['is_html'])
+    client.force_login(booking_user)
+    response = client.get(route(enabled, "message_detail", public_id=item.public_id))
+    preview = rendered_preview(response)
+    assert '<script' not in preview
+    assert "Hello" in preview
+    if is_html:
+        assert '<strong>Sam</strong>' in preview
+    else:
+        assert "2 &lt; 3" in preview and "&lt;fake&gt;literal&lt;/fake&gt;" in preview
+        assert '<br>' in preview
+    assert "background:#ff8a92" not in preview
 
 
 @pytest.mark.parametrize("unresolved", ["sending", "uncertain"])

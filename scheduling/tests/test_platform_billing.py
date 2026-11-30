@@ -166,7 +166,8 @@ def test_booking_settings_link_to_shared_billing_for_owner_only(client, role):
         assert b"days remaining" in billing.content
         assert b">Submissions</a>" not in billing.content
         assert b"Agreed future upgrade" not in billing.content
-        assert b"Back to settings" in billing.content
+        assert b"Back to settings" not in billing.content
+        assert b'data-settings-layout' in billing.content
         assert reverse("scheduling:locations", args=[school.slug]).encode() in billing.content
 
 
@@ -183,6 +184,11 @@ def test_booking_billing_uses_booking_shell_for_owner_and_superadmin(client, sup
     response = client.get(reverse("scheduling:school_billing", args=[school.slug]))
     assert response.status_code == 200
     assert "scheduling/base.html" in [t.name for t in response.templates]
+    assert "shared/settings_base.html" in [t.name for t in response.templates]
+    assert b'data-settings-layout' in response.content
+    assert b'Back to settings' not in response.content
+    assert b'Billing &amp; Plan' not in response.content
+    assert b'admin/billing-settings.css' in response.content
     assert b'aria-label="Bookings"' in response.content
     assert b">Submissions</a>" not in response.content
     assert b">Leads</a>" not in response.content

@@ -14,9 +14,10 @@ pytestmark = pytest.mark.django_db
 
 
 def activate(stock):
-    stock.profile.branded_booking_email = True
-    stock.profile.email_brand_name = 'Test Studio'
-    stock.profile.save()
+    stock.profile.school.feature_flags = {'enable_email_branding': True}
+    stock.profile.school.use_email_branding = True
+    stock.profile.school.email_brand_name = 'Test Studio'
+    stock.profile.school.save()
     emails.seed_defaults(stock.profile)
 
 
@@ -78,9 +79,9 @@ def test_branding_is_opt_in_and_seed_preserves_edits_and_enrollment(stock, booki
     emails.seed_defaults(stock.profile)
     template.refresh_from_db(); enrollment.refresh_from_db()
     assert template.body == '<p>School wording</p>' and enrollment.body == 'Original'
-    assert SchoolEmailTemplate.objects.filter(school=stock.school, purpose='bookings').count() == 6
+    assert SchoolEmailTemplate.objects.filter(school=stock.school, purpose='bookings').count() == 7
     other = SchedulingProfile.objects.create(school=School.objects.create(slug='untouched'))
-    assert not other.branded_booking_email
+    assert not other.school.use_email_branding
     assert not SchoolEmailTemplate.objects.filter(school=other.school).exists()
 
 
@@ -107,8 +108,8 @@ def test_all_events_preserve_facts_and_render_multipart(stock, booking, event):
     if event == 'party_confirmation':
         assert '/guests/' in email.body
     # Future template/branding edits cannot rewrite an already queued email.
-    stock.profile.email_brand_name = 'Changed later'
-    stock.profile.save()
+    stock.profile.school.email_brand_name = 'Changed later'
+    stock.profile.school.save()
     SchoolEmailTemplate.objects.filter(school=stock.school).update(body='Changed later')
     message.refresh_from_db()
     assert emails.make_email(message, EmailMessage, to=[message.recipient]).body == email.body
@@ -136,25 +137,31 @@ def test_sanitized_body_and_escaped_tags_and_layout(stock, booking):
 
 
 def test_brand_save_seeds_and_preview_does_not_write_or_send(stock, mailoutbox):
+    stock.profile.school.feature_flags = {'enable_email_branding': True}
+    stock.profile.school.save()
     path = reverse('scheduling:email_settings', kwargs={'school_slug': stock.school.slug})
     data = {'action': 'preview_brand', 'branded_booking_email': 'on', 'email_brand_name': 'Preview only',
         'email_brand_color': '#2563eb', 'email_signoff': 'See you soon'}
     response = stock.client.post(path, data)
-    assert response.status_code == 200 and 'Preview only' in response.json()['html']
-    stock.profile.refresh_from_db()
-    assert not stock.profile.branded_booking_email and not SchoolEmailTemplate.objects.exists()
+    assert response.status_code == 200 and 'Preview only' not in response.json()['html']
+    stock.profile.school.refresh_from_db()
+    assert not stock.profile.school.use_email_branding and not SchoolEmailTemplate.objects.exists()
     data['action'] = 'save_brand'
     assert stock.client.post(path, data).status_code == 302
-    stock.profile.refresh_from_db()
-    assert stock.profile.branded_booking_email and SchoolEmailTemplate.objects.count() == 6
+    assert stock.client.post(path, {'action': 'save_brand_mode', 'branded_booking_email': 'true'}).status_code == 200
+    stock.profile.school.refresh_from_db()
+    assert stock.profile.school.use_email_branding and SchoolEmailTemplate.objects.count() == 7
     assert not mailoutbox and not BookingMessage.objects.exists()
 
 
 @pytest.mark.parametrize('branded', [True, False])
 @pytest.mark.parametrize('color', ['#ff8a92', '#2563eb'])
 def test_brand_fields_preview_save_and_reload(stock, mailoutbox, branded, color):
+    stock.profile.school.feature_flags = {'enable_email_branding': True}
+    stock.profile.school.use_email_branding = branded
+    stock.profile.school.save()
     path = reverse('scheduling:email_settings', kwargs={'school_slug': stock.school.slug})
-    original = (stock.profile.email_brand_name, stock.profile.email_brand_color, stock.profile.email_signoff)
+    original = (stock.profile.school.email_brand_name, stock.profile.school.email_brand_color, stock.profile.school.email_signoff)
     data = {'action': 'preview_brand', 'email_brand_name': 'Studio & friends',
         'email_brand_color': color, 'email_signoff': 'See you soon!\nThe team'}
     if branded:
@@ -165,15 +172,15 @@ def test_brand_fields_preview_save_and_reload(stock, mailoutbox, branded, color)
     assert ('background:' + color in html) == branded
     assert ('Studio &amp; friends' in html) == branded
     assert 'See you soon!<br>The team' in html
-    stock.profile.refresh_from_db()
-    assert (stock.profile.email_brand_name, stock.profile.email_brand_color, stock.profile.email_signoff) == original
+    stock.profile.school.refresh_from_db()
+    assert (stock.profile.school.email_brand_name, stock.profile.school.email_brand_color, stock.profile.school.email_signoff) == original
     data['action'] = 'save_brand'
     assert stock.client.post(path, data).status_code == 302
-    stock.profile.refresh_from_db()
-    assert stock.profile.branded_booking_email == branded
-    assert stock.profile.email_brand_color == color
-    assert stock.profile.email_brand_name == 'Studio & friends'
-    assert stock.profile.email_signoff == data['email_signoff']
+    stock.profile.school.refresh_from_db()
+    assert stock.profile.school.use_email_branding == branded
+    assert stock.profile.school.email_brand_color == color
+    assert stock.profile.school.email_brand_name == 'Studio & friends'
+    assert stock.profile.school.email_signoff == data['email_signoff']
     response = stock.client.get(path + '?tab=branding')
     assert response.context['brand_preview']['html'] == html
     assert not mailoutbox and not BookingMessage.objects.exists()
@@ -213,15 +220,16 @@ def test_template_preview_retains_tokens_and_binding_without_saving(stock, mailo
 
 @pytest.mark.parametrize('color', ['#GGGGGG', 'red'])
 def test_invalid_brand_color_rejected(stock, color):
-    form = BookingBrandForm({'email_brand_color': color}, instance=stock.profile)
+    form = BookingBrandForm({'email_brand_color': color}, instance=stock.profile.school)
     assert not form.is_valid() and 'email_brand_color' in form.errors
 
 
 def test_pink_brand_uses_readable_text_and_no_demo_copy(stock):
+    activate(stock)
     stock.school.is_demo = True
     stock.school.save()
-    stock.profile.email_brand_color = '#ff8a92'
-    form = BookingBrandForm({'email_brand_color': '#ff8a92', 'branded_booking_email': 'on'}, instance=stock.profile)
+    stock.profile.school.email_brand_color = '#ff8a92'
+    form = BookingBrandForm({'email_brand_color': '#ff8a92', 'branded_booking_email': 'on'}, instance=stock.profile.school)
     assert form.is_valid()
     result = emails.preview(stock.profile, emails.default_template(stock.school, 'party_confirmation'))
     assert '[Demo]' not in result['subject']
@@ -239,7 +247,7 @@ def test_templates_edit_and_preview_stay_on_settings_tab(stock):
     assert b'data-email-form' in response.content and b'data-preview-frame' in response.content
     assert b'data-token="first_name"' in response.content
     assert b'Unused sample' not in response.content
-    assert len(response.context['email_templates']) == 6
+    assert len(response.context['email_templates']) == 7
     template = response.context['selected_template']
     assert f'template={template.pk}'.encode() in response.content
     other = SchoolEmailTemplate.objects.create(school=School.objects.create(slug='outside-email'),
@@ -385,8 +393,8 @@ def test_manual_template_heading_and_retry_keep_original_brand(stock, booking, s
     assert message.email_layout['heading'].startswith('Hello ')
     assert '{{' not in message.email_layout['heading']
     original = message.email_layout
-    stock.profile.email_brand_name = 'Changed later'
-    stock.profile.save()
+    stock.profile.school.email_brand_name = 'Changed later'
+    stock.profile.school.save()
     assert stock.client.post(url(stock, booking), payload).status_code == 302
     message.refresh_from_db()
     assert message.email_layout == original

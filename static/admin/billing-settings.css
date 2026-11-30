@@ -1,0 +1,9 @@
+.settings-billing { font-size:13px; line-height:1.5; }
+.settings-billing > .section-heading h2 { font-size:15px; font-weight:700; margin:0; }
+.settings-billing > p { margin:0 0 12px; }
+.settings-billing > p:last-child { margin-bottom:0; }
+.settings-billing .billing-plan-grid { grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); }
+.settings-billing .billing-plan-card { border-radius:8px; }
+.settings-billing .billing-plan-card:hover { transform:none; box-shadow:none; }
+.settings-billing .billing-price-btn, .settings-billing .dash-action-btn { min-height:44px; }
+.settings-billing .billing-summary { box-shadow:none; border-radius:0; border:0; border-bottom:1px solid var(--dash-border); }

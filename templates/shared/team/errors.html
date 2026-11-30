@@ -1,0 +1,4 @@
+<div role="alert" class="errorlist">
+  {% for field in member_form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
+  {{ member_form.non_field_errors }}
+</div>

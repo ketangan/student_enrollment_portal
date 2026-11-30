@@ -1,0 +1,4 @@
+<header class="settings-heading">
+  <h1>{{ booking_navigation.section.label|default:'Settings' }}</h1>
+  <p>{% if business %}{{ business }}{% else %}{{ school.display_name }}{% endif %}</p>
+</header>

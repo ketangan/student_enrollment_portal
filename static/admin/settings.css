@@ -1,0 +1,127 @@
+/* Shared settings layout. Domain styles own only their specialized content. */
+.settings-tabs { display:flex; gap:0; overflow-x:auto; border-bottom:2px solid var(--dash-border); margin-bottom:24px; }
+.settings-tabs .settings-tab { display:inline-flex; align-items:center; flex-shrink:0; min-height:44px; box-sizing:border-box; padding:10px 20px; font-family:inherit; font-size:13px; line-height:normal; font-weight:500; color:var(--dash-muted); text-decoration:none; background:none; border:0; border-radius:0; border-bottom:3px solid transparent; margin-bottom:-2px; white-space:nowrap; cursor:pointer; transition:color .12s,border-color .12s; }
+.settings-tabs .settings-tab:hover { color:var(--dash-text); background:none; }
+.settings-tabs .settings-tab.active, .settings-tabs [aria-current=page] { color:var(--dash-primary); border-bottom-color:var(--dash-primary); font-weight:600; }
+.settings-tabs .settings-tab:focus-visible { outline:2px solid var(--dash-primary); outline-offset:-3px; }
+.settings-panel { display:none; }
+.settings-panel.active { display:block; }
+.settings-page { min-width:0; }
+.settings-page .settings-group { background:var(--dash-card); border:1px solid var(--dash-border); margin:0 0 20px; padding:0; }
+.settings-group-header, .settings-group-body, .settings-group-footer { padding:20px 24px; }
+.settings-group-header, .settings-group-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px 20px; }
+.settings-group-header { border-bottom:1px solid var(--dash-border); }
+.settings-group-footer { border-top:1px solid var(--dash-border); background:var(--dash-card); }
+.settings-page .settings-group :is(h2,h3) { margin:0; font-size:15px; line-height:1.5; }
+.settings-group :is(header,article) p { margin:6px 0 0; }
+.settings-group-footer p { margin:0; }
+.settings-page .settings-group .table-wrap { border:0; border-radius:0; padding:0; box-shadow:none; }
+.settings-page .settings-group table { width:100%; min-width:0; table-layout:fixed; }
+.settings-page .settings-group :is(td,th) { padding:12px 24px; overflow-wrap:anywhere; }
+.settings-page .settings-wide-form { width:100%; max-width:none; }
+.settings-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+.settings-row-actions form { margin:0; }
+.settings-page :is(.settings-group,.section-heading) :is(button,.button), .settings-text-action { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; box-sizing:border-box; font-size:13px; }
+.settings-page :is(.settings-group,.section-heading) svg, .settings-text-action svg { width:18px; height:18px; flex-shrink:0; }
+.settings-text-action { padding:6px; min-width:44px; white-space:nowrap; text-decoration:none; }
+.settings-page .square-account-row { display:flex; justify-content:space-between; align-items:start; gap:16px; border-bottom:1px solid var(--dash-border); }
+.square-account-row > div:first-child { min-width:0; overflow-wrap:anywhere; }
+.settings-disclosure > summary { cursor:pointer; list-style:none; }
+.settings-disclosure > summary::-webkit-details-marker { display:none; }
+.settings-disclosure-body { margin-top:16px; max-width:460px; }
+.settings-page .settings-room-table th:nth-child(2) { width:120px; }
+.settings-page .settings-room-table th:last-child { width:100px; }
+.settings-page .settings-group .settings-terminal-table { min-width:680px; }
+.settings-page .settings-terminal-table th:last-child { width:170px; }
+.settings-team-table small { display:block; margin-top:4px; }
+.settings-page .settings-group .settings-team-table { min-width:680px; }
+.settings-page .settings-team-table th:last-child { width:100px; }
+.settings-page .settings-team-table th:nth-child(2) { width:20%; }
+.settings-page .settings-dialog { box-sizing:border-box; width:min(600px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); margin:auto; padding:24px; overflow:auto; border:1px solid var(--dash-border); border-radius:8px; background:var(--dash-card); color:var(--dash-text); }
+.settings-dialog::backdrop { background:#0006; }
+.settings-page .settings-dialog h2 { margin:0; font-size:18px; }
+.settings-page .settings-dialog h3 { margin:0 0 8px; font-size:13px; }
+.settings-page .settings-dialog .icon-button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:10px; }
+.settings-dialog .icon-button svg { width:18px; height:18px; }
+.settings-dialog .team-controls > section { padding:16px 0; border-top:1px solid var(--dash-border); }
+.settings-dialog .team-controls form { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.settings-dialog .team-controls input:not([type=hidden]):not([type=checkbox]), .settings-dialog .team-controls select { flex:1 1 150px; width:0; }
+.settings-dialog .team-create-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:end; }
+.settings-dialog .team-create-form > div { min-width:0; }
+.settings-dialog .team-create-form label { display:block; font-size:12px; margin-bottom:6px; }
+.settings-dialog .team-new-locations { grid-column:1/-1; }
+.settings-dialog .team-location-picker { width:100%; }
+.settings-dialog .team-location-picker summary { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; min-height:44px; box-sizing:border-box; border:1px solid var(--dash-border); border-radius:6px; cursor:pointer; }
+.settings-dialog .team-location-menu { position:fixed; z-index:1; width:230px; max-height:280px; overflow:auto; box-sizing:border-box; padding:12px; background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; box-shadow:0 4px 12px #0002; }
+.settings-dialog .team-location-menu label { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; font-size:13px; }
+.settings-dialog .team-location-options { border-top:1px solid var(--dash-border); }
+.settings-dialog .team-location-menu input[type=checkbox] { width:20px; height:20px; margin:0; }
+@media(max-width:1000px) {
+  .settings-page .settings-team-table :is(th,td):nth-child(6) { display:none; }
+  .settings-page .settings-team-table :is(th,td) { padding:12px; }
+  .settings-page .settings-team-table th:last-child { width:76px; }
+}
+.settings-page .settings-heading { margin-bottom:20px; }
+.settings-page .settings-heading h1 { font-size:20px; line-height:normal; font-weight:700; margin:0 0 4px; }
+.settings-page .settings-heading p { font-size:13px; color:var(--dash-muted); margin:0; }
+.settings-surface { background:var(--dash-card); padding:24px; }
+.settings-section { padding:24px 0; border-bottom:1px solid var(--dash-border); }
+.settings-section:first-child { padding-top:0; }
+.settings-section:last-child { border-bottom:0; }
+.settings-page .settings-section h2 { font-size:15px; line-height:normal; font-weight:700; margin:0 0 16px; }
+.settings-page .section-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.settings-page .section-heading :is(h2,h3) { margin:0; }
+.settings-page .settings-section .table-wrap { padding:0; border:0; border-radius:0; box-shadow:none; overflow-x:auto; }
+.settings-page .settings-section table { width:100%; min-width:0; }
+.settings-page .settings-section :is(td,th) { overflow-wrap:anywhere; }
+.settings-form { max-width:720px; font-size:13px; }
+.settings-page .settings-form { margin:0; }
+.settings-page .settings-field { min-width:0; margin:0 0 20px; }
+.settings-page .settings-field > label { display:block; font-size:11px; font-weight:500; color:var(--dash-muted); text-transform:uppercase; letter-spacing:0; margin-bottom:6px; }
+.settings-page .settings-form :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea) { box-sizing:border-box; min-width:0; width:100%; min-height:44px; font-family:inherit; font-size:13px; color:var(--dash-text); background-color:var(--dash-card); padding:8px 12px; border:1px solid var(--dash-border); border-radius:6px; }
+.settings-page .settings-form :is(input,select,textarea):disabled { background:var(--dash-bg); color:var(--dash-muted); }
+.settings-page .settings-form :where(button,.button) { display:inline-flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box; min-height:44px; padding:8px 14px; font-family:inherit; font-size:13px; line-height:1.4; font-weight:600; color:var(--dash-text); background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; cursor:pointer; text-decoration:none; }
+.settings-page .settings-form :is(.primary,.dash-action-btn--primary) { background:var(--dash-primary); color:#fff; border-color:var(--dash-primary); }
+.settings-page .settings-form :is(button,.button):disabled { opacity:.55; cursor:not-allowed; }
+.settings-page .settings-form :is(input,select,textarea,button,.button):focus-visible { outline:2px solid var(--dash-primary); outline-offset:2px; }
+.settings-page .settings-form :is(input[type=checkbox],input[type=radio]) { width:20px; height:20px; min-height:20px; padding:0; flex-shrink:0; }
+.settings-page .settings-form svg { width:18px; height:18px; flex-shrink:0; }
+.settings-page .field-help { margin:6px 0 0; font-size:13px; color:var(--dash-muted); }
+.settings-page .errorlist { font-size:13px; color:#b42318; padding-left:20px; }
+.settings-switch-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:4px 0; }
+.settings-switch-row > label { flex:1; min-width:0; margin:0; font-size:13px; font-weight:500; line-height:1.5; }
+.settings-switch-row > .errorlist { flex-basis:100%; }
+.settings-switch-row--inline { display:grid; grid-template-columns:minmax(0,1fr) auto 48px; }
+.settings-page .settings-inline-field { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0; max-width:200px; }
+.settings-page .settings-inline-field > label { margin:0; color:var(--dash-text); text-transform:none; font-size:13px; font-weight:400; }
+.settings-page .settings-inline-field input { width:72px; }
+.settings-inline-field .errorlist { flex-basis:100%; margin:0; }
+.settings-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px 16px; margin-top:16px; }
+.settings-actions > p { margin:0; }
+.settings-file-action { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:12px; }
+.settings-page .settings-file-action .settings-field { margin:0; }
+.settings-file-action .settings-field > label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.settings-switch { position:relative; display:inline-flex; align-items:center; width:48px; height:44px; flex:0 0 48px; }
+.settings-page .settings-form .settings-switch input, .settings-page .settings-switch input { position:absolute; inset:0; width:48px; height:44px; margin:0; opacity:0; cursor:pointer; z-index:1; }
+.settings-switch > span { width:44px; height:26px; border-radius:20px; background:#98a2b3; position:relative; }
+.settings-switch > span::after { content:''; position:absolute; height:20px; width:20px; background:#fff; border-radius:50%; top:3px; left:3px; }
+.settings-switch input:checked + span { background:var(--dash-primary); }
+.settings-switch input:checked + span::after { left:21px; }
+.settings-switch input:focus-visible + span { outline:2px solid var(--dash-primary); outline-offset:3px; }
+.settings-switch input:disabled + span { opacity:.5; }
+@media(max-width:600px) {
+  .settings-page .settings-dialog { padding:16px; }
+  .settings-dialog .team-create-form { grid-template-columns:minmax(0,1fr); }
+  .settings-group-header, .settings-group-body, .settings-group-footer { padding:16px; }
+  .settings-page .settings-group :is(td,th) { padding:10px 12px; }
+  .settings-page .settings-room-table th:nth-child(2) { width:100px; }
+  .settings-page .settings-room-table th:last-child { width:76px; }
+  .settings-page .square-account-row { flex-wrap:wrap; }
+  .settings-tabs .settings-tab { padding:10px 14px; }
+  .settings-surface { padding:16px; }
+  .settings-switch-row--inline { grid-template-columns:minmax(0,1fr) 48px; }
+  .settings-switch-row--inline > .settings-switch { grid-column:2; grid-row:1; }
+  .settings-switch-row--inline > .settings-inline-field { grid-column:1/-1; }
+  .settings-file-action { grid-template-columns:minmax(0,1fr); }
+  .settings-file-action > button { justify-self:start; }
+}

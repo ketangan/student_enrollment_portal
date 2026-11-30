@@ -1,0 +1,6 @@
+<div class="settings-switch-row{% if inline_field %} settings-switch-row--inline{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if description %}<span class="settings-control-description">{{ description }}</span>{% endif %}</label>
+  {% if inline_field %}{% include 'shared/settings/field.html' with field=inline_field extra_class='settings-inline-field' %}{% endif %}
+  {% include 'shared/settings/switch.html' with control=field %}
+  {{ field.errors }}
+</div>

@@ -39,7 +39,8 @@ def live_enabled(profile):
     from .workshop_notifications import enabled
     return (not settings.DEBUG and settings.BOOKINGS_PARTY_EMAIL_ENABLED
             and not profile.school.is_demo and (enabled(profile) or
-            profile.enabled and profile.party_notifications_enabled and has_capability(profile, "parties")))
+            profile.enabled and (profile.party_notifications_enabled and has_capability(profile, "parties")
+                or profile.appointment_reminders_enabled and any(has_capability(profile, c) for c in ("workshops", "parties")))))
 
 
 def signature(item):
@@ -54,7 +55,13 @@ def needs_guests(item):
 
 def deliverable(message):
     item = Reservation.objects.select_related("profile__school", "party_request").get(pk=message.reservation_id)
+    from . import appointment_reminders
+    if message.notice_kind == appointment_reminders.KIND:
+        return appointment_reminders.deliverable(message, item)
     from . import payment_requests
+    from . import booking_update_notifications
+    if message.notice_kind == booking_update_notifications.KIND:
+        return booking_update_notifications.deliverable(message, item)
     from .reservation_email import MANUAL_KINDS, deliverable as manual_deliverable
     if message.notice_kind in MANUAL_KINDS:
         return manual_deliverable(message, item)
@@ -111,6 +118,8 @@ def capture_for_reservation(pk):
     profile = SchedulingProfile.objects.select_for_update().select_related("school").get(pk=original.profile_id)
     item = Reservation.objects.select_related("profile__school", "party_request__offering", "order",
         "workshop_request__session__offering__location").get(pk=pk)
+    from . import appointment_reminders
+    appointment_reminders.capture(item)
     if item.workshop_request_id:
         from .workshop_notifications import capture
         return capture(item)
@@ -138,10 +147,13 @@ def capture_for_reservation(pk):
             message.state = "queued"
         message.save()
         return message
-    confirmation = capture("confirmation")
+    if item.snapshot.get("party_update_signature") == stamp:
+        confirmation = BookingMessage.objects.filter(reservation=item, notice_kind="confirmation").order_by("created_at").first()
+    else:
+        confirmation = capture("confirmation")
     due = guest_lists.due_at(item)
     # A short-notice confirmation already asks for selections now; do not send two emails.
-    if (due and confirmation.created_at < due <= timezone.now() and needs_guests(item)
+    if (due and (confirmation.created_at if confirmation else item.created_at) < due <= timezone.now() and needs_guests(item)
             and item.party_request.offering.inventory_catalog_id):
         capture("reminder")
 
@@ -161,9 +173,13 @@ def process(profile_id, limit=20):
             profile = SchedulingProfile.objects.select_related("school").get(pk=profile_id)
             from .reservation_email import external_delivery_allowed, demo_confirmation_allowed, MANUAL_KINDS
             from .session_notifications import KINDS
+            from .booking_update_notifications import KIND
+            from . import appointment_reminders
             allowed = (external_delivery_allowed(message.reservation)
                 if message.notice_kind in MANUAL_KINDS else
-                live_enabled(profile) or message.notice_kind in {"confirmation", *KINDS} and demo_confirmation_allowed(message.reservation))
+                live_enabled(profile) or message.notice_kind in {"confirmation", KIND, *KINDS} and demo_confirmation_allowed(message.reservation))
+            if message.notice_kind == appointment_reminders.KIND:
+                allowed = appointment_reminders.delivery_allowed(message.reservation)
             if not allowed:
                 count += messaging.finish(message, "suppressed")
                 continue

@@ -41,6 +41,8 @@ def browser():
 
 
 def url(name, **kwargs):
+    if name == "integration":
+        return f"/bookings/{SLUG}/experience/integration/{kwargs['public_id']}/"
     return reverse("scheduling:experience_"+name, kwargs={"school_slug": SLUG, **kwargs})
 
 
@@ -93,13 +95,13 @@ def test_customer_footer_returns_to_workshops_not_prototypes_from_every_step(dem
     for response in (start, choice, review, handoff, confirmation):
         assert response.status_code == 200
         html.assertInHTML(link, response.content.decode(), count=1)
-        assert reverse("booking_integration_preview").encode() not in response.content
+        assert "/demo/plushumi/integrations/".encode() not in response.content
         assert b"Parties &amp; camps" not in response.content
         assert b"Studio team" not in response.content
-    options = browser.get(reverse("booking_integration_preview"))
+    options = browser.get("/demo/plushumi/integrations/")
     assert options.status_code == 200
-    assert b"Open booking page" in options.content and b"View popup preview" not in options.content
-    assert reverse("scheduling:party_start", kwargs={"school_slug": "plushumi-demo"}).encode() in options.content
+    assert b'Open booking page' in options.content
+    assert b'Plan a party' in options.content
 
 
 @pytest.mark.parametrize('blank_details', [False, True, 'group'])
@@ -545,7 +547,7 @@ def test_pausing_intake_keeps_existing_checkout_receipt_and_staff_views(demo, br
     assert browser.get(url("calendar", public_id=item.public_id)).status_code == 200
     browser.force_login(get_user_model().objects.get(username="plushie_admin"))
     assert browser.get(url("preparation")).context["selected"].pk == item.session_id
-    assert browser.get(url("integration", public_id=item.public_id)).status_code == 200
+    assert browser.get(url("integration", public_id=item.public_id)).status_code == 404
     assert Reservation.objects.count() == LedgerEntry.objects.count() == 1
 
 
@@ -565,7 +567,7 @@ def test_staff_workshop_reservations_and_missing_choices_are_visible(demo, brows
     assert response.context["selected"] == session
     assert len(response.context["rows"]) == 2
     assert response.context["missing_count"] == 0
-    assert browser.get(url("integration", public_id=item.public_id)).status_code == 200
+    assert browser.get(url("integration", public_id=item.public_id)).status_code == 404
     # Historical incomplete data must be called out, not counted as ready materials.
     participant = item.participants.first()
     participant.selections = []; participant.save()
@@ -625,7 +627,7 @@ def test_legacy_preview_binding_backfill_preserves_staff_edits(demo):
     assert demo.school.feature_flags == saved
 
 
-def test_complete_customer_staff_and_projection_journey(demo, browser):
+def test_complete_customer_staff_journey_without_retired_projection(demo, browser):
     start = browser.get(url("start"))
     assert start.status_code == 200 and len(start.context["sessions"]) == 45
     assert b"Wix &amp; Notion not connected" not in start.content
@@ -652,10 +654,7 @@ def test_complete_customer_staff_and_projection_journey(demo, browser):
     assert item.session.offering.location.name.encode() in prep.content
     assert browser.get(url("preparation")).context["selected"].pk == item.session_id
     projected = browser.get(url("integration", public_id=item.public_id))
-    assert projected.status_code == 200
-    props = projected.context["projection"].payload["properties"]
-    assert item.session_snapshot["location"] in props["Workshop"]["title"][0]["text"]["content"]
-    assert "Participant 1: Design: Unicorn; Color: White; Age: 7" in props["Participant selections"]["rich_text"][0]["text"]["content"]
+    assert projected.status_code == 404
     workspace = browser.get(reverse("scheduling:workspace", kwargs={"school_slug": SLUG}))
     assert b">Reservations</a>" in workspace.content and b"Enrollment admin" not in workspace.content
     assert "Workshop Prep" not in [tab["label"] for tab in prep.context["booking_navigation"]["section"]["tabs"]]
@@ -863,14 +862,6 @@ def test_post_requires_csrf(demo):
     data["csrfmiddlewaretoken"] = strict.cookies["csrftoken"].value
     assert strict.post(url("choose", pk=session.pk), data, HTTP_ORIGIN="http://localhost").status_code == 200
 
-
-def test_projection_validation_is_reported_not_a_server_error(demo, browser):
-    item = confirmed(browser, demo)
-    item.purchaser_email = "a"*190 + "@example.invalid"
-    item.save()
-    browser.force_login(get_user_model().objects.get(username="plushie_admin"))
-    response = browser.get(url("integration", public_id=item.public_id))
-    assert response.status_code == 400 and b"invalid time range or email" in response.content
 
 
 def test_review_edit_does_not_readd_removed_participant(demo, browser):

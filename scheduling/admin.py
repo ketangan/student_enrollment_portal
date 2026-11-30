@@ -23,6 +23,8 @@ class OperatorOnlyAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
 
 @admin.register(SchedulingProfile)
 class SchedulingProfileAdmin(OperatorOnlyAdmin):
+    # Compatibility columns are no longer authoritative; edit branding on School.
+    exclude = ("branded_booking_email", "email_brand_name", "email_brand_color", "email_signoff")
     list_display = ("school", "enabled")
     list_filter = ("enabled",)
     search_fields = ("school__slug", "school__display_name")

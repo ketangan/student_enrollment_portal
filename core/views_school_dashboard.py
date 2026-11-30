@@ -1,4 +1,5 @@
 import copy
+from core.forms_email import SchoolEmailSettingsForm, clear_delivery
 import csv
 import io
 import json
@@ -551,6 +552,13 @@ def school_settings_view(request, school_slug: str):
     school = _get_accessible_school_for_admin(request, school_slug)
     require_school_role(request, school, "editor")
 
+    if school.features.enable_email_branding and request.GET.get("tab") == "email":
+        if request.method == "GET" or request.POST.get("action") in {
+            "save_brand_mode", "preview_brand", "save_brand", "save_delivery",
+        }:
+            from core.views_email_workspace import workspace
+            return workspace(request, school)
+
     if request.method == "POST" and request.POST.get("action") == "update_trial_end_date":
         if not request.user.is_superuser:
             messages.error(request, "Only superadmins can change the trial end date.")
@@ -586,35 +594,13 @@ def school_settings_view(request, school_slug: str):
 
     if request.method == "POST" and request.POST.get("action") == "update_smtp":
         require_school_role(request, school, "owner")
-        smtp_host = request.POST.get("smtp_host", "").strip()
-        smtp_port_raw = request.POST.get("smtp_port", "").strip()
-        smtp_username = request.POST.get("smtp_username", "").strip()
-        smtp_password = request.POST.get("smtp_password", "")
-        smtp_from_email = request.POST.get("smtp_from_email", "").strip()
-        smtp_use_tls = request.POST.get("smtp_use_tls") == "1"
-
-        smtp_port = None
-        if smtp_port_raw:
-            try:
-                smtp_port = int(smtp_port_raw)
-                if smtp_port < 1 or smtp_port > 65535:
-                    raise ValueError
-            except ValueError:
-                messages.error(request, "SMTP port must be a valid number (1–65535).")
-                return redirect(_settings_url(school_slug, "email"))
-
-        school.smtp_host = smtp_host
-        school.smtp_port = smtp_port
-        school.smtp_username = smtp_username
-        if smtp_password:
-            school.smtp_password = smtp_password
-        school.smtp_from_email = smtp_from_email
-        school.smtp_use_tls = smtp_use_tls
-        school.save(update_fields=[
-            "smtp_host", "smtp_port", "smtp_username",
-            "smtp_from_email", "smtp_use_tls",
-            *( ["smtp_password"] if smtp_password else [] ),
-        ])
+        form = SchoolEmailSettingsForm(request.POST, instance=school)
+        if not form.is_valid():
+            messages.error(request, " ".join(f"{form.fields[key].label if key in form.fields else 'Email settings'}: {' '.join(errors)}"
+                for key, errors in form.errors.items()))
+            return redirect(_settings_url(school_slug, "email"))
+        form.save()
+        smtp_host = school.smtp_host
         log_admin_audit(
             request=request, action="action", obj=school, changes={},
             extra={"name": "update_smtp", "host": smtp_host or "(cleared)"},
@@ -628,13 +614,7 @@ def school_settings_view(request, school_slug: str):
 
     if request.method == "POST" and request.POST.get("action") == "clear_smtp":
         require_school_role(request, school, "owner")
-        school.smtp_host = ""
-        school.smtp_port = None
-        school.smtp_username = ""
-        school.smtp_password = ""
-        school.smtp_from_email = ""
-        school.smtp_use_tls = True
-        school.save(update_fields=["smtp_host", "smtp_port", "smtp_username", "smtp_password", "smtp_from_email", "smtp_use_tls"])
+        clear_delivery(school)
         log_admin_audit(
             request=request, action="action", obj=school, changes={},
             extra={"name": "clear_smtp"},
@@ -963,6 +943,10 @@ def school_settings_view(request, school_slug: str):
         "email_templates_inactive": email_templates_inactive,
         "email_template_create_url": reverse("school_email_template_create", kwargs={"school_slug": school_slug}),
         "custom_tokens": custom_tokens,
+        "email_form": SchoolEmailSettingsForm(instance=school),
+        "delivery_save_action": "update_smtp",
+        "delivery_clear_action": "clear_smtp",
+        "delivery_test_url": reverse("school_smtp_test", kwargs={"school_slug": school_slug}),
         "custom_token_create_url": reverse("school_custom_token_create", kwargs={"school_slug": school_slug}),
         "override_slots_groups": override_slots_groups,
         "active_tab": active_tab,
@@ -981,54 +965,8 @@ def school_smtp_test_view(request, school_slug: str):
     school = _get_accessible_school_for_admin(request, school_slug)
     require_school_role(request, school, "owner")
 
-    smtp_host = request.POST.get("smtp_host", "").strip()
-    smtp_port_raw = request.POST.get("smtp_port", "").strip()
-    smtp_username = request.POST.get("smtp_username", "").strip()
-    smtp_password = request.POST.get("smtp_password", "") or school.smtp_password
-    smtp_from_email = (request.POST.get("smtp_from_email", "").strip()
-                       or smtp_username
-                       or school.smtp_from_email)
-    smtp_use_tls = request.POST.get("smtp_use_tls") == "1"
-
-    if not smtp_host:
-        return JsonResponse({"success": False, "message": "Enter an SMTP host before testing."})
-
-    to_email = request.user.email
-    if not to_email:
-        return JsonResponse({"success": False, "message": "No email address on your account — add one to receive the test."})
-
-    try:
-        port = int(smtp_port_raw) if smtp_port_raw else 587
-    except ValueError:
-        return JsonResponse({"success": False, "message": "Invalid port number."})
-
-    try:
-        from django.core.mail.backends.smtp import EmailBackend as SMTPBackend
-        from django.core.mail import EmailMessage as _EmailMessage
-        conn = SMTPBackend(
-            host=smtp_host,
-            port=port,
-            username=smtp_username,
-            password=smtp_password,
-            use_tls=smtp_use_tls,
-            timeout=10,
-            fail_silently=False,
-        )
-        _EmailMessage(
-            subject=f"Pontora SMTP test — {school.display_name}",
-            body=(
-                f"This is a test email from Pontora.\n\n"
-                f"Your custom SMTP settings for {school.display_name} are working correctly.\n\n"
-                f"Host: {smtp_host}:{port}\nFrom: {smtp_from_email}"
-            ),
-            from_email=smtp_from_email,
-            to=[to_email],
-            connection=conn,
-        ).send(fail_silently=False)
-        return JsonResponse({"success": True, "message": f"Test email sent to {to_email}."})
-    except Exception as exc:
-        return JsonResponse({"success": False, "message": str(exc)})
-
+    from core.services.email_settings import test_delivery
+    return test_delivery(request, school)
 
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -1082,13 +1020,13 @@ def _billing_return_url(request, school_slug):
 
 def _billing_context(request, school):
     context = _school_admin_base_context(request, school, "billing")
-    context["billing_base_template"] = "school_admin/base.html"
+    context["billing_base_template"] = "school_admin/billing_base.html"
     if getattr(request.resolver_match, "namespace", "") == "scheduling" or context["billing_only"]:
         from scheduling.access import require_access
         from scheduling.views import _context
         profile, role = require_access(request.user, school.slug)
         context.update(_context(request, profile, role, "billing"))
-        context.update(billing_base_template="scheduling/base.html", booking_billing=True)
+        context.update(billing_base_template="shared/settings_billing_base.html", booking_billing=True)
     return context
 
 

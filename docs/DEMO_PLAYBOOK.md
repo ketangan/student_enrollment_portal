@@ -1,410 +1,235 @@
 # School Demo Playbook
 
-**Trigger phrase**: "Build a demo for [School Name] at [URL]"
+Updated November 29, 2026. Trigger: "Make a demo for [school/studio]."
+Read this and `AGENTS.md` before starting. A working form alone is not a finished
+demo. Build a coherent customer experience and populated, usable admin workspace.
 
-This document is a complete, self-contained recipe for building a school demo from a website URL.
-Read it top to bottom before starting. Every step is mandatory.
+## 1. Establish Scope and Sources
 
----
+- Read the prospect's email thread and attachments. Record requested workflows,
+  answered questions and outstanding decisions.
+- Inspect the live homepage, class/program, pricing and contact pages. Record
+  source URLs; separate published facts from illustrative demo data.
+- Derive name, website, programs, audience, contacts, teaching locations and time
+  zone. A mailing address is not necessarily a teaching location.
+- Inspect computed fonts, weights, button/link colors and backgrounds. Use actual
+  logos and relevant site photos. Never guess a palette from the footer, distort
+  text, or use a wide display font for all form headings and body text.
+- Confirm which journeys can run. An inquiry is not a paid trial booking;
+  registration may be an application, not confirmed enrollment. Hide unsupported
+  actions rather than presenting nonfunctional controls.
+- Default to local review first. Building a demo does not authorize deploying,
+  prospect emails, connecting payments or enabling customer delivery.
 
-## What you're building
+## 2. Compare Before Building
 
-Five demo page variants that show how the enrollment form integrates into a school's real website:
+Read and view relevant existing demos before choosing a layout:
 
-| Template file | Demo slug route | What it shows |
-|---|---|---|
-| `dedicated-page.html` | `/dedicated-page/` | Full standalone page with form embedded below content |
-| `bottom-section.html` | `/bottom-section/` | Program detail page with form at the bottom |
-| `modal.html` | `/modal/` | Content page with "Register" button that opens a modal |
-| `link-out.html` | `/link-out/` | Content page with a CTA block that links out to the form |
-| `standalone-form.html` | `/standalone-form/` | The bare form, no surrounding content |
+| Reference | Use |
+| --- | --- |
+| `templates/demo/kw/index.html` | Four integration options and bottom inquiry section |
+| `templates/demo/sbmc/index.html` | Trial-first inquiry; its payment redirect is not universal |
+| Plushie demo and booking pages | Workshop/party journey; inspect current registry/routes |
+| `templates/demo/configured/` | Reusable configured overview and form previews |
+| `docs/learn-french-with-brigitte-demo.md` | Sources, boundaries, setup and verification handoff |
 
-Plus: a YAML config, school CSS, seed script, and DB-backed programs.
+Record which forms, services, templates, permissions and seed tools are reused in
+the school handoff. Justify differences. Do not copy customer-specific templates
+or seed commands as the default, or change SBMC/Plushie defaults for another demo.
 
----
+## 3. Configure, Don't Fork
 
-## Inputs needed
+Use `configs/schools/<slug>.yaml` for school-owned content and existing DB settings
+for editable operational data. No customer-slug branches in shared behavior.
 
-- School name (e.g. "Beverly Hills Gymnastics Center")
-- School website URL (e.g. `https://www.beverlyhillsgymnastics.org/`)
-- School slug (lowercase, hyphenated, e.g. `beverly-hills-gymnastics`)
-- Demo slug (usually `<short-name>-demo`, e.g. `bhg-demo`)
+- `school`: slug, display name, website URL and source URL.
+- `branding`: logo, scoped public CSS, verified palette/typography. Keep prospect
+  CSS out of the shared staff portal.
+- `form`, `leads`, `success`, `admin`: existing form/workflow configuration.
+  Program field keys, choices and DB program codes must agree.
+- `demo`: title, description, hero photo/alt text, registration/inquiry labels,
+  inquiry heading/description, contacts and real course content/images.
+- Capabilities: enable only agreed journeys. Feature availability must not
+  silently activate delivery, payments or new workflows.
+- Seed configuration/records: scoped sample data; preserve edits, passwords,
+  agreed prices and unrelated schools when rerun.
 
-Derived automatically:
-- Admin username: `<slug without hyphens>_admin` (e.g. `bhg_admin`)
-- Admin password: `<PascalAbbrev>Admin@123` (e.g. `BhgAdmin@123`)
-- Template dir: `templates/demo/<abbrev>/` (e.g. `templates/demo/bhg/`)
-- Seed command: `seed_<slug_underscored>_demo` (e.g. `seed_bhg_demo`)
+Register shared previews in `core/views_demo.py` using `configured: True` and
+`template_dir: "demo/configured"`. Extend the shared layout where appropriate,
+not a new customer-specific overview implementation.
 
----
+## 4. Customer Experience
 
-## Step 1 — Scrape the school website
+### Overview and Navigation
 
-**Do not guess colors.** Load the school's website and extract exact values.
+- Include **Home** linking to the real site from `school.website_url`, opening
+  separately so the demo is not lost. Logo/overview links return to the demo.
+- Make the brand recognizable through its logo, relevant photograph, matching
+  colors and readable typography. An appropriate modest photo hero must leave
+  some following content visible; do not create oversized decorative sections.
+- Show the established four integration examples: dedicated registration page,
+  form below class information, popup and link-out. Clear titles/actions;
+  alternatives, not four sequential enrollment steps.
+- Include a separate bottom inquiry/trial section like prior demos, with a normal
+  form link only; do not expose the raw embedded form link. Call it an inquiry unless it actually schedules a
+  trial. Store school-specific copy in YAML. Use concise, neutral form copy;
+  do not invent owner-name instructions such as "Tell [owner] about..." or imply
+  that draft wording was sourced from the school's website.
+- Do not add a stray "Open the standalone form" link duplicating these options.
+  Keep direct routes available in the handoff without cluttering the overview.
+- Keep navigation, spacing, buttons, back links and footer consistent. A raw
+  list of links is not a finished demo homepage.
+- For a form-only prospect demo, set `scheduling.navigation.public_page_enabled:
+  false` to omit the extra public school hub and its School home/Enroll links.
+  Keep the actual inquiry and registration routes enabled. The default remains
+  true for existing schools. Use a short bottom heading such as "Inquiry form";
+  omit explanatory staff-workflow paragraphs from this preview section.
 
-### What to collect
+### Forms and Integration Previews
 
-**Brand colors** — inspect CSS on their homepage and programs/classes page:
-- Primary color (buttons, headings, accents)
-- Background color
-- Text color
-- Border/divider color
-- Top bar / footer background (often darker than primary)
+Reuse `templates/demo/configured/form_page.html`, `static/demo/configured.js`
+and existing public form routes, including their validation/submission services.
 
-**Typography**:
-- Body font (usually a sans-serif like Montserrat, Open Sans, etc.)
-- Heading font (often a serif like Cormorant Garamond, Playfair Display, etc.)
-- Google Fonts import URL if identifiable
+| Preview | Required behavior |
+| --- | --- |
+| Dedicated | Branded page containing the actual registration form |
+| Bottom section | Class content followed by the same form |
+| Popup | Lazy-loaded form, reachable close control, Escape/backdrop handling |
+| Link-out | Clear action leading to the actual form |
+| Standalone | Direct access, not another redundant overview option |
 
-**Content**:
-- Logo URL (look for `<img>` in header, or SVG src)
-- School tagline / sub-header text
-- Navigation items and their URLs
-- Address
-- Phone number
-- Email
-- Business hours
-- Programs offered: name, age range, open enrollment vs placement required
+- Embeds must grow **and shrink** on validation, conditional fields and
+  confirmation. No large fixed heights or blank space beneath forms.
+- Reuse the resize listener; validate message origin/source. Preserve request
+  hostname locally so localhost/127.0.0.1 differences do not break cookies/CSRF.
+- Check popup reopening, focus, scrolling and submit/close controls on small
+  screens, not only its initial screenshot.
+- Do not invent current dates, prices, capacities or a working payment flow.
+  Record illustrative data and limitations in the handoff.
 
-**Critical anti-pattern to avoid**: The BHG demo was initially built with `#111111` (black) hero banners
-because that was the footer/top-bar color. The programs page hero was `#7F0200` (dark red). Always check
-the actual programs/classes page, not just the homepage.
+## 5. Seed the Existing Local Environment
 
-### Verification checklist (run before writing any code)
-- [ ] Pulled primary color from the programs/classes page specifically (not homepage footer)
-- [ ] Verified heading font by inspecting `<h1>` or `<h2>` elements directly
-- [ ] Have the exact logo URL (test that it loads in a browser)
-- [ ] Have phone, email, and hours for the footer
+Reuse the existing server/database, never an extra port or DB as a shortcut.
+Inspect the seed's guards/configuration before running it.
 
----
+`seed_configured_school_demo --school <slug> --password <approved-password>` is
+currently restricted to the existing local preview DB, **not** hosted seeding.
+It also creates lesson fixtures and requires corresponding `demo_seed` inputs.
+Extend an appropriate existing seed carefully when capabilities differ. Never
+bypass the guard to run it on Render.
 
-## Step 2 — Create the YAML config
+Required properties:
+- Transactional, repeatable, demo-scoped; reject live schools and unrelated
+  accounts. No existing password reset without authorization.
+- Populate programs, inquiries, submissions, follow-ups and reports for enabled
+  workflows, including prior-period report data where needed.
+- Use configured statuses and program labels. Include a converted lead, overdue
+  follow-up and useful notes, not unrelated features merely to fill menus.
+- Synthetic customer records; email/payments disconnected unless authorized.
+  Local password `admin` is allowed when requested, never a production default.
 
-**File**: `configs/schools/<slug>.yaml`
+## 6. Verification Gate
 
-Copy `configs/schools/beverly-hills-gymnastics.yaml` as a starting template.
+### Hosted Form Provisioning
 
-Required sections:
-- `school` — slug, display_name, website_url, source_url
-- `branding` — logo_url, custom_css path, theme (all 9 color/font keys)
-- `program_field_key` — top-level key that specifies which form field holds the program value
-- `form` — title, description, submit_button_text, sections with fields
-- `success` — title, message, next_steps list, contact block, notifications
-- `admin` — submission_statuses list, default_submission_status, submission_workflow, lead_workflow
-- `leads` — form_title, form_description, cta_text, success_message
-- `capacity` — waitlist_message, excluded_statuses, programs dict (program_code → max_int)
+For inquiry/registration schools, reuse `provision_configured_school`, not the
+local sample-data seed. Declare operator-managed `provisioning.feature_flags`
+in the school's YAML; the command validates the flag names and boolean values.
+Run the normal schema migrations first, then a dry run on the intended service:
 
-**Key rules**:
-- `program_field_key` must match the `key:` of the select field that captures program choice
-- Capacity `programs` keys must match the `SchoolProgram.code` values in the seed script
-- YAML field keys are immutable after creation — choose them carefully
-
----
-
-## Step 3 — Create the school CSS
-
-**File**: `static/schools/<slug>.css`
-
-Copy `static/schools/beverly-hills-gymnastics.css` as a starting template.
-
-At minimum, override:
-- `@import` the school's Google Fonts
-- Form label font-size, font-weight
-- Button background, hover state
-- Any school-specific font overrides (`.enroll-form .enroll-btn { background: <primary>; }`)
-
-Remove `text-transform: uppercase` from labels unless the school actually uses that on their site.
-
----
-
-## Step 4 — Create the five demo templates
-
-**Directory**: `templates/demo/<abbrev>/`
-
-### Structure for each template
-
-All five share the same header/footer shell:
-- Top bar (phone, email, hours) — background matches school's dark bar color (often `#111111`)
-- Sticky site header (white/light, logo + nav)
-- Page hero — background is the school's **primary** color (not footer color)
-- Content section (varies per template — see below)
-- Site footer — background matches top bar
-
-### Template-specific content
-
-**`dedicated-page.html`** — Full page with hero + description + embedded form
-- Hero: school's program page title (e.g. "Class Registration")
-- Below hero: brief intro paragraph
-- Then: `<div class="form-section">` with `<iframe src="{{ embed_form_url }}">` at fixed `700px` height
-- iframeResize script at bottom to auto-size on content change
-
-**`bottom-section.html`** — Program detail page with form below
-- Hero: specific program name (pick the most popular one for demo purposes)
-- Breadcrumb: Home > Classes > [Program Name]
-- Program detail grid (4 cards: Skills Covered, Class Format, Schedule, What to Bring)
-- Placement evaluation note (amber callout) if applicable
-- `<hr>` divider
-- Form section at bottom
-
-**`modal.html`** — Content page with modal trigger
-- Hero: general programs/classes page title
-- Intro paragraph only (no program grid — let the school's existing content be the source of truth)
-- CTA row: "Register for a Class →" button + "(Opens a quick registration form)" note
-- Modal overlay with `<iframe data-src="{{ embed_form_url }}">` (lazy-loaded on open)
-- JS: open/close on button, backdrop click, Escape key; close on `formSubmitted` postMessage
-
-**`link-out.html`** — Content page with CTA block that links out
-- Hero: general programs/classes page title
-- Intro paragraph only (no program grid)
-- `<div class="register-block">` with school's primary color background
-  - Heading: "Ready to Register?"
-  - Sub-text: follow-up timing
-  - `<a href="{{ form_url }}" target="_blank">` button (white on primary, hover to dark)
-
-**`standalone-form.html`** — Bare form, no surrounding site chrome
-- Minimal header (logo + school name only, no nav)
-- Centered form section with title and description
-- Same iframe + iframeResize pattern
-
-### Color verification (MANDATORY before committing)
-
-For each template:
-1. Load the school's website in a browser
-2. Open devtools → computed styles on their `<h1>` banner/hero elements
-3. Compare exact hex value against your `.page-hero { background: }` value
-4. Do the same for buttons, links, and any colored text
-
-**Do not rely on screenshot comparison** — it's how the BHG black/red mismatch happened.
-Extract the actual CSS values from the DOM.
-
----
-
-## Step 5 — Register in DEMO_REGISTRY
-
-**File**: `core/views_demo.py`
-
-Add an entry to `DEMO_REGISTRY`:
-
-```python
-"<demo-slug>": {
-    "school_slug": "<school-slug>",
-    "template_dir": "demo/<abbrev>",
-    "demos": ["dedicated-page", "modal", "bottom-section", "link-out", "standalone-form"],
-},
+```sh
+python manage.py migrate --noinput
+python manage.py provision_configured_school \
+  --school <slug> --environment demo \
+  --admin-username <approved-owner> --admin-email <owner-email> \
+  --enable-email --notification-email <staff-alert-email> --dry-run
 ```
 
----
+Set `PONTORA_INITIAL_ADMIN_PASSWORD` securely in the command's environment for a
+new owner (12+ characters and Django password validation on hosted environments).
+Never commit passwords. Existing owner passwords are preserved. Review the dry
+run, then repeat without `--dry-run`. The command checks the actual deployment
+environment and rolls back on failure; do not override environment guards.
 
-## Step 6 — Create the seed script
+This creates the scoped School, owner membership and missing YAML programs, not
+sample customers, teacher schedules, payment accounts or email messages. Reruns
+preserve existing programs, credentials and settings unless explicitly requested.
+It is operational data provisioning, not a schema migration that inserts a
+prospect into every database. Production uses the same command with
+`--environment production --plan <approved-plan>`, only after separate approval.
+No demo fixtures are copied into production.
 
-**File**: `core/management/commands/seed_<slug_underscored>_demo.py`
+`--enable-email` opts this school into existing Pontora delivery; no per-school
+SMTP credentials are needed when the hosted Pontora provider is configured.
+It refuses to replace an existing custom SMTP connection. Configure customer
+confirmation triggers in YAML and staff recipients via `--notification-email`
+or Settings. Inquiry and registration both honor the school's email feature
+flag. Staff recipients do not redirect customer confirmations: those go to the
+address submitted on the form. Verify both inboxes after hosted publication;
+local in-memory capture proves rendering, not external deliverability.
 
-Copy `core/management/commands/seed_bhg_demo.py` as a starting template.
+Check the preceding full-suite run first. Do not overlap tests against its DB or
+alter code during its run. Retain revision, working-tree fingerprint, log and
+exit status. An interrupted run is not a pass.
 
-### What the seed script must create
+Run targeted tests for configuration, seed guards/idempotency, routes, roles,
+form persistence, email/payment isolation and affected existing demos. Add
+coverage for corrected navigation/presentation defects. HTTP 200 is not UI QA.
 
-**School**:
-- `get_or_create` by slug
-- `plan = "trial"`, `is_active = True`
-- `trial_started_at = now() - 3 days` (prevents expiry during demo)
-- `program_field_key` set to match the form field
+Manual browser checklist:
+- [ ] Compare overview with reference demos and branding with the source site.
+- [ ] Home opens the real site; overview/back links return correctly.
+- [ ] All four integration options and bottom inquiry actions work.
+- [ ] Submit synthetic inquiry/registration; verify confirmation and the correct
+  Leads/Submissions records, status and follow-up persistence.
+- [ ] Trigger validation; verify resizing and absence of blank space.
+- [ ] Embedded POST validation retains the embedded layout. Confirmation links
+  lead only to enabled capabilities; check the destination, not just the label.
+- [ ] Native selects have one arrow, and public form fields have readable input
+  text and touch-sized controls. Check standalone and embedded variants.
+- [ ] Open, fill, close and reopen popup; no clipped controls or lost navigation.
+- [ ] Admin dashboard, lists, reports and enabled scheduling are usable.
+- [ ] Roles are school-scoped; restricted accounts cannot access owner pages.
+- [ ] Desktop and phone 390x844 for every demo, including enabled admin flows:
+  no overflow, readable text, 44px touch targets, reachable actions. Inspect the
+  entire page, not just the first viewport.
+- [ ] Tablet portrait 768x1024 and landscape 1024x768 are additionally required
+  for Plushie or an explicitly identified tablet workflow, not all prospect demos.
+- [ ] Record browser/viewports/screenshots. Physical Android Chrome, virtual
+  keyboard and printing remain pending unless actually tested.
 
-**Programs** (`SchoolProgram`):
-- One entry per program in the YAML `capacity.programs` block
-- Set `auto_enroll = True` for open-enrollment programs (no placement needed)
-- Set `waitlist_enabled = True` for programs that can fill up
-- Use consistent codes that match the YAML capacity keys
+Correct defects before presenting. Do not rely on the owner to discover missing
+links, distorted fonts, oversized embeds or broken submissions.
 
-**Admin user**:
-- Username: `<slug_abbrev>_admin`
-- Password: `<PascalAbbrev>Admin@123`
-- `is_staff = True`, `is_superuser = False`
-- `SchoolAdminMembership.get_or_create(user, school)`
+## 7. Deliverables and Release
 
-**Submissions** — spread across 0–60 days to populate reports:
+Deliver locally before publication unless explicitly directed otherwise:
 
-| Period | Purpose |
-|---|---|
-| 31–60 days ago | Fills the "previous period" comparison column in trend reports |
-| 0–30 days ago | Default reports view range |
+1. Scoped YAML/configuration and any public brand assets/CSS.
+2. Shared preview changes and scoped, repeatable seed procedure.
+3. Tests and durable results with desktop/phone screenshots (tablet when applicable).
+4. `docs/<school>-demo.md`: sources, assumptions, enabled/excluded journeys,
+   setup command, local links/accounts, test steps/results and limitations.
+   Separate verified behavior, intentionally disabled features and untested
+   behavior. Include a local-to-hosted checklist; do not imply deployment enables
+   excluded features or transfers local database records.
+   Never store live secrets in this file.
+5. `docs/release-tracker.md` entry separating local review, demo publication and
+   production approval.
+6. Concise prospect email draft only when requested; never send automatically.
 
-Status mix per period should include: Enrolled, Waitlisted, Placement Scheduled, In Review, Contacted, Needs Follow Up, New, Archived/Declined.
+Before an authorized push, run the full release batch on the final code and
+inspect the diff. Main deploys demo after CI; production stays manual. Follow
+`docs/demo-production-separation.md`. Use an approved hosted setup procedure, not
+the guarded local seed. Verify hosted routes, records, assets, roles and any
+authorized email behavior after deployment.
 
-Include at minimum:
-- 5+ Enrolled in current period (for conversion rate to be non-zero)
-- 2+ Waitlisted (to show waitlist feature)
-- 3+ with Placement Scheduled/Completed (for placement workflow)
-- 3+ Needs Follow Up with backdated `next_follow_up_at` in the past (shows overdue badge)
-- 5+ New (for the inbox)
-- Some with notes (shows the purple dot indicator in list)
+Code deployment is not school provisioning. Explicitly inventory hosted school
+records, accounts, programs, fixtures and scoped settings. Email delivery, payments,
+public booking and status portals must retain their agreed defaults until
+deliberately configured and verified. Unverified physical-device behavior does
+not become verified merely because the same code is hosted.
 
-**Leads** — 5–8 leads with variety:
-- At least one `enrolled` status with `converted_submission` and `converted_at` set (shows conversion flow)
-- At least one `placement_scheduled`
-- At least one `new` (shows inbox)
-- At least one `contacted` with `next_follow_up_at` in the past (shows overdue)
-- Mix of sources: `google`, `referral`, `social`, `drove_by`, `website`
-
-**Idempotency**:
-- Skip submission re-seeding if >= 5 exist unless `--force` passed
-- Skip lead re-seeding if >= 3 exist unless `--force` passed
-- All creates use `get_or_create` for school/programs/user
-
-**`next_follow_up_at` (required for overdue badge)**:
-- For every "Needs Follow Up" submission, set `next_follow_up_at` to a backdated datetime (1–5 days ago) via `Submission.objects.filter(pk=sub.pk).update(next_follow_up_at=...)`
-- Without this the overdue badge never fires in the admin
-
-**Output URLs — use `DEMO_BASE_URL` for everything**:
-- Demo schools live on `demo.mypontora.com`, not `app.mypontora.com`
-- Admin, form, and demo page URLs all use `demo_base`
-```python
-from django.conf import settings
-demo_base = getattr(settings, "DEMO_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
-# then: f"{demo_base}/schools/{SCHOOL_SLUG}/admin/" etc.
-```
-
----
-
-## Step 7 — Run seed locally
-
-```bash
-python manage.py seed_<slug>_demo
-```
-
-Verify the output shows all programs created and submission/lead counts.
-
----
-
-## Step 8 — Manual QA checklist
-
-**All 5 demo pages** at `http://127.0.0.1:8001/demo/<demo-slug>/`:
-
-- [ ] Page loads without 404 or 500
-- [ ] Hero banner matches the school's primary color (verify with devtools)
-- [ ] Logo loads and is visible
-- [ ] Nav links are correct
-- [ ] Footer has correct phone, email, address
-- [ ] Form embeds and is scrollable
-- [ ] iframeResize works (form grows taller as sections expand)
-- [ ] Modal opens and closes (for modal.html)
-- [ ] Link-out button opens correct URL in new tab (for link-out.html)
-- [ ] Mobile layout: hide nav/top-bar, stack columns (resize browser to 375px width)
-
-**Admin portal** at `http://127.0.0.1:8001/schools/<slug>/admin/`:
-
-- [ ] Login with demo credentials works
-- [ ] Dashboard shows non-zero KPI cards
-- [ ] Submissions list shows multiple statuses with correct program names (not "program:code" raw strings)
-- [ ] Reports page shows Program Breakdown chart with data
-- [ ] Reports page shows trend data (requires 31+ day range of seed data)
-- [ ] Leads list shows leads with correct statuses
-- [ ] One lead shows "Converted" status with linked submission
-
-**Submit a real form**:
-- [ ] Go to `/schools/<slug>/apply/` and submit a test registration
-- [ ] Confirm it appears in the Submissions list with correct program display name
-- [ ] If program has `waitlist_enabled = True` and is over capacity: verify waitlist message on success page
-
----
-
-## Step 9 — Run tests, then commit and push
-
-```bash
-python -m pytest core/tests/ -q
-```
-
-All tests must pass before committing.
-
-```bash
-git add configs/schools/<slug>.yaml static/schools/<slug>.css \
-        templates/demo/<abbrev>/ core/views_demo.py \
-        core/management/commands/seed_<slug>_demo.py
-git commit -m "feat(demo): add <School Name> demo"
-git push origin main
-```
-
----
-
-## Step 10 — Render deployment
-
-After the push deploys:
-
-```bash
-# In the Render shell for your service:
-python manage.py seed_<slug>_demo
-```
-
----
-
-## Outputs to hand off
-
-After completing all steps, provide these to the prospect:
-
-```
-Demo pages:    https://demo.mypontora.com/demo/<demo-slug>/
-Admin portal:  https://demo.mypontora.com/schools/<slug>/admin/
-Username:      <slug_abbrev>_admin
-Password:      <PascalAbbrev>Admin@123
-Form (direct): https://demo.mypontora.com/schools/<slug>/apply/
-```
-
-All URLs use `demo.mypontora.com` — demo schools never use `app.mypontora.com`.
-
----
-
-## Step 11 — Send the prospect email
-
-After generating the magic link (via the Render shell or ops portal), send this email.
-Fill in the bracketed placeholders — everything else stays as-is.
-
----
-
-**Subject:** [School Name] — Your Pontora Demo
-
-Hi [First Name],
-
-I've put together a demo customized for [School Name] — [brief program summary: X programs loaded in (list them), and about 50 sample applications across different stages so the dashboard and pipeline look like real use, not an empty screen.
-
-**Click here to log in:**
-[MAGIC LINK]
-
-No password needed — that link drops you straight into the admin.
-
-One other thing worth a look: https://demo.mypontora.com/demo/[demo-slug]/ — that shows the four ways the enrollment form can live on your existing website, so you can see what families would actually see.
-
-Looking forward to connecting.
-
-Ketan
-mypontora.com
-
----
-
-**How to fill in the placeholders:**
-
-| Placeholder | What to put |
-|---|---|
-| `[School Name]` | `display_name` from the school's YAML |
-| `[First Name]` | Prospect's first name |
-| `[brief program summary]` | E.g. "8 programs loaded in (Wind Instruments, Drums, Piano…)" — list the seed script `PROGRAMS` names, note which need placement |
-| `[MAGIC LINK]` | Output of the Render shell token command (see Step 10) |
-| `[demo-slug]` | The demo slug (e.g. `wfm-demo`) |
-
-**Render shell command to generate the magic link:**
-
-```python
-from core.models import DemoAccessToken, School; from django.utils import timezone; from django.conf import settings; school = School.objects.get(slug='<school-slug>'); token = DemoAccessToken.objects.create(school=school, expires_at=timezone.now() + timezone.timedelta(days=30)); demo_base = getattr(settings, 'DEMO_BASE_URL', '').rstrip('/'); print(f"{demo_base}/demo-access/{token.token}/")
-```
-
----
-
-## Reference: existing demos
-
-| Demo slug | School slug | Abbrev | Seed command |
-|---|---|---|---|
-| `ymla-demo` | `ymla` | `ymla` | `seed_ymla_demo` |
-| `duc-learning-center-demo` | `duc-learning-center` | `duc` | `seed_duc_demo` |
-| `bhg-demo` | `beverly-hills-gymnastics` | `bhg` | `seed_bhg_demo` |
-| `wfm-demo` | `world-famed-masters` | `wfm` | `seed_wfm_demo` |
-| `kidworks-demo` | `kidworks-childrens-center` | `kw` | `seed_kidworks_demo` |
-
-Use these seed scripts as working references when building a new one.
+Only then provide verified `https://demo.mypontora.com` links and approved demo
+access. Never put prospect fixtures on `app.mypontora.com`, invent a magic link,
+or claim hosted readiness from local checks alone.

@@ -1683,11 +1683,12 @@ def school_lead_form_view(request, school_slug, form_key=None):
                 },
             )
 
-            threading.Thread(
-                target=_send_lead_notifications_async,
-                args=(school, lead, raw, lead_cfg, config.display_name),
-                daemon=True,
-            ).start()
+            if school.features.email_notifications_enabled:
+                threading.Thread(
+                    target=_send_lead_notifications_async,
+                    args=(school, lead, raw, lead_cfg, config.display_name),
+                    daemon=True,
+                ).start()
 
             redirect_url = lead_cfg.get("redirect_url", "")
             redirect_url_map = lead_cfg.get("redirect_url_map", {})

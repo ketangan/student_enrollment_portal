@@ -1,0 +1,12 @@
+<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_update_name' school.slug m.id %}{% endif %}"
+                      {% if not booking_team %}style="display:flex;gap:4px;align-items:center;"{% endif %}>
+                  {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="name"><input type="hidden" name="member" value="{{ m.pk }}">{{ m.access_form.edit_revision }}{% endif %}
+                  <input type="text" name="first_name" aria-label="First name" value="{{ m.user.first_name }}" placeholder="First"
+                         {% if not booking_team %}style="width:80px;padding:3px 6px;font-size:12px;border:1px solid var(--dash-border);
+                                border-radius:5px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+                  <input type="text" name="last_name" aria-label="Last name" value="{{ m.user.last_name }}" placeholder="Last"
+                         {% if not booking_team %}style="width:80px;padding:3px 6px;font-size:12px;border:1px solid var(--dash-border);
+                                border-radius:5px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+                  <button type="submit" class="dash-action-btn"
+                          {% if not booking_team %}style="font-size:11px;padding:3px 8px;"{% endif %}>Save</button>
+                </form>

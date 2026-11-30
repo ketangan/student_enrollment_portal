@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.utils.html import linebreaks
 
 from . import messaging
 from .access import require_access
@@ -56,7 +57,7 @@ def inbox(request, school_slug):
         status=400 if settings_form.errors or process_form.errors else 200)
 
 
-@private_page
+@private_page(email_preview=True)
 @login_required
 @require_http_methods(["GET", "POST"])
 def detail(request, school_slug, public_id):
@@ -94,11 +95,17 @@ def detail(request, school_slug, public_id):
     private_link = bool(grant)
     may_open = role == "owner" and (not private_link or not (grant.booking.lead_id or grant.booking.admission_case_id)
         or enrollment_access(request.user, profile, owner=True))
-    context.update(item=message, attempts=message.delivery_attempts.all(), error=error, blocker=blocker)
+    context.update(item=message, attempts=message.delivery_attempts.all(), error=error, blocker=blocker,
+        history_preview=request.method == "GET" and request.GET.get("history") == "1")
     context["message_body"] = message.body if not private_link or may_open else "Private access link hidden. Only the authorized owner can inspect this local email."
-    if message.email_layout and (not private_link or may_open):
-        from .booking_email_templates import presentation
-        context["message_body"] = presentation(message.body, message.email_layout)[0]
+    from .booking_email_templates import presentation
+    visible = not private_link or may_open
+    body = context["message_body"]
+    if not visible or not (message.email_layout or message.is_html):
+        body = linebreaks(body, autoescape=True)
+    # Use the saved delivery snapshot, not today's branding or template settings.
+    layout = message.email_layout if visible and message.email_layout else {"branded": False}
+    context["preview"] = {"subject": message.subject, "html": presentation(body, layout, preview=True)[1]}
     return render(request, "scheduling/message_detail.html", context, status=400 if error else 200)
 
 

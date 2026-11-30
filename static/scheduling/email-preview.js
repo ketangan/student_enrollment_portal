@@ -61,6 +61,14 @@
     const form = root.querySelector('form');
     const frame = root.querySelector('[data-preview-frame]');
     const status = root.querySelector('[data-preview-status]');
+    const toggle = root.querySelector('[data-preview-toggle]');
+    const panel = root.querySelector('.email-preview-panel');
+    toggle?.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      form.classList.toggle('email-preview-hidden', panel.hidden);
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      toggle.textContent = panel.hidden ? 'Show preview' : 'Hide preview';
+    });
     let timer, revision = 0, controller;
     const schedule = () => {
       const current = ++revision;

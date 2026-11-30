@@ -189,17 +189,6 @@ button:disabled { color: #7b857f; cursor: default; background: #f4f6f4; }
 .workspace-role { margin-top: 24px; }
 .request-table table { min-width: 640px; }
 .request-table:focus-visible { outline: 2px solid #1675c1; outline-offset: 2px; }
-.connection-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 24px; align-items: center; padding: 24px 0; border-bottom: 1px solid #dce2de; }
-.connection-row h3 { margin: 0 0 8px; font-size: 17px; }
-.connection-row p { margin: 0; overflow-wrap: anywhere; }
-.integration-form { max-width: 850px; }
-.integration-form fieldset { border: 0; border-top: 1px solid #dce2de; padding: 24px 0; min-width: 0; }
-.integration-form legend { padding: 0 16px 0 0; font-weight: 600; }
-.integration-form .form-field { margin: 0 0 20px; min-width: 0; }
-.integration-form .checkbox-field input { width: 20px; height: 20px; }
-.mapping-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
-.integration-form .help-text { font-size: 13px; color: #647068; margin: 6px 0 0; }
-@media (max-width: 600px) { .mapping-grid, .connection-row { grid-template-columns: 1fr; } .connection-row .status { justify-self: start; } }
 .list-filter { margin-bottom: 20px; gap: 12px; }
 .list-filter a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 0; text-decoration: none; border-bottom: 2px solid transparent; }
 .list-filter a[aria-current] { border-color: #256549; font-weight: 600; }
@@ -210,14 +199,27 @@ button:disabled { color: #7b857f; cursor: default; background: #f4f6f4; }
   .tabs { flex-wrap: wrap; gap: 0 20px; overflow: visible; }
   .tabs a { flex-shrink: 1; }
 }
-.booking-admin .reservation-week,.booking-admin .reservation-week > div {display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.booking-admin .reservation-week button {display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;}
-.booking-admin .reservation-week svg {width:18px;height:18px;}
-.booking-admin .reservation-session-option {display:flex!important;align-items:center;gap:12px;min-height:64px;padding:12px;margin:8px 0;border:1px solid var(--dash-border,#d8dce4);border-radius:8px;text-transform:none;font-weight:400;}
+.booking-admin .reservation-day-picker {display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start;}
+.booking-admin .reservation-day-picker h4 {margin:0 0 8px;font-size:14px;}
+.booking-admin .reservation-day-picker .booking-calendar {box-shadow:none;max-height:none;}
+.booking-admin .reservation-day-picker .flatpickr-day {height:44px;line-height:42px;}
+.booking-admin .reservation-day-picker .flatpickr-prev-month,.booking-admin .reservation-day-picker .flatpickr-next-month {height:44px;width:44px;}
+@media (max-width:700px) {
+  .booking-admin .reservation-day-picker {grid-template-columns:minmax(0,1fr);gap:16px;}
+  .booking-admin [data-session-calendar] {justify-self:center;max-width:100%;}
+}
+.booking-admin .reservation-session-option {display:flex!important;align-items:center;gap:8px;min-height:64px;padding:10px;margin:8px 0;border:1px solid var(--dash-border,#d8dce4);border-radius:8px;text-transform:none;font-weight:400;}
 .booking-admin .reservation-selected-summary {padding:10px 12px;margin:8px 0;border-left:3px solid var(--dash-primary,#2563eb);background:#f4f7ff;font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+.booking-admin .reservation-notification-panel {border:1px solid var(--dash-border);border-radius:8px;padding:16px;margin:12px 0 20px;}
+.booking-admin .booking-editor .reservation-notification-panel .session-notify {border:0;padding:0;margin:0;min-height:44px;}
+.booking-admin .reservation-notification-panel label {font-weight:600;}
+.booking-admin .reservation-notification-panel .session-notify > span {min-width:0;}
+.booking-admin .booking-editor .reservation-notification-panel [data-customer-note] {margin:16px 0 0;}
+.booking-admin .reservation-notification-panel textarea {width:100%;min-height:80px;box-sizing:border-box;font-family:inherit;font-weight:400;line-height:1.5;}
 .booking-admin .reservation-session-option:has(:checked) {border-color:var(--dash-primary,#2563eb);background:#f4f7ff;}
 .booking-admin .reservation-session-option input {width:20px!important;height:20px!important;flex:0 0 20px;margin:0!important;}
 .booking-admin .reservation-session-option > span:nth-child(2) {flex:1;min-width:0;}
+.booking-admin .reservation-session-option > span:last-child {flex:0 0 44px;text-align:right;white-space:nowrap;}
 .booking-admin .reservation-session-option strong,.booking-admin .reservation-session-option small {display:block;}
 .booking-admin .reservation-session-option small {margin-top:4px;color:var(--dash-muted,#687183);}
 .booking-admin .reservation-balance {display:flex;justify-content:space-between;gap:16px;margin:20px 0;padding:16px;background:var(--dash-bg,#f5f6f8);border-radius:6px;}
@@ -253,6 +255,41 @@ button:disabled { color: #7b857f; cursor: default; background: #f4f6f4; }
 .booking-admin [data-new-session] input[type=radio] {width:20px;height:20px;margin:0 10px 0 0;}
 .booking-admin [data-new-session] label:has(input[type=radio]) {display:flex;align-items:center;padding:12px;border:1px solid var(--dash-border);border-radius:6px;min-height:44px;}
 .booking-admin [data-new-session] .session-visibility {border:0;padding:0;margin:0;min-width:0;}
+.booking-admin .session-weekdays {border:0;padding:0;margin:0;min-width:0;}
+.booking-admin .session-weekdays legend {padding:0;margin-bottom:6px;font-size:13px;font-weight:600;}
+.booking-admin .session-weekdays > div {display:flex;flex-wrap:wrap;gap:6px;}
+.booking-admin .session-weekdays label,#calendar-editor-body .session-weekdays label {position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:1px solid var(--dash-border,#d1d5db);border-radius:50%;text-transform:none;cursor:pointer;}
+.booking-admin .session-weekdays label:has(input:checked) {background:#eef2ff;border-color:#2563eb;color:#1d4ed8;}
+.booking-admin .session-weekdays input[type=checkbox] {position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;}
+.booking-admin .session-weekdays label:has(input:checked) {background:#2563eb;color:white;}
+.booking-admin .session-weekdays label:has(input:focus-visible) {outline:2px solid #2563eb;outline-offset:2px;}
+.booking-admin .weekday-times {margin-top:16px;}
+.booking-admin .weekday-time-row {display:grid;grid-template-columns:minmax(100px,1fr) minmax(120px,180px);align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--dash-border,#e5e7eb);}
+.booking-admin .weekday-time-row label {margin:0;text-transform:none;}
+.booking-admin .weekday-time-row input {min-height:44px;}
+.booking-admin [data-new-session] .form-field:has([name=repeat_date]) {grid-column:auto;grid-row:1;}
+.booking-admin [data-new-session] .form-field:has([name=interval]) {grid-row:3;}
+.booking-admin [data-new-session] .form-field:has([name=interval]) input {max-width:100px;}
+.booking-admin [data-new-session] .form-field:has([name=last_date]) {border-top:1px solid var(--dash-border);padding-top:16px;}
+.booking-admin .recurrence-dates {margin:16px 0;}
+.booking-admin .recurrence-dates summary {cursor:pointer;min-height:44px;padding:12px 0;color:#2563eb;}
+.booking-admin .recurrence-dates ul {max-height:180px;overflow:auto;}
+.booking-admin .weekday-time-row[hidden],.booking-admin .weekday-times[hidden] {display:none;}
+.booking-admin .session-start-row {display:grid;grid-template-columns:minmax(0,2fr) minmax(80px,1fr) minmax(70px,1fr);gap:14px;margin:16px 0;}
+.booking-admin .session-start-row .form-field {min-width:0;margin:0;}
+.booking-admin .session-schedule-section {border-top:1px solid var(--dash-border);padding:12px 0;margin:12px 0 0;}
+.booking-admin .session-schedule-section h3 {margin:0 0 10px;}
+.booking-admin .session-schedule-section > .form-field {margin-bottom:0;}
+.booking-admin .session-schedule-section .weekday-time-row:not([hidden]):not(:has(~ .weekday-time-row:not([hidden]))) {border-bottom:0;}
+.booking-admin .session-repeat-row {display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap;}
+.booking-admin .session-repeat-row .form-field {display:flex;align-items:center;gap:10px;margin:0;}
+.booking-admin .session-repeat-row input {width:70px;}
+.booking-admin .session-end-field {border-top:1px solid var(--dash-border);padding-top:16px;}
+.booking-admin .session-end-field input {max-width:240px;}
+.booking-admin [data-new-session] .form-field > label,.booking-admin .weekday-time-row > label {text-transform:none!important;font-size:14px;font-weight:500;}
+.booking-admin [data-new-session] .session-visibility label {text-transform:none!important;}
+.booking-admin [data-new-session] .form-field[hidden] {display:none;}
+@media(max-width:540px){.booking-admin .session-weekdays > div{gap:2px;}.booking-admin .session-start-row{grid-template-columns:1fr 1fr;}.booking-admin .session-start-row .form-field:has([name=starts_at]),.booking-admin .session-start-row .form-field:has([name=repeat_date]){grid-column:1 / -1;}}
 .booking-admin [data-new-session] .session-visibility legend {padding:0;margin-bottom:6px;font-size:13px;font-weight:600;}
 .booking-admin [data-new-session] .session-visibility label {margin:0 0 8px;}
 .booking-admin [data-new-session] .session-visibility span {display:flex;flex-direction:column;gap:4px;}

@@ -23,7 +23,9 @@ from .views import _context
 from .school_navigation import require_optional_feature
 
 
-def private_page(view):
+def private_page(view=None, *, email_preview=False):
+    if view is None:
+        return lambda view: private_page(view, email_preview=email_preview)
     @wraps(view)
     @never_cache
     def wrapped(request, *args, **kwargs):
@@ -36,6 +38,9 @@ def private_page(view):
         response["Referrer-Policy"] = "same-origin"
         response["X-Robots-Tag"] = "noindex, nofollow, noarchive"
         response["Content-Security-Policy"] = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        if email_preview:
+            # Email layout uses inline styles inside a script-disabled sandboxed frame.
+            response["Content-Security-Policy"] += "; style-src-attr 'unsafe-inline'"
         return response
     return wrapped
 

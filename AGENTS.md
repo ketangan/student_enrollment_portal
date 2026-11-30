@@ -23,6 +23,17 @@ These are the project owner's standing requirements for all work in this reposit
 
 ## Extend Before Adding
 
+- Before extending a shared feature for one school, compare the existing enrollment,
+  booking and mixed-workflow screens and callers. Record which controls, validation,
+  persistence and delivery services will be reused; explicitly justify differences.
+- Preserving another school's defaults is not permission to build a parallel settings
+  implementation. Share common UI and services; vary domain fields and triggers by
+  capability. Review cross-configuration behavior before calling the work complete.
+- Separate feature availability from a user's active preference. Enabling a capability
+  must not silently activate new behavior or change existing outgoing messages.
+- For email work, verify preview, test delivery and real event delivery use consistent
+  rendering and settings. A template's existence does not prove its trigger runs.
+
 - Before implementing any change, inspect existing models, services, forms,
   templates, configuration, permissions and tests for that feature and its callers.
 - Extend or reuse the established behavior. Do not create competing implementations,
@@ -47,8 +58,10 @@ These are the project owner's standing requirements for all work in this reposit
 
 ## Iterative Test Workflow
 
-- UI verification must cover desktop browsers, phones, and Android tablets used by
-  studio staff. Test tablet portrait and landscape layouts, initially at 768x1024
+- UI verification must cover desktop browsers and phones for every school/demo.
+  Tablet testing is additionally required for Plushie and other schools with an
+  established tablet workflow, not automatically for every prospect demo.
+  Test tablet portrait and landscape layouts, initially at 768x1024
   and 1024x768 CSS pixels; add the actual device viewport/browser when known.
 - Verify touch usability, not only screenshots: comfortably sized tap targets
   (aim for at least 44x44 CSS pixels), no hover-only actions, accessible menus and

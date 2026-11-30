@@ -98,7 +98,9 @@ def test_demo_notification_migration_keeps_old_records_and_switches():
     old = [("scheduling", "0058_lesson_booking_enrollment_submission")]
     try:
         executor.migrate(old)
-        apps = executor.loader.project_state(old).apps
+        # Other apps can remain ahead of the scheduling rollback target.
+        executor = MigrationExecutor(connection)
+        apps = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         school = apps.get_model("core", "School").objects.create(slug="migration-demo-email", is_demo=True)
         profile = apps.get_model("scheduling", "SchedulingProfile").objects.create(
             school=school, enabled=True, party_notifications_enabled=False, workshop_notifications_enabled=True)

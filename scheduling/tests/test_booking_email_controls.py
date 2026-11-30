@@ -32,14 +32,18 @@ def test_every_template_offers_three_links_and_rejects_unknown_links(stock):
 
 
 def test_brand_toggle_changes_preview_without_saving(stock):
+    activate(stock)
     path = reverse('scheduling:email_settings', args=[stock.school.slug])
     values = dict(action='preview_brand', email_brand_name='Brand test', email_brand_color='#ff8a92')
+    stock.client.post(path, {'action': 'save_brand_mode', 'branded_booking_email': 'false'})
     plain = stock.client.post(path, values).json()['html']
+    stock.client.post(path, {'action': 'save_brand_mode', 'branded_booking_email': 'true'})
     branded = stock.client.post(path, {**values, 'branded_booking_email': 'on'}).json()['html']
     assert 'Brand test' not in plain and '#ff8a92' not in plain
     assert 'Brand test' in branded and '#ff8a92' in branded
-    stock.profile.refresh_from_db()
-    assert not stock.profile.branded_booking_email
+    stock.profile.school.refresh_from_db()
+    assert stock.profile.school.use_email_branding
+    assert stock.profile.school.email_brand_name == 'Test Studio'
 
 
 @pytest.mark.parametrize('flags', list(itertools.product([False, True], repeat=3)))

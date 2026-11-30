@@ -110,9 +110,12 @@ def test_location_is_shared_between_admin_pages(client, inventory, second_studio
         assert list(response.context["locations"]) == [selected]
     if route == "access":
         assert booking_member in response.context["memberships"]
-        assert b'aria-label="Team"' in response.content
+        assert b'aria-labelledby="team-heading"' in response.content
+        assert b'<h2 id="team-heading">Team</h2>' in response.content
     if route == "integrations":
-        assert b"Workspace-wide settings" in response.content
+        assert b"Workspace-wide settings" not in response.content
+        assert set(response.context["square"]["mapping_form"].locations) == {
+            inventory[1].location, selected}
     client.get(url(profile, route), {"location": ""})
     assert client.get(url(profile)).context["selected_location"] is None
 

@@ -259,7 +259,8 @@ def test_setup_uses_shared_session_editor(notifications):
 def test_shared_session_creation_single_recurring_and_visibility(notifications, mode, visibility, count):
     s = notifications
     endpoint = url(s, 'session_new', offering_pk=s.offering.pk)
-    values = {**data_for(s, 'create'), 'mode': mode, 'visibility': visibility}
+    values = {**data_for(s, 'create'), 'mode': mode, 'visibility': visibility,
+        'weekdays': [data_for(s)['weekday']]}
     first = s.client.post(endpoint, values, **HEADER)
     assert first.status_code == 200, first.context['form'].errors
     assert len(first.context['rows']) == count

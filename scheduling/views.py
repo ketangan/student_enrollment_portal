@@ -53,6 +53,7 @@ def _context(request, profile, role, active_nav):
     from .experience_demo.config import available, configuration, customer_demo_url
     from .navigation import workspace_navigation
     context = {
+        "settings_base_template": "scheduling/base.html",
         "features": {key: has_capability(profile, key) for key in CAPABILITIES},
         "message_preview_available": preview_enabled(),
         "experience_demo_available": available(profile),
@@ -217,7 +218,9 @@ def access_list(request, school_slug):
 def locations(request, school_slug):
     profile, role = require_location_access(request.user, school_slug)
     context = _context(request, profile, role, "locations")
-    context["locations"] = context["location_filter"].filter(records(profile, "locations"), "pk").prefetch_related("rooms")
+    context["locations"] = list(context["location_filter"].filter(
+        records(profile, "locations"), "pk").prefetch_related("rooms"))
+    context["room_count"] = sum(len(location.rooms.all()) for location in context["locations"])
     return render(request, "scheduling/locations.html", context)
 
 
@@ -311,6 +314,13 @@ def setup_edit(request, school_slug, kind, pk=None, offering_pk=None):
             return redirect("scheduling:locations", school_slug=school_slug)
     else:
         form = build_form(profile, kind, pk=pk, offering_pk=offering_pk)
+        if kind == "rooms" and not pk and "room_location" in request.GET:
+            try:
+                location_pk = forms.IntegerField(min_value=1, max_value=2**63 - 1).clean(request.GET["room_location"])
+            except ValidationError:
+                raise Http404 from None
+            form.initial["location"] = get_object_or_404(
+                form.fields["location"].queryset, pk=location_pk).pk
     active = "parties" if kind == "party_packages" else "locations" if kind in {"locations", "rooms"} else "workshops"
     context = _context(request, profile, role, active)
     if return_to_parties:

@@ -44,6 +44,9 @@ def _validate_template(name, subject, body):
 def school_email_template_create_view(request, school_slug: str):
     school = _get_accessible_school_for_admin(request, school_slug)
     require_school_role(request, school, "editor")
+    if school.features.enable_email_branding:
+        from core.views_email_workspace import workspace
+        return workspace(request, school, create=True)
     back_url = _SETTINGS_URL(school_slug)
 
     errors = {}
@@ -86,6 +89,9 @@ def school_email_template_create_view(request, school_slug: str):
 def school_email_template_edit_view(request, school_slug: str, template_id: int):
     school = _get_accessible_school_for_admin(request, school_slug)
     require_school_role(request, school, "editor")
+    if school.features.enable_email_branding:
+        from core.views_email_workspace import workspace
+        return workspace(request, school, template_id=template_id)
     tmpl   = get_object_or_404(SchoolEmailTemplate, id=template_id, school=school, purpose="enrollment")
     back_url = _SETTINGS_URL(school_slug)
 

@@ -119,7 +119,11 @@
                       border-radius:8px;font-size:14px;color:#166534;">
             Your <strong>Application ID</strong> is
             <strong style="font-family:monospace;letter-spacing:0.05em;">{{ submission_public_id }}</strong>
+            {% if school.features.family_portal_enabled %}
             — save this to <a href="{% url 'school_status_login' school_slug=school_slug %}" style="color:#166534;">check your application status</a>.
+            {% else %}
+            — keep this for your records.
+            {% endif %}
           </div>
           {% endif %}
 

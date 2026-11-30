@@ -26,12 +26,27 @@ def policy():
     return school_policy(SimpleNamespace(slug="any-school"))
 
 
+def test_public_school_page_defaults_to_enabled(configure):
+    configure()
+    assert policy()["navigation"]["public_page_enabled"] is True
+    configure({"layout": "school", "public_page_enabled": False})
+    assert policy()["navigation"]["public_page_enabled"] is False
+
+
+@pytest.mark.parametrize("value", [None, "false", 0, []])
+def test_public_school_page_requires_boolean(configure, value):
+    configure({"public_page_enabled": value})
+    with pytest.raises(ValidationError, match="public_page_enabled"):
+        policy()
+
+
 @pytest.mark.parametrize("navigation", [{}, {"layout": "school"},
     {"layout": "school", "simplified": True, "single_location": True}])
 def test_explicit_workflow_defaults_are_independent_of_layout(configure, navigation):
     configure(navigation)
     assert policy()["workflows"] == {
         "teacher_self_service": False, "direct_enrollment": False, "enrollment_linking": False,
+        "lesson_self_booking": True,
         "reschedule_reason_required": True,
         "optional_features": list(OPTIONAL_FEATURES), "lesson_changes": "series", "class_setup": "checkout"}
     assert not set(policy()["workflows"]).intersection(policy()["navigation"])

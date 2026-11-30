@@ -1,0 +1,27 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ demo_school.title }}</title>
+  <link rel="stylesheet" href="{% static 'demo/configured.css' %}?v=5">
+  {% if branding.custom_css %}<link rel="stylesheet" href="{% static branding.custom_css %}">{% endif %}
+  <script src="{% static 'demo/configured.js' %}" defer></script>
+</head>
+<body>
+  <header class="demo-header">
+    <a href="{% url 'demo_index' demo_slug=demo_slug %}" class="demo-brand">
+      {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="{{ demo_school.title }}" width="190" height="76">{% else %}<span>{{ demo_school.title }}</span>{% endif %}
+    </a>
+    <nav aria-label="Main">
+      {% if school_website_url %}<a href="{{ school_website_url }}" target="_blank" rel="noopener noreferrer" title="Visit the school's website (opens in a new tab)">Home</a>{% endif %}
+      <a href="{% url 'school_lead_form' school_slug=school_slug %}">{{ demo_school.inquiry_label }}</a>
+      <a href="{% url 'demo_index' demo_slug=demo_slug %}">Demo overview</a>
+    </nav>
+  </header>
+  {% block hero %}{% endblock %}
+  <main>{% block content %}{% endblock %}</main>
+  <footer><a href="mailto:{{ demo_school.contact_email }}">{{ demo_school.contact_email }}</a> <span>{{ demo_school.contact_phone }}</span></footer>
+</body>
+</html>

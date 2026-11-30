@@ -52,13 +52,8 @@
 .booking-admin input, .booking-admin select, .booking-admin textarea { color: var(--dash-text); font-family: inherit; max-width: 100%; }
 .booking-admin input[type=checkbox], .booking-admin input[type=radio] { min-height: 18px; width: 18px; accent-color: var(--dash-primary); }
 .booking-admin :focus-visible { outline-color: var(--dash-primary); }
-.booking-admin .settings-tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid var(--dash-border); margin-bottom: 24px; }
-.booking-admin .settings-tabs .settings-tab { flex-shrink: 0; min-height: 44px; box-sizing: border-box; }
-.booking-admin .settings-tab { padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--dash-muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; transition: color .12s, border-color .12s; }
-.booking-admin .settings-tab:hover { color: var(--dash-text); }
-.booking-admin .settings-tab.active { color: var(--dash-primary); border-bottom-color: var(--dash-primary); font-weight: 600; }
 .booking-admin .attention-list, .booking-admin .agenda-list li, .booking-admin .setup-checklist,
-.booking-admin .payment-operation, .booking-admin .integration-form fieldset, .booking-admin .connection-row { border-color: var(--dash-border); }
+.booking-admin .payment-operation { border-color: var(--dash-border); }
 .booking-admin .attention-list a { color: var(--dash-text); }
 .booking-admin .attention-list a:hover { background: var(--dash-card); }
 .booking-admin .workspace-list span, .booking-admin .help-text { color: var(--dash-muted); }
@@ -177,6 +172,13 @@
 .booking-admin .form-field label { font-size: 11px; margin-bottom: 6px; color: var(--dash-muted); text-transform: uppercase; letter-spacing: 0; }
 .booking-admin .form-field:is(.check-field, .checkbox-field) label { font-size: 13px; color: var(--dash-text); text-transform: none; }
 .booking-admin .setup-form.booking-editor { display:block; }
+.booking-admin .reservation-editor.setup-editor-surface {max-width:680px;}
+.booking-admin .reservation-editor > h2 {font-size:18px;}
+.booking-admin .reservation-editor .form-field {margin:0 0 16px;}
+.booking-admin .reservation-editor .booking-editor label {text-transform:none;font-size:13px;color:var(--dash-text);}
+.booking-admin .reservation-editor .booking-editor :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select):not(.flatpickr-calendar *) {min-height:44px;}
+.booking-admin .reservation-editor .actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;border-top:1px solid var(--dash-border);padding-top:16px;}
+.booking-admin .reservation-editor .actions :is(button,.button) {min-height:44px;}
 .booking-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
 .booking-review { border-top:1px solid var(--dash-border); margin:16px 0; padding-top:16px; }
 .booking-review-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0; }
@@ -571,8 +573,6 @@
   .booking-admin .agenda-list li { grid-template-columns: minmax(0,1fr); }
   .booking-admin .agenda-list .status { grid-column: 1; }
   .booking-admin main { padding: 20px 16px 40px; }
-  .booking-admin .settings-tabs { overflow-x: auto; flex-wrap: nowrap; }
-  .booking-admin .settings-tab { padding: 10px 14px; flex-shrink: 0; }
   .booking-admin .catalog-summary { align-items: flex-start; flex-direction: column; gap: 14px; }
   .booking-admin .intake-form { width: 100%; justify-content: space-between; gap: 12px; }
   .booking-admin .reservation-filter { gap: 16px; }
@@ -857,6 +857,6 @@
 .booking-admin .session-email-choice input { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; }
 .schedule-impact-row { padding: 12px 0; border-bottom: 1px solid var(--border, #e5e7eb); }
 .schedule-impact-row h4 { font-size: 16px; margin: 0 0 8px; }
-.booking-editor:not(:has([name="email_customers"]:checked)) .form-field:has([name="customer_message"]) { display: none; }
+.booking-editor:not(:has([name="email_customers"]:checked, [name="notify_customer"]:checked)) .form-field:has([name="customer_message"]) { display: none; }
 [data-calendar-editor] > p:has(a[data-calendar-load]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 [data-calendar-editor] > p > a[data-calendar-load] { display: inline-flex; align-items: center; min-height: 44px; }

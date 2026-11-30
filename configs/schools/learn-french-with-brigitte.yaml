@@ -1,0 +1,179 @@
+schema_version: "1.0"
+school:
+  slug: learn-french-with-brigitte
+  display_name: Learn French with Brigitte
+  website_url: https://learnfrenchwithbrigitte.com/
+  source_url: https://learnfrenchwithbrigitte.com/services/prices-of-services/
+branding:
+  logo_url: https://learnfrenchwithbrigitte.com/wp-content/uploads/2025/05/learn_french_logo-1.png
+  custom_css: schools/learn-french-with-brigitte.css
+  theme:
+    primary_color: "#ef4135"
+    accent_color: "#c52e24"
+    background: "#ffffff"
+    card: "#ffffff"
+    text: "#111111"
+    muted: "#596174"
+    border: "#dce0e7"
+    radius: "8px"
+    font_family: "Arial, sans-serif"
+    heading_font: "Arial, sans-serif"
+program_field_key: interested_in
+provisioning:
+  feature_flags:
+    ai_summary_enabled: false
+    family_portal_enabled: false
+    file_uploads_enabled: false
+    waiver_enabled: false
+    save_resume_enabled: false
+form:
+  title: French class registration
+  description: Share your learning goals and preferred class. Availability and level placement will be confirmed before enrollment. No payment is collected here.
+  submit_button_text: Submit registration
+  sections:
+    - title: Student
+      fields:
+        - {key: student_first_name, label: First name, type: text, required: true}
+        - {key: student_last_name, label: Last name, type: text, required: true}
+        - key: student_group
+          label: Student age group
+          type: select
+          required: true
+          options:
+            - {value: adult, label: Adult}
+            - {value: teen, label: Teen}
+            - {value: child, label: Child}
+        - {key: guardian_name, label: "Parent or guardian name (for a minor)", type: text, required: false}
+    - title: Class and goals
+      fields:
+        - key: interested_in
+          label: Class
+          type: select
+          required: true
+          options:
+            - {value: french_1, label: "French I - beginners ($200 / four weeks)"}
+            - {value: french_2, label: "French II ($200 / four weeks)"}
+            - {value: conversation, label: "Conversation and dictation ($140 / four weeks)"}
+            - {value: private, label: "Private tutoring ($60 / hour)"}
+        - key: french_level
+          label: Current French level
+          type: select
+          required: true
+          options:
+            - {value: beginner, label: Complete beginner}
+            - {value: elementary, label: Some French}
+            - {value: intermediate, label: Intermediate}
+            - {value: advanced, label: Advanced}
+            - {value: unsure, label: Not sure}
+        - {key: goals, label: Learning goals, type: textarea, required: false}
+        - {key: availability, label: "Preferred days and times (include your time zone)", type: textarea, required: false}
+    - title: Contact
+      fields:
+        - {key: contact_email, label: Email, type: email, required: true}
+        - {key: contact_phone, label: Phone, type: tel, required: false}
+success:
+  title: Registration received
+  message: Your request has been recorded for review. Enrollment and class times are not confirmed by this submission.
+  contact:
+    name: Brigitte Richard Spector
+    email: frenchlearners.brigitte@gmail.com
+    phone: "323-203-2616"
+  notifications:
+    applicant_confirmation:
+      enabled: true
+      subject: "{{school_name}}: Registration received"
+      message: "Your registration request has been received for review. Enrollment and class times are not confirmed yet."
+    submission_email: {to: "", cc: "", bcc: ""}
+admin:
+  require_enrollment_approval: true
+  default_submission_status: New
+  submission_statuses: [New, In Review, Contacted, Needs Follow Up, Enrolled, Waitlisted, Declined, Archived]
+leads:
+  form_title: Ask about French lessons
+  form_description: Tell us what you would like to learn and which class interests you.
+  cta_text: Send inquiry
+  success_message: Your inquiry has been received.
+  confirmation_enabled: true
+  confirmation_subject: "Learn French with Brigitte: Inquiry received"
+  notify_to: ""
+  phone_required: false
+  fields:
+    - {key: goals, label: "Your goals, level and preferred schedule", type: textarea, required: false}
+capacity:
+  excluded_statuses: [Declined, Archived]
+  waitlist_message: This class is full. We will follow up about availability.
+scheduling:
+  navigation:
+    layout: school
+    features: [lessons]
+    simplified: true
+    single_location: true
+    public_page_enabled: false
+  workflows:
+    lesson_self_booking: false
+    teacher_self_service: true
+    direct_enrollment: true
+    enrollment_linking: false
+    optional_features: []
+    lesson_changes: single
+    reschedule_reason_required: false
+    class_setup: requests
+demo:
+  title: Learn French with Brigitte
+  hero_label: Online classes & individual tutoring
+  hero_image: https://learnfrenchwithbrigitte.com/wp-content/themes/learnfrench/assets/img/banner.jpg
+  hero_image_alt: French flag in front of the Palais Garnier in Paris
+  description: Online French classes and individual tutoring for adults, teens and children.
+  contact_email: frenchlearners.brigitte@gmail.com
+  contact_phone: "323-203-2616"
+  registration_label: Class registration
+  inquiry_label: Ask about lessons
+  inquiry_heading: Inquiry form
+  inquiry_description: ""
+  registration_intro: Share your learning goals and preferred class.
+  classes_heading: Online French classes
+  courses:
+    - title: French I
+      description: Build a foundation in French with a beginner class.
+      schedule: 90 minutes weekly
+      image_url: https://learnfrenchwithbrigitte.com/wp-content/themes/learnfrench/assets/img/service1.jpg
+      image_alt: Online French learning
+    - title: French II
+      description: Continue developing your French language skills.
+      schedule: 90 minutes weekly
+      image_url: https://learnfrenchwithbrigitte.com/wp-content/themes/learnfrench/assets/img/service2.jpg
+      image_alt: French class
+    - title: Conversation and dictation
+      description: Practice speaking and listening at an intermediate level.
+      schedule: 60 minutes weekly
+      image_url: https://learnfrenchwithbrigitte.com/wp-content/uploads/2025/05/live_class.jpg
+      image_alt: Online conversation class
+demo_seed:
+  admin_username: brigitte_admin
+  teacher_username: brigitte_teacher
+  teacher_name: Brigitte Richard Spector
+  timezone: America/Los_Angeles
+  location: Online
+  room: Online lesson
+  service: Private French tutoring
+  subject: French
+  duration_minutes: 60
+  # Illustrative availability only, not scraped business hours or live appointments.
+  availability:
+    - {weekday: 0, start: "09:00", end: "12:00"}
+    - {weekday: 2, start: "09:00", end: "12:00"}
+    - {weekday: 4, start: "14:00", end: "17:00"}
+  students:
+    - {first: Maya, last: Laurent}
+    - {first: Daniel, last: Ortiz}
+    - {first: Priya, last: Shah}
+    - {first: Jordan, last: Kim}
+    - {first: Ana, last: Ruiz}
+    - {first: Sam, last: Lee}
+    - {first: Taylor, last: Martin}
+    - {first: Casey, last: Rivera}
+  programs:
+    - {code: french_1, capacity: 6}
+    - {code: french_2, capacity: 6}
+    - {code: conversation, capacity: 6}
+    - {code: private, capacity: null}

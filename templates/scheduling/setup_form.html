@@ -34,11 +34,11 @@
   <fieldset class="workshop-settings-section" data-workshop-schedule><legend>Schedule</legend>
     {{ form.schedule_form.non_field_errors }}
     <div class="workshop-settings-fields">
-    {% for field in form.schedule_form.visible_fields %}
-      <div class="form-field{% if field.name == 'mode' %} workshop-description-field{% endif %}" {% if field.name != 'mode' %}data-schedule-field="{% if field.name == 'last_date' or field.name == 'weekday' or field.name == 'interval' %}repeat{% else %}any{% endif %}"{% endif %}>
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+    {% for field in form.schedule_form.visible_fields %}{% if 'weekday_time_' not in field.name %}
+      <div class="form-field{% if field.name == 'mode' or field.name == 'weekdays' %} workshop-description-field{% endif %}" {% if field.name != 'mode' %}data-schedule-field="{% if field.name == 'last_date' or field.name == 'weekdays' or field.name == 'interval' %}repeat{% else %}any{% endif %}"{% endif %}>
+        {% if field.name == 'weekdays' %}{% include 'scheduling/weekday_choices.html' %}{% include 'scheduling/weekday_times.html' with form=form.schedule_form %}{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}{{ field.errors }}
       </div>
-    {% endfor %}
+    {% endif %}{% endfor %}
     </div>
   </fieldset>
   {% endif %}

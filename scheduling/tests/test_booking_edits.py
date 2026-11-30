@@ -22,10 +22,13 @@ def test_session_picker_separates_open_seats_from_existing_booking_limit(intake)
     item = create(s, data(s, quantity="3"))
     create(s, data(s, quantity="3", purchaser_email="other@example.invalid"))
     page = s.client.get(url(s, "staff_booking_edit", public_id=item.public_id))
+    assert b'data-session-calendar' in page.content
+    assert b'data-week=' not in page.content
     choice = next(row for row in page.context["session_choices"] if row["id"] == str(s.session.pk))
     assert choice["open"] == 2
     assert choice["limit"] == 5
     new = s.client.get(s.path)
+    assert b'data-session-calendar' in new.content
     choice = next(row for row in new.context["session_choices"] if row["id"] == str(s.session.pk))
     assert choice["open"] == choice["limit"] == 2
 
@@ -101,6 +104,103 @@ def target(s, **changes):
     return Session.objects.create(offering=s.offering, room=s.room,
         starts_at=s.session.starts_at + timedelta(days=1), ends_at=s.session.ends_at + timedelta(days=1),
         capacity=changes.get("capacity", 10), is_published=True)
+
+
+def test_workshop_adjustment_preserves_tax_payments_and_retry(intake):
+    from decimal import Decimal
+    s = intake
+    s.location.default_tax_rate = Decimal("11")
+    s.location.save()
+    item = create(s)
+    record_offline(order=item.order, actor=s.user, key=uuid.uuid4(), kind="payment",
+        amount_cents=5000, reference="Existing payment")
+    s.location.default_tax_rate = Decimal("20")
+    s.location.save()
+    body = edit_data(s, item, price_adjustment="-10", adjustment_note="Courtesy adjustment")
+    _, form, preview = save(s, item, body)
+    assert preview["total"] == Decimal("133.20")
+    assert preview["balance"] == Decimal("83.20")
+    body["review_token"] = form.data["review_token"]
+    saved, _, _ = save(s, item, body)
+    assert saved.order.total_cents == 13320
+    assert totals(saved.order)["paid_cents"] == 5000
+    retried, _, _ = save(s, item, body)
+    assert retried.order.total_cents == 13320
+    # Reopening/contact edits do not apply the adjustment again; adding a seat
+    # retains the fixed discount and the original per-person price and tax.
+    assert booking_edits.price_for(saved, 2)[0] == 13320
+    assert booking_edits.price_for(saved, 3)[0] == 20535
+    assert booking_edits.price_for(saved, 3, Decimal("5"))[0] == 21090
+    quote = s.client.get(url(s, "staff_booking_edit", public_id=item.public_id),
+        {"quote_quantity": 2, "quote_adjustment": "5"}).json()
+    assert quote["unit_price"] == 6500
+    assert quote["balance"] == 8875
+    assert quote["rows"][:3] == [
+        {"label": "Subtotal before adjustment", "cents": 13000},
+        {"label": "Price adjustment", "cents": -500},
+        {"label": "Tax", "cents": 1375},
+    ]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_workshop_adjustments_cannot_overwrite_each_other(intake):
+    from concurrent.futures import ThreadPoolExecutor
+    from django.db import close_old_connections
+    s = intake
+    item = create(s)
+    jobs = []
+    for amount in ("-10", "-20"):
+        body = edit_data(s, item, price_adjustment=amount)
+        _, form, _ = save(s, item, body)
+        body["review_token"] = form.data["review_token"]
+        jobs.append(body)
+    def commit(body):
+        close_old_connections()
+        try:
+            return bool(save(s, item, body)[0])
+        except ValidationError:
+            return False
+        finally:
+            close_old_connections()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(commit, jobs)) == [False, True]
+    item.order.refresh_from_db()
+    assert item.order.total_cents in (12000, 11000)
+
+
+def test_workshop_adjustment_retains_original_deposit_after_capping(intake):
+    from decimal import Decimal
+    item = create(intake)
+    item.order.deposit_cents = 10000
+    item.order.save()
+    body = edit_data(intake, item, price_adjustment="-100")
+    _, form, _ = save(intake, item, body)
+    body["review_token"] = form.data["review_token"]
+    saved, _, _ = save(intake, item, body)
+    assert saved.order.deposit_cents == 3000
+    total, deposit, _ = booking_edits.price_for(saved, 2, Decimal("100"))
+    assert total == 13000 and deposit == 10000
+
+
+@pytest.mark.parametrize("adjustment", ["-131", "NaN", "1.001", "1000000"])
+def test_workshop_adjustment_rejects_invalid_quote(intake, adjustment):
+    item = create(intake)
+    original = item.order.total_cents
+    response = intake.client.get(url(intake, "staff_booking_edit", public_id=item.public_id),
+        {"quote_quantity": 2, "quote_adjustment": adjustment})
+    assert response.status_code == 400
+    item.order.refresh_from_db()
+    assert item.order.total_cents == original
+
+
+def test_workshop_discount_below_paid_shows_excess_without_refund(intake):
+    item = create(intake)
+    record_offline(order=item.order, actor=intake.user, key=uuid.uuid4(), kind="payment",
+        amount_cents=13000, reference="Paid booking")
+    _, _, preview = save(intake, item, edit_data(intake, item, price_adjustment="-10"))
+    assert preview["balance"] == 0
+    assert preview["excess"] == 10
+    assert totals(item.order)["refunded_cents"] == 0
 
 
 @pytest.mark.parametrize("customer", [False, True])
@@ -375,6 +475,8 @@ def test_corrupt_quote_does_not_block_contact_edit_but_cannot_reprice(intake):
     item, _, _ = save(s, item, edit_data(s, item, purchaser_name="Contact corrected"))
     with pytest.raises(ValidationError, match="reliable per-participant price"):
         save(s, item, edit_data(s, item, quantity="3"))
+    with pytest.raises(ValidationError, match="reliable per-participant price"):
+        save(s, item, edit_data(s, item, price_adjustment="-10"))
 
 
 def test_wrong_token_closed_booking_and_pending_refund_cannot_edit(intake):

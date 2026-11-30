@@ -24,6 +24,7 @@ class Command(BaseCommand):
         demo_slugs = getattr(settings, "BOOKING_HOSTED_DEMO_SLUGS", ())
         profiles = SchedulingProfile.objects.select_related("school").filter(
             Q(party_notifications_enabled=True) | Q(workshop_notifications_enabled=True)
+            | Q(appointment_reminders_enabled=True)
             | Q(school__is_demo=True, school__slug__in=demo_slugs), enabled=True)
         profiles = scope_deployment_schools(profiles, "school__")
         if options["all_schools"]:

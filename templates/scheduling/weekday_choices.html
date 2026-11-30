@@ -1,0 +1,1 @@
+<fieldset class="session-weekdays"><legend>{{ field.label }}</legend><div>{% for choice in field %}<label for="{{ choice.id_for_label }}" title="{{ choice.choice_label }}">{{ choice.tag }}<span aria-hidden="true">{{ choice.choice_label|slice:':1' }}</span><span class="sr-only">{{ choice.choice_label }}</span></label>{% endfor %}</div></fieldset>

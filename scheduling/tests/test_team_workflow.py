@@ -41,7 +41,9 @@ def test_shared_team_workflow(client, two_locations, booking_member, manager):
     page = client.get(url)
     assert "school_admin/team_panel.html" in [t.name for t in page.templates]
     assert b"Create &amp; Add" in page.content
-    assert b"<dialog" not in page.content
+    assert b'class="settings-dialog"' in page.content
+    assert b'data-settings-dialog="team-add"' in page.content
+    assert "shared/team/add_form.html" in [t.name for t in page.templates]
     location = two_locations[0][1].location
     response = client.post(url, {"team_action": "add", "username": "new-booking-member",
         "password": "local-test-password", "first_name": "New", "last_name": "Member",

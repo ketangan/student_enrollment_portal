@@ -1,9 +1,10 @@
-{% extends billing_base_template|default:"school_admin/base.html" %}
+{% extends billing_base_template|default:"school_admin/billing_base.html" %}
 {% block page_heading %}{% endblock %}
 
 {% block page_title %}Billing{% endblock %}
 
 {% block extra_css %}
+{{ block.super }}
 <style>
   .billing-agreement-grid { max-width:560px; }
   .billing-agreement-grid .billing-plan-name { margin-top:0; }
@@ -179,8 +180,8 @@
 </style>
 {% endblock %}
 
-{% block content %}
-{% if booking_billing %}<div>{% else %}<main class="dash-main">{% endif %}
+{% block billing_content %}
+{% if not booking_billing %}
   <a href="{% if booking_billing %}{% url 'scheduling:locations' school_slug=school.slug %}{% else %}{% url 'school_settings' school.slug %}?tab=billing{% endif %}" style="display:inline-block;margin-bottom:16px;color:var(--dash-primary);font-size:13px;">&larr; Back to settings</a>
 
   <!-- Page heading -->
@@ -194,6 +195,7 @@
     <p class="dash-greeting-sub">Manage your subscription and unlock features for your school.</p>
     {% endif %}
   </div>
+  {% endif %}
 
   <!-- Status banners; Django messages are rendered by the shared base. -->
   {% if request.GET.status == "success" and billing_state != "payment_overdue" %}
@@ -223,7 +225,7 @@
   {% endif %}
 
   <!-- Current plan summary + manage billing -->
-  <div class="dash-card" style="padding:18px 22px;margin-bottom:20px;
+  <div class="dash-card billing-summary" style="padding:18px 22px;margin-bottom:20px;
                                 display:flex;align-items:center;justify-content:space-between;
                                 flex-wrap:wrap;gap:12px;">
     <div>
@@ -474,5 +476,4 @@
   </p>
   {% endif %}
 
-{% if booking_billing %}</div>{% else %}</main>{% endif %}
 {% endblock %}

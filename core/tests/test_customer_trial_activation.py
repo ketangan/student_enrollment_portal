@@ -338,6 +338,10 @@ def test_billing_and_settings_are_consistent_without_trial_countdown(client, pen
         assert b"Trial ends in" not in response.content
         assert b"Your trial has expired" not in response.content
         if name == "school_billing":
+            assert "school_admin/billing_base.html" in [t.name for t in response.templates]
+            assert "shared/settings_billing_base.html" not in [t.name for t in response.templates]
+            assert b'Back to settings' in response.content
+            assert b'Billing &amp; Plan' in response.content
             assert b"Subscription checkout is unavailable" in response.content
             assert b'name="price_id"' not in response.content
     response = client.get(reverse("ops_school_detail", args=[pending.slug]))

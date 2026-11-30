@@ -1,5 +1,5 @@
 {% extends 'scheduling/base.html' %}
-{% block content %}<section data-calendar-editor>
+{% block content %}<section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 <h2>{% if form.new %}New session{% else %}Add Reservation{% endif %}</h2>
 {% if calendar_editor and not form.new %}<div class="form-field"><label for="session-workshop">Workshop</label><select id="session-workshop" disabled><option selected>{{ offering.name }} &middot; {{ offering.location.name }}</option></select></div>{% else %}<p class="muted">{{ offering.name }} &middot; {{ offering.location.name }}</p>{% endif %}
 {% if not form.can_book and not form.new %}<p role="status">Customer bookings are not enabled for this workshop.</p>

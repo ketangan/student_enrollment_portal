@@ -81,6 +81,14 @@ def test_school_wide_and_unaudited_routes_fail_closed(two_locations, booking_mem
     assert billing_role(booking_member.user, booking_member.profile.school) is None
 
 
+def test_add_room_prefill_respects_staff_location_scope(two_locations, booking_member, client):
+    client.force_login(booking_member.user)
+    mine, other = two_locations[:2]
+    target = path(booking_member, "room_new")
+    assert client.get(target, {"room_location": mine[1].location_id}).status_code == 200
+    assert client.get(target, {"room_location": other[1].location_id}).status_code == 404
+
+
 def test_location_tampering_empty_assignments_and_revocation(two_locations, booking_member, client):
     mine, other, reservation, _, _ = two_locations
     client.force_login(booking_member.user)

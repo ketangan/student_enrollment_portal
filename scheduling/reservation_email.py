@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.html import escape
 
 from core.models import School, SchoolEmailTemplate
+from core.services.email_branding import enabled as branding_enabled
 from core.payments.checkout import amount_due
 from core.payments.models import PaymentOrder
 from core.payments.service import totals
@@ -65,7 +66,7 @@ def variables(item):
     location = source.offering.location if item.party_request_id else source.session.offering.location
     offering = source.offering if item.party_request_id else source.session.offering
     ends = timezone.localtime(item.ends_at, when.tzinfo)
-    return {"customer_name": name, "business_name": item.profile.email_brand_name or item.profile.school.display_name or item.profile.school.slug,
+    return {"customer_name": name, "business_name": item.profile.school.email_brand_name or item.profile.school.display_name or item.profile.school.slug,
         "full_name": name, "first_name": name.split()[0] if name.split() else "",
         "email": email, "program": item.snapshot.get("workshop", ""), "status": item.get_state_display(),
         "school_name": item.profile.school.display_name or item.profile.school.slug,
@@ -121,7 +122,7 @@ def draft_options(item):
     for template in templates_for(item):
         link = links.get(template.booking_link)
         unavailable = template.booking_link != 'none' and not link
-        if item.profile.branded_booking_email:
+        if branding_enabled(item.profile.school):
             from .booking_email_templates import selected_links
             selected = selected_links(template)
             actions = [links[kind] for kind in selected if links[kind]]
@@ -287,7 +288,7 @@ def send(user, slug, public_id, data):
             document_snapshot=document, email_layout=(existing.email_layout if existing else
                 {**brand(profile), "heading": form.options[form.cleaned_data["template"]].get("heading", ""),
                     "actions": link.get('actions', []) if link else []}
-                if profile.branded_booking_email else None))
+                if branding_enabled(profile.school) else None))
     except ValidationError as exc:
         form.add_error(None, exc)
         return form, None

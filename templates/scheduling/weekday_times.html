@@ -1,0 +1,5 @@
+<div class="weekday-times" data-weekday-times>
+{% for field in form.weekday_time_fields %}<div class="weekday-time-row" data-time-day="{{ field.name|slice:'13:' }}">
+<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+</div>{% endfor %}
+</div>

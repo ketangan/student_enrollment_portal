@@ -1,15 +1,11 @@
-{% extends "school_admin/base.html" %}
+{% extends "shared/settings_base.html" %}
+{% load static %}
 
 {% block page_title %}Settings{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review">{% endblock %}
+{% block extra_js %}<script src="{% static 'admin/email-delivery.js' %}" defer></script>{% endblock %}
 
-{% block content %}
-<main class="dash-main">
-
-  <div style="margin-bottom:20px;">
-    <h1 style="font-size:20px;font-weight:700;margin:0 0 4px;">Settings</h1>
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">{{ school.display_name }}</p>
-  </div>
-
+{% block settings_content %}
   <style>
     .scheduling-settings-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:24px 40px; }
     .scheduling-settings-group h3 { font-size:16px; margin:0 0 8px; }
@@ -24,38 +20,10 @@
     .slot-field           { font-family:inherit; transition:border-color .12s, background .12s; }
     .slot-field--modified { border-color:var(--dash-primary) !important; background:#eff6ff !important; }
     .slot-reset-btn       { font-size:11px; color:var(--dash-primary); background:none; border:none; padding:0; cursor:pointer; font-weight:500; text-decoration:underline; flex-shrink:0; }
-    /* Tab navigation */
-    .settings-tabs { display:flex; border-bottom:2px solid var(--dash-border); margin-bottom:24px; gap:0; }
-    .settings-tab  { padding:10px 20px; font-size:13px; font-weight:500; color:var(--dash-muted);
-                     border:none; background:none; cursor:pointer; font-family:inherit;
-                     border-bottom:3px solid transparent; margin-bottom:-2px;
-                     transition:color .12s, border-color .12s; white-space:nowrap; }
-    .settings-tab:hover { color:var(--dash-text); }
-    .settings-tab.active { color:var(--dash-primary); border-bottom-color:var(--dash-primary); font-weight:600; }
-    @media (max-width: 600px) {
-      .settings-tabs { overflow-x:auto; -webkit-overflow-scrolling:touch; flex-wrap:nowrap; }
-      .settings-tab  { padding:10px 14px; flex-shrink:0; }
-    }
-    /* Tab panels */
-    .settings-panel { display:none; }
-    .settings-panel.active { display:block; }
     /* SMTP spinner */
     .smtp-spinner { display:inline-block; width:11px; height:11px; border:2px solid var(--dash-border,#e2e8f0); border-top-color:var(--dash-primary,#4f46e5); border-radius:50%; animation:smtp-spin .7s linear infinite; vertical-align:middle; margin-right:4px; }
     @keyframes smtp-spin { to { transform:rotate(360deg); } }
   </style>
-
-  <!-- ── Tab navigation ──────────────────────────────────────────────────── -->
-  <div class="settings-tabs" id="settings-tab-nav" data-active-tab="{{ active_tab }}">
-    <button type="button" class="settings-tab" data-tab="general">General</button>
-    <button type="button" class="settings-tab" data-tab="email">Email</button>
-    {% if is_owner %}
-    <button type="button" class="settings-tab" data-tab="team">Team</button>
-    <button type="button" class="settings-tab" data-tab="billing">Billing</button>
-    {% endif %}
-    <button type="button" class="settings-tab" data-tab="forms">Forms</button>
-    {% if scheduling_entry.simplified %}<a class="settings-tab" href="{{ scheduling_entry.programs_url }}">Programs</a>{% endif %}
-    {% if scheduling_entry %}<button type="button" class="settings-tab" data-tab="scheduling">Scheduling</button>{% endif %}
-  </div>
 
   {% if scheduling_entry %}
   <section class="settings-panel" data-tab="scheduling" aria-label="Scheduling settings">
@@ -361,244 +329,9 @@
       {% endif %}
     </div>
 
-    <!-- ── Email Delivery (SMTP) ─────────────────────────────────────────── -->
-    {% if is_owner %}
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
-      <h2 style="font-size:15px;font-weight:700;margin:0 0 4px;">Email Delivery</h2>
-      <p style="font-size:12px;color:var(--dash-muted);margin:0 0 20px;">
-        Choose how Pontora sends emails to families.
-      </p>
+    {% if is_owner %}<div class="dash-card legacy-email-delivery">{% include 'shared/email_delivery.html' %}</div>{% endif %}
 
-      <form method="post" action="{% url 'school_settings' school.slug %}" id="smtp-form">
-        {% csrf_token %}
-        <input type="hidden" name="action" id="smtp-action"
-               value="{% if school.smtp_host %}update_smtp{% else %}clear_smtp{% endif %}">
-
-        <!-- Source picker -->
-        <div style="display:inline-flex;border:1px solid var(--dash-border);border-radius:8px;
-                    overflow:hidden;margin-bottom:20px;">
-          <label id="tab-pontora"
-                 style="display:flex;align-items:center;gap:7px;padding:8px 18px;cursor:pointer;
-                        font-size:13px;font-weight:600;transition:background .12s,color .12s;user-select:none;
-                        {% if not school.smtp_host %}background:var(--dash-primary);color:#fff;{% else %}background:var(--dash-bg);color:var(--dash-muted);{% endif %}">
-            <input type="radio" name="_smtp_source" value="pontora" style="display:none;"
-                   {% if not school.smtp_host %}checked{% endif %}
-                   onchange="smtpMode('pontora')">
-            Pontora email
-          </label>
-          <label id="tab-custom"
-                 style="display:flex;align-items:center;gap:7px;padding:8px 18px;cursor:pointer;
-                        font-size:13px;font-weight:600;transition:background .12s,color .12s;user-select:none;
-                        border-left:1px solid var(--dash-border);
-                        {% if school.smtp_host %}background:var(--dash-primary);color:#fff;{% else %}background:var(--dash-bg);color:var(--dash-muted);{% endif %}">
-            <input type="radio" name="_smtp_source" value="custom" style="display:none;"
-                   {% if school.smtp_host %}checked{% endif %}
-                   onchange="smtpMode('custom')">
-            Custom SMTP
-          </label>
-        </div>
-
-        <!-- Enrollify description (shown in Enrollify mode) -->
-        <div id="smtp-pontora-desc" style="{% if school.smtp_host %}display:none;{% endif %}margin-bottom:4px;">
-          <p style="font-size:13px;color:var(--dash-muted);margin:0 0 16px;">
-            Emails are sent from <strong>noreply@mypontora.com</strong> via Pontora's delivery service.
-            No configuration required.
-          </p>
-          {% if school.smtp_host %}
-          <p style="font-size:12px;color:#d97706;margin:0 0 16px;padding:8px 12px;
-                    background:#fffbeb;border:1px solid #fde68a;border-radius:6px;">
-            Custom SMTP is currently active. Save to switch back to Pontora email.
-          </p>
-          {% endif %}
-        </div>
-
-        <!-- Custom SMTP fields (shown in Custom mode) -->
-        <div id="smtp-fields" style="{% if not school.smtp_host %}display:none;{% endif %}">
-
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px 24px;margin-bottom:18px;">
-
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                            letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">SMTP Host</label>
-              <input type="text" name="smtp_host" id="smtp_host" value="{{ school.smtp_host }}"
-                     placeholder="smtp.gmail.com"
-                     style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                            border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
-            </div>
-
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                            letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">Port</label>
-              <input type="number" name="smtp_port" id="smtp_port"
-                     value="{{ school.smtp_port|default:'' }}" placeholder="587"
-                     style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                            border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
-            </div>
-
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                            letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">Username</label>
-              <input type="text" name="smtp_username" id="smtp_username" value="{{ school.smtp_username }}"
-                     placeholder="you@gmail.com" autocomplete="off"
-                     style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                            border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
-            </div>
-
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                            letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">
-                Password / App Password
-              </label>
-              <input type="password" name="smtp_password" id="smtp_password" autocomplete="new-password"
-                     placeholder="{% if school.smtp_password %}Saved — leave blank to keep{% else %}Enter password{% endif %}"
-                     style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                            border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
-            </div>
-
-            <div>
-              <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                            letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">From Email</label>
-              <input type="email" name="smtp_from_email" id="smtp_from_email"
-                     value="{{ school.smtp_from_email }}" placeholder="info@yourschool.com"
-                     style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                            border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
-            </div>
-
-            <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
-                <input type="checkbox" name="smtp_use_tls" id="smtp_use_tls" value="1"
-                       {% if school.smtp_use_tls %}checked{% endif %}
-                       style="width:15px;height:15px;cursor:pointer;">
-                Use TLS <span style="color:var(--dash-muted);font-size:12px;">(recommended)</span>
-              </label>
-            </div>
-
-          </div>
-
-          <!-- Test connection -->
-          <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <button type="button" id="btn-smtp-test"
-                    class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:12px;padding:6px 14px;"
-                    onclick="smtpTest()">
-              Test Connection
-            </button>
-            <span id="smtp-test-result" style="display:none;font-size:13px;font-weight:500;"></span>
-          </div>
-
-          {% if school.smtp_host %}
-          <p style="font-size:12px;color:#16a34a;margin:0 0 14px;display:flex;align-items:center;gap:5px;">
-            <span>✓</span>
-            <span>Custom SMTP active — {{ school.smtp_host }}</span>
-          </p>
-          {% endif %}
-
-        </div>
-
-        <!-- Save (always visible) -->
-        <button type="submit" class="dash-action-btn dash-action-btn--primary"
-                style="font-size:12px;padding:6px 14px;">
-          Save
-        </button>
-
-      </form>
-    </div>
-    {% endif %}{# is_owner — Email Delivery #}
-
-    <!-- ── Notification Recipients ──────────────────────────────────────── -->
-    {% if is_owner %}
-    {% if not notification_to_emails %}
-    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:12px 16px;
-                margin-bottom:16px;display:flex;align-items:flex-start;gap:10px;">
-      <span style="font-size:16px;flex-shrink:0;line-height:1.4;">⚠️</span>
-      <p style="font-size:13px;color:#92400e;margin:0;line-height:1.5;">
-        <strong>No notification recipient set.</strong>
-        Enrollment submissions will not trigger email alerts until you add a recipient below.
-      </p>
-    </div>
-    {% endif %}
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
-      <h2 style="font-size:15px;font-weight:700;margin:0 0 4px;">Notification Recipients</h2>
-      <p style="font-size:12px;color:var(--dash-muted);margin:0 0 20px;">
-        Who receives email notifications when a new enrollment application or inquiry is submitted.
-        Enter one or more addresses separated by commas.
-      </p>
-
-      <form method="post" action="" id="notif-form" novalidate>
-        {% csrf_token %}
-        <input type="hidden" name="action" value="update_notification_emails">
-
-        <!-- Enrollment Applications -->
-        <p style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-                  color:var(--dash-muted);margin:0 0 14px;">Enrollment Applications</p>
-
-        <div style="display:grid;gap:14px;margin-bottom:22px;">
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                          letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">
-              To <span style="color:#dc2626;">*</span>
-            </label>
-            <input type="text" name="notification_to_emails" id="notif-to"
-                   value="{{ notification_to_emails }}"
-                   placeholder="e.g. director@yourschool.com, admin@yourschool.com"
-                   style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-            <p class="notif-error" id="notif-to-error"
-               style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          </div>
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                          letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">CC</label>
-            <input type="text" name="notification_cc_emails" id="notif-cc"
-                   value="{{ notification_cc_emails }}"
-                   placeholder="Optional — additional recipients (copied)"
-                   style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-            <p class="notif-error" id="notif-cc-error"
-               style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          </div>
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                          letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">BCC</label>
-            <input type="text" name="notification_bcc_emails" id="notif-bcc"
-                   value="{{ notification_bcc_emails }}"
-                   placeholder="Optional — blind-copied recipients"
-                   style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-            <p class="notif-error" id="notif-bcc-error"
-               style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          </div>
-        </div>
-
-        <!-- Lead Inquiries -->
-        <p style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-                  color:var(--dash-muted);margin:0 0 14px;padding-top:18px;
-                  border-top:1px solid var(--dash-border);">Lead Inquiries</p>
-
-        <div style="margin-bottom:22px;">
-          <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                        letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">To</label>
-          <input type="text" name="leads_notify_to_emails" id="notif-leads-to"
-                 value="{{ leads_notify_to_emails }}"
-                 placeholder="e.g. director@yourschool.com"
-                 style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                        border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          <p class="notif-error" id="notif-leads-to-error"
-             style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          <p style="font-size:11px;color:var(--dash-muted);margin:6px 0 0;">
-            Leave blank to fall back to the enrollment notification address above.
-            If both are empty, lead inquiry emails will not be sent.
-          </p>
-        </div>
-
-        <button type="submit" class="dash-action-btn dash-action-btn--primary"
-                style="font-size:12px;padding:6px 14px;">
-          Save Recipients
-        </button>
-      </form>
-    </div>
-    {% endif %}{# is_owner — Notification Recipients #}
-
+    {% include "shared/email_recipients.html" %}
   </div>{# /email panel #}
 
   <!-- ══════════════════════════════════════════════════════════════════════ -->
@@ -1008,8 +741,6 @@
 
   </div>{# /forms panel #}
 
-</main>
-
 <script>
 // Form Content — dynamic badge + Reset
 (function() {
@@ -1083,82 +814,6 @@ function copyField(inputId, btnId, msg) {
 }
 
 // SMTP delivery mode toggle
-function smtpMode(mode) {
-  var fields   = document.getElementById('smtp-fields');
-  var desc     = document.getElementById('smtp-pontora-desc');
-  var action   = document.getElementById('smtp-action');
-  var tabE     = document.getElementById('tab-pontora');
-  var tabC     = document.getElementById('tab-custom');
-  var primary  = getComputedStyle(document.documentElement).getPropertyValue('--dash-primary').trim() || '#2563eb';
-  var muted    = getComputedStyle(document.documentElement).getPropertyValue('--dash-muted').trim()   || '#6b7280';
-  var bg       = getComputedStyle(document.documentElement).getPropertyValue('--dash-bg').trim()      || '#f9fafb';
-
-  if (mode === 'pontora') {
-    fields.style.display  = 'none';
-    desc.style.display    = '';
-    action.value          = 'clear_smtp';
-    tabE.style.background = primary;  tabE.style.color = '#fff';
-    tabC.style.background = bg;       tabC.style.color = muted;
-  } else {
-    fields.style.display  = '';
-    desc.style.display    = 'none';
-    action.value          = 'update_smtp';
-    tabE.style.background = bg;       tabE.style.color = muted;
-    tabC.style.background = primary;  tabC.style.color = '#fff';
-  }
-  // hide stale test result when switching modes
-  var r = document.getElementById('smtp-test-result');
-  if (r) { r.style.display = 'none'; }
-}
-
-// SMTP test connection (AJAX)
-function smtpTest() {
-  var btn    = document.getElementById('btn-smtp-test');
-  var result = document.getElementById('smtp-test-result');
-  var orig   = btn.textContent;
-
-  btn.textContent = 'Testing…';
-  btn.disabled    = true;
-
-  // Show spinner immediately so the user knows something is happening
-  result.innerHTML   = '<span class="smtp-spinner"></span> Verifying…';
-  result.style.display = 'inline';
-  result.style.color   = 'var(--dash-muted,#64748b)';
-
-  var form = document.getElementById('smtp-form');
-  var csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
-
-  var data = new FormData();
-  data.append('csrfmiddlewaretoken', csrf);
-  data.append('smtp_host',       document.getElementById('smtp_host').value);
-  data.append('smtp_port',       document.getElementById('smtp_port').value);
-  data.append('smtp_username',   document.getElementById('smtp_username').value);
-  data.append('smtp_password',   document.getElementById('smtp_password').value);
-  data.append('smtp_from_email', document.getElementById('smtp_from_email').value);
-  data.append('smtp_use_tls',    document.getElementById('smtp_use_tls').checked ? '1' : '0');
-
-  fetch('{% url "school_smtp_test" school.slug %}', { method: 'POST', body: data })
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-      result.textContent = (d.success ? '✓ ' : '✗ ') + d.message;
-      result.style.color = d.success ? '#16a34a' : '#dc2626';
-    })
-    .catch(function() {
-      result.textContent = '✗ Request failed — try again.';
-      result.style.color = '#dc2626';
-    })
-    .finally(function() {
-      btn.textContent = orig;
-      btn.disabled    = false;
-    });
-}
-
-// Auto-run SMTP test after save (smtp_saved=1 in query string)
-if (new URLSearchParams(window.location.search).get('smtp_saved') === '1') {
-  // Clean the URL so a page refresh doesn't re-trigger the test
-  history.replaceState(null, '', location.pathname + '?tab=email');
-  smtpTest();
-}
 
 // Settings tab navigation
 (function() {

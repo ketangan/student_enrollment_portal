@@ -1,0 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500&display=swap');
+
+/* Public forms only; the shared staff portal keeps Pontora's existing theme. */
+body { font-family: Arial, sans-serif; }
+h1, h2 { font-family: Arial, sans-serif; letter-spacing: 0; }
+.demo-hero h1 { font-family: 'Unbounded', Arial, sans-serif; font-weight: 500; }
+:root { --demo-accent: #c52e24; --demo-navy: #172b4d; }
+.btn-primary, .btn-submit { color: #ffffff; background: #c52e24; min-height: 44px; }
+
+.input, select {
+  min-height: 44px;
+  font-size: 16px;
+}
+textarea.input, textarea { min-height: 110px; font-size: 16px; }
+
+.resubmit-link, .info-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}

@@ -37,8 +37,11 @@ def school_policy(school):
     raw = scheduling.get("navigation", {})
     if not isinstance(raw, dict) or raw.get("layout", "bookings") not in ("bookings", "school"):
         raise ValidationError("Scheduling navigation layout must be bookings or school.")
-    if set(raw) - {"layout", "features", "simplified", "single_location", "optional_features", *WORKFLOW_FLAGS}:
+    if set(raw) - {"layout", "features", "simplified", "single_location", "public_page_enabled", "optional_features", *WORKFLOW_FLAGS}:
         raise ValidationError("Choose supported scheduling navigation settings.")
+    public_page_enabled = raw.get("public_page_enabled", True)
+    if not isinstance(public_page_enabled, bool):
+        raise ValidationError("Scheduling navigation public_page_enabled must be true or false.")
     features = raw.get("features", ["lessons", "visits"] if raw.get("layout") == "school" else list(CAPABILITIES))
     if not isinstance(features, list) or any(not isinstance(key, str) or key not in CAPABILITIES for key in features):
         raise ValidationError("Scheduling navigation features must be a list of supported capabilities.")
@@ -53,13 +56,17 @@ def school_policy(school):
     workflows = scheduling.get("workflows", {})
     if not isinstance(workflows, dict):
         raise ValidationError("Scheduling workflows must be a mapping.")
-    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required"}
+    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking"}
     if set(workflows) - allowed:
         raise ValidationError("Choose supported scheduling workflow settings.")
     if "workflows" in scheduling and allowed.intersection(raw):
         raise ValidationError("Move all workflow settings out of navigation before defining workflows.")
     legacy = "workflows" not in scheduling
     workflow = {}
+    self_booking = workflows.get("lesson_self_booking", True)
+    if not isinstance(self_booking, bool):
+        raise ValidationError("Scheduling workflow lesson_self_booking must be true or false.")
+    workflow["lesson_self_booking"] = self_booking
     reason_required = workflows.get("reschedule_reason_required", True)
     if not isinstance(reason_required, bool):
         raise ValidationError("Scheduling workflow reschedule_reason_required must be true or false.")
@@ -90,6 +97,7 @@ def school_policy(school):
             raise ValidationError(f"Scheduling workflow {key} must be {' or '.join(choices)}.")
         workflow[key] = value
     return {"navigation": {"layout": raw.get("layout", "bookings"), "features": features,
+                           "public_page_enabled": public_page_enabled,
                            **{key: flags[key] for key in ("simplified", "single_location")}},
             "workflows": workflow}
 

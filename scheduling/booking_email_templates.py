@@ -12,10 +12,17 @@ from django.utils.html import strip_tags
 
 from core.models import SchoolEmailTemplate
 from core.services.email_content import clean_html, render_tokens, transport_html
+from core.services.email_branding import presentation, enabled, brand as school_brand, brand_preview as school_brand_preview
 from core.services.url_builder import app_reverse, demo_reverse
 
 
 DEFAULTS = {
+    "party_appointment_reminder": ("Party appointment reminder", "Your upcoming party", "party", "none",
+        "We look forward to seeing you for your party. Your reservation details are below."),
+    "workshop_appointment_reminder": ("Workshop appointment reminder", "Your upcoming workshop", "workshop", "none",
+        "We look forward to seeing you for your workshop. Your reservation details are below."),
+    "booking_updated": ("Reservation update", "Your reservation has been updated", "both", "none",
+        "Please review your updated reservation details below."),
     "party_confirmation": ("Party confirmation", "Your party is confirmed", "party", "guests",
         "Your party is confirmed! We look forward to celebrating with you."),
     "party_reminder": ("Guest-selection reminder", "Your party guest selections are due", "party", "guests",
@@ -65,11 +72,13 @@ def default_template(school, event):
 
 
 @transaction.atomic
-def seed_defaults(profile):
+def seed_defaults(profile, *, events=None):
     """Explicit activation only. Never replace school-authored templates."""
     from .models import SchedulingProfile
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-    for event in DEFAULTS:
+    for event in DEFAULTS if events is None else events:
+        if event.endswith('_appointment_reminder') and not profile.appointment_reminders_enabled:
+            continue
         template = default_template(profile.school, event)
         SchoolEmailTemplate.objects.get_or_create(school=profile.school, purpose="bookings",
             booking_event=event, defaults={field: getattr(template, field)
@@ -77,8 +86,7 @@ def seed_defaults(profile):
 
 
 def brand(profile):
-    return {"brand": profile.email_brand_name or profile.school.display_name or profile.school.slug,
-        "color": profile.email_brand_color, "signoff": profile.email_signoff}
+    return school_brand(profile.school)
 
 
 def facts(item, event, *, before=None, refund_requested=False, customer_message=""):
@@ -134,6 +142,11 @@ def facts(item, event, *, before=None, refund_requested=False, customer_message=
             paragraphs.append("Your places are reserved. Please arrange any outstanding payment with the studio.")
     if event == "rescheduled":
         paragraphs.append("Your agreed price and payments have not changed.")
+    if event in {"booking_updated", "party_appointment_reminder", "workshop_appointment_reminder"}:
+        money = totals(item.order)
+        currency = item.order.currency.upper()
+        details.extend([("Reservation total", f"{currency} {money['total']:.2f}"),
+            ("Balance due", f"{currency} {money['outstanding']:.2f}")])
     if event == "canceled" and refund_requested:
         paragraphs.append("A refund has been requested to the original payment method. Processing time depends on the payment provider.")
     if customer_message:
@@ -146,7 +159,7 @@ def payload(item, event, subject, body, **context):
     template = SchoolEmailTemplate.objects.filter(school=item.profile.school, purpose="bookings",
         booking_event=event, is_active=True).first()
     if template is None:
-        if not item.profile.branded_booking_email:
+        if not enabled(item.profile.school):
             return {"subject": subject, "body": body}
         template = default_template(item.profile.school, event)
     from .reservation_email import customer_link
@@ -170,34 +183,10 @@ def render_payload(profile, template, values, details):
             if label not in {'Package', 'Workshop', 'Location', 'Room', 'Starts', 'Ends', 'Participants'}]
     subject = render_tokens(template.subject, values).replace("\r", " ").replace("\n", " ")
     return {"subject": subject[:200], "body": clean_html(render_tokens(editable_body(template), values, html=True)),
-        "email_layout": {**brand(profile), "branded": profile.branded_booking_email,
+        "email_layout": {**brand(profile), "branded": enabled(profile.school),
             "heading": render_tokens(template.heading, values), **details}}
 
 
-def presentation(body, layout, *, preview=False):
-    """Only sanitized wording is HTML; all layout data is escaped by Django."""
-    layout = {**layout}
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", layout.get("color", "")):
-        layout["color"] = "#2563eb"
-    channels = [int(layout['color'][i:i+2], 16) / 255 for i in (1, 3, 5)]
-    linear = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in channels]
-    luminance = sum(x * weight for x, weight in zip(linear, (.2126, .7152, .0722)))
-    layout['button_text'] = '#ffffff' if 1.05 / (luminance + .05) >= 4.5 else '#111111'
-    layout["actions"] = [a for a in layout.get("actions", [])
-        if a.get("url", "").startswith(("https://", "http://"))]
-    safe_body = transport_html(body)
-    if preview:
-        safe_body = clean_html(body, links=False)
-    branded = layout.get('branded', True)
-    html = render_to_string("scheduling/email/branded.html" if branded else "scheduling/email/rich_text.html",
-        {"email": layout, "body": safe_body, "preview": preview})
-    # Explicit separators preserve paragraph/list structure in plain-text clients.
-    plain = unescape(strip_tags(re.sub(r"</(?:p|div|li)>|<br\s*/?>", "\n", clean_html(body))))
-    text = "\n\n".join(filter(None, [layout.get("brand") if branded else '', layout.get("heading"), plain,
-        "\n".join(f"{label}: {value}" for label, value in layout.get("details", [])),
-        "\n\n".join(layout.get("paragraphs", [])),
-        "\n".join(f"{a['label']}: {a['url']}" for a in layout["actions"]), layout.get("signoff")]))
-    return text, html
 
 
 def make_email(message, legacy_factory, **kwargs):
@@ -223,7 +212,7 @@ def preview(profile, template):
         ("Participants", "3")], "paragraphs": [], "actions": []}
     if template.booking_kind == "party":
         details["details"][0] = ("Package", "Party package")
-    if template.booking_event == "payment_request":
+    if template.booking_event in ("payment_request", "booking_updated", "party_appointment_reminder", "workshop_appointment_reminder"):
         details["details"].extend([("Reservation total", "USD 500.00"), ("Balance due", "USD 350.00")])
     if template.booking_event == "rescheduled":
         details["details"].insert(1, ("Previous time", "Nov 24, 2026, 9:00 AM PST"))
@@ -238,6 +227,4 @@ def preview(profile, template):
 
 
 def brand_preview(profile):
-    body = '<p>Hi Maya,</p><p>Your email message appears here.</p>'
-    layout = {**brand(profile), 'branded': profile.branded_booking_email}
-    return {'subject': '', 'html': presentation(body, layout, preview=True)[1]}
+    return school_brand_preview(profile.school)

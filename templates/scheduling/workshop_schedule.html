@@ -8,11 +8,12 @@
 <form method="post" class="setup-form booking-editor"{% if session_editor %} data-new-session{% endif %}>{% csrf_token %}
 {{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 {% if session_editor %}<div class="form-field"><label for="session-workshop">Workshop</label><select id="session-workshop" disabled><option>{{ offering.name }}</option></select></div>{% endif %}
-<div class="booking-fields">{% for field in form.visible_fields %}{% if field.name != 'email_customers' %}<div class="form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}">{% if field.name == 'visibility' %}
+{% if session_editor %}{% include 'scheduling/new_session_fields.html' %}{% else %}<div class="booking-fields">{% for field in form.visible_fields %}{% if field.name != 'email_customers' and 'weekday_time_' not in field.name %}<div class="form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}">{% if field.name == 'visibility' %}
 <fieldset class="session-visibility"><legend>{{ field.label }}</legend>{% for choice in field %}
 <label for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}<small>{% if choice.data.value == 'published' %}Customers can find and book it online{% else %}Only staff can see it; you can still add bookings{% endif %}</small></span></label>
 {% endfor %}</fieldset>
-{% else %}{{ field.label_tag }}{{ field }}{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}</div>
+{% elif field.name == 'weekdays' %}{% include 'scheduling/weekday_choices.html' %}{% include 'scheduling/weekday_times.html' %}{% else %}{{ field.label_tag }}{{ field }}{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}</div>{% endif %}
+{% if session_editor %}<details class="recurrence-dates" data-recurrence-dates hidden><summary><span data-recurrence-count></span> · See dates</summary><ul></ul></details>{% endif %}
 {% if rows %}<div class="session-change-review" data-session-review>
 <h3>{{ rows|length }} session{{ rows|length|pluralize }}{% if schedule_action != 'create' %} &middot; {{ booking_count }} booking{{ booking_count|pluralize }} affected{% endif %}</h3>
 {% for row in rows %}<section class="schedule-impact-row">

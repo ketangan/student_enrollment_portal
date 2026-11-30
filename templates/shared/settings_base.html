@@ -1,0 +1,22 @@
+{% extends settings_base_template|default:'school_admin/base.html' %}
+{% load static %}
+{% block page_title %}Settings{% endblock %}
+{% block title %}Settings{% endblock %}
+{% block extra_css %}
+{{ block.super }}
+{% if not settings_base_template %}<link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261129-settings-review">{% endif %}
+{% block settings_css %}{% endblock %}
+{% endblock %}
+{% block page_heading %}{% endblock %}
+{% block page_navigation %}{% endblock %}
+{% block workspace_notice %}{% endblock %}
+{% block content %}
+{% if settings_base_template %}<div class="settings-page" data-settings-layout>{% else %}<main class="settings-page dash-main" data-settings-layout>{% endif %}
+  {% block settings_heading %}{% include 'shared/settings/heading.html' %}{% endblock %}
+  {% block settings_navigation %}
+    {% if settings_base_template %}{% if booking_navigation.section.tabs and not hide_setup_tabs %}{% include 'scheduling/settings/navigation.html' %}{% endif %}
+    {% else %}{% include 'school_admin/settings_navigation.html' %}{% endif %}
+  {% endblock %}
+  {% block settings_content %}{% endblock %}
+{% if settings_base_template %}</div>{% else %}</main>{% endif %}
+{% endblock %}

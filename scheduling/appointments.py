@@ -30,10 +30,18 @@ def preview_enabled():
     return settings.DEBUG and getattr(settings, "BOOKINGS_LESSON_BOOKING_PREVIEW", False)
 
 
+def self_booking_enabled(school):
+    from .school_navigation import workflow_policy
+    return preview_enabled() and workflow_policy(school)["lesson_self_booking"]
+
+
 def booking_profile(slug, locked=False):
     if not preview_enabled():
         raise Http404
-    return public_profile(slug, locked)
+    profile = public_profile(slug, locked)
+    if not self_booking_enabled(profile.school):
+        raise Http404
+    return profile
 
 
 def offers(profile, family=False):

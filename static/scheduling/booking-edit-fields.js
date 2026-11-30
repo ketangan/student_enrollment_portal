@@ -1,6 +1,36 @@
 (() => {
   "use strict";
   function mount(root) {
+    const notice = root.querySelector('[data-booking-notification]');
+    if (notice && !notice.dataset.mounted) {
+      notice.dataset.mounted = '1';
+      const form = notice.closest('form');
+      const original = JSON.parse(form.querySelector('#booking-change-fields').textContent);
+      const rows = notice.querySelector('[data-booking-change-rows]');
+      const toggle = notice.querySelector('[name=notify_customer]');
+      const display = (control, value) => control.tagName === 'SELECT'
+        ? [...control.options].find(option => option.value === value)?.textContent || value
+        : value || 'None';
+      const updateNotice = () => {
+        rows.replaceChildren();
+        for (const field of original) {
+          const control = form.elements.namedItem(field.name);
+          if (!control || control.value === field.value || field.name === 'price_adjustment' && Number(control.value) === Number(field.value)) continue;
+          const row = document.createElement('p');
+          const old = document.createElement('del'); old.textContent = display(control, field.value);
+          const next = document.createElement('strong'); next.textContent = display(control, control.value);
+          row.append(`${field.label}: `, old, ' → ', next); rows.append(row);
+        }
+        notice.hidden = !rows.children.length;
+        notice.querySelector('[data-booking-changes]').hidden = !rows.children.length;
+        notice.querySelector('[data-customer-note]').hidden = !toggle.checked;
+        const save = form.querySelector('[data-reservation-save]');
+        if (save) save.textContent = !notice.hidden && toggle.checked ? 'Save and notify' : 'Save';
+      };
+      form.addEventListener('input', updateNotice);
+      form.addEventListener('change', updateNotice);
+      updateNotice();
+    }
     const removals = root.querySelector('[data-original-count]');
     const quantity = root.querySelector('[name="quantity"]');
     if (!removals || !quantity) return;

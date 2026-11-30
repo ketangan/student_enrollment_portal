@@ -1,0 +1,30 @@
+{% extends 'shared/settings_base.html' %}
+{% load static %}
+{% block page_title %}Email settings{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review">{% endblock %}
+{% block settings_navigation %}{% include 'school_admin/settings_navigation.html' with settings_link_navigation=True %}{% endblock %}
+{% block settings_content %}
+<div class="settings-surface shared-email-workspace">
+  {% include 'shared/email_workspace.html' %}
+  {% if email_tab == 'delivery' %}{% include 'shared/email_recipients.html' %}{% endif %}
+  {% if email_tab == 'templates' %}
+  <details class="email-default"><summary>Custom fields</summary>
+    {% for token in custom_tokens %}<div class="email-actions"><code>{{ token.key }}</code><span>{{ token.label }}</span>
+      <form method="post" action="{% url 'school_custom_token_delete' school.slug token.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit">Remove</button></form>
+    </div>{% endfor %}
+    <form method="post" action="{% url 'school_custom_token_create' school.slug %}" class="email-settings-form settings-form">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label>Field key<input name="key" maxlength="50" required></label><label>Label<input name="label" maxlength="120" required></label><button type="submit">Add field</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if not scheduling_entry.simplified %}<script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script>
+<script>document.addEventListener('DOMContentLoaded', function () { window.lucide?.createIcons(); });</script>{% endif %}
+<script defer src="{% static 'admin/email-template-tokens.js' %}"></script>
+<script defer src="{% static 'scheduling/email-editor.js' %}"></script>
+<script defer src="{% static 'scheduling/email-preview.js' %}?v=20261129-preview-toggle"></script>
+<script defer src="{% static 'admin/email-delivery.js' %}"></script>
+{% endblock %}

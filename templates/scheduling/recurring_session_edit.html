@@ -10,6 +10,7 @@
 {% for choice in form.scope %}<label>{{ choice.tag }}<span><strong>{% if choice.data.value == 'one' %}Only {{ session.starts_at|date:'D, M j' }}{% else %}{{ session.starts_at|date:'M j' }} and every session after it{% endif %}</strong><small>{% if choice.data.value == 'one' %}This session becomes standalone. The rest of the series stays as it is.{% else %}Update the remaining sessions in this series.{% endif %}</small></span></label>{% endfor %}{{ form.scope.errors }}
 </fieldset><p class="muted recurring-past">Past sessions are never changed.</p>
 <div class="booking-fields recurring-time-fields"><div class="form-field"><label for="{{ form.start_time.id_for_label }}">Starts</label>{{ form.start_time }}{{ form.start_time.errors }}</div><div class="form-field">{{ form.duration_minutes.label_tag }}{{ form.duration_minutes }}{{ form.duration_minutes.errors }}</div></div>
+{% include 'scheduling/weekday_times.html' %}
 <div class="recurring-capacity"><label for="{{ form.capacity.id_for_label }}">Seats per session <small>Was {{ session.capacity }}</small></label>{{ form.capacity }}{{ form.capacity.errors }}</div>
 <div data-session-live-review aria-live="polite">{% include 'scheduling/recurring_session_review.html' %}</div>
 {% include 'scheduling/notify_customers.html' %}

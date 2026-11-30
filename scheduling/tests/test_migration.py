@@ -19,7 +19,8 @@ def test_session_cancellation_upgrade_preserves_existing_sessions():
     old = [("scheduling", "0059_demo_notifications_since")]
     try:
         executor.migrate(old)
-        apps = executor.loader.project_state(old).apps
+        executor = MigrationExecutor(connection)
+        apps = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         school = apps.get_model("core", "School").objects.create(slug="session-upgrade")
         profile = apps.get_model("scheduling", "SchedulingProfile").objects.create(school=school)
         location = apps.get_model("scheduling", "Location").objects.create(profile=profile, name="Studio")
@@ -50,7 +51,8 @@ def test_square_and_deposit_upgrade_preserves_existing_stripe_payments():
            ("scheduling", "0023_catalogvariant_image_url_and_more")]
     try:
         executor.migrate(old)
-        apps = executor.loader.project_state(old).apps
+        executor = MigrationExecutor(connection)
+        apps = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         school = apps.get_model("core", "School").objects.create(slug="payment-upgrade", plan="custom")
         profile = apps.get_model("scheduling", "SchedulingProfile").objects.create(school=school, enabled=True)
         location = apps.get_model("scheduling", "Location").objects.create(profile=profile, name="Studio")
@@ -437,7 +439,9 @@ def test_initial_migration_is_additive_and_reversible():
     try:
         executor.migrate([("scheduling", None)])
         assert "scheduling_schedulingprofile" not in connection.introspection.table_names()
-        assert School.objects.get(pk=school.pk).plan == "custom"
+        executor = MigrationExecutor(connection)
+        historical = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
+        assert historical.get_model("core", "School").objects.get(pk=school.pk).plan == "custom"
         executor = MigrationExecutor(connection)
         executor.migrate(latest)
         apps = executor.loader.project_state(latest).apps
@@ -486,9 +490,10 @@ def test_setup_migration_preserves_access_and_school_records():
     try:
         executor.migrate([("scheduling", "0001_initial")])
         assert "scheduling_location" not in connection.introspection.table_names()
-        historical = executor.loader.project_state([("scheduling", "0001_initial")]).apps
+        executor = MigrationExecutor(connection)
+        historical = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         assert historical.get_model("scheduling", "SchedulingProfile").objects.get(pk=profile.pk).enabled
-        assert School.objects.get(pk=school.pk).plan == "custom"
+        assert historical.get_model("core", "School").objects.get(pk=school.pk).plan == "custom"
         MigrationExecutor(connection).migrate(latest)
         assert not Location.objects.exists()
         assert SchedulingProfile.objects.get(pk=profile.pk).enabled

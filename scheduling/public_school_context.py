@@ -1,8 +1,8 @@
 """Presentation-only school shell for existing public request/camp engines."""
 
-from .appointments import preview_enabled
+from .appointments import self_booking_enabled
 from .capabilities import has_capability
-from .school_navigation import navigation_policy
+from .school_navigation import navigation_policy, workflow_policy
 
 
 def public_school_context(profile, *, policy=None):
@@ -14,8 +14,9 @@ def public_school_context(profile, *, policy=None):
         features = {key: key in policy["features"] and has_capability(profile, key)
                     for key in ("lessons", "workshops", "camps")}
         features["lessons"] &= profile.lessons_enabled
+        features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
         context.update(journey_features=features,
-                       trial_booking_available=features["lessons"] and preview_enabled())
+                       trial_booking_available=features["lessons"] and self_booking_enabled(profile.school))
     return context
 
 
@@ -24,7 +25,8 @@ def enrollment_navigation_context(school):
     if school is None:
         return {}
     policy = navigation_policy(school)
-    if policy["layout"] != "school" or not policy.get("simplified", False):
+    if (policy["layout"] != "school" or not policy.get("simplified", False)
+            or not policy.get("public_page_enabled", True)):
         return {}
     from .models import SchedulingProfile
 

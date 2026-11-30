@@ -1,7 +1,7 @@
 {% extends 'scheduling/base.html' %}{% load static %}
 {% block title %}New party request{% endblock %}
 {% block content %}
-<section data-calendar-editor>
+<section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 {% if not calendar_editor %}
 <a class="back-link" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {% if calendar_return %}Calendar{% else %}Party inquiries{% endif %}</a>
 {% endif %}

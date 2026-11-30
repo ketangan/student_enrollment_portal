@@ -120,6 +120,24 @@ def test_booking_option_navigates_to_real_page_with_one_header(demo, hosted):
         assert b"Same workshop and participant selections" not in page.content
 
 
+def test_staff_customer_demo_link_opens_both_existing_booking_flows(demo, hosted):
+    hosted.force_login(get_user_model().objects.get(username="plushie_admin"))
+    workspace = hosted.get(reverse("scheduling:workspace", args=[demo.school.slug]), secure=True)
+    assert workspace.status_code == 200
+    destination = workspace.context["customer_demo_url"]
+    assert destination.endswith(ROOT)
+    assert f'href="{destination}"'.encode() in workspace.content
+    hub = hosted.get(destination, secure=True)
+    assert hub.status_code == 200
+    assert b'href="inline.html"' in hub.content
+    party = reverse("scheduling:party_start", args=[demo.school.slug])
+    assert f'href="{party}"'.encode() in hub.content
+    redirect = hosted.get(ROOT + "inline.html", secure=True)
+    assert redirect.status_code == 302 and redirect.url == url("start")
+    assert hosted.get(redirect.url, secure=True).status_code == 200
+    assert hosted.get(party, secure=True).status_code == 200
+
+
 def test_only_public_demo_pages_can_be_framed(demo, hosted):
     response = hosted.get(url("start"), secure=True)
     assert response.status_code == 200

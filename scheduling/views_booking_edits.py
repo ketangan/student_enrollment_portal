@@ -35,16 +35,25 @@ def edit(request, school_slug, public_id):
             from core.payments.service import totals
             try:
                 quantity = form.fields["quantity"].clean(request.GET["quote_quantity"])
-                total, _, revised = booking_edits.price_for(item, quantity)
+                adjustment = form.fields["price_adjustment"].clean(request.GET.get("quote_adjustment", ""))
+                total, _, revised = booking_edits.price_for(item, quantity, adjustment)
                 money = totals(item.order)
                 balance = max(0, money["total_cents"] + total - item.order.total_cents - money["net_cents"])
                 from .booking_documents import pricing_rows, quote_breakdown
                 breakdown = (revised["subtotal_cents"], revised["tax_cents"]) if revised else quote_breakdown(item)
                 effective_total = money["total_cents"] + total - item.order.total_cents
-                unit = breakdown[0] // quantity if breakdown and breakdown[0] % quantity == 0 else None
+                if effective_total < 0:
+                    raise ValidationError("The revised price is less than the existing discounts or credits. Review those adjustments first.")
+                saved = revised or item.workshop_request.session_snapshot.get("price_breakdown", {})
+                base = breakdown[0] - saved.get("adjustment_cents", 0) if breakdown else None
+                unit = base // quantity if base is not None and base % quantity == 0 else None
+                rows = pricing_rows(breakdown, total=effective_total, net=money["net_cents"])
+                if breakdown and saved.get("adjustment_cents"):
+                    rows[0] = {"label": "Subtotal before adjustment", "cents": base}
+                    rows.insert(1, {"label": "Price adjustment", "cents": saved["adjustment_cents"]})
                 return JsonResponse({"balance": balance, "currency": item.order.currency,
                     "quantity": quantity, "unit_price": unit,
-                    "rows": pricing_rows(breakdown, total=effective_total, net=money["net_cents"])})
+                    "rows": rows})
             except ValidationError as exc:
                 return JsonResponse({"error": " ".join(exc.messages)}, status=400)
         preview = None
@@ -67,5 +76,18 @@ def edit(request, school_slug, public_id):
         context.update(item=item, form=form, preview=preview, return_url=destination, hide_setup_tabs=True,
             edit_unavailable=booking_edits.unavailable_reason(item),
             can_edit_booking=booking_edits.editable(item), calendar_editor=request.headers.get("X-Calendar-Editor") == "1")
+        change_fields = []
+        for name in ("purchaser_name", "purchaser_email", "purchaser_phone", "session", "starts_at", "package", "quantity", "price_adjustment"):
+            if name not in form.fields:
+                continue
+            field = form.fields[name]
+            value = field.prepare_value(form.get_initial_for_field(field, name))
+            if name == "starts_at":
+                if timezone.is_aware(value):
+                    value = timezone.localtime(value)
+                value = value.strftime("%Y-%m-%dT%H:%M")
+            change_fields.append({"name": name, "label": field.label,
+                "value": str(value) if value is not None else ""})
+        context["booking_change_fields"] = change_fields
         return render(request, "scheduling/booking_edit.html", context,
             status=400 if request.method == "POST" else 200)

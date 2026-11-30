@@ -10,8 +10,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from django_ratelimit.decorators import ratelimit
 
 from scheduling import requests
-from scheduling.access import has_permission, require_access, require_location_access, location_restricted
-from scheduling.capabilities import has_capability
+from scheduling.access import require_location_access
 from scheduling.models import Session, WorkshopRequest
 from scheduling.request_forms import request_forms
 from . import payments, service
@@ -22,10 +21,10 @@ def page(request, template, profile, config, values=None, status=200):
     values = values or {}
     session = values.get("session")
     staff = {}
-    if template in {"preparation", "integration"}:
+    if template == "preparation":
         from scheduling.views import _context
         profile, role = require_location_access(request.user, profile.school.slug)
-        staff = _context(request, profile, role, "integrations" if template == "integration" else "preparation")
+        staff = _context(request, profile, role, "preparation")
     response = render(request, f"scheduling/experience/{template}.html", {
         **staff,
         "profile": profile, "business": profile.school, "demo": config,
@@ -257,7 +256,6 @@ def preparation(request, school_slug):
         return page(request, "preparation", profile, config, status=400)
     values = service.roster(profile, config, raw, location=scope["selected_location"])
     values["audience"] = "Studio team"
-    values["can_map"] = has_permission(role, "setup.edit") and not location_restricted(profile) and has_capability(profile, "integrations")
     for session in values["sessions"]:
         local = timezone.localtime(session.starts_at, ZoneInfo(session.offering.location.timezone_name))
         session.demo_label = f"{session.offering.name} / {session.offering.location.name} / {local:%b %d, %Y %I:%M %p}"
@@ -267,22 +265,3 @@ def preparation(request, school_slug):
         zone = timezone.get_default_timezone()
     with timezone.override(zone):
         return page(request, "preparation", profile, config, values)
-
-
-@never_cache
-@login_required
-@require_GET
-def integration(request, school_slug, public_id):
-    from .config import context
-    profile, config = context(request, school_slug)
-    require_access(request.user, school_slug, "setup.edit", capability="integrations")
-    item = get_object_or_404(WorkshopRequest.objects.select_related("reservation"), public_id=public_id,
-        session__offering__location__profile=profile,
-        reservation__state="confirmed", status="pending")
-    try:
-        projection, error = service.projection(item, config), ""
-    except ValidationError as exc:
-        projection, error = None, " ".join(exc.messages)
-    return page(request, "integration", profile, config, {"audience": "Studio team", "item": item,
-        "projection": projection, "error": error, "people": service.people(item, config), "mapping": config["mapping"].items()},
-        status=400 if error else 200)

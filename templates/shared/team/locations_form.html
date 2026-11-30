@@ -1,0 +1,4 @@
+<form method="post" action="{{ team_url }}" class="team-location-form">
+                  {% csrf_token %}<input type="hidden" name="team_action" value="locations"><input type="hidden" name="member" value="{{ m.pk }}">{{ m.access_form.edit_revision }}
+                  {% include "scheduling/team_locations.html" with selected=m.all_locations locations=team_locations assigned=m.locations.all key=m.pk save=True %}
+                </form>

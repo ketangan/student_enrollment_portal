@@ -28,6 +28,8 @@ class SchedulingProfile(models.Model):
     message_preview_enabled = models.BooleanField(default=False)
     party_notifications_enabled = models.BooleanField(default=False)
     workshop_notifications_enabled = models.BooleanField(default=False)
+    appointment_reminders_enabled = models.BooleanField(default=False)
+    # Compatibility columns only; School owns branding after migration 0063.
     branded_booking_email = models.BooleanField(default=False)
     email_brand_name = models.CharField(max_length=120, blank=True)
     email_brand_color = models.CharField(max_length=7, default="#2563eb",

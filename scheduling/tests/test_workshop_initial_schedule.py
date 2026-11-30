@@ -1,5 +1,6 @@
 import uuid
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.utils import timezone
@@ -16,6 +17,7 @@ pytestmark = pytest.mark.django_db
 
 def workshop_data(s, mode="repeat"):
     values = data_for(s, "create")
+    values['weekdays'] = [values['weekday']]
     return {"name": "New scheduled workshop", "location": s.location.pk,
         "inventory_catalog": s.catalog.pk, "price_per_participant": "35.00", "payment_at_booking": "full",
         "schedule-mode": mode, **{f"schedule-{key}": value for key, value in values.items()}}
@@ -63,7 +65,8 @@ def test_following_scope_only_changes_linked_sessions_and_preserves_bookings(not
     reservation = booked(s)
     route = path(s, "edit") + f"?session={second.pk}"
     response = s.client.get(route, **HEADER)
-    assert set(response.context["form"].fields) == {"start_time", "preview_token", "scope", "duration_minutes", "capacity", "notify_customers"}
+    day = timezone.localtime(second.starts_at, ZoneInfo(s.location.timezone_name)).weekday()
+    assert set(response.context["form"].fields) == {"start_time", "preview_token", "scope", "duration_minutes", "capacity", "notify_customers", f"weekday_time_{day}"}
     data = {**data_for(s), "start_time": "14:00", "scope": "following", "notify_customers": "1"}
     response = s.client.post(route, data, HTTP_X_SESSION_PREFLIGHT="1")
     assert response.status_code == 200, response.content.decode()

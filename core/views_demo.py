@@ -13,6 +13,12 @@ from django.shortcuts import render
 from django.urls import reverse
 
 DEMO_REGISTRY = {
+    "brigitte-demo": {
+        "school_slug": "learn-french-with-brigitte",
+        "template_dir": "demo/configured",
+        "demos": ["dedicated-page", "modal", "bottom-section", "link-out", "standalone-form"],
+        "configured": True,
+    },
     "plushumi": {
         "template_dir": "demo/plushumi",
         "demos": [],  # Standalone storyboard; no enrollment form or school record.
@@ -55,6 +61,19 @@ DEMO_REGISTRY = {
 }
 
 
+def configured_context(config):
+    """Optional school-owned content for integration examples using a shared layout."""
+    if not config.get("configured"):
+        return {}
+    from core.services.config_loader import load_school_config
+    school_config = load_school_config(config["school_slug"])
+    if school_config is None:
+        raise Http404
+    return {"demo_school": school_config.raw.get("demo", {}),
+            "school_website_url": school_config.raw.get("school", {}).get("website_url", ""),
+            "branding": school_config.branding, "school_slug": config["school_slug"]}
+
+
 def demo_index(request, demo_slug):
     config = DEMO_REGISTRY.get(demo_slug)
     if not config:
@@ -63,6 +82,7 @@ def demo_index(request, demo_slug):
     return render(request, f"{config['template_dir']}/index.html", {
         "demo_slug": demo_slug,
         "base_url": demo_url(f"/demo/{demo_slug}/"),
+        **configured_context(config),
     })
 
 
@@ -71,10 +91,13 @@ def demo_detail(request, demo_slug, demo_name):
     if not config or demo_name not in config["demos"]:
         raise Http404
     school_slug = config["school_slug"]
-    from core.services.url_builder import app_reverse
-    form_url = app_reverse("apply", kwargs={"school_slug": school_slug})
+    from core.services.url_builder import app_reverse, request_reverse
+    form_url = (request_reverse(request, "apply", kwargs={"school_slug": school_slug})
+                if config.get("configured") else app_reverse("apply", kwargs={"school_slug": school_slug}))
     return render(request, f"{config['template_dir']}/{demo_name}.html", {
         "form_url": form_url,
         "embed_form_url": form_url + "?embed=1",
         "demo_slug": demo_slug,
+        "demo_name": demo_name,
+        **configured_context(config),
     })

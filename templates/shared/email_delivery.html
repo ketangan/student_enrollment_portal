@@ -1,0 +1,28 @@
+<section class="settings-section email-settings-section" aria-labelledby="email-delivery-heading">
+  <h2 id="email-delivery-heading">Email delivery</h2>
+  <form method="post" class="settings-form email-settings-form" data-email-delivery data-test-url="{{ delivery_test_url }}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ delivery_save_action|default:'save' }}">
+    <fieldset class="email-delivery-modes">
+      <legend class="sr-only">Email service</legend>
+      <label><input type="radio" name="delivery_mode" value="pontora" {% if not email_form.custom_delivery %}checked{% endif %}><span>Pontora email</span></label>
+      <label><input type="radio" name="delivery_mode" value="custom" {% if email_form.custom_delivery %}checked{% endif %}><span>Custom SMTP</span></label>
+    </fieldset>
+    {{ email_form.non_field_errors }}
+    <p data-default-delivery {% if email_form.custom_delivery %}hidden{% endif %}>Use Pontora's email service. No SMTP configuration needed.</p>
+    <div data-custom-delivery {% if not email_form.custom_delivery %}hidden{% endif %}>
+      <div class="email-settings-fields">
+        {% for field in email_form %}{% if field.name != 'smtp_use_tls' %}
+        {% include 'shared/settings/field.html' %}
+        {% endif %}{% endfor %}
+      </div>
+      <div class="email-delivery-tools"><label class="email-tls">{{ email_form.smtp_use_tls }}Use TLS</label>
+      {% if delivery_test_url %}<button type="button" data-test-delivery>Test connection</button>{% endif %}
+      </div>
+    </div>
+    <div class="email-delivery-actions">
+    <p data-delivery-status role="status"></p>
+    <button type="submit" class="primary dash-action-btn dash-action-btn--primary">Save email settings</button>
+    </div>
+  </form>
+</section>

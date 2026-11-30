@@ -145,6 +145,26 @@ def test_owner_notification_toggle_and_missing_download(client, stock):
     assert client.get(download).status_code == 404
 
 
+def test_communication_settings_preserve_guide_history_and_other_preferences(client, stock):
+    upload(stock)
+    client.force_login(stock.user)
+    path = reverse("scheduling:guest_communication", kwargs={"school_slug": stock.school.slug})
+    response = client.get(path)
+    page = response.content.decode()
+    assert page.count('class="settings-switch"') == 3
+    assert 'notification-settings.js' in page
+    assert '<details class="email-default"><summary>Upload history</summary>' in page
+    assert 'Guide upload history' in page and 'design-guide/versions/' in page
+    data = {"action": "notifications", "appointment_reminders_enabled": "on", "appointment_reminder_hours": 36}
+    assert client.post(path, data).status_code == 302
+    assert client.post(path, {"action": "notifications", "workshop_notifications_enabled": "on"}).status_code == 302
+    stock.profile.refresh_from_db()
+    assert not stock.profile.appointment_reminders_enabled
+    assert not hasattr(stock.profile, 'appointment_reminder_hours')
+    assert stock.profile.workshop_notifications_enabled
+    assert stock.profile.design_guides.count() == 1
+
+
 def test_shared_guide_and_enrollment_navigation_tags(stock):
     from types import SimpleNamespace
     from scheduling.navigation import enrollment_url

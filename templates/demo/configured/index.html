@@ -1,0 +1,66 @@
+{% extends 'demo/configured/base.html' %}
+{% block hero %}
+{% if demo_school.hero_image %}
+<section class="demo-hero">
+  <img class="demo-hero-image" src="{{ demo_school.hero_image }}" alt="{{ demo_school.hero_image_alt }}" fetchpriority="high">
+  <div class="demo-hero-content">
+    {% if demo_school.hero_label %}<p class="demo-eyebrow">{{ demo_school.hero_label }}</p>{% endif %}
+    <h1>{{ demo_school.title }}</h1>
+    <p>{{ demo_school.description }}</p>
+    <div class="demo-actions">
+      <a class="demo-button" href="{% url 'demo_detail' demo_slug=demo_slug demo_name='dedicated-page' %}">{{ demo_school.registration_label }}</a>
+      <a class="demo-button demo-button-secondary" href="{% url 'school_lead_form' school_slug=school_slug %}">{{ demo_school.inquiry_label }}</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if not demo_school.hero_image %}
+<section class="demo-intro">
+  <p class="demo-eyebrow">Your Pontora demo</p>
+  <h1>{{ demo_school.title }}</h1>
+  <p>{{ demo_school.description }}</p>
+  <div class="demo-actions">
+    <a class="demo-button" href="{% url 'demo_detail' demo_slug=demo_slug demo_name='dedicated-page' %}">{{ demo_school.registration_label }}</a>
+    <a class="demo-button demo-button-secondary" href="{% url 'school_lead_form' school_slug=school_slug %}">{{ demo_school.inquiry_label }}</a>
+  </div>
+</section>
+{% endif %}
+<section class="demo-options" aria-labelledby="options-heading">
+  <h2 id="options-heading">Registration on your website</h2>
+  <div class="demo-option-grid">
+    <article class="demo-option">
+      <span class="demo-number">01</span><h3>A dedicated registration page</h3>
+      <p>A focused page with your branding and registration form.</p>
+      <a href="{% url 'demo_detail' demo_slug=demo_slug demo_name='dedicated-page' %}">View registration page <span aria-hidden="true">&rarr;</span></a>
+    </article>
+    <article class="demo-option">
+      <span class="demo-number">02</span><h3>Below your class information</h3>
+      <p>Students explore your classes, then register on the same page.</p>
+      <a href="{% url 'demo_detail' demo_slug=demo_slug demo_name='bottom-section' %}">View embedded form <span aria-hidden="true">&rarr;</span></a>
+    </article>
+    <article class="demo-option">
+      <span class="demo-number">03</span><h3>Open from a registration button</h3>
+      <p>A registration window opens without leaving your class page.</p>
+      <a href="{% url 'demo_detail' demo_slug=demo_slug demo_name='modal' %}">View popup preview <span aria-hidden="true">&rarr;</span></a>
+    </article>
+    <article class="demo-option">
+      <span class="demo-number">04</span><h3>Link to registration</h3>
+      <p>A button on your website takes students to your registration form.</p>
+      <a href="{% url 'demo_detail' demo_slug=demo_slug demo_name='link-out' %}">View linked form <span aria-hidden="true">&rarr;</span></a>
+    </article>
+  </div>
+</section>
+{% if demo_school.inquiry_heading %}
+<section class="demo-inquiry" aria-labelledby="inquiry-heading">
+  <div>
+    <h2 id="inquiry-heading">{{ demo_school.inquiry_heading }}</h2>
+    {% if demo_school.inquiry_description %}<p>{{ demo_school.inquiry_description }}</p>{% endif %}
+  </div>
+  <div class="demo-actions">
+    <a class="demo-button" href="{% url 'school_lead_form' school_slug=school_slug %}">View inquiry form</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

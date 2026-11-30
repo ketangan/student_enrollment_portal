@@ -1,0 +1,80 @@
+.communication-settings { display:grid; gap:20px; }
+.communication-settings > .notice { margin:0; }
+.settings-page .communication-section { padding:0; background:var(--dash-card); border:1px solid var(--dash-border); }
+.communication-section > .section-heading { margin:0; padding:16px 22px; border-bottom:1px solid var(--dash-border); }
+.communication-section .settings-form { max-width:none; }
+.communication-controls, .communication-section-body { padding:12px 22px; }
+.communication-controls .settings-switch-row { padding:12px 0; }
+.communication-controls .settings-switch-row + .settings-switch-row { border-top:1px solid var(--dash-border); }
+.communication-controls .settings-switch-row > label { font-weight:600; }
+.communication-controls .settings-control-description { display:block; margin-top:4px; font-size:12px; font-weight:400; color:var(--dash-muted); }
+.communication-notifications .communication-save { justify-content:space-between; margin:0; padding:12px 22px; border-top:1px solid var(--dash-border); background:var(--dash-bg); }
+.communication-guide-file { display:flex; align-items:center; gap:14px; min-width:0; }
+.communication-guide-file > svg { width:28px; height:36px; color:var(--dash-muted); flex-shrink:0; }
+.communication-file-name { flex:1; min-width:0; font-size:13px; overflow-wrap:anywhere; }
+.communication-file-name .muted { display:block; margin-top:4px; font-size:12px; }
+.communication-guide-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.communication-guide-actions .button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 14px; box-sizing:border-box; border:1px solid var(--dash-border); border-radius:6px; font-size:13px; text-decoration:none; cursor:pointer; }
+.communication-guide-actions [hidden], .communication-guide [hidden] { display:none; }
+.communication-guide .settings-file-action { margin-top:12px; }
+.communication-guide.is-enhanced .settings-field > input[type=file] { position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%); }
+.communication-guide.is-enhanced:focus-within .communication-file-picker { outline:2px solid var(--dash-primary); outline-offset:2px; }
+.communication-guide [data-guide-selection]:empty { display:none; }
+.communication-settings .email-default { margin-top:16px; }
+.booking-admin .communication-settings table { table-layout:auto; }
+.booking-admin .communication-settings th:last-child { width:auto; }
+.communication-history summary:focus-visible { outline:2px solid var(--dash-primary); outline-offset:2px; }
+.communication-filters { display:flex; gap:4px; flex-wrap:wrap; }
+.communication-filters a { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 10px; box-sizing:border-box; color:var(--dash-muted); font-size:13px; text-decoration:none; border-bottom:2px solid transparent; }
+.communication-filters a[aria-current] { color:var(--dash-primary); border-bottom-color:var(--dash-primary); }
+.communication-filters a:focus-visible, .communication-more:focus-visible { outline:2px solid var(--dash-primary); outline-offset:-2px; }
+.communication-email-columns, .communication-email-summary { grid-template-columns:100px minmax(0,1.5fr) minmax(0,1.2fr) minmax(100px,.7fr); gap:12px; }
+.communication-email-columns { display:grid; padding:12px 22px 12px 42px; font-size:11px; text-transform:uppercase; font-weight:600; color:var(--dash-muted); }
+.communication-settings .communication-email { margin:0; border-top:1px solid var(--dash-border); }
+.communication-email > summary { padding:12px 22px; box-sizing:border-box; }
+.communication-email[open] > summary { background:#eff6ff; }
+.communication-email-summary { display:inline-grid; align-items:center; width:calc(100% - 20px); vertical-align:middle; font-size:13px; }
+.communication-email-summary strong { font-weight:600; overflow-wrap:anywhere; }
+.communication-email-summary :is(time,.communication-recipient) { color:var(--dash-muted); font-size:12px; overflow-wrap:anywhere; }
+.communication-email-summary .status { display:inline-block; white-space:normal; }
+.communication-email .communication-message { margin:0; padding:20px 22px; background:#f8f9fa; }
+.communication-email .email-preview-panel > .section-heading, .communication-email .email-preview-subject { display:none; }
+.communication-empty { padding:16px 22px; color:var(--dash-muted); }
+.communication-more { display:flex; align-items:center; justify-content:center; min-height:48px; border-top:1px solid var(--dash-border); font-size:13px; text-decoration:none; }
+.communication-history [data-email-list-status] { margin:0; padding:12px 22px; font-size:13px; }
+.communication-history [data-email-list-status]:empty { display:none; }
+.communication-load-status:empty { display:none; }
+.communication-email [data-message-reload] { min-height:44px; }
+.communication-email [data-message-reload][hidden] { display:none; }
+.communication-message { max-width:1200px; }
+.communication-email-detail { display:grid; grid-template-columns:minmax(0,2fr) minmax(220px,1fr); align-items:start; gap:20px; }
+.communication-email-info { min-width:0; }
+.communication-heading { margin:0 0 12px; }
+.communication-back { display:inline-flex; gap:8px; align-items:center; min-height:44px; font-size:13px; text-decoration:none; }
+.communication-back svg { width:18px; height:18px; flex-shrink:0; }
+.communication-metadata { display:grid; gap:16px; margin:0 0 20px; font-size:13px; }
+.communication-metadata dt { color:var(--dash-muted); font-size:11px; font-weight:600; text-transform:uppercase; margin-bottom:4px; }
+.communication-metadata dd { margin:0; overflow-wrap:anywhere; }
+.communication-message .email-preview-panel { box-shadow:none; padding:0; min-width:0; }
+.communication-message .email-preview-panel iframe { height:320px; }
+.communication-message .email-preview-panel .section-heading { margin-bottom:12px; }
+.communication-message .email-preview-subject { margin:0 0 16px; font-weight:600; }
+.communication-delivery { border-top:1px solid var(--dash-border); padding-top:8px; }
+.communication-delivery summary .muted { margin-left:8px; font-weight:400; }
+.communication-delivery-actions { margin:16px 0 0; }
+.communication-delivery-actions label { font-size:13px; line-height:1.5; }
+@media(max-width:900px) {
+  .communication-email-detail { grid-template-columns:minmax(0,1fr); }
+  .communication-email-info .communication-metadata { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .communication-email-columns, .communication-email-summary { grid-template-columns:80px minmax(0,1.2fr) minmax(0,1fr) 100px; gap:8px; }
+}
+@media(max-width:600px) {
+  .communication-section > .section-heading, .communication-controls, .communication-section-body, .communication-notifications .communication-save, .communication-email .communication-message { padding:12px 16px; }
+  .communication-email > summary { padding:12px 16px; }
+  .communication-email-columns { display:none; }
+  .communication-email-summary { grid-template-columns:80px minmax(0,1fr); gap:6px 10px; }
+  .communication-email-summary :is(.communication-recipient,time) { grid-column:2; }
+  .communication-email-info .communication-metadata { grid-template-columns:minmax(0,1fr); }
+  .communication-guide-file { flex-wrap:wrap; }
+  .communication-guide-actions { flex-basis:100%; justify-content:flex-end; }
+}

@@ -17,14 +17,12 @@ from django.utils.crypto import constant_time_compare
 from scheduling import requests, reservations
 from scheduling.booking_policies import notice
 from scheduling.models import Reservation, SchedulingMembership, SchedulingProfile, Session, WorkshopRequest
-from scheduling.integrations.payloads import BookingSnapshot, Participant, NotionDestination
 from scheduling.request_forms import request_forms
 from .config import available
 from scheduling.workshop_experience import available as experience_available, snapshot_key
 from scheduling.preparation import form_for
 
 REVIEW_SALT = "scheduling.experience-review.v1"
-EXAMPLE_DATA_SOURCE = "00000000-0000-4000-8000-000000000001"
 
 
 class ReviewForm(forms.Form):
@@ -282,14 +280,6 @@ def people(item, config):
             "color": color, "swatch": selected_color.get("swatch") or colors.get(color, "#ffffff"), "photo": design_map.get(design), "id": person.pk,
             "selections": person.selections, "selections_deferred": person.selections_deferred})
     return selection_previews(result, item.session.offering, config)
-
-
-def projection(item, config):
-    title = f"{item.session_snapshot['workshop']} / {item.session_snapshot['location']}"
-    booking = BookingSnapshot(str(item.public_id), title, item.purchaser_name,
-        item.purchaser_email, item.requested_start, item.requested_end, item.reservation.get_state_display(),
-        tuple(Participant(p.name, tuple((s["group"], s["option"]) for s in p.selections)) for p in item.participants.all()))
-    return NotionDestination().project(booking, {"data_source_id": EXAMPLE_DATA_SOURCE}, config["mapping"])
 
 
 def roster(profile, config, session_pk=None, *, location=None):

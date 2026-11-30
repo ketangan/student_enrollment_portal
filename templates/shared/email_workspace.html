@@ -1,0 +1,59 @@
+<div class="email-settings-toolbar">
+<nav class="email-tabs" aria-label="Email settings">
+  <a href="{{ email_tab_prefix }}templates" {% if email_tab == 'templates' %}aria-current="page"{% endif %}>Templates</a>
+  {% if school.features.enable_email_branding and can_manage_branding %}<a href="{{ email_tab_prefix }}branding" {% if email_tab == 'branding' %}aria-current="page"{% endif %}>Branding</a>{% endif %}
+  {% if can_manage_branding %}<a href="{{ email_tab_prefix }}delivery" {% if email_tab == 'delivery' %}aria-current="page"{% endif %}>Delivery</a>{% endif %}
+</nav>
+{% if school.features.enable_email_branding and can_manage_branding %}<form method="post" action="{{ email_settings_url }}" class="email-mode-control" data-brand-mode-form>{% csrf_token %}
+  <label><span>Use branding <small>{{ email_scope_label }}</small></span>{% include 'shared/settings/switch.html' with name='branded_booking_email' checked=school.use_email_branding %}</label>
+  <p data-brand-mode-status role="status" aria-live="polite"></p>
+</form>{% endif %}
+</div>
+{% if email_tab == 'branding' %}
+<section class="settings-section email-settings-section"><h2>Email branding</h2>
+<div class="email-brand-layout" data-email-preview>
+  <form method="post" class="settings-form setup-form email-brand-form" data-preview-action="preview_brand">{% csrf_token %}
+    {{ brand_form.non_field_errors }}
+    {% for field in brand_form %}{% if field.name == 'email_brand_color' %}<div class="form-field settings-field">{{ field.label_tag }}{{ field }}{{ field.errors }}<div class="email-color-swatches" role="group" aria-label="Brand color">
+      <button type="button" data-email-color="#ff8a92" style="--swatch:#ff8a92" aria-label="Pink" title="Pink" aria-pressed="{% if field.value == '#ff8a92' %}true{% else %}false{% endif %}"></button>
+      <button type="button" data-email-color="#2563eb" style="--swatch:#2563eb" aria-label="Blue" title="Blue" aria-pressed="{% if field.value == '#2563eb' %}true{% else %}false{% endif %}"></button>
+      {% if field.value != '#ff8a92' and field.value != '#2563eb' %}<button type="button" data-email-color="{{ field.value }}" style="--swatch:{{ field.value }}" aria-label="Current color" title="Current color" aria-pressed="true"></button>{% endif %}
+    </div></div>{% else %}{% include 'shared/settings/field.html' %}{% endif %}{% endfor %}
+    <button type="submit" class="primary" name="action" value="save_brand">Save branding</button>
+  </form>
+  {% include 'scheduling/email_preview.html' with preview=brand_preview %}
+</div></section>
+{% elif email_tab == 'delivery' %}
+{% include 'shared/email_delivery.html' %}
+{% else %}
+{% if template_workspace %}
+<section class="settings-section email-settings-section email-template-workspace" aria-label="Email templates">
+  <nav class="email-template-list" aria-label="Templates">
+    <h2>Templates</h2>
+    {% for template in email_templates %}<a href="{{ email_tab_prefix }}templates&amp;template={{ template.pk }}" {% if selected_template.pk == template.pk %}aria-current="page"{% endif %}>{{ template.name }}</a>{% endfor %}
+    <a href="{{ email_tab_prefix }}templates&amp;template=new"><i data-lucide="plus" aria-hidden="true"></i>Add template</a>
+  </nav>
+  {% if template_form %}{% include 'scheduling/email_template_inline.html' %}{% else %}<p>No booking email templates yet.</p>{% endif %}
+</section>
+{% else %}
+<section class="settings-section email-settings-section" aria-labelledby="email-templates-heading">
+  <div class="section-heading"><h2 id="email-templates-heading">Booking email templates</h2><a class="button primary" href="{% url 'scheduling:email_template_new' school_slug=profile.school.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Add template</a></div>
+  <div class="table-wrap" role="region" aria-label="Booking email templates" tabindex="0">
+    <table><thead><tr><th>Name</th><th class="email-template-scope">Available for</th><th class="email-template-subject">Subject</th><th>Included button</th><th class="email-template-status">Status</th><th><span class="sr-only">Edit</span></th></tr></thead><tbody>
+      {% for template in email_templates %}
+      <tr>
+        <td><strong>{{ template.name }}</strong>{% if template.booking_event %}<small class="email-trigger muted">Automatic</small>{% endif %}
+          <span class="email-template-scope-mobile muted">{{ template.get_booking_kind_display }}<br>{% include 'scheduling/email_template_status.html' %}</span>
+        </td>
+        <td class="email-template-scope">{{ template.get_booking_kind_display }}</td>
+        <td class="email-template-subject">{{ template.subject }}</td>
+        <td>{% if template.booking_link == 'payment' %}Payment{% elif template.booking_link == 'guests' %}Guest details{% else %}None{% endif %}</td>
+        <td class="email-template-status">{% include 'scheduling/email_template_status.html' %}</td>
+        <td><a class="button icon-button" title="Edit {{ template.name }}" aria-label="Edit {{ template.name }}" href="{% url 'scheduling:email_template_edit' school_slug=profile.school.slug pk=template.pk %}"><i data-lucide="pencil" aria-hidden="true"></i></a></td>
+      </tr>
+      {% empty %}<tr><td colspan="6">No booking email templates yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</section>
+{% endif %}
+{% endif %}

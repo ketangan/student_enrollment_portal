@@ -63,6 +63,7 @@ _FEATURE_MIN_PLAN: dict[str, str] = {
 # Enable per-school via school.feature_flags = {"broadcast_enabled": true}
 _OPERATOR_ONLY_FLAGS: frozenset[str] = frozenset({
     "broadcast_enabled",
+    "enable_email_branding",
 })
 
 ALL_FLAGS = list(_FEATURE_MIN_PLAN.keys()) + list(_OPERATOR_ONLY_FLAGS)

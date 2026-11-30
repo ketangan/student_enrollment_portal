@@ -37,6 +37,7 @@ class SchoolAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["email_brand_color"].required = False
 
         # ✅ Only superusers can see/edit plan + flags
         if not self.current_user_is_superuser:
@@ -52,6 +53,11 @@ class SchoolAdminForm(forms.ModelForm):
 
     # injected by ModelAdmin.get_form()
     current_user_is_superuser: bool = False
+
+    def clean_email_brand_color(self):
+        return (self.cleaned_data.get("email_brand_color")
+                or self.instance.email_brand_color
+                or School._meta.get_field("email_brand_color").get_default())
 
     def clean_feature_flags(self):
         v = self.cleaned_data.get("feature_flags")

@@ -1,0 +1,4 @@
+<span class="settings-switch">
+  {% if control %}{{ control }}{% else %}<input type="checkbox" name="{{ name }}" {% if checked %}checked{% endif %}>{% endif %}
+  <span aria-hidden="true"></span>
+</span>

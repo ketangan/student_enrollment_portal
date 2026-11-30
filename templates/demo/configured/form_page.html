@@ -1,0 +1,27 @@
+{% extends 'demo/configured/base.html' %}
+{% block content %}
+<a class="demo-back" href="{% url 'demo_index' demo_slug=demo_slug %}">&larr; Demo overview</a>
+{% if demo_name == 'dedicated-page' or demo_name == 'standalone-form' %}
+  <div class="demo-page-heading"><h1>{{ demo_school.registration_label }}</h1><p>{{ demo_school.registration_intro }}</p></div>
+{% else %}
+  <div class="demo-page-heading"><p class="demo-eyebrow">{{ demo_school.title }}</p><h1>{{ demo_school.classes_heading }}</h1><p>{{ demo_school.description }}</p></div>
+  <div class="demo-course-grid">
+    {% for course in demo_school.courses %}<article class="demo-course">
+      <img src="{{ course.image_url }}" alt="{{ course.image_alt }}" width="480" height="264">
+      <div><h2>{{ course.title }}</h2><p>{{ course.description }}</p><span>{{ course.schedule }}</span></div>
+    </article>{% endfor %}
+  </div>
+{% endif %}
+{% if demo_name == 'link-out' %}
+  <section class="demo-registration-cta"><h2>{{ demo_school.registration_label }}</h2><a class="demo-button" href="{{ form_url }}">Register for a class</a></section>
+{% elif demo_name == 'modal' %}
+  <section class="demo-registration-cta"><h2>{{ demo_school.registration_label }}</h2><button class="demo-button" type="button" id="open-registration">Register for a class</button></section>
+  <dialog id="registration-dialog" aria-label="{{ demo_school.registration_label }}">
+    <header class="demo-dialog-header"><h2>{{ demo_school.registration_label }}</h2><form method="dialog"><button class="demo-close" aria-label="Close registration">&times;</button></form></header>
+    <iframe class="registration-frame" data-demo-frame title="{{ demo_school.registration_label }}" data-src="{{ embed_form_url }}"></iframe>
+  </dialog>
+{% else %}
+  {% if demo_name == 'bottom-section' %}<div class="demo-page-heading"><h2>{{ demo_school.registration_label }}</h2><p>{{ demo_school.registration_intro }}</p></div>{% endif %}
+  <iframe class="registration-frame" data-demo-frame title="{{ demo_school.registration_label }}" src="{{ embed_form_url }}"></iframe>
+{% endif %}
+{% endblock %}
