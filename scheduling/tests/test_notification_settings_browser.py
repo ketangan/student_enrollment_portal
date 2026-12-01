@@ -1,5 +1,6 @@
 """Touch-size, navigation and persistence checks for booking communication settings."""
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -79,7 +80,16 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     confirmation.get_by_role('button', name='Delete', exact=True).tap()
     expect(page).to_have_url(path + '?notification_tab=saved')
     assert not db_call(lambda: SchoolEmailTemplate.objects.filter(pk=saved.pk).exists())
-    page.get_by_role('link', name='Failed', exact=True).tap()
+    def delayed_filter(route):
+        response = route.fetch()
+        time.sleep(0.3)  # Exercise the asynchronous list replacement on slower CI.
+        route.fulfill(response=response)
+    page.route('**/*email_history=1*', delayed_filter)
+    failed_filter = page.get_by_role('link', name='Failed', exact=True)
+    failed_filter.tap()
+    # The old list contains this same message until the filter response arrives.
+    expect(failed_filter).to_have_attribute('aria-current', 'true')
+    expect(page.locator('[data-email-list]')).not_to_have_attribute('aria-busy', 'true')
     row = page.locator(f'details[data-message-id="{message.public_id}"]')
     row.locator('summary').tap()
     resend = row.get_by_role('button', name='Resend', exact=True)

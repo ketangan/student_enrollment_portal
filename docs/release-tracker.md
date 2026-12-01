@@ -1,5 +1,24 @@
 # Release Tracker
 
+### November 30: CI Email History Browser Synchronization
+
+- Run `46552836128` installed Chromium successfully; application and migration
+  jobs passed. Browser trace showed the test opening the old email row while the
+  Failed filter request was pending. List replacement then collapsed that row.
+  The detail response contained Resend; this was not a delivery-permission failure.
+- The browser test now waits for the selected filter and completion of list
+  loading before opening the message. An intentionally delayed real filter
+  response exercises this ordering on all four viewport sizes. No application
+  behavior or assertions were removed.
+- All 45 browser tests passed, exit 0, on unchanged fingerprint
+  `6e04055a2fc9e896f00a8fc3d5a4770f06b9c837f505e6bc13fcff1430199389`
+  based on `ba34f35`. Evidence, traces and JUnit results:
+  `test-results/ci-filter-race-verified/`. Only this record changed afterward.
+  Desktop Chromium emulation covered 1440x900, 390x844, 768x1024 and 1024x768;
+  this does not establish physical Android compatibility.
+- GitHub full CI and demo deployment remain pending for the correction.
+  Production remains untouched.
+
 ### November 30: CI Browser Runner Compatibility Fix
 
 - Main CI run `46546897504` failed during browser installation, before browser
