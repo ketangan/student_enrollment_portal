@@ -246,7 +246,7 @@
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ detail_url }}">
 
-          <div class="record-edit-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-bottom:10px;">
+          <div class="record-edit-grid dash-form-grid" style="gap:10px 16px;margin-bottom:10px;">
             <div>
               <label for="lead-name" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">
                 Name <span style="color:#dc2626;">*</span>
@@ -286,7 +286,7 @@
 
           {% if form_fields_editable %}
           <div style="margin-top:10px;margin-bottom:10px;">
-            <div class="record-edit-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;">
+            <div class="record-edit-grid dash-form-grid" style="gap:10px 16px;">
               {% for field in form_fields_editable %}
               <div{% if lead_appointment_field and field.key == lead_appointment_field.key %} style="grid-column:1 / -1;min-width:0;"{% endif %}>
                 <label for="lead-field-{{ field.key }}" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">

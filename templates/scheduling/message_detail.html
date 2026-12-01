@@ -9,15 +9,18 @@
 <span data-message-status>{% include 'scheduling/message_status.html' with message=item compact=True %}</span>
 </div>
 <div data-message-content data-message-id="{{ item.public_id }}">
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
 {% if not history_preview %}
 {% if blocker %}<p class="notice">Waiting for an <a href="{% url 'scheduling:message_detail' school_slug=business.slug public_id=blocker.public_id %}">earlier message</a> ({{ blocker.get_state_display }}). This update will not be processed until that message is resolved.</p>{% endif %}
 {% if item.state == 'uncertain' %}<p class="notice error">The outcome is unknown. Automatic retries and later messages for this booking are blocked to avoid duplicates. Check the email provider before suppressing this message to release newer updates.{% if not item.reservation_id %} No external email was sent in this local preview.{% endif %}</p>{% endif %}
-{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
 {% endif %}
 <div class="communication-email-detail">
 {% include 'scheduling/email_preview.html' with fit_content=True %}
 <div class="communication-email-info">
 <dl class="communication-metadata"><div><dt>Subject</dt><dd>{{ item.subject }}</dd></div><div><dt>To</dt><dd>{{ item.recipient }}</dd></div><div><dt>Created</dt><dd>{{ item.created_at|date:'M j, Y, g:i A' }}</dd></div><div><dt>Status</dt><dd>{{ item.get_state_display }}</dd></div><div><dt>Delivery attempts</dt><dd>{{ item.attempts }}</dd></div></dl>
+{% if history_preview and can_edit_setup and queue_available and item.state == 'failed' %}
+<form method="post" action="{% url 'scheduling:message_detail' school_slug=business.slug public_id=item.public_id %}?history=1" data-message-resend>{% csrf_token %}<input type="hidden" name="confirm" value="yes"><input type="hidden" name="action" value="resend"><button type="submit">Resend</button></form>
+{% endif %}
 {% if not history_preview %}<details class="email-default communication-delivery" {% if error or item.state == 'uncertain' %}open{% endif %}>
 <summary>Delivery details</summary>
 {% if item.state == 'retry' %}<p>Next {% if not item.reservation_id %}local {% endif %}attempt: {{ item.next_attempt_at|date:'M j, Y, g:i A' }}.</p>{% endif %}

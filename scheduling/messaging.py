@@ -77,10 +77,12 @@ def change_message(user, slug, public_id, action):
         get_staff_reservation(scoped, message.reservation.public_id)
     if not message.reservation_id:
         profile, _ = locked_access(user, slug)
-    if action == "queue" and message.can_queue:
+    if action == 'resend' and message.state != 'failed':
+        raise ValidationError('Only failed messages can be resent. Refresh the email details.')
+    if action in {"queue", "resend"} and message.can_queue:
         if message.reservation_id:
-            from .party_notifications import deliverable, live_enabled
-            if not deliverable(message) or not (live_enabled(profile) and message.reservation.order.environment == "live"
+            from .party_notifications import deliverable, delivery_allowed
+            if not deliverable(message) or not (delivery_allowed(message)
                     or preview_enabled() and profile.message_preview_enabled):
                 raise ValidationError("This notification is no longer eligible for delivery.")
         elif not profile.message_preview_enabled:
@@ -136,8 +138,10 @@ def claim(profile_id, *, party_delivery=False):
             from .session_notifications import KINDS
             from .booking_update_notifications import KIND
             from .appointment_reminders import KIND as REMINDER_KIND
+            from .reservation_cancellation import KIND as CANCELLATION_KIND
+            from .financial_notifications import EVENTS as FINANCIAL_KINDS
             candidates = candidates.filter(Q(notice_kind__in=MANUAL_KINDS, created_by__isnull=False)
-                | Q(notice_kind__in={"confirmation", KIND, REMINDER_KIND, *KINDS}, reservation__created_at__gte=profile.demo_notifications_since))
+                | Q(notice_kind__in={"confirmation", KIND, CANCELLATION_KIND, REMINDER_KIND, *KINDS, *FINANCIAL_KINDS}, reservation__created_at__gte=profile.demo_notifications_since))
     message = candidates.annotate(blocked=Exists(blocked)).filter(blocked=False).order_by("pk").first()
     if not message:
         return None

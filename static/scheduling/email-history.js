@@ -42,6 +42,30 @@
       }
     });
     reload.addEventListener('click', () => load());
+    target.addEventListener('submit', async event => {
+      const form = event.target.closest('[data-message-resend]');
+      if (!form) return;
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      const button = form.querySelector('button');
+      button.disabled = true;
+      status.textContent = 'Queuing email...';
+      try {
+        const response = await fetch(form.getAttribute('action'), {method:'POST', body:new FormData(form), credentials:'same-origin'});
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const content = doc.querySelector('[data-message-content]');
+        const freshBadge = doc.querySelector('[data-message-status]');
+        if (content?.dataset.messageId !== disclosure.dataset.messageId || !freshBadge) throw new Error('Unavailable message');
+        target.replaceChildren(content);
+        badge.replaceChildren(...freshBadge.childNodes);
+        window.PontoraEmailPreviewSize?.fit(content);
+        status.textContent = response.ok ? 'Email queued.' : '';
+      } catch {
+        status.textContent = 'Could not confirm the result. Reload details before trying again.';
+        reload.hidden = false;
+      } finally { busy = false; }
+    });
   });
   }
   initialize(document);

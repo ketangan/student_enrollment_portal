@@ -14,6 +14,7 @@ import uuid
 
 from .capabilities import validate_capabilities
 from .guide_storage import guide_storage
+from .notification_preferences import validate_preferences
 
 
 class SchedulingProfile(models.Model):
@@ -29,6 +30,11 @@ class SchedulingProfile(models.Model):
     party_notifications_enabled = models.BooleanField(default=False)
     workshop_notifications_enabled = models.BooleanField(default=False)
     appointment_reminders_enabled = models.BooleanField(default=False)
+    payment_confirmations_enabled = models.BooleanField(default=False)
+    refund_confirmations_enabled = models.BooleanField(default=False)
+    payment_confirmations_since = models.DateTimeField(null=True, editable=False)
+    refund_confirmations_since = models.DateTimeField(null=True, editable=False)
+    notification_preferences = models.JSONField(default=dict, blank=True, validators=[validate_preferences])
     # Compatibility columns only; School owns branding after migration 0063.
     branded_booking_email = models.BooleanField(default=False)
     email_brand_name = models.CharField(max_length=120, blank=True)

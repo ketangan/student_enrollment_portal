@@ -23,7 +23,8 @@
         }
         notice.hidden = !rows.children.length;
         notice.querySelector('[data-booking-changes]').hidden = !rows.children.length;
-        notice.querySelector('[data-customer-note]').hidden = !toggle.checked;
+        const note = notice.querySelector('[data-customer-note]');
+        if (!notice.querySelector('[data-staff-notification]')) note.hidden = !toggle.checked;
         const save = form.querySelector('[data-reservation-save]');
         if (save) save.textContent = !notice.hidden && toggle.checked ? 'Save and notify' : 'Save';
       };

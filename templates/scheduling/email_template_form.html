@@ -1,6 +1,6 @@
 {% extends 'shared/settings_base.html' %}{% load static %}
 {% block title %}{{ template_heading }}{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review">{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261130-notification-preferences-2">{% endblock %}
 {% block settings_content %}
 <section class="settings-surface settings-section email-settings-section"><h2>{{ template_heading }}</h2>
 {% if automatic_template %}<p class="muted">{{ template_event }}</p>{% endif %}
@@ -12,12 +12,11 @@
 <div class="form-field">{{ template_form.subject.label_tag }}{{ template_form.subject }}{{ template_form.subject.errors }}</div>
 {% if template_form.heading %}<div class="form-field">{{ template_form.heading.label_tag }}{{ template_form.heading }}{{ template_form.heading.errors }}</div>{% endif %}
 {% include 'scheduling/email_editor.html' with body_field=template_form.body %}
-<label class="email-tls">{{ template_form.is_active }}{{ template_form.is_active.label }}</label>
-<div class="email-actions"><a class="button" href="{% url 'scheduling:email_settings' school_slug=profile.school.slug %}">Cancel</a><button type="submit" class="primary" name="action" value="save">Save template</button></div>
+{% include 'scheduling/email_template_actions.html' %}
 {% include 'scheduling/email_test_control.html' %}
 </div><aside class="email-template-tokens" aria-label="Auto-filled tokens">{% include 'school_admin/includes/email_tokens.html' with tokens=template_tokens %}</aside></div>
 </form>
 {% if profile.school.use_email_branding %}{% include 'scheduling/email_preview.html' with preview=template_preview %}{% endif %}
 </div></section>
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'admin/email-template-tokens.js' %}?v=20261117-brand"></script><script defer src="{% static 'scheduling/email-editor.js' %}?v=20261119-test-send"></script><script defer src="{% static 'scheduling/email-preview.js' %}?v=20261129-preview-toggle"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'admin/email-template-tokens.js' %}?v=20261117-brand"></script><script defer src="{% static 'scheduling/email-editor.js' %}?v=20261130-notification-preferences"></script><script defer src="{% static 'scheduling/email-preview.js' %}?v=20261129-preview-toggle"></script>{% endblock %}

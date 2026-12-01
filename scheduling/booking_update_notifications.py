@@ -31,7 +31,21 @@ def deliverable(message, item):
         and message.notice_signature == digest(current))
 
 
-def capture(item, before, key, *, notify, note="", actor=None):
+def content(item, *, note='', notification_template=None, money=None):
+    from .booking_email_templates import payload
+    after = state(item)
+    after['money'] = money or after['money']
+    title = 'Your reservation has been updated'
+    currency = item.order.currency.upper()
+    body = '\n'.join([f"Hi {after['customer_name']},", '', title + '.',
+        after['package_name'], f"Starts: {after['starts_at']}", f"Ends: {after['ends_at']}",
+        f"Participants: {after['participant_count']}",
+        f"Balance due: {currency} {after['money']['outstanding']:.2f}", '', note])
+    return payload(item, KIND, f'{item.profile.school.display_name}: {title}'[:200], body,
+        customer_message=note, notification_template=notification_template, money=money)
+
+
+def capture(item, before, key, *, notify, note="", actor=None, notification_template=None):
     after = state(item)
     if before == after:
         return
@@ -44,18 +58,10 @@ def capture(item, before, key, *, notify, note="", actor=None):
     from .reservation_email import enabled, external_delivery_allowed
     if not notify or not enabled(item):
         return
-    from .booking_email_templates import payload
-    title = "Your reservation has been updated"
-    currency = item.order.currency.upper()
-    body = "\n".join([f"Hi {after['customer_name']},", "", title + ".",
-        after["package_name"], f"Starts: {after['starts_at']}", f"Ends: {after['ends_at']}",
-        f"Participants: {after['participant_count']}",
-        f"Balance due: {currency} {after['money']['outstanding']:.2f}", "", note])
     message = messaging.capture(item.profile,
         event_key=f"booking-update:{item.public_id}:{key}",
         group_key=f"booking-update:{item.public_id}", recipient=after["email"],
-        **payload(item, KIND, f"{item.profile.school.display_name}: {title}"[:200], body,
-            customer_message=note))
+        **content(item, note=note, notification_template=notification_template))
     message.reservation, message.notice_kind = item, KIND
     message.notice_signature, message.created_by = digest(after), actor
     if external_delivery_allowed(item):

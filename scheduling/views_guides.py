@@ -1,12 +1,12 @@
 from django.contrib import messages
 from django import forms
-from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
+from django.urls import reverse
 from urllib.parse import urlencode
 
 from core.services.portal_environment import scope_schools
@@ -14,17 +14,8 @@ from .access import require_access
 from .capabilities import require_capability
 from .guides import GuideForm, replace, uploads_enabled
 from .models import SchedulingProfile
+from . import notification_preferences
 from .views import _context
-
-
-class NotificationSettingsForm(forms.ModelForm):
-    class Meta:
-        model = SchedulingProfile
-        fields = ["party_notifications_enabled", "workshop_notifications_enabled",
-                  "appointment_reminders_enabled"]
-        labels = {"party_notifications_enabled": "Party confirmations and guest-list reminders",
-                  "workshop_notifications_enabled": "Workshop confirmations",
-                  "appointment_reminders_enabled": "Appointment reminders"}
 
 
 EMAIL_FILTERS = (("all", "All"), ("sent", "Sent"), ("not_sent", "Not sent"), ("failed", "Failed"))
@@ -72,22 +63,13 @@ def settings(request, school_slug):
     notification_action = request.method == "POST" and request.POST.get("action") == "notifications"
     form = GuideForm(request.POST if request.method == "POST" and not notification_action else None, request.FILES or None,
         initial={"current_version": current.pk if current else 0})
-    notification_form = NotificationSettingsForm(request.POST if notification_action else None, instance=profile)
+    from core.models import SchoolEmailTemplate
+    from .booking_email_templates import DEFAULTS
+    templates = list(SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings').order_by('name', 'pk'))
+    notification_form = notification_preferences.NotificationPreferencesForm(
+        request.POST if notification_action else None, profile=profile, templates=templates)
     if notification_action and notification_form.is_valid():
-        with transaction.atomic():
-            SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-            require_access(request.user, school_slug, "setup.edit", capability="workshops")
-            from .setup import _audit
-            previous = SchedulingProfile.objects.get(pk=profile.pk)
-            before = {name: getattr(previous, name) for name in notification_form.fields}
-            for name in notification_form.fields:
-                setattr(profile, name, notification_form.cleaned_data[name])
-            profile.save(update_fields=list(notification_form.fields))
-            if profile.appointment_reminders_enabled:
-                from .booking_email_templates import seed_defaults
-                from .appointment_reminders import EVENTS
-                seed_defaults(profile, events=EVENTS)
-            _audit(request.user, profile, profile, before, "change")
+        notification_preferences.save(request.user, profile, notification_form.cleaned_data)
         messages.success(request, "Notification settings saved.")
         return redirect(request.path)
     if request.method == "POST" and not notification_action and form.is_valid():
@@ -101,11 +83,20 @@ def settings(request, school_slug):
     context = _context(request, profile, role, "guest_communication")
     from .party_notifications import live_enabled
     from .reservation_email import demo_delivery_enabled
-    from .appointment_reminders import EVENTS
-    from core.models import SchoolEmailTemplate
+    by_event = {template.booking_event: template for template in templates if template.booking_event}
+    rows = []
+    for event in (*notification_preferences.AUTOMATIC, *notification_preferences.STAFF, 'payment_request'):
+        default = DEFAULTS[event]
+        template = by_event.get(event)
+        url = (reverse('scheduling:email_template_edit', kwargs={'school_slug': school_slug, 'pk': template.pk})
+            if template else reverse('scheduling:email_template_new', kwargs={'school_slug': school_slug}) + '?' + urlencode({'event': event}))
+        description = (notification_preferences.AUTOMATIC.get(event) or notification_preferences.STAFF.get(event)
+            or (None, 'Sent when staff request a payment'))[1]
+        rows.append({'name': default[0], 'description': description, 'url': url,
+            'field': notification_form[event] if event in notification_form.fields else None})
     context.update(form=form, notification_form=notification_form, live_delivery=live_enabled(profile),
-                   reminder_template_id=SchoolEmailTemplate.objects.filter(school=profile.school,
-                       purpose="bookings", booking_event__in=EVENTS).order_by("name", "pk").values_list("pk", flat=True).first(),
+                   notification_rows=rows, saved_templates=[t for t in templates if not t.booking_event],
+                   notification_tab='saved' if request.GET.get('notification_tab') == 'saved' else 'automatic',
                    demo_delivery=profile.school.is_demo and demo_delivery_enabled(profile),
                    **email_history(request, profile),
                    current_guide=current, guide_versions=profile.design_guides.select_related("uploaded_by")[:20],

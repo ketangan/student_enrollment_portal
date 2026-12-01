@@ -11,7 +11,8 @@ from .message_models import BookingMessage
 
 
 def enabled(profile):
-    return profile.enabled and profile.workshop_notifications_enabled and has_capability(profile, "workshops")
+    from .notification_preferences import enabled as event_enabled
+    return profile.enabled and event_enabled(profile, 'workshop_confirmation') and has_capability(profile, "workshops")
 
 
 def signature(item):

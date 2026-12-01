@@ -8,37 +8,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
   {% include 'partials/pwa_head.html' %}
-  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261115-select-controls">
-  {% if scheduling_entry.school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261109-session-grids">{% endif %}
-  {% if scheduling_entry.simplified %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261110-record-status">{% endif %}
+  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261129-admin-audit">
+  {% if scheduling_entry.school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261129-school-scheduling">{% endif %}
+  {% if scheduling_entry.simplified %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261129-school-scheduling">{% endif %}
   {% block extra_css %}{% endblock %}
 </head>
 <body class="dash-body{% if scheduling_entry.school_layout %} school-enrollment{% endif %}{% if scheduling_entry.simplified %} school-shell{% endif %}">
 
-  <!-- Top navigation -->
-  <header class="dash-header">
-    <div class="dash-header-left">
-      {% if school.logo_url %}
-        <img src="{{ school.logo_url }}" alt="{{ school.display_name }}" class="dash-logo">
-      {% endif %}
-      <div class="dash-school-name">{{ school.display_name|default:school.slug }}</div>
-    </div>
-
-    <nav class="dash-nav" aria-label="School">
-      {% include 'school_admin/navigation_links.html' %}
-    </nav>
-
-    <div class="dash-header-right">
-      {% if not scheduling_entry.simplified %}<span class="dash-date">{{ now|date:"M j, Y" }}</span>{% endif %}
-      <!-- Hamburger (mobile only) -->
-      <button id="mobile-nav-btn"
-              type="button"
-              class="dash-mobile-menu-btn"
-              aria-label="Open navigation"
-              aria-expanded="false">&#9776;</button>
-      {% account_menu %}
-    </div>
-  </header>
+  {% include 'school_admin/header.html' %}
 
   {% if is_demo_session %}
   <div style="background:#1e40af;color:#fff;text-align:center;padding:9px 16px;font-size:12px;
@@ -49,30 +26,6 @@
     &nbsp;·&nbsp; Sample data loaded
   </div>
   {% endif %}
-
-  <script>
-  // Mobile navigation
-  document.addEventListener('click', function(e) {
-    // Mobile nav: close on outside click
-    var mBtn = document.getElementById('mobile-nav-btn');
-    var nav  = document.querySelector('.dash-nav');
-    if (mBtn && nav && !mBtn.contains(e.target) && !nav.contains(e.target)) {
-      nav.classList.remove('dash-nav--mobile-open');
-      mBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
-  // Mobile nav toggle
-  (function() {
-    var mBtn = document.getElementById('mobile-nav-btn');
-    var nav  = document.querySelector('.dash-nav');
-    if (!mBtn || !nav) return;
-    mBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      var open = nav.classList.toggle('dash-nav--mobile-open');
-      mBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-  }());
-  </script>
 
   <!-- Trial banner -->
   {% if school.is_payment_overdue %}

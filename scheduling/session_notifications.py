@@ -12,6 +12,9 @@ KINDS = {"rescheduled", "canceled"}
 
 
 def delivery_enabled(item):
+    if item.profile.notification_preferences:
+        from .reservation_email import external_delivery_allowed
+        return external_delivery_allowed(item)
     from .party_notifications import live_enabled
     from .reservation_email import demo_confirmation_allowed
     return (workshop_notifications.enabled(item.profile)
@@ -23,21 +26,16 @@ def signature(item):
 
 
 def deliverable(message, item):
-    return (message.notice_kind in KINDS and workshop_notifications.enabled(item.profile)
+    from .notification_preferences import staff_available
+    return (message.notice_kind in KINDS and staff_available(item.profile, 'workshop')
         and message.profile_id == item.profile_id and message.notice_signature == signature(item)
         and message.recipient == item.workshop_request.purchaser_email
         and (item.state == "canceled" if message.notice_kind == "canceled" else item.state == "confirmed"))
 
 
-def capture(item, kind, before, key, *, refund_requested=False, customer_message=""):
-    if not workshop_notifications.enabled(item.profile):
-        return
+def content(item, kind, before, *, refund_requested=False, customer_message="", notification_template=None):
+    """Build the same recipient-specific payload for review and outbox capture."""
     source, school = item.workshop_request, item.profile.school
-    stamp = signature(item)
-    event_key = f"session:{key}:{item.public_id}:{kind}"
-    existing = BookingMessage.objects.filter(profile=item.profile, event_key=event_key).first()
-    if existing:
-        return existing
     zone = ZoneInfo(source.session.offering.location.timezone_name)
     def when(value):
         return timezone.localtime(value, zone).strftime("%B %d, %Y at %I:%M %p %Z")
@@ -57,10 +55,23 @@ def capture(item, kind, before, key, *, refund_requested=False, customer_message
         lines.extend(["", "This is a test booking, not a real reservation."])
     subject = f"{'[Demo] ' if school.is_demo else ''}{school.display_name or school.slug}: {title}"[:200]
     from .booking_email_templates import payload
+    return payload(item, kind, subject, "\n".join(lines), before=before,
+        refund_requested=refund_requested, customer_message=customer_message, notification_template=notification_template)
+
+
+def capture(item, kind, before, key, *, refund_requested=False, customer_message="", notification_template=None):
+    from .notification_preferences import staff_available
+    if not staff_available(item.profile, 'workshop'):
+        return
+    stamp = signature(item)
+    event_key = f"session:{key}:{item.public_id}:{kind}"
+    existing = BookingMessage.objects.filter(profile=item.profile, event_key=event_key).first()
+    if existing:
+        return existing
     message = messaging.capture(item.profile, event_key=event_key,
-        group_key=f"workshop:{item.public_id}:confirmation", recipient=source.purchaser_email,
-        **payload(item, kind, subject, "\n".join(lines), before=before,
-            refund_requested=refund_requested, customer_message=customer_message))
+        group_key=f"workshop:{item.public_id}:confirmation", recipient=item.workshop_request.purchaser_email,
+        **content(item, kind, before, refund_requested=refund_requested, customer_message=customer_message,
+            notification_template=notification_template))
     message.reservation, message.notice_kind, message.notice_signature = item, kind, stamp
     if delivery_enabled(item):
         message.state = "queued"

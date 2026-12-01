@@ -176,7 +176,7 @@ def test_without_refund_is_explicit_idempotent_and_audited(inventory, booking_me
     client.force_login(booking_member.user)
     target = path(booking_member, "reservation_cancel", public_id=item.public_id)
     response = client.get(target)
-    assert b'type="checkbox"' not in response.content and b'type="radio"' in response.content
+    assert b'name="email_customers"' in response.content and b'type="radio"' in response.content
     assert client.post(target, {}).status_code == 400
     data = cancel_data()
     assert client.post(target, data).status_code == 302

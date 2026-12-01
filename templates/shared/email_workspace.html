@@ -29,8 +29,12 @@
 {% if template_workspace %}
 <section class="settings-section email-settings-section email-template-workspace" aria-label="Email templates">
   <nav class="email-template-list" aria-label="Templates">
-    <h2>Templates</h2>
-    {% for template in email_templates %}<a href="{{ email_tab_prefix }}templates&amp;template={{ template.pk }}" {% if selected_template.pk == template.pk %}aria-current="page"{% endif %}>{{ template.name }}</a>{% endfor %}
+    {% if profile %}<h2>Automatic</h2>
+    {% for template in email_templates %}{% if template.booking_event %}<a href="{{ email_tab_prefix }}templates&amp;template={{ template.pk }}" {% if selected_template.pk == template.pk %}aria-current="page"{% endif %}>{{ template.name }}</a>{% endif %}{% endfor %}
+    <h2>Saved messages</h2>
+    {% for template in email_templates %}{% if not template.booking_event %}<a href="{{ email_tab_prefix }}templates&amp;template={{ template.pk }}" {% if selected_template.pk == template.pk %}aria-current="page"{% endif %}>{{ template.name }}</a>{% endif %}{% endfor %}
+    {% else %}<h2>Templates</h2>
+    {% for template in email_templates %}<a href="{{ email_tab_prefix }}templates&amp;template={{ template.pk }}" {% if selected_template.pk == template.pk %}aria-current="page"{% endif %}>{{ template.name }}</a>{% endfor %}{% endif %}
     <a href="{{ email_tab_prefix }}templates&amp;template=new"><i data-lucide="plus" aria-hidden="true"></i>Add template</a>
   </nav>
   {% if template_form %}{% include 'scheduling/email_template_inline.html' %}{% else %}<p>No booking email templates yet.</p>{% endif %}

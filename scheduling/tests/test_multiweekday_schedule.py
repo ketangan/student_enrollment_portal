@@ -65,6 +65,22 @@ def test_selected_weekday_requires_time(notifications):
     assert name in form.errors
 
 
+def test_shared_time_applies_to_every_selected_day(notifications):
+    s = notifications
+    values = values_for(s)
+    values['repeat_date'] = values.pop('first_date')
+    values['starts_at'] = ''
+    values['shared_start_time'] = '15:00'
+    form = workshop_schedule.NewSessionForm(values, offering=s.offering, action='create')
+    assert form.is_valid(), form.errors
+    assert {value.strftime('%H:%M') for value in form.cleaned_data['weekday_times'].values()} == {'15:00'}
+    values['shared_start_time'] = ''
+    form = workshop_schedule.NewSessionForm(values, offering=s.offering, action='create')
+    assert not form.is_valid()
+    assert 'shared_start_time' in form.errors
+    assert workshop_schedule.NewSessionForm(offering=s.offering, action='create').initial['capacity'] == 1
+
+
 def test_date_only_repeat_form_creates_all_weekday_times(notifications):
     s = notifications
     values = values_for(s)

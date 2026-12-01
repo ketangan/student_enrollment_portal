@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from core.management.commands.seed_configured_school_demo import assert_local_preview
 from core.models import Lead, School, SchoolProgram, Submission
-from scheduling.models import LessonBookingOffer, LessonOccurrence, LessonTeacher
+from scheduling.models import LessonBookingOffer, LessonOccurrence, LessonTeacher, SchedulingProfile
 
 SLUG = "learn-french-with-brigitte"
 COMMAND = "core.management.commands.seed_configured_school_demo.assert_local_preview"
@@ -194,16 +194,125 @@ def test_embedded_registration_validation_and_completion(client, demo, mailoutbo
     assert not mailoutbox
 
 
-def test_admin_and_teacher_access(client, demo):
+def test_standard_admin_without_scheduling(client, demo):
+    SchedulingProfile.objects.filter(school=demo).update(enabled=False)
     client.force_login(get_user_model().objects.get(username="brigitte_admin"))
+    submission = Submission.objects.filter(school=demo).first()
+    lead = Lead.objects.filter(school=demo).first()
     for path in [f"/schools/{SLUG}/admin/", f"/schools/{SLUG}/admin/submissions/",
                  f"/schools/{SLUG}/admin/leads/", f"/schools/{SLUG}/admin/programs/",
-                 f"/bookings/{SLUG}/lessons/", f"/bookings/{SLUG}/lessons/setup/"]:
-        assert client.get(path, follow=True).status_code == 200, path
+                 f"/schools/{SLUG}/admin/reports/", f"/schools/{SLUG}/admin/settings/",
+                 f"/schools/{SLUG}/admin/submissions/{submission.pk}/",
+                 f"/schools/{SLUG}/admin/leads/{lead.pk}/"]:
+        response = client.get(path, follow=True)
+        assert response.status_code == 200, path
+        assert b'admin/dashboard.css' in response.content
+        assert b'school-journeys.css' not in response.content
+        assert b'school-workspace.css' not in response.content
+        assert b'>Schedule</a>' not in response.content
+        assert b'>Scheduling</a>' not in response.content
     programs = client.get(f"/schools/{SLUG}/admin/programs/", follow=True)
     assert b"Add trial lesson" not in programs.content
-    teacher = LessonTeacher.objects.get(profile__school=demo)
-    client.force_login(teacher.login_user)
-    assert client.get(f"/bookings/{SLUG}/teacher/").status_code == 200
-    assert client.get(f"/schools/{SLUG}/admin/submissions/").status_code in {302, 403, 404}
+    for path in ('lessons/', 'lessons/setup/', 'teacher/', 'school/schedule/'):
+        assert client.get(f"/bookings/{SLUG}/{path}").status_code == 404
+    assert LessonTeacher.objects.filter(profile__school=demo).exists()
+
+
+def test_staff_scheduling_shares_admin_header_and_keeps_public_booking_off(client, demo):
+    client.force_login(get_user_model().objects.get(username="brigitte_admin"))
+    profile = SchedulingProfile.objects.get(school=demo)
+    assert profile.enabled and profile.lessons_enabled and profile.calendar_enabled
+    for path in [f"/schools/{SLUG}/admin/", f"/bookings/{SLUG}/school/schedule/",
+                 f"/bookings/{SLUG}/lessons/setup/?section=students",
+                 f"/bookings/{SLUG}/lessons/setup/?section=teachers",
+                 f"/bookings/{SLUG}/lessons/new/"]:
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert 'school_admin/header.html' in [t.name for t in response.templates]
+        assert b'>Submissions</a>' in response.content
+        assert b'>Leads</a>' in response.content
+        assert b'>Schedule</a>' in response.content
+        assert b'>Studio Prep</a>' not in response.content
+        assert b'>Make-up credits</a>' not in response.content
+    for kind in ('students', 'households'):
+        response = client.get(reverse('scheduling:lesson_setup_new', kwargs={'school_slug': SLUG, 'kind': kind}))
+        assert response.status_code == 200
+        assert b'?section=students' in response.content
+        assert b'school-lesson-editor' in response.content
+    client.logout()
+    assert client.get(f'/bookings/{SLUG}/trials/').status_code == 404
+    assert client.get(f'/bookings/{SLUG}/school/').status_code == 404
+    assert client.get(f'/bookings/{SLUG}/school/schedule/').status_code == 302
+
+
+def test_demo_uses_same_default_capabilities_as_sbmc(demo):
+    sbmc = School.objects.create(slug='south-bay-music', display_name='SBMC', plan='custom')
+    for flag in ('status_enabled', 'reports_enabled', 'leads_enabled', 'csv_export_enabled',
+                 'ai_summary_enabled', 'family_portal_enabled', 'file_uploads_enabled',
+                 'waiver_enabled', 'save_resume_enabled', 'broadcast_enabled', 'enable_email_branding'):
+        assert getattr(demo.features, flag) == getattr(sbmc.features, flag), flag
+
+
+def test_configured_staff_can_schedule_cancel_and_cannot_double_book(client, demo, mailoutbox):
+    from datetime import timedelta
+    from django.utils import timezone
+    from scheduling.models import LessonHousehold, LessonStudent, LessonSeries
+
+    client.force_login(get_user_model().objects.get(username="brigitte_admin"))
+    profile = SchedulingProfile.objects.get(school=demo)
+    contact_url = reverse('scheduling:lesson_setup_new', kwargs={'school_slug': SLUG, 'kind': 'households'})
+    response = client.post(contact_url, {'name': 'Elena Brooks', 'email': 'elena@example.invalid'})
+    assert response.status_code == 302 and response.url.endswith('?section=students')
+    household = LessonHousehold.objects.get(profile=profile, email='elena@example.invalid')
+    student_url = reverse('scheduling:lesson_setup_new', kwargs={'school_slug': SLUG, 'kind': 'students'})
+    assert client.post(student_url, {'name': 'Elena Brooks', 'household': household.pk}).status_code == 302
+    student = LessonStudent.objects.get(household=household)
+    target = reverse('scheduling:lesson_series_new', kwargs={'school_slug': SLUG})
+    form = client.get(target).context['form']
+    assert form.fields['location'].widget.is_hidden
+    assert all(form.initial.get(name) for name in ('service', 'teacher', 'location', 'room'))
+    day = timezone.localdate() + timedelta(days=35)
+    day += timedelta(days=(2 - day.weekday()) % 7)
+    data = {**form.initial, 'student': student.pk, 'first_date': str(day), 'last_date': str(day),
+            'start_time': '09:00', 'interval_weeks': '1'}
+    preview = client.post(target, {**data, 'action': 'preview'})
+    assert preview.status_code == 200 and preview.context['can_confirm']
+    confirm = {**data, 'action': 'confirm', 'preview_token': preview.context['token']}
+    saved = client.post(target, confirm)
+    assert saved.status_code == 302
+    assert client.post(target, confirm).url == saved.url
+    series = LessonSeries.objects.get(profile=profile, student=student)
+    assert series.occurrences.count() == 1
+    conflict = client.post(target, {**data, 'action': 'preview'})
+    assert conflict.status_code == 200 and not conflict.context['can_confirm']
+    assert 'conflict' in [row['state'] for row in conflict.context['rows']]
+    occurrence = series.occurrences.get()
+    cancel_url = reverse('scheduling:lesson_cancel', kwargs={'school_slug': SLUG, 'pk': occurrence.pk})
+    cancel = {'scope': 'one', 'origin': 'family', 'reason': 'Student unavailable'}
+    preview = client.post(cancel_url, cancel)
+    assert preview.status_code == 200 and preview.context['token']
+    assert client.post(cancel_url, {**cancel, 'action': 'confirm', 'preview_token': preview.context['token']}).status_code == 302
+    occurrence.refresh_from_db()
+    assert occurrence.state == 'canceled'
+    assert not mailoutbox
+
+
+def test_scheduling_fixtures_remain_opt_in(db):
+    from core.services.config_loader import load_school_config
+    config = load_school_config(SLUG)
+    config.raw['demo_seed']['include_scheduling'] = False
+    with patch('core.management.commands.seed_configured_school_demo.load_school_config', return_value=config):
+        school = seed()
+    assert not LessonOccurrence.objects.filter(series__profile__school=school).exists()
+    assert not SchedulingProfile.objects.filter(school=school).exists()
+
+
+def test_invalid_scheduling_seed_option_is_rejected(db):
+    from core.services.config_loader import load_school_config
+    config = load_school_config(SLUG)
+    config.raw['demo_seed']['include_scheduling'] = 'false'
+    with patch('core.management.commands.seed_configured_school_demo.load_school_config', return_value=config):
+        with pytest.raises(CommandError, match='include_scheduling'):
+            seed()
+    assert not School.objects.filter(slug=SLUG).exists()
 

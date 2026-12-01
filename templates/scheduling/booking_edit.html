@@ -12,7 +12,7 @@
 {% if preview %}<p class="notice" role="status">Changes are not saved yet. Review the updated total below, then confirm.</p>{% endif %}
 {{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 <div class="booking-fields">
-{% for field in form.visible_fields %}{% if field.name != 'remove' and field.name != 'notify_customer' and field.name != 'customer_message' %}{% if not item.workshop_request_id or field.name != 'quantity' and field.name != 'price_adjustment' and field.name != 'adjustment_note' %}<div class="form-field"{% if field.name == 'session' %} data-session-select{% endif %}>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endif %}{% endfor %}
+{% for field in form.visible_fields %}{% if field.name != 'remove' and field.name != 'notify_customer' and field.name != 'customer_message' and field.name != 'notification_template' %}{% if not item.workshop_request_id or field.name != 'quantity' and field.name != 'price_adjustment' and field.name != 'adjustment_note' %}<div class="form-field"{% if field.name == 'session' %} data-session-select{% endif %}>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endif %}{% endfor %}
 </div>
 {% if item.workshop_request_id %}{% include 'scheduling/reservation_picker.html' %}<div class="form-field reservation-seats"><label for="{{ form.quantity.id_for_label }}">Seats</label>{{ form.quantity }}{{ form.quantity.errors }}</div>
 <div class="booking-fields">
@@ -44,15 +44,11 @@
 {{ booking_change_fields|json_script:'booking-change-fields' }}
 <section data-booking-notification>
 <div class="session-change-highlight" data-booking-changes hidden><h3>Your changes</h3><div data-booking-change-rows></div></div>
-<h3>Notify customer</h3>
-<div class="reservation-notification-panel">
-{% include 'scheduling/notify_customers.html' with notification_field=form.notify_customer notification_heading='Email the updated reservation' %}
-<div class="form-field" data-customer-note>{{ form.customer_message.label_tag }}{{ form.customer_message }}{{ form.customer_message.errors }}</div>
-</div>
+{% include 'scheduling/staff_notification.html' %}
 </section>
 <div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{{ return_url }}">Cancel</a>{% endif %}<button class="primary" type="submit" data-reservation-save>{% if preview %}Confirm changes{% else %}Save{% endif %}</button></div>
 </form>
 {% else %}<p role="status">{{ edit_unavailable }}</p><a class="button" href="{{ return_url }}">View reservation</a>{% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'scheduling/booking-edit-fields.js' %}?v=20261123-notify"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'scheduling/booking-edit-fields.js' %}?v=20261130-staff-composer"></script>{% endblock %}

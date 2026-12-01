@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from core.models import AdminAuditLog, School
-from . import session_changes, setup
+from . import session_changes, setup, staff_notifications
 from .access import require_location_access
 from .capabilities import has_capability
 from .lessons import digest, local_datetime
@@ -57,7 +57,7 @@ def offering_for(user, slug, pk, action):
     return profile, role, offering
 
 
-class ScheduleForm(forms.Form):
+class ScheduleForm(staff_notifications.NotificationFormMixin, forms.Form):
     first_date = forms.DateField(label="From", widget=forms.DateInput(attrs={"type": "date"}))
     last_date = forms.DateField(label="Through", widget=forms.DateInput(attrs={"type": "date"}))
     weekday = forms.TypedChoiceField(coerce=int, choices=WEEKDAYS, label="Day")
@@ -111,6 +111,13 @@ class ScheduleForm(forms.Form):
                 for day in set(range(7)) - set(defaults):
                     self.fields.pop(f"weekday_time_{day}")
                 self.fields["start_time"].required = False
+        if action != 'create':
+            if action == 'edit' and 'notify_customers' not in self.fields:
+                self.fields['notify_customers'] = forms.ChoiceField(required=False, initial='1',
+                    choices=[('1', 'Notify customers'), ('0', 'Do not notify customers')], widget=forms.HiddenInput)
+            staff_notifications.configure(self, offering.location.profile,
+                'canceled' if action == 'cancel' else 'rescheduled', 'workshop',
+                'email_customers' if action == 'cancel' else 'notify_customers')
 
     @property
     def weekday_time_fields(self):
@@ -193,6 +200,7 @@ class WorkshopScheduleForm(ScheduleForm):
 
 class NewSessionForm(ScheduleForm):
     """A single/recurring editor over the existing schedule writer."""
+    shared_start_time = forms.TimeField(required=False, label="Start time", widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}))
     starts_at = forms.DateTimeField(label="Date and time",
         widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}))
     mode = forms.ChoiceField(label="Repeats", initial="once",
@@ -207,7 +215,7 @@ class NewSessionForm(ScheduleForm):
     def __init__(self, *args, **kwargs):
         from copy import deepcopy
         super().__init__(*args, **kwargs)
-        for name in ("mode", "visibility", "creation_token", "starts_at", "weekdays", "repeat_date"):
+        for name in ("mode", "visibility", "creation_token", "starts_at", "weekdays", "repeat_date", "shared_start_time"):
             self.fields[name] = deepcopy(self.base_fields[name])
         self.fields.pop("weekday")
         self.fields.pop("first_date")
@@ -221,6 +229,8 @@ class NewSessionForm(ScheduleForm):
             self.data = self.data.copy()
             self.data["starts_at"] = f'{self.data.get("first_date", "")}T{self.data.get("start_time", "")}'
         self.fields["capacity"].label = "Seats"
+        self.initial["capacity"] = 1
+        self.initial["shared_start_time"] = self.initial.get("start_time")
         self.fields["last_date"].label = "Repeat through"
         self.fields["last_date"].required = False
         self.fields["interval"].required = False
@@ -256,7 +266,14 @@ class NewSessionForm(ScheduleForm):
             for name in ("last_date", "interval"):
                 if not values.get(name):
                     self.add_error(name, "This field is required.")
-            weekday_times(self, values, values.get("weekdays", []))
+            if "shared_start_time" in self.data:
+                if values.get("shared_start_time") is None:
+                    self.add_error("shared_start_time", "Choose a start time.")
+                else:
+                    values["start_time"] = values["shared_start_time"]
+                    values["weekday_times"] = {day: values["shared_start_time"] for day in values.get("weekdays", [])}
+            else:
+                weekday_times(self, values, values.get("weekdays", []))
         if values.get("first_date"):
             values["weekday"] = values["first_date"].weekday()
         return super().clean()
@@ -390,6 +407,8 @@ def save(user, slug, offering_pk, action, data, seed=None, *, session_editor=Fal
                         command.update(resolution=values["resolution"], reason="",
                             email_customers="on" if values["email_customers"] else "",
                             customer_message=values["customer_message"])
+                    command.update(notification_template=values.get('notification_template', ''),
+                        customer_message=values.get('customer_message', ''))
                 try:
                     complete, child, preview = session_changes.save(user, slug, session.pk, action, command, preview_only=True)
                     if complete:

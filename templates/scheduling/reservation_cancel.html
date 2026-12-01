@@ -1,15 +1,11 @@
 {% extends 'scheduling/base.html' %}
 {% block title %}Cancel reservation{% endblock %}
 {% block page_heading %}{% include 'scheduling/reservation_heading.html' %}{% endblock %}
-{% block content %}<section class="reservation-section cancellation-review" data-calendar-editor><h2>Cancel reservation</h2>
-<p><strong>{{ item.snapshot.name }}</strong></p>
-<p>Release {{ item.quantity }} reserved place{{ item.quantity|pluralize }}?</p>
-<form method="post" class="setup-form booking-editor">{% csrf_token %}{{ form.key }}{{ form.key.errors }}{{ form.non_field_errors }}
-{% if form.resolution.is_hidden %}{{ form.resolution }}{{ form.resolution.errors }}
-{% else %}<p><strong>{{ amounts.net|floatformat:2 }} {{ item.order.currency|upper }}</strong> received after refunds.</p>
-<fieldset class="cancellation-options"><legend>{{ form.resolution.label }}</legend>{{ form.resolution }}{{ form.resolution.errors }}</fieldset>
-<p class="muted">Refunds go to the original payment method. Payments made outside Pontora must be refunded through their original provider.</p>
-{% endif %}
-<div class="form-field">{{ form.reason.label_tag }}{{ form.reason }}{{ form.reason.errors }}</div>
-<div class="actions"><button type="submit" class="booking-danger booking-danger-solid">Confirm cancellation</button>{% if calendar_editor %}<button type="button" data-calendar-close>Keep reservation</button>{% else %}<a class="button" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">Keep reservation</a>{% endif %}</div>
+{% block content %}<section class="cancellation-review{% if not calendar_editor %} setup-editor-surface{% endif %}" data-calendar-editor><h2>Cancel reservation</h2>
+<p><strong>{{ item.snapshot.name }}</strong> &middot; {{ item.starts_at|date:'D, M j, g:i A T' }}</p>
+<form method="post" action="{% url 'scheduling:reservation_cancel' school_slug=business.slug public_id=item.public_id %}" class="setup-form booking-editor">{% csrf_token %}
+{% for field in form.hidden_fields %}{% if field.name != 'resolution' %}{{ field }}{{ field.errors }}{% endif %}{% endfor %}{{ form.non_field_errors }}
+{% include 'scheduling/cancellation_notice.html' %}
+<div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Keep reservation</button>{% else %}<a class="button" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">Keep reservation</a>{% endif %}
+<button type="submit" class="booking-danger booking-danger-solid">Cancel reservation</button></div>
 </form></section>{% endblock %}

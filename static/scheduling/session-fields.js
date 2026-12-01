@@ -11,12 +11,17 @@
       const mode = field('mode');
       const start = field('starts_at') || field('start_time');
       const repeatDate = field('repeat_date');
+      const sharedTime = field('shared_start_time');
       const scope = () => form.querySelector('[name="scope"]:checked')?.value;
       const days = [...form.querySelectorAll(`[name="${prefix}weekdays"]`)];
       const dateList = form.querySelector('[data-recurrence-dates]');
       function update() {
         const repeat = mode ? mode.value === 'repeat' : scope() === 'following';
         area.hidden = !repeat;
+        if (sharedTime) {
+          sharedTime.required = repeat;
+          if (!sharedTime.value && start?.value.includes('T')) sharedTime.value = start.value.split('T')[1].slice(0, 5);
+        }
         if (start) {
           start.closest('.form-field').hidden = repeat;
           start.required = !repeat && (!mode || mode.value === 'once');
@@ -34,12 +39,12 @@
           input.required = !row.hidden;
           if (!input.value && start?.value) input.value = start.value.includes('T') ? start.value.split('T')[1].slice(0, 5) : start.value;
         }
+        const unit = form.querySelector('[data-repeat-unit]');
+        if (unit) unit.textContent = Number(field('interval')?.value) === 1 ? 'week' : 'weeks';
         if (!dateList) return;
         dateList.hidden = !repeat;
         const from = repeatDate?.value, through = field('last_date')?.value;
         const interval = Number(field('interval')?.value);
-        const unit = form.querySelector('[data-repeat-unit]');
-        if (unit) unit.textContent = interval === 1 ? 'week on' : 'weeks on';
         const dates = [];
         if (from && through && interval >= 1 && interval <= 26) {
           const first = new Date(`${from}T00:00:00Z`), end = new Date(`${through}T00:00:00Z`);
@@ -48,7 +53,7 @@
           for (let date = new Date(first), n = 0; date <= end && n <= 180; n++, date.setUTCDate(date.getUTCDate()+1)) {
             const day = (date.getUTCDay()+6)%7;
             if (Math.floor((date-anchor)/604800000)%interval || !days.some(item=>item.checked && Number(item.value)===day)) continue;
-            dates.push(`${date.toLocaleDateString(undefined,{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})} · ${field(`weekday_time_${day}`).value}`);
+            dates.push(`${date.toLocaleDateString(undefined,{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})} · ${(sharedTime || field(`weekday_time_${day}`)).value}`);
           }
         }
         dateList.querySelector('[data-recurrence-count]').textContent = `${dates.length} sessions`;

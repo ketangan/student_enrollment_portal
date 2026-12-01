@@ -93,7 +93,8 @@ def send(user, slug, public_id, token):
     if previous and previous.state in {"queued", "retry", "sending", "uncertain"}:
         raise ValidationError("A payment request is pending or needs delivery review. Check its status before resending.")
     validate_account(item.order)
-    if not profile.party_notifications_enabled or not has_capability(profile, "parties"):
+    from .notification_preferences import staff_available
+    if not staff_available(profile, 'party'):
         raise ValidationError("Enable party emails in Settings before requesting payment.")
     live = live_enabled(profile) and item.order.environment == "live"
     if not live and not (settings.DEBUG and item.order.environment == "test"):
@@ -113,12 +114,13 @@ def send(user, slug, public_id, token):
 
 def deliverable(message, item):
     from .capabilities import has_capability
+    from .notification_preferences import staff_available
     try:
         validate_account(item.order)
     except ValidationError:
         return False
     return (eligible(item) and item.profile_id == message.profile_id and item.profile.enabled
-        and item.profile.party_notifications_enabled and has_capability(item.profile, "parties")
+        and staff_available(item.profile, 'party')
         and message.recipient == item.party_request.organizer_email
         and message.notice_signature == signature(item))
 

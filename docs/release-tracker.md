@@ -1,5 +1,449 @@
 # Release Tracker
 
+### November 30: Regression Follow-Up and Approved Demo Release
+
+- `regression-20261130-notifications-shared-time` completed with unchanged source:
+  6,700 application tests passed, one failed; 31 migration and 45 browser tests
+  passed. JavaScript, migration drift and coverage gates passed.
+- The sole failure expected the removed booking-template Active control to hide
+  a saved message. Updated the integration contract to verify omitted Active and
+  legacy inactive records stay selectable, while confirmed deletion removes the
+  record and composer option. No application behavior changed.
+- All 41 targeted template-source/preference tests passed with unchanged source
+  in `test-results/regression-template-source-fix-20261130/`.
+- Owner requested a replacement detached full run:
+  `test-results/regression-20261130-notifications-shared-time-rerun/`.
+  Completed successfully at November 30, 4:25 PM PST: 6,701 application,
+  31 migration, 45 Chromium browser and 261 JavaScript tests passed. Migration
+  drift, JavaScript coverage and established Python coverage gates passed.
+- The run and pre-release working tree both matched fingerprint
+  `f9b1c0e4e04adedc2dbcbfcab2f6100256d23615814cfdeb81f25d0040d4cfed`
+  on base revision `269d1c1bd5e662957bee0a04a20bd04a3e90b4d4`.
+  Only this release-record update follows verification.
+- Owner approved pushing this tested batch, including the French-class demo
+  changes, to main. Earlier local/unpushed entries below describe their status
+  at implementation time and are included in this release batch. Demo deployment
+  remains gated by GitHub CI; production promotion/activation is not authorized.
+  Physical Android and real-inbox checks remain unverified.
+
+### November 30: Shared Recurring Start Time (Local, Unpushed)
+
+- New-session recurring mode uses one required start time for every selected
+  weekday, retaining the existing recurrence writer and legacy POST compatibility.
+  Existing mixed-time series and enrollment scheduling are unchanged.
+- Seats default to one. Starts/ends/duration/seats share an aligned row on larger
+  screens and reflow on phones; interval wording is week/weeks. Asset versions
+  refreshed. Price adjustment remains the previously requested pricing feature;
+  its audit field is now labeled Internal adjustment note. The existing shared
+  customer composer remains separate and appears when reservation values change.
+- Targeted checks: 102 application, 10 JavaScript and four Chromium layout tests
+  passed. Evidence: `test-results/shared-session-time-targeted-verified/`,
+  `shared-session-time-js/` and `shared-session-time-browser-verified/`.
+  Browser sizes: 1440x900, 390x844, 768x1024 and 1024x768; manually inspected the
+  existing local calendar dialog without creating sessions. The final browser
+  pass checks visible date-picker alignment, not hidden underlying inputs.
+  Only asset cache version and this log changed afterward. Physical Android
+  remains unverified. No full regression or push performed.
+
+### November 30: Booking Notification Preferences and Saved Messages (Local, Unpushed)
+
+- Booking notifications now list each system event under Automatic, with separate
+  preferences and scoped pencil links to the existing template editor. Saved
+  messages contains staff-created reusable booking templates, including those
+  previously hidden by the old Active flag. Booking editors no longer expose
+  Active. Enrollment/SBMC template activation and editing retain their controls.
+- Automatic preferences gate capture and queued delivery. Staff edit/cancel
+  preferences only set form defaults; explicit per-action opt-in remains allowed.
+  Payment requests retain their explicit Send action, with an editor link but no
+  redundant switch. No new automatic payment-request behavior was introduced.
+- Scheduling migration 0067 adds per-event preferences. Empty preferences preserve
+  legacy defaults; explicit preferences are authoritative after settings are saved.
+  Legacy grouped columns are derived compatibility summaries. Financial activation
+  timestamps continue to prevent historical backfill. No production activation.
+- Staff-created saved messages have bottom-left Delete with inline Keep/Delete
+  confirmation. System templates cannot be deleted. Deleted message templates do
+  not change captured email snapshots. All actions retain school/role scoping.
+- Failed Recent emails have Resend through the existing fenced outbox, snapshot,
+  eligibility and transport guards. Unknown outcomes and sent/in-flight emails
+  cannot be resent. Duplicate requests queue once; network uncertainty requires
+  refreshing details before another action. Retry limits remain unchanged.
+- Targeted verification passed: 540 application tests, four migration tests,
+  31 browser tests, and all 261 JavaScript tests. The browser pass caught and fixed
+  a Resend form-action collision; local visual review caught a destructive-button
+  specificity override. Final CSS/asset changes were rechecked with all six new
+  settings/enrollment browser cases, including explicit red Delete assertions.
+  Model/migration drift and diff checks passed. Existing duplicate Jazzmin tag
+  warnings remain unrelated to this change.
+- Durable logs, revision/fingerprints and exit status are under
+  `test-results/notification-preferences-20261130-{verified,migrations,browser-complete,browser-style,js-final}/`.
+  Application/migration/browser-complete source fingerprint:
+  `aca5dd8826f526f714ed0c764c9b556b9876f75a225dbce4f9f17b5c893d709f`.
+  Final CSS/browser assertions and JavaScript source fingerprint:
+  `b0afcdf153c85f87bfa63069de90427377dae466edc0d0fbede79cd63f0ee0e5`.
+  Each passing run recorded unchanged source. Only this result documentation
+  changed after final verification; the earlier failed setup-only browser command
+  omitted the required fixture plugin and was rerun with `-p testing.browser`.
+- Chromium checks covered 1440x900, 390x844, 768x1024 and 1024x768, including touch
+  controls, persistence, permissions, preview navigation, delete/Keep and Resend.
+  Manually inspected screenshots and the existing signed-in Chrome local preview;
+  the previously hidden saved template now appears. Applied migration 0067 only
+  to the existing preview database and restarted its existing port 8002 server.
+  No local customer messages were deleted or sent, and saved preferences were not
+  changed during the manual check. Physical Android, virtual keyboard and real
+  inbox delivery remain separate acceptance checks.
+- The preceding full regression passed, but does not certify these changes.
+  No new full regression, push or deployment was requested for this iteration.
+
+### November 30: Shared Staff Notification Composer (Local, Unpushed)
+
+- Reuses the existing booking template/token renderer, school branding, preview
+  partial, permission checks, cancellation/refund services and fenced outbox.
+  One form partial/controller now serves session edits/cancellations (including
+  recurring changes) and individual workshop/party reservation edits/cancellations,
+  both standalone and in calendar dialogs. No new delivery pipeline or settings.
+- Defaults to the matching event template. Compatible, active school-owned generic
+  booking templates are selectable; templates for unrelated triggers are excluded.
+  Saved wording is read-only. Custom mode sends literal staff text inside existing
+  branding/signoff only, without automatic greetings, headings, facts or links.
+  The event subject is retained. Empty custom messages block notification submission.
+  Older callers that omit the selector retain their existing message contract.
+- Preview starts collapsed and has a compact recipient selector. Proposed booking
+  changes are previewed without writing contacts, reservations, money or outbox rows.
+  Preview and captured delivery use the same renderer. Stale responses are discarded;
+  typing does not resize the preview. Calendar forms retain their actual action URL.
+- Booking creation, payment requests and payment/refund receipts explicitly remain
+  outside this composer batch. Automated triggers, enrollment/SBMC preferences and
+  branding capability defaults are unchanged. No migration or activation required.
+- Preceding full regression passed as recorded below; it does not certify this batch.
+  Targeted verification passed: 521 application tests, 25 browser tests and 258
+  JavaScript tests; JavaScript coverage gates and diff checks passed. Backend
+  evidence is `test-results/staff-composer-20261130-targeted/verified/`; subsequent
+  changes were limited to component CSS and browser screenshot/assertion code.
+  Final UI/JavaScript rerun: `test-results/staff-composer-20261130-targeted/final-ui/`,
+  exit 0 with unchanged fingerprint
+  `f83f84c9ff4afda3c95651786c874343694eecd99d5c92ff8b99bc4b72553bff`.
+- Visually reviewed Chromium viewport screenshots at desktop 1440x900, phone
+  390x844 and tablet 768x1024/1024x768, plus calendar dialogs at phone/tablet widths.
+  Checks exercise recipient/template changes, custom text, no scroll jumps,
+  recurring scope, touch controls, accessibility and preview/delivery parity.
+  Pixel assertions verify the branded header actually paints; viewport/frame
+  captures avoid Chromium's blank sandbox-frame full-page screenshot artifact.
+  Physical Android, virtual keyboard and actual inbox delivery remain separate
+  acceptance checks. Only this result documentation changed after the final run.
+- No full regression started for this iteration. Nothing pushed, deployed or
+  activated; the normal local preview database and credentials were not changed.
+
+### November 30: Regression Gap Hardening (Local, Unpushed)
+
+- Checked the preceding `regression-20261130-email-triggers`: passed with unchanged
+  source, 6,591 application tests, 30 migration tests and all required gates.
+  No preceding regression failures required repair.
+- Fixed the shared booking header's narrow-screen location-selector overlap by
+  correcting CSS specificity and reserving space below the header. Selector
+  remains usable at 44px height; navigation opens below it. No customer-specific
+  selectors or settings changes. Also fixed notification save-status contrast
+  found by the new accessibility check.
+- Added required real-browser testing to CI and the local full runner, using the
+  existing isolated pytest database. Added exact saved-outcome/client workflow,
+  party financial-notice, customer-form-to-reminder, batch-boundary and reversal
+  checks. Hardened legacy E2E environment validation and saved-record assertions.
+- All thirteen audit areas and their remaining boundaries are tracked in
+  [Regression Gap Coverage](test-gap-coverage.md). This is not a claim that every
+  possible client journey or all application accessibility checks are complete.
+- Final targeted verification: 108 Python checks, including 18 real-browser
+  cases, and all 256 JavaScript checks passed. JavaScript coverage gates passed;
+  source fingerprint remained unchanged. Logs and complete targeted coverage
+  are under `test-results/test-gaps-20261130-targeted/`. New harness/report helper
+  coverage is 100%; this is not a whole-application coverage claim.
+  Final combined targeted rerun and the new full-run result are recorded under
+  `test-results/test-gaps-20261130-targeted/` and
+  `test-results/regression-20261130-test-gaps/` respectively.
+- Inspected Chromium screenshots at 1440x900, 390x844, 768x1024 and 1024x768.
+  Automated checks exercise touch navigation, saved location preference, all six
+  settings page widths and no horizontal overflow. Evidence:
+  `test-results/browser/location-header-*.png` and per-test traces.
+- Whole-core coverage is now measured and published; the established per-module
+  90% gate remains. Newly measured legacy core modules are reported honestly,
+  not silently certified at 90%. Actual Android/keyboard/printing, real inboxes,
+  hosted workers and provider payments still require separate acceptance.
+- Full regression verified passed: 6,633 application tests, 30 migration tests,
+  18 real-browser tests and 256 JavaScript tests; no failures. Migration drift,
+  JavaScript coverage and established per-module 90% gates passed. Expanded
+  core/scheduling/testing combined statement/branch coverage is 89.99%; newly
+  measured legacy core modules are not subject to the established gate yet.
+  Completed November 30 at 20:20:51 UTC in 25m30s, exit 0, unchanged fingerprint
+  `6008b7f3dcecaddca2bae7d4506ded545834f832462c3960365415fe07b7c7f3`,
+  base revision `269d1c1bd5e662957bee0a04a20bd04a3e90b4d4`. Evidence:
+  `test-results/regression-20261130-test-gaps/status.json`. Only result
+  documentation updated after the run. Nothing pushed, deployed, activated or
+  changed in the normal preview database.
+
+### November 30: Conditional Selections and Financial Emails (Local, Unpushed)
+
+- Workshop appointment reminders reuse the existing 24-hour trigger and now add
+  the design-selection request/link only while selections are incomplete and
+  editable. Both transports recheck just before sending and retain the actual
+  sent contents in Recent emails. Completed/prepared bookings omit this block;
+  party guest-list deadline reminders remain separate. No new reminder toggle.
+- Guest communication adds Payment confirmations and Refund confirmations using
+  the existing shared switch rows, save behavior, access checks and audit trail.
+  Both default off. Activation timestamps prevent historical backfill and stop
+  old queued receipts after disable/re-enable. Existing SBMC/enrollment defaults,
+  Stripe/subscription behavior and authored templates are unchanged.
+- Financial notices reuse the payment ledger, existing refund request audits,
+  maintenance command, booking templates, school branding, preview/test-email
+  renderer and fenced outbox. Additional payments exclude the initial payment.
+  Split refunds wait for terminal outcomes, send one notice per request, and
+  report only verified returned money with explicit partial-failure wording.
+  No new charge/refund transport or money mutation is introduced. New settings
+  apply to booking events, not enrollment receipts or subscriptions.
+- Migrations: core 0078 (template choices) and scheduling 0066 (two disabled
+  preferences plus activation timestamps), applied to the existing local preview.
+  Financial templates seed on explicit activation, never on GET; existing custom
+  wording survives. Disabling either template prevents queued delivery too.
+- Final targeted suite: 407 tests passed, exit 0 and unchanged source fingerprint;
+  no migration drift. Evidence: `test-results/email-triggers-20261130-targeted/`.
+  Includes successful/partial/pending split refunds, immutable totals, concurrent
+  captures, retries/uncertainty, no backfill, school/environment gates, migration
+  defaults, template preview/test delivery, shared settings and prior money flows.
+- Manual Chrome: desktop 1837x996; phone 390x844; tablet 767x1024 and 1024x767
+  (zoom rounding). New switches, persistence, dirty-state Save, template previews
+  and local test capture verified. New switches restored off; original confirmation
+  preferences retained. No real email, charge or refund sent. Screenshot:
+  `test-results/email-triggers-20261130-targeted/settings-desktop.png`.
+  Existing narrow-screen header location-selector/logo overlap was observed and
+  remains a separate shared-header follow-up; new notification controls have no
+  horizontal overflow and use approximately 48x44px switch targets. Physical
+  Android, virtual keyboard, fresh SBMC browser and hosted inbox checks pending.
+- Owner-requested full regression launched detached after final checks at
+  `test-results/regression-20261130-email-triggers/`; results remain pending until
+  explicitly checked. Nothing pushed, deployed or enabled in production.
+
+### November 30: Short Cancellation Actions and Regression Fixes (Local, Unpushed)
+
+- Waited for `regression-20261129-individual-cancellation` to finish before
+  editing. Source fingerprint unchanged: 6,561 application tests passed, 3 skipped,
+  one failed; all 29 migration tests and 254 JavaScript tests passed. Overall
+  coverage 97.82%; every-module coverage gate passed. The run is failed, not a
+  release pass.
+- The failed school-journey test had two obsolete expectations: the shared school
+  header includes one date, and reports use the accessible `dash-table-scroll`
+  region instead of the retired school-only wrapper. Updated those assertions to
+  verify the reused components; did not alter school navigation/report behavior.
+- Final cancellation actions now read only "Cancel session" and "Cancel
+  reservation" in standalone pages and calendar modals. Removed dynamic label
+  spans, recipient-count button attributes and the JavaScript label switcher.
+  Email preference/recipient count remain visible in the form; sending, collapsed
+  previews, replacement messages and refund handling are unchanged.
+- Targeted rerun: 393 Python and 5 JavaScript tests passed, exit 0, unchanged source.
+  Evidence: `test-results/cancellation-labels-20261130-final/`. Earlier targeted
+  run exposed the second obsolete assertion after the first was corrected.
+- Manual Chrome checks: session modal with email on/off, individual standalone
+  cancellation with email on/off; desktop, phone 390x844 and tablet 767x1024 /
+  1024x767. Short labels remain stable and controls stay reachable. Screenshots:
+  `test-results/cancellation-labels-20261130/`. No bookings canceled or emails sent.
+  Physical Android/virtual keyboard remain pending.
+- No new full regression started for this iterative change. A fresh exact-revision
+  full pass is still required before release. No push or deployment.
+
+### November 29: Individual Reservation Cancellation Emails (Local, Unpushed)
+
+- Individual workshop and party cancellation now reuse the session cancellation
+  controls, collapsed preview, optional replacement message, private internal note,
+  shared renderer/outbox and existing cancellation/refund service. The calendar
+  modal and standalone form share the implementation; standalone uses the existing
+  white editor surface. Canceling one booking does not cancel its session or peers.
+- Email remains explicitly opt-in. Signed reservation/payment revisions prevent
+  stale submissions; repeated submissions retain the original notification choice
+  and do not duplicate refunds or notices. Delivery rechecks recipient, scope,
+  cancellation state and notification eligibility. Refund completion does not
+  invalidate the already-requested notice. No new SBMC settings or activation.
+- Added the generic `booking_canceled` event to the existing template defaults.
+  Core migration 0077 changes choices only; applied locally. Existing template
+  seeding remains explicit through branding activation, with the existing default
+  renderer used when no stored cancellation template exists. No authored template
+  was overwritten and no template/settings writes occur during preview.
+- Targeted verification: 265 Python and 5 JavaScript tests passed, exit 0, unchanged
+  tested source. Logs/revision/file fingerprints:
+  `test-results/individual-cancellation-20261129-release/`. Covers workshop/party,
+  preview/captured-body equality, actual worker dispatch through a fake transport,
+  branding on/off, privacy, opt-out, invalid/stale input, refund completion/retries,
+  shared email compatibility and existing session/payment protections. An unused
+  import was removed afterward; full regression verifies that final cleanup.
+- Manual Chrome: standalone plus dashboard modal; default collapsed preview,
+  replacement/default text, correct greeting, toggle/final label, keep action and
+  stable scroll/height while editing. Desktop, phone 390x844, tablet 767x1024 and
+  1024x767 CSS pixels (zoom rounding); no form overflow and approximately 44px
+  primary tap targets. Screenshots are in the evidence directory. Owner samples
+  remain confirmed; no external emails or refund requests were sent. Physical
+  Android/virtual keyboard and fresh SBMC browser checks remain pending.
+- Previous full regression `regression-20261129-cancellation-confirm` was canceled
+  at the owner's request before editing, not passed. Interrupted test fixtures
+  were cleared by recreating only the existing disposable test database. A final
+  targeted pass supersedes initial fixture/setup and template-count failures.
+- Owner-authorized replacement full run:
+  `test-results/regression-20261129-individual-cancellation/`. Completed with one
+  stale shared-UI test failure; see November 30 fixes and verification above.
+  No push/deployment or production activation.
+
+### November 29: Direct Session Cancellation (Local, Unpushed)
+
+- Removed the extra single-session review submission. Final destructive action
+  reads "Cancel session" or "Cancel session and email N customers" according to
+  the toggle. Booking/payment details and refund consequences are shown before
+  submission. Preview remains optional and collapsed initially.
+- Reused the same atomic cancellation service and signed revision checks under
+  payment locks. Stale bookings/payment/capacity, permissions, pending payments,
+  refund eligibility and idempotency remain enforced. Bulk schedule callers retain
+  their existing explicit review protocol; edit-session behavior is unchanged.
+- Targeted tests: 129 Python and 5 JavaScript passed. Evidence and fingerprints:
+  `test-results/cancellation-one-step-20261129-final/`. An initial stale two-step
+  markup assertion failed and was updated to inspect the final GET screen.
+  A subsequent script cache-version change was manually verified in Chrome.
+- Manual Chrome: email toggle changes final label; destructive action and keep
+  action visible on desktop, phone 390x844, tablet 767x1024 and 1024x767.
+  Did not cancel the owner's sample. Physical Android remains pending.
+- Owner requested full regression after this change. Detached run evidence:
+  `test-results/regression-20261129-cancellation-confirm/`. Canceled at the owner's
+  request for individual cancellation work; superseded by the run above. No push/deploy.
+
+### November 29: Cancellation Preview Polish (Local, Unpushed)
+
+- Always show affected bookings; removed the disclosure and redundant internal
+  note qualifier. Reduced the disabled email panel to a compact toggle row.
+- Preview keeps its previous content while fetching, uses a stable 420px frame
+  with internal scrolling, and invalidates stale requests immediately on new
+  input. Internal notes no longer trigger email refreshes. Recipient selection
+  is preview-only and no longer participates in cancellation review signatures.
+- Corrected only the two local sample purchaser names to Alex Test and Morgan
+  Test. Their previous shared "Cancellation Test" prefix caused the existing
+  first-name renderer to greet both as "Cancellation". No shared naming rule,
+  SBMC configuration or stored email template changed.
+- 95 Python and 4 JavaScript tests passed; durable logs and source fingerprint:
+  `test-results/cancellation-polish-20261129/`. Source unchanged during Python
+  run. Added recipient greeting and no-stale-response regression assertions.
+- Chrome manual: Alex/Morgan greetings, message replacement, expanded bookings,
+  compact off state and no scroll/height change while updating the message.
+  Desktop, 390x844, 767x1024 and 1024x767 CSS pixels checked; no form overflow.
+  Physical Android and virtual keyboard remain pending. No cancellation or send.
+
+### November 29: Session Cancellation Email Preview (Local, Unpushed)
+
+- Owner approved replacement semantics: a nonblank customer message replaces
+  the cancellation template body, retaining greeting, generated session facts,
+  refund-request information, subject/heading and configured branding/sign-off.
+  Blank messages keep the existing template. Staff text is escaped and is not
+  interpreted as template tokens. Other event types still append their notes.
+- Reused session notification content for both preview and outbox capture,
+  the shared sandboxed preview component and branding renderer. Preview is
+  collapsed initially, with a booking selector; internal notes are never emailed.
+  The calendar modal and standalone route share the cancellation form.
+- Retained explicit email opt-in, refund choices, signed review, authorization,
+  stale-data protection and idempotency. No automatic refunds or email activation.
+  Individual reservation cancellation remains a separate pending entry point.
+- Targeted verification: 95 tests passed, exit 0, source unchanged. Evidence and
+  revision/file fingerprints: `test-results/cancellation-preview-20261129/`.
+  Covers preview/delivery equality, two-booking capture, escaping, unchanged
+  authored templates, private notes, invalid recipients, existing refund/retry/
+  concurrency protections and shared enrollment/booking email compatibility.
+- Manual Chrome: standalone and calendar modal, collapsed initial state,
+  custom message updates, recipient selection, email toggle and review step.
+  Desktop plus 390x844, 767x1024 and 1024x767 CSS-pixel checks (browser zoom
+  caused one-pixel rounding in the tablet overrides). No form overflow.
+  Sample session 276 was not canceled and no customer email was sent.
+  Physical Android, virtual keyboard and fresh SBMC browser checks remain pending;
+  shared email compatibility tests passed and SBMC configuration was not changed.
+  The existing small-screen global header overlap remains outside this form change.
+- No full regression or deployment requested for this change. Earlier release
+  CI success does not verify these newer edits.
+
+### November 29: Teacher Inline Layout and Agenda (Local, Unpushed)
+
+- Reused the existing teacher form and inline editor. Removed the standalone
+  editor's nested white panel only when embedded; tightened spacing and sized
+  the Actions column to its controls. Action buttons stay on one line inside
+  the mobile table's horizontal scroll area.
+- Removed repeated timezone identifiers from Coming up rows, retaining local
+  timezone conversion. No school defaults or booking behavior changed.
+- Targeted tests: 178 passed in 14.47s, exit 0, unchanged source fingerprint;
+  evidence: `test-results/workshop-adjustments-1796012524/`.
+- Browser add/edit/cancel, required-field validation and layout checks passed at
+  1440x1000, 390x844, 768x1024 and 1024x768. No document overflow or JavaScript
+  errors. Responsive emulation only; physical Android remains unverified.
+- Recorded the owner's targeted-tests-only default in AGENTS.md. No full
+  regression, push or deployment performed.
+
+### November 29: Brigitte Staff Scheduling (Local, Unpushed)
+
+- Enabled staff lessons, recurring lessons, teacher availability and student/
+  contact management through scoped configuration. Public self-booking remains
+  off; no new payment or lesson-email behavior. SBMC/Plushie defaults unchanged.
+- Scheduling and enrollment reuse one admin header. Lesson forms reuse existing
+  creation/change services and the shared controls; sole choices default safely.
+  Fixed Programs fallback when a configured scheduling profile is disabled.
+- Renamed 11 identified local manual-QA records to realistic sample names. Seed
+  configuration already uses clean names; production provisioning has no sample
+  customers. Existing records and other schools were preserved.
+- Targeted checks: 450 passed in 64.42s, exit 0, stable source fingerprint at
+  `test-results/workshop-adjustments-1796011266/`. Subsequent spacing/cache/header
+  preservation changes passed the same 450 tests in 65.15s at
+  `test-results/workshop-adjustments-1796011704/`. The final teacher-table wrapping
+  correction passed 167 focused tests in 22.45s, exit 0, unchanged source at
+  `test-results/workshop-adjustments-1796011796/`.
+- Browser create contact/student/lesson, reschedule and cancel passed. Schedule,
+  calendar, teacher, student and lesson screens checked in Chrome at 1440x1000,
+  390x844, 768x1024 and 1024x768; no document overflow or JavaScript errors.
+  Physical Android and hosted checks remain pending. No push or full regression.
+
+### November 29: Shared Admin Layout Audit (Local, Unpushed)
+
+- Fixed Reports table overflow on phones using the existing scroll wrapper;
+  submission and lead contact fields now stack on phones. Added consistent back
+  links to new lead/submission and edit submission forms. Primary shared actions
+  retain 44px minimum tap targets at tablet/phone widths.
+- Fixed the legacy email-template editor and link popover overflowing on phones.
+  These are shared layout corrections, not Brigitte-only branches. Enrollment
+  workflows, school capabilities and outgoing email behavior remain unchanged.
+- Reviewed Dashboard, Leads/list/detail, Submissions/list/detail, Reports,
+  General/Email/Team/Billing/Forms settings and related create/edit forms in
+  Chrome. Responsive checks covered 1440x900, 390x844, 768x1024 and 1024x768;
+  checked search, back navigation and link popover interactions. This is desktop
+  emulation, not physical Android or virtual-keyboard verification.
+- Targeted admin, reports, settings, lead and email tests: 129 passed, exit 0,
+  in 17.94s. Evidence/revision/fingerprint:
+  `test-results/workshop-adjustments-1796009129/`. An initial new Reports test
+  failed because its fixture had no linked program; corrected the fixture and
+  reran all selected tests successfully. No full regression or deployment.
+
+### November 29: Leads Action Column (Local, Unpushed)
+
+- Shared Leads table action column fits its content; converted-lead actions
+  stack instead of widening every row. No workflow or data changes.
+- Targeted admin/layout tests: 79 passed, exit 0. Evidence and source fingerprint:
+  `test-results/workshop-adjustments-1796008396/`.
+- Chrome responsive layout checks: 1440x900, 390x844, 768x1024 and 1024x768;
+  no page overflow, existing internal mobile table scrolling retained.
+  Physical-device checks not performed. Full release regression pending.
+
+### November 29: Brigitte Standard Admin Alignment (Local, Unpushed)
+
+- Brigitte uses SBMC's standard enrollment admin, with scheduling disabled and
+  default enrollment capabilities restored. Public forms are unchanged. Local
+  records/passwords retained; other school records/settings were not changed.
+- Generic seed supports `demo_seed.include_scheduling: false` and reuses
+  provisioning feature flags rather than imposing disabled capabilities.
+- Shared dashboard grid children now allow internal table scrolling on phones;
+  desktop SBMC dashboard/detail manually compared without layout changes.
+- Targeted checks: **58 passed in 7.73s**, exit 0, stable fingerprint
+  `3212348f8ecaa59e8916cd5e3c2a8e1cd0247b01a54ea4049c53eaeccdce0b78`,
+  base `269d1c1bd5e662957bee0a04a20bd04a3e90b4d4` plus working tree.
+  Evidence: `test-results/workshop-adjustments-1796007781/`.
+- Chrome UI review: desktop 1440x900 across admin pages/settings; phone 390x844
+  dashboard, submission detail and Forms settings; submission detail at tablet
+  768x1024 and 1024x768. Physical-device/keyboard checks remain pending.
+- Earlier full regression does not cover this follow-up. No new full run,
+  push or deployment. Hosted Brigitte provisioning/verification still required.
+
 ### November 29: Approved Main Release Batch
 
 - Owner approved pushing the accumulated settings, scheduling, notification and
@@ -131,16 +575,15 @@
 This supersedes older pending-item lists below. Implemented locally: multi-weekday
 sessions with weekday times, calendar reservation rescheduling, optional update
 notifications, workshop price adjustments, shared email settings/branding
-capability/test previews, and fixed 24-hour workshop/party reminders with queue
+capability/test previews, individual reservation cancellation emails with optional
+replacement message and collapsed preview, and fixed 24-hour workshop/party reminders with queue
 suppression when templates are disabled. These are not production activation claims.
 
-1. Individual reservation cancellation emails: paused for the owner's decision
-   on full-message preview and personal-note behavior.
-2. Workshop incomplete-design-selection reminders; party guest-list reminders
-   already exist and are a separate trigger.
-3. Successful additional-payment confirmation, with idempotent event delivery.
-4. Completed-refund confirmation, excluding pending/failed refunds and handling
-   multiple refund components without duplicate customer emails.
+The three remaining email items are now implemented locally (November 30):
+conditional workshop selection content within the 24-hour reminder, opt-in
+additional-payment confirmations, and opt-in completed/grouped-refund notices.
+No separate incomplete-selection email is sent. Hosted acceptance and deliberate
+activation are still required; these are not production-complete claims.
 
 Go-live dependencies: Wix upcoming-booking export/import; labeled variant photos;
 business-approved location tax rates; sender/domain authentication; live Square
@@ -586,15 +1029,15 @@ delivery. A template/preview or downloadable receipt is not a sending trigger.
 | Party confirmation after deposit | `party_notifications.capture_for_reservation` requires confirmed future party plus `payment_requests.deposit_received`; maintenance captures and delivers. | Covered; no confirmation for an unpaid/unapproved party. |
 | 24-hour workshop reminder | `appointment_reminders.capture` uses the existing maintenance/outbox; school setting defaults to 24 hours and can be changed. | Covered locally November 28; off until enabled, hosted delivery pending. |
 | 24-hour party reminder / day-of balance information | Same appointment reminder trigger, separate from the guest-selection deadline reminder; editable template includes actual remaining balance. | Covered locally November 28; hosted delivery and any client-specific payment wording pending. |
-| Incomplete design selections | Party deadline reminder checks `needs_guests`, deadline and catalog; suppresses completed/canceled/stale bookings. | Party covered; workshop incomplete-selection reminder missing. |
+| Incomplete design selections | Party deadline reminder remains separate. Workshop appointment reminders conditionally add selections content and recheck immediately before transport. | Implemented locally November 30; hosted acceptance pending. |
 | Individual reservation modification/reschedule with optional note | `booking_edits.save` calls `booking_update_notifications.capture` only after a meaningful committed change. Staff choose whether to notify; note appends to the template. | Covered locally for parties/workshops; no replacement-body/note-only sending in this control. |
 | Updated party package/count or workshop price/balance | Same `booking_updated` path, after financial review. Includes revised total/balance; no email merely for quote/preview. | Covered locally, including new workshop price-only tests. |
 | Individual reservation cancellation with optional note | `views_reservations.reservation_cancel` calls `cancellation.cancel`; neither captures a customer cancellation notice. | Missing staff notification choice, optional customer note and event capture for both booking kinds. Internal reason is not a customer message. |
 | Entire session moved | `session_changes.save` uses `session_notifications.capture`; bookings move together, money unchanged, staff opt-out supported. | Covered; optional personal note is not exposed for session edits, only cancellation. |
 | Recurring sessions moved | `workshop_schedule.save` reuses the single-session path and transactional review; stale/conflicting batches roll back. | Covered per affected reservation; no grouped multi-date email per customer and no personal-note input for moves. Do not promise either. |
 | Entire session canceled | `session_changes.save` captures cancellation only on explicit email opt-in, with optional customer message; bulk cancellation reuses it. | Covered; refund-request text does not claim refund completion. |
-| Additional payment confirmation | Payment ledger/reconciliation and receipts exist, but no new successful-additional-payment customer email event was found. | Missing payment-success event; deduplicate provider retries and distinguish a deposit from an additional payment. |
-| Completed refund confirmation | Refund requests/status/ledger exist; no completed-refund customer email event was found. | Missing completion event. Never send a success message at request/pending/failed states; group split refunds by the staff refund request. |
+| Additional payment confirmation | Existing maintenance/outbox captures new additional payment ledger evidence once, excluding initial payment and old transactions. | Implemented locally November 30; opt-in, hosted acceptance pending. |
+| Completed refund confirmation | Existing maintenance/outbox waits for grouped refund outcomes, reporting only verified returned money and partial failures accurately. | Implemented locally November 30; opt-in, hosted acceptance pending. |
 | Staff-issued payment request or custom message | Existing `payment_requests` and `reservation_email.send` use the shared outbox/rendering; statement/receipt attachments supported. | Covered as explicit staff actions, not substitutes for missing automatic notifications. |
 
 Release gates for this checklist:

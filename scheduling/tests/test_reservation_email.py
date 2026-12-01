@@ -42,14 +42,14 @@ def local(settings):
 def test_composer_scope_and_safe_personalization(stock, booking):
     item = template(stock)
     template(stock, booking_kind="workshop")
-    template(stock, is_active=False)
+    saved = template(stock, is_active=False)
     SchoolEmailTemplate.objects.create(school=stock.school, name="Enrollment secret", subject="Secret", body="Secret")
     other = School.objects.create(slug="email-other")
     SchoolEmailTemplate.objects.create(school=other, purpose="bookings", name="Foreign secret", subject="Secret", body="Secret")
     booking.party_request.organizer_name = '<img src=x onerror=alert(1)> Host'
     booking.party_request.save()
     context = email.context_for(stock.user, booking)
-    assert set(context["email_options"]) == {"", str(item.pk)}
+    assert set(context["email_options"]) == {"", str(item.pk), str(saved.pk)}
     assert "<img" not in context["email_options"][str(item.pk)]["body"]
     assert "&lt;img" in context["email_options"][str(item.pk)]["body"]
     response = stock.client.get(url(stock, booking))
@@ -108,12 +108,10 @@ def test_template_id_rechecked_and_removed_preview_rejected(stock, booking, mail
     assert response.status_code == 400
     assert not BookingMessage.objects.exists() and not mailoutbox
     payload["action"] = "send_email"
-    item.is_active = False
-    item.save()
-    assert stock.client.post(url(stock, booking), {**payload, "action": "send_email"}).status_code == 400
     item.school = School.objects.create(slug="moved-email-school")
-    item.is_active = True
     item.save()
+    assert stock.client.post(url(stock, booking), payload).status_code == 400
+    item.delete()
     assert stock.client.post(url(stock, booking), payload).status_code == 400
 
 
@@ -254,7 +252,7 @@ def template_url(stock, name="email_template_new", **kwargs):
     return reverse("scheduling:" + name, kwargs={"school_slug": stock.school.slug, **kwargs})
 
 
-def test_create_edit_deactivate_and_isolate_templates(stock):
+def test_create_edit_ignores_obsolete_active_control_and_isolates_templates(stock):
     path = template_url(stock)
     response = stock.client.get(path)
     assert response.status_code == 200 and b'>Preview</button>' not in response.content
@@ -277,7 +275,7 @@ def test_create_edit_deactivate_and_isolate_templates(stock):
     assert item.subject == payload["subject"]
     assert stock.client.post(edit, {**payload, "is_active": ""}).status_code == 302
     item.refresh_from_db()
-    assert not item.is_active
+    assert item.is_active
     item.purpose = "enrollment"
     item.save()
     assert stock.client.get(edit).status_code == 404

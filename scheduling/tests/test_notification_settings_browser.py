@@ -1,0 +1,119 @@
+"""Touch-size, navigation and persistence checks for booking communication settings."""
+import os
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect
+
+from core.models import SchoolEmailTemplate
+from scheduling.models import SchedulingProfile
+from scheduling.message_models import BookingMessage
+from scheduling.tests.test_inventory import stock, url
+from scheduling.tests.test_session_changes import notifications
+from scheduling.tests.test_notification_preferences import failed, template
+from scheduling.tests.test_booking_email_templates import activate
+from testing.browser import sign_in, db_call, assert_fits, assert_accessible
+
+pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
+    pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser stage')]
+
+
+def snapshot(page, name):
+    output = Path(os.environ.get('PONTORA_BROWSER_OUTPUT', 'test-results/browser'))
+    output.mkdir(parents=True, exist_ok=True)
+    page.screenshot(path=str(output / (name + '.png')), full_page=True)
+
+
+@pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_notifications_saved_messages_delete_and_resend(notifications, live_server, browser_page, width, height):
+    s, page = notifications, browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    def prepare():
+        activate(s)
+        return template(s, is_active=False), failed(s)
+    saved, message = db_call(prepare)
+    sign_in(page, live_server, s.user)
+    path = live_server.url + url(s, 'guest_communication')
+    page.goto(path)
+    expect(page.locator('.communication-notifications input[type=checkbox]')).to_have_count(11)
+    expect(page.get_by_role('button', name='Save notifications')).to_be_disabled()
+    toggle = page.locator('[name=party_appointment_reminder]')
+    assert toggle.bounding_box()['height'] >= 44
+    toggle.tap()
+    with page.expect_navigation(wait_until='load'):
+        page.get_by_role('button', name='Save notifications').tap()
+    page.reload()
+    expect(page.locator('[name=party_appointment_reminder]')).to_be_checked()
+    expect(page.locator('[name=workshop_appointment_reminder]')).not_to_be_checked()
+    assert db_call(lambda: SchedulingProfile.objects.get(pk=s.profile.pk).notification_preferences['party_appointment_reminder'])
+    assert_fits(page)
+    assert_accessible(page, '.communication-section')
+    snapshot(page, f'notifications-{width}x{height}')
+    edit = page.get_by_role('link', name='Edit Party appointment reminder', exact=True)
+    assert edit.bounding_box()['width'] >= 44
+    edit.tap()
+    expect(page.get_by_label('Name:', exact=True)).to_have_value('Party appointment reminder')
+    expect(page.locator('[name=is_active]')).to_have_count(0)
+    expect(page.locator('[data-template-delete-open]')).to_have_count(0)
+    assert_fits(page)
+    page.goto(path)
+    page.get_by_role('link', name='Saved messages', exact=False).tap()
+    page.get_by_role('link', name='Edit Saved wording', exact=True).tap()
+    expect(page.locator('.email-template-list')).to_contain_text('Saved wording')
+    expect(page.locator('[name=is_active]')).to_have_count(0)
+    expect(page.locator('[data-template-delete-open]')).to_have_css('color', 'rgb(185, 28, 28)')
+    page.get_by_role('button', name='Delete', exact=True).tap()
+    confirmation = page.locator('[data-template-delete-confirm]')
+    expect(confirmation).to_be_visible()
+    expect(confirmation.get_by_role('button', name='Delete', exact=True)).to_have_css('background-color', 'rgb(180, 35, 24)')
+    expect(confirmation.get_by_role('button', name='Delete', exact=True)).to_have_css('color', 'rgb(255, 255, 255)')
+    expect(page.get_by_role('button', name='Keep', exact=True)).to_be_focused()
+    assert_fits(page)
+    snapshot(page, f'delete-saved-message-{width}x{height}')
+    page.get_by_role('button', name='Keep', exact=True).tap()
+    expect(confirmation).not_to_be_visible()
+    expect(page.locator('[data-template-delete-open]')).to_be_focused()
+    assert db_call(lambda: SchoolEmailTemplate.objects.filter(pk=saved.pk).exists())
+    page.locator('[contenteditable]').fill('')
+    page.get_by_role('button', name='Delete', exact=True).tap()
+    confirmation.get_by_role('button', name='Delete', exact=True).tap()
+    expect(page).to_have_url(path + '?notification_tab=saved')
+    assert not db_call(lambda: SchoolEmailTemplate.objects.filter(pk=saved.pk).exists())
+    page.get_by_role('link', name='Failed', exact=True).tap()
+    row = page.locator(f'details[data-message-id="{message.public_id}"]')
+    row.locator('summary').tap()
+    resend = row.get_by_role('button', name='Resend', exact=True)
+    expect(resend).to_be_visible()
+    assert resend.bounding_box()['height'] >= 44
+    assert_fits(page)
+    snapshot(page, f'failed-email-{width}x{height}')
+    resend.tap()
+    expect(row.locator('[data-message-load-status]')).to_have_text('Email queued.')
+    expect(resend).to_have_count(0)
+    assert db_call(lambda: BookingMessage.objects.get(pk=message.pk).state) == 'queued'
+    assert_fits(page)
+
+
+@pytest.mark.parametrize('branded', [False, True])
+def test_enrollment_template_keeps_existing_controls_without_booking_delete(live_server, browser_page, branded):
+    from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory
+    from django.urls import reverse
+    page = browser_page
+    page.set_viewport_size({'width': 768, 'height': 1024})
+    def prepare():
+        school = SchoolFactory(feature_flags={'enable_email_branding': branded})
+        member = SchoolAdminMembershipFactory(school=school, role='owner')
+        record = SchoolEmailTemplate.objects.create(school=school, name='Enrollment welcome', subject='Welcome', body='<p>Hello</p>')
+        return school, member.user, record
+    school, user, record = db_call(prepare)
+    sign_in(page, live_server, user)
+    page.goto(live_server.url + reverse('school_email_template_edit', args=[school.slug, record.pk]))
+    if branded:
+        expect(page.locator('[name=is_active]')).to_be_visible()
+    else:
+        expect(page.get_by_role('button', name='Save Changes', exact=True)).to_be_visible()
+        expect(page.get_by_role('button', name='Delete Template', exact=True)).to_be_visible()
+    expect(page.locator('[data-template-delete-open]')).to_have_count(0)
+    expect(page.locator('main')).not_to_contain_text('Saved messages')
+    assert_fits(page)
+    snapshot(page, f'enrollment-editor-branding-{branded}')

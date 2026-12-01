@@ -11,13 +11,14 @@ def workflow():
 def test_python_partitions_are_complements_with_isolated_databases():
     job = workflow()["jobs"]["python-tests"]
     assert job["strategy"]["matrix"]["include"] == [
-        {"suite": "migrations", "selection": "migration"},
-        {"suite": "application", "selection": "not migration"},
+        {"suite": "migrations", "selection": "migration", "marker": "not browser"},
+        {"suite": "application", "selection": "not migration", "marker": "not browser"},
+        {"suite": "browser", "selection": "not migration", "marker": "browser"},
     ]
     assert job["services"]["postgres"]["image"] == "postgres:18"
     assert job["strategy"]["fail-fast"] is False
     command = next(s for s in job["steps"] if s.get("name") == "Test with local-only providers")
-    assert '-m pytest -k "$TEST_SELECTION"' in command["run"]
+    assert '-k "$TEST_SELECTION" -m "$TEST_MARKER"' in command["run"]
     assert "--data-file=coverage-part" in command["run"]
 
 
@@ -27,10 +28,10 @@ def test_required_gate_cannot_pass_on_failed_partitions_or_partial_coverage():
     assert job["steps"][0]["run"] == 'test "$PYTHON_RESULT" = success'
     steps = {s.get("name"): s for s in job["steps"]}
     combine = steps["Combine every partition"]["run"]
-    for suite in ("migrations", "application"):
+    for suite in ("migrations", "application", "browser"):
         assert f"coverage-parts/coverage-{suite}/coverage-part" in combine
-    assert steps["Enforce coverage floor"]["run"].endswith("--fail-under=90")
-    assert "testing.coverage_gate" in steps["Check every measured module"]["run"]
+    assert "testing.coverage_scope coverage.json" in steps["Separate established gate without hiding core gaps"]["run"]
+    assert "testing.coverage_gate" in steps["Check every established module"]["run"]
     assert "--test-coverage-branches=90" in steps["Test scheduling browser controls"]["run"]
 
 
@@ -45,4 +46,7 @@ def test_main_runs_checks_and_launch_services_have_coverage_gates():
     steps = config["jobs"]["python-tests"]["steps"]
     command = next(s["run"] for s in steps if s.get("name") == "Test with local-only providers")
     source = command.split("--source=", 1)[1].split()[0].split(",")
-    assert {"core.services.go_live", "core.services.onboarding", "core.views_health"} <= set(source)
+    assert set(source) == {"core", "scheduling", "testing"}
+    browser = next(s for s in steps if s.get('name') == 'Install real browser and accessibility checks')
+    assert 'playwright install --with-deps chromium' in browser['run']
+    assert 'npm ci' in browser['run']

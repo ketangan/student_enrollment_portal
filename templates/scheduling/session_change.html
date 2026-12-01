@@ -10,15 +10,19 @@
 <p class="muted">{{ session.offering.name }} &middot; {{ session.offering.location.name }}</p>
 {% if not preview %}{% include 'scheduling/session_schedule_links.html' %}{% endif %}
 {% if canceling %}<p>{{ session.starts_at|date:'D, M j, Y, g:i A T' }}</p>{% endif %}
-<form method="post" class="setup-form booking-editor"{% if not canceling %} data-session-preflight{% endif %}>{% csrf_token %}
+<form method="post" class="setup-form booking-editor"{% if canceling %} action="{% url 'scheduling:session_cancel' school_slug=business.slug pk=session.pk %}"{% else %} data-session-preflight{% endif %}>{% csrf_token %}
 {% if not canceling %}<p data-session-conflict role="status" hidden></p>{% endif %}
 {{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 <div class="booking-fields">
-{% for field in form.visible_fields %}{% if field.name != 'email_customers' %}<div class="form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+{% if canceling %}
+{% include 'scheduling/cancellation_notice.html' %}
+{% else %}
+{% for field in form.visible_fields %}{% if field.name != 'email_customers' and field.name != 'notification_template' and field.name != 'customer_message' %}<div class="form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+{% endif %}
 </div>
 <div{% if not canceling %} data-session-live-review aria-live="polite"{% endif %}>{% include 'scheduling/session_change_review.html' %}</div>
-{% if canceling %}{% if form.email_customers %}{% include 'scheduling/notify_customers.html' with notification_field=form.email_customers %}{% endif %}{% else %}
-{% include 'scheduling/notify_customers.html' %}
+{% if not canceling %}
+{% include 'scheduling/staff_notification.html' %}
 {% if not preview and customers %}<section class="session-customers" aria-label="Customers">
 <h3>Customers <span class="muted">({{ customers|length }})</span></h3>
 <ul class="session-customer-list">{% for customer in customers %}<li>
@@ -27,7 +31,7 @@
 </li>{% endfor %}</ul></section>{% endif %}
 {% endif %}
 <div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>{% if canceling %}Keep session{% else %}Cancel{% endif %}</button>{% else %}<a class="button" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}">{% if canceling %}Keep session{% else %}Cancel{% endif %}</a>{% endif %}
-<button type="submit" class="{% if canceling and preview %}booking-danger booking-danger-solid{% else %}primary{% endif %}">{% if preview %}{% if canceling %}Confirm cancellation{% else %}Confirm changes{% endif %}{% else %}{% if canceling %}Review cancellation{% else %}Save session{% endif %}{% endif %}</button></div>
+{% if canceling %}<button type="submit" class="booking-danger booking-danger-solid">Cancel session</button>{% else %}<button type="submit" class="primary">{% if preview %}Confirm changes{% else %}Save session{% endif %}</button>{% endif %}</div>
 </form>
 </section>
 {% endblock %}

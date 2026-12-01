@@ -25,7 +25,7 @@ def test_reminder_settings_have_no_timing_control_and_ignore_stale_posts(stock, 
     assert response.status_code == 200
     nodes = list(elements(parse_html(response.content.decode())))
     assert not any(dict(node.attributes).get('name') == 'appointment_reminder_hours' for node in nodes)
-    assert b'Sent 24 hours before each workshop or party.' in response.content
+    assert b'24 hours before a workshop' in response.content and b'24 hours before a party' in response.content
     stock.profile.refresh_from_db()
     assert stock.profile.appointment_reminders_enabled
     assert not hasattr(stock.profile, 'appointment_reminder_hours')

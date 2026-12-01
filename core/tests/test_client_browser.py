@@ -1,0 +1,91 @@
+"""Browser checks using actual client configuration, not a generic demo form."""
+import os
+
+import pytest
+from django.urls import reverse
+from playwright.sync_api import expect
+
+from core.models import Lead, Submission
+from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory
+from core.tests.test_sbmc_workflow import _sbmc_school, _sbmc_programs, _owner, _enrollment_post_data
+from testing.browser import db_call, sign_in, assert_fits
+
+pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
+              pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser release stage')]
+
+
+def fill_fields(page, values):
+    for name, value in values.items():
+        control = page.locator(f'[name="{name}"]')
+        expect(control.first).to_be_attached()
+        kind = control.first.get_attribute('type')
+        if kind == 'hidden' or control.first.get_attribute('readonly') is not None:
+            continue
+        if kind in ('radio', 'checkbox'):
+            target = control.filter(visible=True) if kind == 'checkbox' else page.locator(f'[name="{name}"][value="{value}"]')
+            target.first.check()
+        elif control.first.evaluate('el => el.tagName') == 'SELECT':
+            control.select_option(value)
+        else:
+            control.fill(value)
+
+
+@pytest.mark.parametrize('width', [1440, 390])
+def test_sbmc_enrollment_persists_exact_family_and_settings_stay_isolated(live_server, browser_page, width):
+    page = browser_page
+    def setup():
+        school = _sbmc_school()
+        _sbmc_programs(school)
+        return school, _owner(school)
+    school, owner = db_call(setup)
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.goto(live_server.url + reverse('apply', args=[school.slug]))
+    fill_fields(page, {**_enrollment_post_data(), 'instrument': 'program:piano'})
+    assert_fits(page)
+    page.locator('button.btn-primary[type=submit]').click()
+    expect(page).to_have_url(live_server.url + f'/schools/{school.slug}/apply/success/')
+    saved = db_call(lambda: Submission.objects.get(school=school))
+    assert saved.data['guardian_email'] == 'jessica.chen@example.com'
+    assert saved.data['student_first_name'] == 'Liam' and saved.data['instrument'] == 'program:piano'
+    assert saved.status == 'New'
+    sign_in(page, live_server, owner)
+    page.goto(live_server.url + reverse('school_settings', args=[school.slug]) + '?tab=email')
+    expect(page.get_by_text('Pontora email', exact=True)).to_be_visible()
+    expect(page.locator('[name=branded_booking_email]')).to_have_count(0)
+    expect(page.locator('[name=appointment_reminders_enabled]')).to_have_count(0)
+    assert_fits(page)
+
+
+@pytest.mark.parametrize('width', [1440, 390])
+def test_kidworks_tour_request_then_staff_reads_same_family(live_server, browser_page, width, monkeypatch):
+    # Background delivery is covered separately; this journey verifies the actual form and staff screen.
+    monkeypatch.setattr('core.views_public._send_lead_notifications_async', lambda *a, **kw: None)
+    page = browser_page
+    school = db_call(lambda: SchoolFactory(slug='kidworks-childrens-center', plan='pro'))
+    owner = db_call(lambda: SchoolAdminMembershipFactory(school=school, role='owner').user)
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.goto(live_server.url + reverse('school_lead_form', args=[school.slug]))
+    fill_fields(page, {'name': 'Browser Parent', 'email': 'browser-parent@example.invalid',
+        'phone': '3105550123', 'tour_slot': '2026-10-06T09:30:00-07:00'})
+    assert_fits(page)
+    page.get_by_role('button', name='Schedule Tour', exact=True).click()
+    expect(page.get_by_text('Your demo tour is scheduled', exact=False)).to_be_visible()
+    lead = db_call(lambda: Lead.objects.get(school=school, email='browser-parent@example.invalid'))
+    assert lead.status == 'trial_scheduled'
+    assert lead.data['form_fields']['tour_slot'] == '2026-10-06T09:30:00-07:00'
+    sign_in(page, live_server, owner)
+    page.goto(live_server.url + reverse('school_lead_detail', args=[school.slug, lead.pk]))
+    expect(page.locator('main')).to_contain_text('Browser Parent')
+    expect(page.locator('main')).to_contain_text('Oct 6')
+    assert_fits(page)
+
+
+def test_actual_member_cannot_access_disabled_reports(live_server, browser_page):
+    page = browser_page
+    school = db_call(lambda: SchoolFactory(slug='enrollment-request-demo', plan='trial',
+                                         feature_flags={'reports_enabled': False}))
+    user = db_call(lambda: SchoolAdminMembershipFactory(school=school, role='owner').user)
+    sign_in(page, live_server, user)
+    response = page.goto(live_server.url + reverse('school_reports', args=[school.slug]))
+    assert response.status == 403
+    expect(page.locator('a[href*="export=1"]')).to_have_count(0)

@@ -85,10 +85,11 @@ def test_opted_school_has_consistent_top_level_destinations(integrated, client):
         assert b"Studio Prep" not in page.content and b"Make-up credits" not in page.content
         assert b'class="school-enrollment-tabs"' not in page.content
         assert b'school-shell' in page.content
-        assert b'class="dash-date"' not in page.content
+        assert 'school_admin/header.html' in [template.name for template in page.templates]
+        assert page.content.count(b'class="dash-date"') == 1
         assert b'Public school page' not in page.content
         if endpoint.endswith("/reports/"):
-            assert b'class="school-report-scroll"' in page.content
+            assert b'class="dash-table-scroll" role="region" aria-label="Period comparison" tabindex="0"' in page.content
         if endpoint.endswith("/submissions/"):
             assert b'>Submissions</h1>' in page.content
             assert b'>Applications</h1>' not in page.content

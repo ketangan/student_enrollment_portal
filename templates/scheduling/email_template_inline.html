@@ -20,8 +20,10 @@
       </label>{% endfor %}
       {{ template_form.booking_links.errors }}
     </fieldset>{% endif %}
-    {% if template_form.is_active.is_hidden %}{{ template_form.is_active }}{% else %}<label class="email-tls">{{ template_form.is_active }}{{ template_form.is_active.label }}</label>{% endif %}
+    {% if selected_template.purpose == 'bookings' %}{% include 'scheduling/email_template_actions.html' %}{% else %}
+    <label class="email-tls">{{ template_form.is_active }}{{ template_form.is_active.label }}</label>
     <div class="email-actions"><a class="button" href="{{ email_tab_prefix|default:'?tab=' }}templates&amp;template={{ selected_template.pk|default:'new' }}">Cancel</a><button type="submit" class="primary" name="action" value="save">Save template</button></div>
+    {% endif %}
     </div>
     {% include 'scheduling/email_preview.html' with preview=template_preview test_control=True preview_id='template-preview' %}
   </form>

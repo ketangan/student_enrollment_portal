@@ -37,10 +37,12 @@ def demo_delivery_enabled(profile):
 
 def demo_confirmation_allowed(item):
     """New test bookings only; never backfill confirmations from copied records."""
+    from .notification_preferences import enabled as event_enabled
     profile = item.profile
     return (profile.school.is_demo and demo_delivery_enabled(profile)
         and item.order.environment == "test" and item.created_at >= profile.demo_notifications_since
-        and ((item.party_request_id and profile.party_notifications_enabled and has_capability(profile, "parties"))
+        and ((item.party_request_id and profile.enabled and has_capability(profile, "parties")
+              and event_enabled(profile, 'party_confirmation'))
              or (item.workshop_request_id and workshop_notifications.enabled(profile))))
 
 
@@ -55,7 +57,7 @@ def external_delivery_allowed(item):
 def templates_for(item):
     kind = "party" if item.party_request_id else "workshop"
     return SchoolEmailTemplate.objects.filter(school=item.profile.school, purpose="bookings",
-        is_active=True, booking_event="", booking_kind__in=["both", kind]).order_by("name", "pk")
+        booking_event="", booking_kind__in=["both", kind]).order_by("name", "pk")
 
 
 def variables(item):
@@ -209,7 +211,8 @@ def enabled(item):
     profile = item.profile
     if demo_delivery_enabled(profile):
         return has_capability(profile, "parties" if item.party_request_id else "workshops")
-    return (profile.enabled and profile.party_notifications_enabled and has_capability(profile, "parties")) if item.party_request_id else workshop_notifications.enabled(profile)
+    from .notification_preferences import staff_available
+    return staff_available(profile, 'party' if item.party_request_id else 'workshop')
 
 
 def deliverable(message, item):

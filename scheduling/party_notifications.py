@@ -40,7 +40,10 @@ def live_enabled(profile):
     return (not settings.DEBUG and settings.BOOKINGS_PARTY_EMAIL_ENABLED
             and not profile.school.is_demo and (enabled(profile) or
             profile.enabled and (profile.party_notifications_enabled and has_capability(profile, "parties")
-                or profile.appointment_reminders_enabled and any(has_capability(profile, c) for c in ("workshops", "parties")))))
+                or (profile.appointment_reminders_enabled or profile.payment_confirmations_enabled
+                    or profile.refund_confirmations_enabled)
+                    and any(has_capability(profile, c) for c in ("workshops", "parties"))
+                or bool(profile.notification_preferences) and any(has_capability(profile, c) for c in ('workshops', 'parties')))))
 
 
 def signature(item):
@@ -55,6 +58,12 @@ def needs_guests(item):
 
 def deliverable(message):
     item = Reservation.objects.select_related("profile__school", "party_request").get(pk=message.reservation_id)
+    from . import financial_notifications
+    if message.notice_kind in financial_notifications.EVENTS:
+        return financial_notifications.deliverable(message, item)
+    from . import reservation_cancellation
+    if message.notice_kind == reservation_cancellation.KIND:
+        return reservation_cancellation.deliverable(message, item)
     from . import appointment_reminders
     if message.notice_kind == appointment_reminders.KIND:
         return appointment_reminders.deliverable(message, item)
@@ -70,8 +79,9 @@ def deliverable(message):
     if item.workshop_request_id:
         from .workshop_notifications import deliverable as workshop_deliverable
         return workshop_deliverable(message, item)
-    return (item.profile_id == message.profile_id and item.profile.enabled
-        and item.profile.party_notifications_enabled and has_capability(item.profile, "parties")
+    from .notification_preferences import enabled as event_enabled
+    return (message.notice_kind in {'confirmation', 'reminder'} and item.profile_id == message.profile_id and item.profile.enabled
+        and event_enabled(item.profile, 'party_' + message.notice_kind) and has_capability(item.profile, "parties")
         and item.state == "confirmed" and item.starts_at > timezone.now() and payment_requests.deposit_received(item)
         and item.party_request.organizer_email == message.recipient
         and message.notice_signature == signature(item)
@@ -123,7 +133,8 @@ def capture_for_reservation(pk):
     if item.workshop_request_id:
         from .workshop_notifications import capture
         return capture(item)
-    if not profile.enabled or not profile.party_notifications_enabled or not has_capability(profile, "parties"):
+    from .notification_preferences import enabled as event_enabled
+    if not profile.enabled or not has_capability(profile, "parties"):
         return
     if not item.party_request_id or item.state != "confirmed" or item.starts_at <= timezone.now():
         return
@@ -132,6 +143,8 @@ def capture_for_reservation(pk):
         return
     stamp = signature(item)
     def capture(kind):
+        if not event_enabled(profile, 'party_' + kind):
+            return None
         event_key = f"party:{item.public_id}:{kind}:{stamp}"
         existing = BookingMessage.objects.filter(profile=profile, event_key=event_key).first()
         if existing:
@@ -158,6 +171,27 @@ def capture_for_reservation(pk):
         capture("reminder")
 
 
+def delivery_allowed(message):
+    """The same environment gates apply to queued delivery and staff retries."""
+    from .reservation_email import external_delivery_allowed, demo_confirmation_allowed, MANUAL_KINDS
+    from .session_notifications import KINDS
+    from .booking_update_notifications import KIND
+    from .reservation_cancellation import KIND as CANCELLATION_KIND
+    from . import appointment_reminders, financial_notifications
+    item = message.reservation
+    if message.notice_kind in MANUAL_KINDS:
+        return external_delivery_allowed(item)
+    if message.notice_kind == appointment_reminders.KIND:
+        return appointment_reminders.delivery_allowed(item)
+    if message.notice_kind in financial_notifications.EVENTS:
+        return financial_notifications.delivery_allowed(item)
+    if message.notice_kind in {KIND, CANCELLATION_KIND, *KINDS} and item.profile.notification_preferences:
+        return external_delivery_allowed(item) and (
+            not item.profile.school.is_demo or item.created_at >= item.profile.demo_notifications_since)
+    return (live_enabled(item.profile) and item.order.environment == 'live'
+        or message.notice_kind in {'confirmation', KIND, CANCELLATION_KIND, *KINDS} and demo_confirmation_allowed(item))
+
+
 def process(profile_id, limit=20):
     if type(limit) is not int or not 1 <= limit <= 20:
         raise ValueError("Limit must be between 1 and 20.")
@@ -171,16 +205,7 @@ def process(profile_id, limit=20):
                 count += messaging.finish(message, "suppressed")
                 continue
             profile = SchedulingProfile.objects.select_related("school").get(pk=profile_id)
-            from .reservation_email import external_delivery_allowed, demo_confirmation_allowed, MANUAL_KINDS
-            from .session_notifications import KINDS
-            from .booking_update_notifications import KIND
-            from . import appointment_reminders
-            allowed = (external_delivery_allowed(message.reservation)
-                if message.notice_kind in MANUAL_KINDS else
-                live_enabled(profile) or message.notice_kind in {"confirmation", KIND, *KINDS} and demo_confirmation_allowed(message.reservation))
-            if message.notice_kind == appointment_reminders.KIND:
-                allowed = appointment_reminders.delivery_allowed(message.reservation)
-            if not allowed:
+            if not delivery_allowed(message):
                 count += messaging.finish(message, "suppressed")
                 continue
             connection = get_school_email_connection(profile.school)

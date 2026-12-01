@@ -35,7 +35,7 @@ def test_shared_settings_and_templates_without_enrollment_membership(stock, mail
     assert response.status_code == 200
     assert b"Existing Enrollment template" not in response.content
     assert b"Booking template" in response.content
-    assert b"Inactive" in response.content
+    assert b"Archived template" in response.content and b"Inactive" not in response.content
     assert b"Other school secret" not in response.content
     assert b"stored-secret" not in response.content
     assert b'id="dashboard-location-filter"' not in response.content

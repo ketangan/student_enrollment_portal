@@ -42,8 +42,8 @@ def test_setup_and_calendar_share_recurring_editor(notifications, headers):
     assert len(page.context['rows']) == 2
     assert page.context['form']['preview_token'].value()
     assert b'Preview message' not in page.content
-    assert page.content.count(b'class="session-notify"') == 1
-    assert page.content.index(b'data-session-live-review') < page.content.index(b'class="session-notify"')
+    assert page.content.count(b'data-staff-notification>') == 1
+    assert page.content.index(b'data-session-live-review') < page.content.index(b'data-staff-notification>')
 
 
 @pytest.mark.parametrize('scope', ['one', 'following'])

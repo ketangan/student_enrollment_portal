@@ -19,10 +19,12 @@ from pathlib import Path
 
 import pytest
 from django.test import Client
+from django.urls import reverse
 
 from core.tests.factories import (
     SchoolAdminMembershipFactory,
     SchoolFactory,
+    SubmissionFactory,
 )
 
 _SETTINGS_URL = "/schools/{slug}/admin/settings/"
@@ -55,6 +57,41 @@ def _make_client(school, role="owner"):
 # ---------------------------------------------------------------------------
 # Basic rendering
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('slug', ['south-bay-music', 'learn-french-with-brigitte'])
+@pytest.mark.parametrize('page', ['lead', 'submission', 'edit_submission'])
+def test_record_forms_share_back_navigation_and_responsive_layout(slug, page):
+    school = SchoolFactory(slug=slug, plan='starter')
+    client = _make_client(school)
+    kwargs = {'school_slug': slug}
+    if page == 'edit_submission':
+        submission = SubmissionFactory(school=school)
+        kwargs['submission_id'] = submission.pk
+        route = 'school_submission_edit'
+        back_url = reverse('school_submission_detail', kwargs=kwargs)
+    else:
+        route = f'school_{page}_create'
+        back_url = reverse('school_leads' if page == 'lead' else 'school_submissions', kwargs=kwargs)
+    response = client.get(reverse(route, kwargs=kwargs))
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert f'class="dash-form-back" href="{back_url}"' in content
+    assert 'school_admin/base.html' in {template.name for template in response.templates}
+    if page != 'lead':
+        assert 'class="dash-form-grid"' in content
+        assert 'grid-template-columns:1fr 1fr' not in content
+
+
+def test_record_form_css_stacks_on_phones_and_preserves_touch_actions():
+    css = _read_css()
+    assert '@media (max-width: 600px) {\n  .dash-form-grid {\n    grid-template-columns: minmax(0, 1fr);' in css
+    assert 'grid-template-columns: repeat(2, minmax(0, 1fr));' in css
+    tablet_css = css.split('@media (max-width: 1024px) {', 1)[1].split('@media', 1)[0]
+    assert '.dash-action-btn {' in tablet_css
+    assert 'min-height: 44px;' in tablet_css
+    assert 'min-width: 44px;' in tablet_css
 
 
 @pytest.mark.django_db
@@ -318,8 +355,15 @@ def test_css_table_has_mobile_overflow_fix():
     Without this, tables squish columns instead of scrolling horizontally.
     """
     css = _read_css()
+    assert ".dash-grid > * {\n  min-width: 0;\n}" in css
     assert "width: auto;" in css, "CSS missing 'width: auto' on .dash-table (mobile table overflow fix)"
     assert "min-width: 100%;" in css, "CSS missing 'min-width: 100%' on .dash-table (mobile table overflow fix)"
+
+
+def test_table_action_column_fits_buttons():
+    css = _read_css()
+    assert ".dash-table .dash-col-actions {\n  width: 1%;\n  white-space: nowrap;\n}" in css
+    assert ".dash-table-actions {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 4px;\n}" in css
 
 
 def test_css_kpi_label_has_mobile_shrink():

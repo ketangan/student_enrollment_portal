@@ -37,6 +37,9 @@
             if (customers) customers.hidden = Boolean(result.review_html);
             updateNotification();
           }
+          if (Array.isArray(result.notification_recipients)) {
+            form.dispatchEvent(new CustomEvent('notificationrecipients', {detail:result.notification_recipients}));
+          }
           form.dataset.preflightBlocked = "false";
           submit.disabled = false;
           message.hidden = true;

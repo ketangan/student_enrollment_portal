@@ -182,3 +182,12 @@
   .email-template-scope-mobile { display: block; margin-top: 6px; }
   .email-settings-section th:first-child { width: 45%; }
 }
+.email-template-actions { justify-content:flex-end; }
+.email-template-actions :is(button,.button), .email-delete-confirm button { min-height:44px; }
+.settings-page .email-template-actions .email-delete-link { margin-right:auto; color:#b91c1c; background:transparent; border-color:transparent; }
+.settings-page .email-delete-confirm .booking-danger-solid { background:#b42318; border-color:#b42318; color:#fff; }
+.settings-page .email-delete-confirm .booking-danger-solid:hover { background:#912018; }
+.email-delete-confirm { display:flex; align-items:center; gap:12px; padding:12px; background:#fef2f2; color:#b91c1c; border-radius:6px; }
+.email-delete-confirm p { flex:1; margin:0; }
+[data-template-actions] [hidden] { display:none; }
+@media(max-width:600px) { .email-delete-confirm { flex-wrap:wrap; } .email-delete-confirm p { flex-basis:100%; } }

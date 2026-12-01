@@ -5,6 +5,7 @@ from django import forms
 from django.core.validators import MaxValueValidator
 from .models import Location, Offering, Reservation
 from .access import staff_locations
+from .staff_notifications import NotificationFormMixin
 
 
 class ReservationFilterForm(forms.Form):
@@ -49,7 +50,7 @@ class QuoteForm(forms.Form):
         return data
 
 
-class CancellationForm(forms.Form):
+class CancellationForm(NotificationFormMixin, forms.Form):
     key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
     resolution = forms.ChoiceField(label="Payment handling", widget=forms.RadioSelect,
         choices=[("without_refund", "Cancel without refund"), ("with_refund", "Cancel and refund remaining payment")])

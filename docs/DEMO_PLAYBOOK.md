@@ -114,11 +114,28 @@ Inspect the seed's guards/configuration before running it.
 
 `seed_configured_school_demo --school <slug> --password <approved-password>` is
 currently restricted to the existing local preview DB, **not** hosted seeding.
-It also creates lesson fixtures and requires corresponding `demo_seed` inputs.
+Set `demo_seed.include_scheduling: false` for enrollment-only demos. When true
+(the backward-compatible default), it creates lesson fixtures and requires
+corresponding `demo_seed` inputs.
 Extend an appropriate existing seed carefully when capabilities differ. Never
 bypass the guard to run it on Render.
 
 Required properties:
+- Default enrollment demos to the existing SBMC admin templates and stylesheet.
+  Enable the mixed scheduling workspace only when explicitly requested. Do not
+  disable standard enrollment capabilities merely to simplify a demo. Compare
+  dashboard, list/detail/edit screens and every settings tab against SBMC, not
+  only public forms. Keep school content and workflow choices in configuration.
+- When adding scheduling to an enrollment demo, retain the same admin shell,
+  navigation positions, typography, page widths, grids, buttons and back links.
+  Reuse the scheduling services, forms and permissions inside that shell; do not
+  switch users into a differently styled booking portal. Audit every enabled
+  list/detail/create/edit/settings route, not just the schedule landing page.
+  Keep optional workflows hidden and direct URLs permission/capability guarded.
+  Staff scheduling and public self-booking are separate enablement decisions.
+  Verify create, edit, move, cancel, availability/conflict validation and return
+  navigation on desktop and phone before presenting the feature. Compare existing
+  SBMC and Plushie configurations to ensure their defaults remain unchanged.
 - Transactional, repeatable, demo-scoped; reject live schools and unrelated
   accounts. No existing password reset without authorization.
 - Populate programs, inquiries, submissions, follow-ups and reports for enabled
@@ -202,6 +219,29 @@ Correct defects before presenting. Do not rely on the owner to discover missing
 links, distorted fonts, oversized embeds or broken submissions.
 
 ## 7. Deliverables and Release
+
+### Staff Scheduling Opt-in
+
+When approved, enable staff scheduling separately from public self-booking using
+existing school capabilities. Reuse the enrollment header, typography, tables,
+forms and services; enabling scheduling must not switch the school into another
+admin design. Preserve other schools' configuration and location controls.
+
+Check shared forms both standalone and inside inline editors: a standalone
+white panel must not become a second framed panel inside a table row. Verify
+action-column width and button wrapping on phones as well as desktop; use the
+existing table scroll container without making rows unnecessarily tall.
+
+For a tutoring demo, demonstrate inquiry review, contact/student creation,
+teacher hours/time off, and one-off or weekly lesson creation/reschedule/cancel.
+State explicitly whether student self-booking, fees, email delivery and automatic
+enrollment-to-student linkage are supported, disabled or not implemented.
+Do not imply that enabling the calendar enables those separate workflows.
+
+Use realistic fictional names in reusable fixtures. Review manual-testing data
+before presenting; rename only explicitly identified synthetic records in the
+intended demo, never broadly delete or rewrite customer records. Production
+provisioning must not create demo contacts, submissions or lesson fixtures.
 
 Deliver locally before publication unless explicitly directed otherwise:
 

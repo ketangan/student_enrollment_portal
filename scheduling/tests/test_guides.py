@@ -151,7 +151,7 @@ def test_communication_settings_preserve_guide_history_and_other_preferences(cli
     path = reverse("scheduling:guest_communication", kwargs={"school_slug": stock.school.slug})
     response = client.get(path)
     page = response.content.decode()
-    assert page.count('class="settings-switch"') == 3
+    assert page.count('class="settings-switch"') == 11
     assert 'notification-settings.js' in page
     assert '<details class="email-default"><summary>Upload history</summary>' in page
     assert 'Guide upload history' in page and 'design-guide/versions/' in page

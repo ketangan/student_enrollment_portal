@@ -39,13 +39,15 @@ class Command(BaseCommand):
         seed = config.raw.get("demo_seed") if config else None
         if not seed:
             raise CommandError("The school must have a demo_seed configuration.")
+        include_scheduling = seed.get("include_scheduling", True)
+        if type(include_scheduling) is not bool:
+            raise CommandError("demo_seed.include_scheduling must be true or false.")
         school, _ = School.objects.get_or_create(slug=options["school"], defaults={
             "display_name": config.display_name, "website_url": config.raw["school"]["website_url"],
             "source_url": config.raw["school"]["source_url"], "is_demo": True, "plan": "custom",
             "program_field_key": config.raw["program_field_key"], "activity_tracking_enabled": True,
-            "feature_flags": {"email_notifications_enabled": False, "ai_summary_enabled": False,
-                "family_portal_enabled": False, "file_uploads_enabled": False,
-                "waiver_enabled": False, "save_resume_enabled": False},
+            "feature_flags": {**config.raw.get("provisioning", {}).get("feature_flags", {}),
+                "email_notifications_enabled": False},
         })
         if (not school.is_demo or school.smtp_host or school.stripe_customer_id
                 or school.app_fee_stripe_secret_key or school.features.email_notifications_enabled):
@@ -60,7 +62,8 @@ class Command(BaseCommand):
                 "auto_enroll": False,
             })
         self.seed_enrollment(school, programs, seed)
-        self.seed_scheduling(school, admin, seed, options["password"])
+        if include_scheduling:
+            self.seed_scheduling(school, admin, seed, options["password"])
         self.stdout.write(self.style.SUCCESS(f"Local demo ready: {school.slug}. Existing records and passwords preserved."))
 
     def account(self, username, password, school, *, staff):
@@ -117,7 +120,7 @@ class Command(BaseCommand):
     def seed_scheduling(self, school, admin, seed, password):
         profile, _ = SchedulingProfile.objects.get_or_create(school=school, defaults={
             "enabled": True, "capabilities": ["lessons"], "lessons_enabled": True,
-            "message_preview_enabled": True,
+            "message_preview_enabled": True, "calendar_enabled": True,
         })
         if profile.native_reservations_enabled or profile.party_notifications_enabled or profile.workshop_notifications_enabled:
             raise CommandError("The local fixture must not have live booking or notification settings.")

@@ -1,0 +1,11 @@
+<div class="cancellation-notice" data-cancellation-notice>
+  <section class="cancellation-summary" aria-label="Affected bookings">
+    <strong>{{ customers|length }} reservation{{ customers|length|pluralize }} &middot; {{ cancellation_seats }} seats</strong>
+    <ul class="session-customer-list">{% for customer in customers %}<li><div><strong>{{ customer.name }}</strong><br>{{ customer.email }}{% if cancellation_paid %}<br>Payment received: {{ customer.currency }} {{ customer.paid|floatformat:2 }}{% endif %}</div><span>{{ customer.quantity }} seats</span></li>{% endfor %}</ul>
+  </section>
+  {% if not cancellation_paid %}<p class="muted">Nothing has been paid, so there is nothing to refund.</p>{% endif %}
+  <div class="form-field session-payment-options cancellation-options">{% if cancellation_paid %}{{ form.resolution.label_tag }}{% endif %}{{ form.resolution }}{{ form.resolution.errors }}</div>
+  {% if cancellation_paid %}<p class="muted">Cancel without refund keeps existing payments. Choosing a refund requests the remaining refundable payment through Pontora; completion depends on the payment provider.</p>{% endif %}
+  {% include 'scheduling/staff_notification.html' %}
+  <div class="form-field"><label for="{{ form.reason.id_for_label }}">Internal note</label>{{ form.reason }}{{ form.reason.errors }}</div>
+</div>

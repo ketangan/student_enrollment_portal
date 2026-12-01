@@ -605,6 +605,18 @@ body.dash-mint .dash-trial-banner { background:#d1fae5; color:#065f46; }
   border-bottom: none;
 }
 
+.dash-table .dash-col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.dash-table-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
 .dash-table tr:hover td {
   background: #fafafa;
 }
@@ -938,7 +950,26 @@ body.dash-midnight .dash-select {
 
 /* ── Responsive ──────────────────────────────────────────────────────── */
 
+.dash-form-back {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 16px;
+  color: var(--dash-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.dash-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
 /* Table scroll wrapper — prevents horizontal overflow on small screens */
+.dash-grid > * {
+  min-width: 0;
+}
+
 .dash-table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -947,6 +978,23 @@ body.dash-midnight .dash-select {
 @media (max-width: 1024px) {
   .dash-grid {
     grid-template-columns: 1fr;
+  }
+  .dash-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .dash-form-back {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .dash-form-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

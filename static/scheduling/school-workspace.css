@@ -38,13 +38,21 @@
 .school-enrollment .dash-grid-main, .school-enrollment .dash-grid-side { min-width: 0; }
 .school-enrollment .dash-table-scroll { max-width: 100%; overflow-x: auto; }
 .school-enrollment .dash-card-header { flex-wrap: wrap; gap: 8px; }
-.school-scheduling .teacher-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.school-scheduling .teacher-row-actions { display: flex; gap: 8px; flex-wrap: nowrap; }
+.school-scheduling .teacher-row-actions .button { flex-shrink: 0; white-space: nowrap; }
+.school-scheduling .teacher-setup table:not(.teacher-week) th:last-child,
+.school-scheduling .teacher-setup table:not(.teacher-week) td:last-child:not([colspan]) { width: 1%; white-space: nowrap; }
 .school-scheduling .teacher-week-scroll { overflow-x: auto; }
 .school-scheduling .teacher-week { min-width: 1080px; table-layout: fixed; }
 .school-scheduling .teacher-week th:first-child { width: 160px; }
 .school-scheduling .teacher-week th[scope=row] { vertical-align: top; }
 .school-scheduling .teacher-week th:first-child { position: sticky; left: 0; z-index: 1; background: var(--dash-card, #fff); }
 .school-scheduling .teacher-setup table .button, .school-scheduling .teacher-setup .lesson-toolbar button { min-height: 44px; }
+.school-scheduling .teacher-setup table:not(.teacher-week) { min-width: 680px; }
+.school-scheduling .teacher-setup table:not(.teacher-week) th,
+.school-scheduling .teacher-setup table:not(.teacher-week) td { overflow-wrap: normal; }
+.school-scheduling .teacher-setup table:not(.teacher-week) th,
+.school-scheduling .teacher-setup table:not(.teacher-week) td:nth-child(2) { white-space: nowrap; }
 .school-scheduling .teacher-week td { vertical-align: top; padding: 12px 8px; }
 .school-scheduling .teacher-week th[scope=row] a { display: inline-flex; align-items: center; min-height: 44px; }
 .school-scheduling .teacher-week-block { border-left: 3px solid #2563eb; padding: 6px 8px; margin-bottom: 8px; background: #eff6ff; overflow-wrap: anywhere; }
@@ -106,3 +114,32 @@
 .school-shell .booking-notice { border-bottom: 1px solid var(--dash-border); padding: 8px 0; }
 .school-shell .booking-notice > summary { min-height: 44px; padding: 12px 0; box-sizing: border-box; cursor: pointer; }
 .school-shell .lesson-session-grid table { width: 100%; min-width: 640px; table-layout: auto; }
+.school-scheduling .school-lesson-editor {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px;
+  background: var(--dash-card);
+  border: 1px solid var(--dash-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+.school-scheduling .school-lesson-editor > h2 { margin: 0 0 20px; }
+.school-scheduling .school-lesson-editor .setup-form { display: grid; margin: 0; gap: 20px; }
+.school-scheduling .school-lesson-editor .form-field { margin: 0; }
+.school-scheduling .school-lesson-editor .form-actions { justify-content: flex-end; padding-top: 20px; border-top: 1px solid var(--dash-border); }
+.school-scheduling .school-lesson-editor .lesson-table { margin-block: 20px; }
+.school-scheduling .school-lesson-editor .errorlist { grid-column: 1 / -1; }
+.school-scheduling .inline-editor .school-lesson-editor {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.school-scheduling .inline-editor .school-lesson-editor .setup-form { gap: 12px 20px; }
+@media (max-width: 600px) {
+  .school-scheduling .school-lesson-editor { padding: 16px; }
+  .school-scheduling .school-lesson-editor .setup-form { grid-template-columns: minmax(0, 1fr); }
+}

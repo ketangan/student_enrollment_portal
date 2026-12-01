@@ -275,8 +275,11 @@ button:disabled { color: #7b857f; cursor: default; background: #f4f6f4; }
 .booking-admin .recurrence-dates summary {cursor:pointer;min-height:44px;padding:12px 0;color:#2563eb;}
 .booking-admin .recurrence-dates ul {max-height:180px;overflow:auto;}
 .booking-admin .weekday-time-row[hidden],.booking-admin .weekday-times[hidden] {display:none;}
-.booking-admin .session-start-row {display:grid;grid-template-columns:minmax(0,2fr) minmax(80px,1fr) minmax(70px,1fr);gap:14px;margin:16px 0;}
-.booking-admin .session-start-row .form-field {min-width:0;margin:0;}
+.booking-admin .session-start-row {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(80px,1fr) minmax(70px,1fr);gap:14px;margin:16px 0;}
+.booking-admin .booking-editor .session-start-row .form-field {min-width:0;margin:0;padding:0;border:0;}
+.booking-admin .booking-editor .session-start-row label {display:block;height:40px;line-height:20px;margin:0 0 6px;}
+.booking-admin .session-start-row:has(.session-end-field[hidden]) {grid-template-columns:minmax(0,2fr) minmax(80px,1fr) minmax(70px,1fr);}
+@media(max-width:540px){.booking-admin .session-start-row:has(.session-end-field[hidden]){grid-template-columns:1fr 1fr;}}
 .booking-admin .session-schedule-section {border-top:1px solid var(--dash-border);padding:12px 0;margin:12px 0 0;}
 .booking-admin .session-schedule-section h3 {margin:0 0 10px;}
 .booking-admin .session-schedule-section > .form-field {margin-bottom:0;}
@@ -284,7 +287,7 @@ button:disabled { color: #7b857f; cursor: default; background: #f4f6f4; }
 .booking-admin .session-repeat-row {display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap;}
 .booking-admin .session-repeat-row .form-field {display:flex;align-items:center;gap:10px;margin:0;}
 .booking-admin .session-repeat-row input {width:70px;}
-.booking-admin .session-end-field {border-top:1px solid var(--dash-border);padding-top:16px;}
+.booking-admin .session-end-field {padding-top:0;}
 .booking-admin .session-end-field input {max-width:240px;}
 .booking-admin [data-new-session] .form-field > label,.booking-admin .weekday-time-row > label {text-transform:none!important;font-size:14px;font-weight:500;}
 .booking-admin [data-new-session] .session-visibility label {text-transform:none!important;}

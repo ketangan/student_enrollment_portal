@@ -40,7 +40,8 @@ def _next_display_order(school) -> int:
 
 def _settings_url(school) -> str:
     from scheduling.school_navigation import navigation_policy
-    if navigation_policy(school)["simplified"]:
+    from scheduling.models import SchedulingProfile
+    if navigation_policy(school)["simplified"] and SchedulingProfile.objects.filter(school=school, enabled=True).exists():
         return reverse("scheduling:school_programs", kwargs={"school_slug": school.slug})
     return reverse("school_settings", kwargs={"school_slug": school.slug})
 

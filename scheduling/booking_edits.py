@@ -23,6 +23,7 @@ from .models import PartyPackage, RequestParticipant, StockAllocation
 from .request_forms import MAX_PARTICIPANTS, PurchaserForm
 from .requests import submission_digest
 from .staff_workshops import session_label, session_revision, check_room
+from . import staff_notifications
 
 SALT = "scheduling.staff-booking-edit.v1"
 
@@ -64,7 +65,7 @@ def token_for(user, item):
         "party_config": inquiry_digest(offering_for(item)) if item.party_request_id else None}, salt=SALT, compress=True)
 
 
-class BookingEditForm(PurchaserForm):
+class BookingEditForm(staff_notifications.NotificationFormMixin, PurchaserForm):
     edit_token = forms.CharField(widget=forms.HiddenInput)
     review_token = forms.CharField(required=False, widget=forms.HiddenInput)
     notify_customer = forms.BooleanField(required=False, initial=True, label="Notify customer")
@@ -112,8 +113,10 @@ class BookingEditForm(PurchaserForm):
         self.fields["price_adjustment"] = forms.DecimalField(required=False, decimal_places=2, max_digits=8,
             label=f"Price adjustment ({item.order.currency.upper()}{', before tax' if item.workshop_request_id or source.package_id else ''})",
             widget=forms.NumberInput(attrs={"placeholder": "0.00", "step": "0.01"}))
-        self.fields["adjustment_note"] = forms.CharField(label="Adjustment note (optional)", required=False,
+        self.fields["adjustment_note"] = forms.CharField(label="Internal adjustment note (optional)", required=False,
             max_length=500, widget=forms.Textarea(attrs={"rows": 2}))
+        staff_notifications.configure(self, item.profile, 'booking_updated',
+            'party' if item.party_request_id else 'workshop', 'notify_customer')
 
     def clean(self):
         values = super().clean()
@@ -198,12 +201,13 @@ def resize_workshop(item, quantity, removed):
 
 
 @transaction.atomic
-def save(user, slug, public_id, data):
+def save(user, slug, public_id, data, *, notification_preview=False):
     profile = reservations.locked_profile(user, slug)
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
     School.objects.select_for_update().get(pk=profile.school_id)
     item.order = PaymentOrder.objects.select_for_update().get(pk=item.order_id)
     form = BookingEditForm(data, item=item, user=user)
+    form.notification_preview = notification_preview
     stamp = submission_digest(data)
     receipt = {"token": data.get("edit_token", ""), "digest": stamp}
     if item.snapshot.get("staff_edit_receipt") == receipt:
@@ -258,6 +262,33 @@ def save(user, slug, public_id, data):
     updated_total = money["total_cents"] + total - item.order.total_cents
     if updated_total < 0:
         raise ValidationError("The revised price is less than the existing discounts or credits. Review those adjustments first.")
+    if notification_preview:
+        # Reuse the validated price/party plan above without saving any proposed
+        # contact, reservation, allocation, ledger or outbox changes.
+        if item.workshop_request_id:
+            candidate = copy(item)
+            candidate.session = values['session']
+            candidate.room = candidate.session.room
+            candidate.starts_at, candidate.ends_at = candidate.session.starts_at, candidate.session.ends_at
+            candidate.workshop_request = copy(item.workshop_request)
+            candidate.workshop_request.session = candidate.session
+            source, prefix = candidate.workshop_request, 'purchaser'
+        else:
+            candidate.party_request = copy(item.party_request)
+            source, prefix = candidate.party_request, 'organizer'
+            if proposal:
+                source.package = proposal['package']
+                source.package_snapshot = proposal['quote'] or {}
+                candidate.snapshot['party_package'] = source.package_snapshot
+        candidate.quantity = values['quantity']
+        candidate.snapshot = {**candidate.snapshot, 'name': values['purchaser_name']}
+        for key in ('name', 'email', 'phone'):
+            setattr(source, prefix + '_' + key, values['purchaser_' + key])
+        money = {**money, 'total_cents': updated_total, 'total': Decimal(updated_total) / 100,
+            'outstanding_cents': max(0, updated_total - money['net_cents']),
+            'outstanding': Decimal(max(0, updated_total - money['net_cents'])) / 100}
+        return None, form, staff_notifications.preview_response(booking_update_notifications.content(candidate,
+            note=values['customer_message'], notification_template=values.get('notification_template'), money=money))
     if total != item.order.total_cents or proposal:
         preview_data = data.copy()
         preview_data.pop("review_token", None)
@@ -315,5 +346,6 @@ def save(user, slug, public_id, data):
     reservations._audit(user, item, "staff_booking_updated", before=before, after=evidence(item),
         adjustment_note=values.get("adjustment_note", ""), price_adjustment=str(values.get("price_adjustment") or "0"))
     booking_update_notifications.capture(item, notice_before, digest(receipt),
-        notify=values["notify_customer"], note=values["customer_message"], actor=user)
+        notify=values["notify_customer"], note=values["customer_message"], actor=user,
+        notification_template=values.get('notification_template'))
     return item, form, None

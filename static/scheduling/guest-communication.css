@@ -4,11 +4,20 @@
 .communication-section > .section-heading { margin:0; padding:16px 22px; border-bottom:1px solid var(--dash-border); }
 .communication-section .settings-form { max-width:none; }
 .communication-controls, .communication-section-body { padding:12px 22px; }
+.communication-notification-tabs { padding:8px 22px; border-bottom:1px solid var(--dash-border); }
+.communication-notification-tabs span { margin-left:8px; color:var(--dash-muted); }
+.communication-notification-row { display:flex; align-items:center; gap:12px; min-height:68px; }
+.communication-notification-row + .communication-notification-row { border-top:1px solid var(--dash-border); }
+.communication-notification-row > :first-child { flex:1; min-width:0; }
+.communication-notification-row > strong { overflow-wrap:anywhere; }
+.communication-notification-row > .icon-button { flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; }
+.communication-notification-row > .icon-button svg { width:18px; height:18px; }
 .communication-controls .settings-switch-row { padding:12px 0; }
 .communication-controls .settings-switch-row + .settings-switch-row { border-top:1px solid var(--dash-border); }
 .communication-controls .settings-switch-row > label { font-weight:600; }
 .communication-controls .settings-control-description { display:block; margin-top:4px; font-size:12px; font-weight:400; color:var(--dash-muted); }
 .communication-notifications .communication-save { justify-content:space-between; margin:0; padding:12px 22px; border-top:1px solid var(--dash-border); background:var(--dash-bg); }
+.booking-admin .communication-save [data-notification-status] { color:var(--dash-text); }
 .communication-guide-file { display:flex; align-items:center; gap:14px; min-width:0; }
 .communication-guide-file > svg { width:28px; height:36px; color:var(--dash-muted); flex-shrink:0; }
 .communication-file-name { flex:1; min-width:0; font-size:13px; overflow-wrap:anywhere; }
@@ -45,6 +54,7 @@
 .communication-history [data-email-list-status]:empty { display:none; }
 .communication-load-status:empty { display:none; }
 .communication-email [data-message-reload] { min-height:44px; }
+.communication-email [data-message-resend] button { min-height:44px; }
 .communication-email [data-message-reload][hidden] { display:none; }
 .communication-message { max-width:1200px; }
 .communication-email-detail { display:grid; grid-template-columns:minmax(0,2fr) minmax(220px,1fr); align-items:start; gap:20px; }

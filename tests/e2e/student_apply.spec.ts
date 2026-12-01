@@ -2,9 +2,10 @@ import { test, expect } from '@playwright/test';
 import { loginAsSuperuser } from './utils/auth';
 
 test('student apply flow creates a submission and is visible in admin', async ({ page }) => {
+  const firstName = `E2E${Date.now()}`;
   await page.goto('/schools/dancemaker-studio/apply');
 
-  await page.getByLabel('Student First Name').fill('E2EFirst');
+  await page.getByLabel('Student First Name').fill(firstName);
   await page.getByLabel('Student Last Name').fill('E2ELast');
 
   await page.getByLabel('Date of Birth').fill('2010-01-01');
@@ -39,8 +40,7 @@ test('student apply flow creates a submission and is visible in admin', async ({
   await loginAsSuperuser(page);
   await page.goto('/admin/core/submission/');
 
-  const rows = await page.locator('table#result_list tbody tr').count();
-  expect(rows).toBeGreaterThan(0);
+  await expect(page.locator('table#result_list tbody tr').filter({hasText:firstName})).toHaveCount(1);
 });
 
 

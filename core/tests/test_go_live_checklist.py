@@ -101,7 +101,7 @@ def test_query_count_does_not_grow_per_checklist_row(launch, django_assert_num_q
         checklist_context(launch.school)
 
 
-@pytest.mark.parametrize("key", ["production_workspace_verified", "live_payment_verified", "release_verified", "customer_approved", "school_marked_live"])
+@pytest.mark.parametrize("key", ["production_workspace_verified", "live_payment_verified", "email_delivery_verified", "recovery_verified", "release_verified", "customer_approved", "school_marked_live"])
 def test_demo_cannot_certify_production(client, launch, key):
     launch.school.is_demo = True
     launch.school.save()
@@ -111,6 +111,18 @@ def test_demo_cannot_certify_production(client, launch, key):
     assert response.status_code == 302
     assert not OnboardingChecklistItem.objects.filter(school=launch.school, item=key, completed_at__isnull=False).exists()
     assert not AdminAuditLog.objects.filter(extra__name="onboarding_checklist_item_completed").exists()
+
+
+def test_enabling_delivery_and_payments_never_certifies_external_acceptance(launch):
+    SchedulingProfile.objects.create(school=launch.school, enabled=True,
+        capabilities=['workshops', 'reservations'], payment_provider='square',
+        appointment_reminders_enabled=True, payment_confirmations_enabled=True,
+        refund_confirmations_enabled=True)
+    checklist_context(launch.school)
+    keys = ['live_payment_verified', 'email_delivery_verified', 'recovery_verified', 'release_verified']
+    assert OnboardingChecklistItem.objects.filter(school=launch.school, item__in=keys).count() == len(keys)
+    assert not OnboardingChecklistItem.objects.filter(school=launch.school, item__in=keys,
+                                                      completed_at__isnull=False).exists()
 
 
 def test_excluded_step_cannot_be_toggled(client, launch):

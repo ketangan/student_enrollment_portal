@@ -20,12 +20,7 @@ branding:
     heading_font: "Arial, sans-serif"
 program_field_key: interested_in
 provisioning:
-  feature_flags:
-    ai_summary_enabled: false
-    family_portal_enabled: false
-    file_uploads_enabled: false
-    waiver_enabled: false
-    save_resume_enabled: false
+  feature_flags: {}
 form:
   title: French class registration
   description: Share your learning goals and preferred class. Availability and level placement will be confirmed before enrollment. No payment is collected here.
@@ -114,7 +109,7 @@ scheduling:
     teacher_self_service: true
     direct_enrollment: true
     enrollment_linking: false
-    optional_features: []
+    optional_features: [recurring_lessons, family_management]
     lesson_changes: single
     reschedule_reason_required: false
     class_setup: requests
@@ -149,6 +144,7 @@ demo:
       image_url: https://learnfrenchwithbrigitte.com/wp-content/uploads/2025/05/live_class.jpg
       image_alt: Online conversation class
 demo_seed:
+  include_scheduling: true
   admin_username: brigitte_admin
   teacher_username: brigitte_teacher
   teacher_name: Brigitte Richard Spector

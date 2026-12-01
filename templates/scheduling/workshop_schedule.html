@@ -8,7 +8,7 @@
 <form method="post" class="setup-form booking-editor"{% if session_editor %} data-new-session{% endif %}>{% csrf_token %}
 {{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 {% if session_editor %}<div class="form-field"><label for="session-workshop">Workshop</label><select id="session-workshop" disabled><option>{{ offering.name }}</option></select></div>{% endif %}
-{% if session_editor %}{% include 'scheduling/new_session_fields.html' %}{% else %}<div class="booking-fields">{% for field in form.visible_fields %}{% if field.name != 'email_customers' and 'weekday_time_' not in field.name %}<div class="form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}">{% if field.name == 'visibility' %}
+{% if session_editor %}{% include 'scheduling/new_session_fields.html' %}{% else %}<div class="booking-fields">{% for field in form.visible_fields %}{% if field.name != 'email_customers' and field.name != 'customer_message' and field.name != 'notification_template' and 'weekday_time_' not in field.name %}<div class="form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}">{% if field.name == 'visibility' %}
 <fieldset class="session-visibility"><legend>{{ field.label }}</legend>{% for choice in field %}
 <label for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}<small>{% if choice.data.value == 'published' %}Customers can find and book it online{% else %}Only staff can see it; you can still add bookings{% endif %}</small></span></label>
 {% endfor %}</fieldset>
@@ -23,7 +23,7 @@
 {% if row.email_unavailable %}<p class="muted">Email updates unavailable for {{ row.email_unavailable }} booking{{ row.email_unavailable|pluralize }}.</p>{% endif %}
 </section>{% endfor %}
 </div>{% endif %}
-{% if form.email_customers %}{% include 'scheduling/notify_customers.html' with notification_field=form.email_customers %}{% elif form.notify_customers %}{% include 'scheduling/notify_customers.html' %}{% endif %}
+{% if notification %}{% include 'scheduling/staff_notification.html' %}{% endif %}
 <div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=offering.pk %}">Cancel</a>{% endif %}
 <button type="submit" class="{% if schedule_action == 'cancel' and rows %}booking-danger booking-danger-solid{% else %}primary{% endif %}">{% if session_editor %}Create session{% elif rows %}{% if schedule_action == 'cancel' %}Confirm cancellation{% else %}Confirm schedule{% endif %}{% else %}Review sessions{% endif %}</button></div>
 </form></section>{% endblock %}

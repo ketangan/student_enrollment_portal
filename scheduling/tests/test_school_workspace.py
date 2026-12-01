@@ -502,6 +502,9 @@ def test_dashboard_keeps_shared_metrics_workqueue_and_activity(school_dashboard,
     if simplified:
         assert b'<section class="dash-card" aria-labelledby="school-agenda-title">' in response.content
         assert url(s, "school_schedule").encode() in response.content
+        agenda = response.content.split(b'id="school-agenda-title"', 1)[1].split(b'</section>', 1)[0]
+        assert b'<time datetime=' in agenda
+        assert s.location.timezone_name.encode() not in agenda
 
 
 @pytest.mark.parametrize("simplified", [True, False])

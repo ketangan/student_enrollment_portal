@@ -12,11 +12,50 @@ from .message_models import BookingMessage
 
 KIND = "appointment"
 EVENTS = ("party_appointment_reminder", "workshop_appointment_reminder")
+SELECTION_PROMPT = "Some design selections are still incomplete. You can finish them before your visit or choose at the studio, subject to availability."
+
+
+def selection_link(item):
+    from .reservation_email import customer_link
+    if not item.workshop_request_id or not item.workshop_request.participants.filter(selections_deferred=True).exists():
+        return None
+    link = customer_link(item, "guests")
+    return {"kind": "guests", "label": "Complete design selections", "url": link["url"]} if link else None
+
+
+def selection_layout(layout, link):
+    # Only the generated selection block changes; school-authored wording stays intact.
+    paragraphs = [p for p in layout.get("paragraphs", []) if p != SELECTION_PROMPT]
+    actions = [a for a in layout.get("actions", []) if a.get("kind") != "guests"]
+    return {**layout, "paragraphs": paragraphs + ([SELECTION_PROMPT] if link else []),
+        "actions": actions + ([link] if link else [])}
+
+
+def refresh_selection_prompt(message):
+    """Recheck immediately before either transport, preserving the actual sent preview."""
+    if message.notice_kind != KIND or not message.reservation_id or not message.email_layout:
+        return
+    from .models import Reservation
+    item = Reservation.objects.select_related("profile__school", "workshop_request__session__offering").get(pk=message.reservation_id)
+    if not item.workshop_request_id:
+        return
+    layout = selection_layout(message.email_layout, selection_link(item))
+    if layout == message.email_layout:
+        return
+    fingerprint = digest({"group_key": message.group_key, "recipient": message.recipient,
+        "subject": message.subject, "body": message.body, "email_layout": layout})
+    # A stale worker must not overwrite a newer attempt's recorded email.
+    updated = BookingMessage.objects.filter(pk=message.pk, state="sending", lease_token=message.lease_token).update(
+        email_layout=layout, payload_digest=fingerprint)
+    if not updated:
+        raise messaging.NotAccepted
+    message.email_layout, message.payload_digest = layout, fingerprint
 
 
 def eligible(item):
     profile = item.profile
-    if not (profile.enabled and profile.appointment_reminders_enabled
+    from .notification_preferences import enabled
+    if not (profile.enabled and enabled(profile, EVENTS[0] if item.party_request_id else EVENTS[1])
             and item.state == "confirmed" and item.starts_at > timezone.now()):
         return False
     capability = "parties" if item.party_request_id else "workshops"
@@ -53,6 +92,8 @@ def group_key(item):
 
 def template_disabled(item):
     event = EVENTS[0] if item.party_request_id else EVENTS[1]
+    if event in item.profile.notification_preferences:
+        return not item.profile.notification_preferences[event]
     return SchoolEmailTemplate.objects.filter(school_id=item.profile.school_id, purpose="bookings",
         booking_event=event, is_active=False).exists()
 

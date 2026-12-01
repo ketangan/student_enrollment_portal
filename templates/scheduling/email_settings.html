@@ -1,10 +1,10 @@
 {% extends 'shared/settings_base.html' %}
 {% load static %}
 {% block title %}Email settings{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review">{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261130-notification-preferences-2">{% endblock %}
 {% block settings_content %}
 <div class="settings-surface shared-email-workspace">
 {% include 'shared/email_workspace.html' %}
 </div>
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'admin/email-template-tokens.js' %}?v=20261117-inline"></script><script defer src="{% static 'scheduling/email-editor.js' %}?v=20261119-compose"></script><script defer src="{% static 'scheduling/email-preview.js' %}?v=20261129-preview-toggle"></script><script defer src="{% static 'admin/email-delivery.js' %}"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'admin/email-template-tokens.js' %}?v=20261117-inline"></script><script defer src="{% static 'scheduling/email-editor.js' %}?v=20261130-notification-preferences"></script><script defer src="{% static 'scheduling/email-preview.js' %}?v=20261129-preview-toggle"></script><script defer src="{% static 'admin/email-delivery.js' %}"></script>{% endblock %}

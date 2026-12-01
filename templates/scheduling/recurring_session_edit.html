@@ -13,7 +13,7 @@
 {% include 'scheduling/weekday_times.html' %}
 <div class="recurring-capacity"><label for="{{ form.capacity.id_for_label }}">Seats per session <small>Was {{ session.capacity }}</small></label>{{ form.capacity }}{{ form.capacity.errors }}</div>
 <div data-session-live-review aria-live="polite">{% include 'scheduling/recurring_session_review.html' %}</div>
-{% include 'scheduling/notify_customers.html' %}
+{% include 'scheduling/staff_notification.html' %}
 <p data-session-conflict role="status"{% if not conflict_count %} hidden{% endif %}>{% if conflict_count %}Resolve {{ conflict_count }} conflict{{ conflict_count|pluralize }} before saving.{% endif %}</p>
 <div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{{ setup_return_url }}">Cancel</a>{% endif %}<button type="submit" class="primary"{% if conflict_count or form.errors %} disabled{% endif %}>Save</button></div>
 </form></section>{% endblock %}

@@ -66,7 +66,7 @@ def test_following_scope_only_changes_linked_sessions_and_preserves_bookings(not
     route = path(s, "edit") + f"?session={second.pk}"
     response = s.client.get(route, **HEADER)
     day = timezone.localtime(second.starts_at, ZoneInfo(s.location.timezone_name)).weekday()
-    assert set(response.context["form"].fields) == {"start_time", "preview_token", "scope", "duration_minutes", "capacity", "notify_customers", f"weekday_time_{day}"}
+    assert set(response.context["form"].fields) == {"start_time", "preview_token", "scope", "duration_minutes", "capacity", "notify_customers", "notification_template", "customer_message", f"weekday_time_{day}"}
     data = {**data_for(s), "start_time": "14:00", "scope": "following", "notify_customers": "1"}
     response = s.client.post(route, data, HTTP_X_SESSION_PREFLIGHT="1")
     assert response.status_code == 200, response.content.decode()

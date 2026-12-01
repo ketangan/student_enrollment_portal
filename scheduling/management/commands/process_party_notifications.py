@@ -25,6 +25,8 @@ class Command(BaseCommand):
         profiles = SchedulingProfile.objects.select_related("school").filter(
             Q(party_notifications_enabled=True) | Q(workshop_notifications_enabled=True)
             | Q(appointment_reminders_enabled=True)
+            | Q(payment_confirmations_enabled=True) | Q(refund_confirmations_enabled=True)
+            | ~Q(notification_preferences={})
             | Q(school__is_demo=True, school__slug__in=demo_slugs), enabled=True)
         profiles = scope_deployment_schools(profiles, "school__")
         if options["all_schools"]:
@@ -44,6 +46,8 @@ class Command(BaseCommand):
             if options["all_schools"] and not (live_enabled(profile) or demo_delivery_enabled(profile)):
                 continue
             try:
+                from scheduling.financial_notifications import capture_due
+                capture_due(profile)
                 reservations = profile.reservations.filter(Q(party_request__isnull=False) | Q(workshop_request__isnull=False),
                     state="confirmed", starts_at__gt=timezone.now())
                 if profile.school.is_demo:

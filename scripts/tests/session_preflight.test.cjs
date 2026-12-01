@@ -7,19 +7,20 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 
 function page(live = false) {
   const message = {}, submit = {}, listeners = {}, timers = [], requests = [];
-  const notification = {};
+  const notification = {}, events = [];
   const review = {innerHTML:'', querySelector(selector){return selector.includes('highlight') ? this.innerHTML.includes('changed') : this.innerHTML.includes('customers');}, replaceChildren(){this.innerHTML='';}}, token = {value:''}, customers = {};
   let value = 0;
   const form = {dataset:{}, isConnected:true, matches:() => true,
     querySelector:s => s === '.session-notify' ? notification : s.includes('conflict') ? message : s.includes('live-review') ? (live ? review : null) : s.includes('review_token') ? token : s === '.session-customers' ? customers : submit,
-    addEventListener:(name, fn) => {listeners[name] = fn;}};
+    addEventListener:(name, fn) => {listeners[name] = fn;},dispatchEvent:event=>events.push(event)};
   const window = {};
   vm.runInNewContext(source, {window, document:{querySelectorAll:() => []},
+    CustomEvent:class {constructor(type,options){this.type=type;this.detail=options.detail;}},
     setTimeout:fn => {timers.push(fn);return timers.length;}, clearTimeout() {},
     FormData:class {constructor(form){this.form=form;} entries(){return [['duration', value], ['review_token',token.value]];}},
     fetch:(url, options) => new Promise((resolve,reject) => requests.push({url,options,resolve,reject}))});
   window.SessionPreflight.mount(form, '/sessions/1/edit/');
-  return {window,form,message,submit,review,token,customers,notification,listeners:{...listeners,input(){value++;listeners.input();},change(){value++;listeners.change();}},rawListeners:listeners,timers,requests};
+  return {window,form,message,submit,review,token,customers,notification,events,listeners:{...listeners,input(){value++;listeners.input();},change(){value++;listeners.change();}},rawListeners:listeners,timers,requests};
 }
 
 test('notification requires both changed values and affected customers', async () => {
@@ -53,6 +54,12 @@ test('blur with unchanged values does not disable Save or send another check', a
   assert.equal(p.submit.disabled, false);
   assert.equal(p.timers.length, 0);
   assert.equal(p.requests.length, 1);
+});
+test('successful scope review forwards eligible recipients to the shared composer', async () => {
+  const p=page(true); p.listeners.input(); p.timers.pop()();
+  const recipients=[{id:1,name:'Alex'}];
+  p.requests[0].resolve({ok:true,json:async()=>({valid:true,review_token:'signed',review_html:'changed customers',notification_recipients:recipients})});
+  await tick(); assert.equal(p.events[0].type,'notificationrecipients'); assert.equal(p.events[0].detail,recipients);
 });
 
 test('conflicting previews block save; resolving the conflict enables it without writing', async () => {

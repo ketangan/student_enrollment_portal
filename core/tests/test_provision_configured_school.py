@@ -33,7 +33,7 @@ def test_clean_provisioning_and_repeat_preserves_edits(environment, mailoutbox):
     school = provision(environment, plan="starter")
     assert school.is_demo == (environment == "demo")
     assert not school.features.email_notifications_enabled
-    assert not school.features.family_portal_enabled
+    assert school.features.family_portal_enabled
     assert SchoolProgram.objects.filter(school=school).count() == 4
     assert not Submission.objects.filter(school=school).exists()
     assert not Lead.objects.filter(school=school).exists()
@@ -136,4 +136,4 @@ def test_hosted_forms_persist_and_deliver_actual_confirmations(client, mailoutbo
         confirmation = next(message for message in mailoutbox if message.to == ["registration@example.com"])
         assert "not confirmed yet" in confirmation.body
         assert confirmation.alternatives
-        assert "/status/" not in confirmation.body
+        assert "/status/" in confirmation.body

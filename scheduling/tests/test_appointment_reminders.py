@@ -18,6 +18,31 @@ from scheduling.tests.test_staff_workshops import intake, create
 pytestmark = pytest.mark.django_db
 
 
+@pytest.mark.parametrize('state', ['incomplete', 'complete', 'completed_after_queue', 'prepared'])
+def test_workshop_selection_prompt_is_conditional_and_refreshed_before_send(intake, state, mailoutbox):
+    item = create(intake)
+    intake.profile.workshop_notifications_enabled = False
+    intake.profile.save()
+    BookingMessage.objects.all().delete()
+    due = item.starts_at - timedelta(hours=24)
+    Reservation.objects.filter(pk=item.pk).update(created_at=due - timedelta(days=1))
+    if state == 'complete':
+        item.workshop_request.participants.update(selections_deferred=False)
+    if state == 'prepared':
+        Reservation.objects.filter(pk=item.pk).update(prepared_at=due)
+    with patch('django.utils.timezone.now', return_value=due):
+        message = capture(item)
+        prompt = reminders.SELECTION_PROMPT
+        assert (prompt in message.email_layout['paragraphs']) is (state in {'incomplete', 'completed_after_queue'})
+        if state == 'completed_after_queue':
+            item.workshop_request.participants.update(selections_deferred=False)
+        assert messaging.process_batch(item.profile_id) == 1
+    assert (prompt in mailoutbox[0].body) is (state == 'incomplete')
+    assert ('/workshop-selections/' in mailoutbox[0].body) is (state == 'incomplete')
+    message.refresh_from_db()
+    assert (prompt in message.email_layout['paragraphs']) is (state == 'incomplete')
+
+
 @pytest.fixture(autouse=True)
 def enable_reminders(stock, settings):
     stock.profile.appointment_reminders_enabled = True
@@ -283,7 +308,7 @@ def test_disabled_template_does_not_affect_other_event_or_school(stock, booking,
 
 @pytest.mark.parametrize('event', reminders.EVENTS)
 @pytest.mark.parametrize('branded', [False, True])
-def test_reminder_editor_can_disable_and_reenable_without_preview_reactivating(stock, event, branded):
+def test_reminder_editor_changes_wording_without_changing_delivery_preferences(stock, event, branded):
     from scheduling.booking_email_templates import seed_defaults
     stock.school.feature_flags = {'enable_email_branding': branded}
     stock.school.use_email_branding = branded
@@ -292,18 +317,15 @@ def test_reminder_editor_can_disable_and_reenable_without_preview_reactivating(s
     template = SchoolEmailTemplate.objects.get(school=stock.school, booking_event=event)
     path = reverse('scheduling:email_template_edit', args=[stock.school.slug, template.pk])
     response = stock.client.get(path)
-    active = response.context['template_form']['is_active']
-    assert not active.is_hidden and not active.field.disabled
-    assert '<label class="email-tls">' in response.content.decode()
+    assert 'is_active' not in response.context['template_form'].fields
     values = {'name': template.name, 'subject': template.subject, 'body': '<p>My reminder</p>'}
     assert stock.client.post(path, values).status_code == 302
     template.refresh_from_db()
-    assert not template.is_active
-    assert not stock.client.get(path).context['template_form']['is_active'].value()
+    assert template.is_active
     assert stock.client.post(path, {**values, 'action': 'preview', 'is_active': 'on'}).status_code == 200
     seed_defaults(stock.profile, events=reminders.EVENTS)
     template.refresh_from_db()
-    assert not template.is_active and template.body == '<p>My reminder</p>'
+    assert template.is_active and template.body == '<p>My reminder</p>'
     assert stock.client.post(path, {**values, 'is_active': 'on'}).status_code == 302
     template.refresh_from_db()
     assert template.is_active
@@ -317,16 +339,17 @@ def test_reminder_review_link_opens_scoped_template_without_creating_defaults_on
     SchoolEmailTemplate.objects.create(school=other, purpose='bookings', booking_event=reminders.EVENTS[0],
         name='Another reminder', subject='Other', body='Other')
     response = stock.client.get(path)
-    assert response.context['reminder_template_id'] is None
-    assert f'href="{email_path}?tab=templates"' in response.content.decode()
+    new_path = reverse('scheduling:email_template_new', args=[stock.school.slug]) + '?event=' + reminders.EVENTS[0]
+    assert f'href="{new_path}"' in response.content.decode()
+    assert stock.client.get(new_path).status_code == 200
     assert not SchoolEmailTemplate.objects.filter(school=stock.school).exists()
     seed_defaults(stock.profile, events=reminders.EVENTS)
     template = SchoolEmailTemplate.objects.get(school=stock.school, booking_event=reminders.EVENTS[0])
     template.is_active = False
     template.save()
     response = stock.client.get(path)
-    assert response.context['reminder_template_id'] == template.pk
-    assert f'href="{email_path}?tab=templates&amp;template={template.pk}"' in response.content.decode()
+    edit_path = reverse('scheduling:email_template_edit', args=[stock.school.slug, template.pk])
+    assert f'href="{edit_path}"' in response.content.decode()
     editor = stock.client.get(email_path, {'tab': 'templates', 'template': template.pk})
     assert editor.status_code == 200 and editor.context['selected_template'].pk == template.pk
     assert set(editor.context['email_templates'].values_list('booking_event', flat=True)) == set(reminders.EVENTS)

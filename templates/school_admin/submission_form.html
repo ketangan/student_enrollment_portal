@@ -5,6 +5,7 @@
 {% block content %}
 <main class="dash-main">
 <div style="max-width:760px;">
+  <a class="dash-form-back" href="{{ cancel_url }}">&larr; Back</a>
 
   <!-- Page heading -->
   <div class="dash-greeting" style="margin-bottom:16px;">
@@ -53,7 +54,7 @@
         <p style="font-size:13px;color:var(--dash-muted);margin:0 0 16px;">{{ section.description }}</p>
         {% endif %}
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;">
+        <div class="dash-form-grid">
           {% for field in section.fields %}
           <div style="{% if field.type == 'textarea' or field.type == 'waiver' or field.full_width %}grid-column:1/-1;{% endif %}">
 

@@ -80,14 +80,16 @@ def detail(request, school_slug, public_id):
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
-            return redirect("scheduling:message_detail", school_slug=school_slug, public_id=public_id)
+            if request.GET.get('history') != '1':
+                return redirect("scheduling:message_detail", school_slug=school_slug, public_id=public_id)
+        message.refresh_from_db()
     context = _context(request, profile, role, "guest_communication" if message.reservation_id else "messages")
     if message.notice_kind == "payment_request":
         context = _context(request, profile, role, "reservations")
-    from .party_notifications import live_enabled
+    from .party_notifications import delivery_allowed
     context["queue_available"] = message.can_queue and (not message.reservation_id
         or messaging.preview_enabled() and profile.message_preview_enabled
-        or live_enabled(profile) and message.reservation.order.environment == "live")
+        or delivery_allowed(message))
     blocker = messaging.unresolved_messages(profile, message.group_key).first() if message.state in {"queued", "retry"} else None
     from .models import VisitAccessGrant
     from .visits import enrollment_access
@@ -96,7 +98,7 @@ def detail(request, school_slug, public_id):
     may_open = role == "owner" and (not private_link or not (grant.booking.lead_id or grant.booking.admission_case_id)
         or enrollment_access(request.user, profile, owner=True))
     context.update(item=message, attempts=message.delivery_attempts.all(), error=error, blocker=blocker,
-        history_preview=request.method == "GET" and request.GET.get("history") == "1")
+        history_preview=request.GET.get("history") == "1")
     context["message_body"] = message.body if not private_link or may_open else "Private access link hidden. Only the authorized owner can inspect this local email."
     from .booking_email_templates import presentation
     visible = not private_link or may_open

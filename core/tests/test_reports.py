@@ -7,6 +7,22 @@ from django.utils import timezone
 
 from core.tests.factories import UserFactory, SchoolFactory, SubmissionFactory, SchoolAdminMembershipFactory
 from core.services.config_loader import load_school_config
+from core.models import SchoolProgram
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('slug', ['south-bay-music', 'learn-french-with-brigitte'])
+def test_report_tables_scroll_inside_shared_layout(client, slug):
+    school = SchoolFactory(slug=slug, plan='starter', program_field_key='instrument')
+    membership = SchoolAdminMembershipFactory(school=school)
+    client.force_login(membership.user)
+    program = SchoolProgram.objects.create(school=school, name='Piano', code='piano')
+    SubmissionFactory(school=school, program=program, data={'instrument': 'Piano'})
+    response = client.get(reverse('school_reports', kwargs={'school_slug': slug}))
+    assert response.status_code == 200
+    content = response.content.decode()
+    for label in ('Period comparison', 'Program enrollment breakdown'):
+        assert f'class="dash-table-scroll" role="region" aria-label="{label}" tabindex="0"' in content
 
 
 @pytest.mark.django_db

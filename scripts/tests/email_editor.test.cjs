@@ -14,7 +14,7 @@ function element(extra = {}) {
     ...extra};
 }
 
-function page({empty = false, template = false, saved = false, response = {message:'Test accepted'}, reject = false} = {}) {
+function page({empty = false, template = false, saved = false, deletable = false, response = {message:'Test accepted'}, reject = false} = {}) {
   const textarea = element({value: saved ? '<p>Draft</p>' : ''});
   const editor = element({contains: node => node === editor});
   const toolbar = element();
@@ -29,12 +29,16 @@ function page({empty = false, template = false, saved = false, response = {messa
   const menu = element({open: true, querySelector: () => menuSummary});
   const linkToken = template ? null : element();
   const linkNote = element(), linkHint = element(), testStatus = element();
+  const deleteOpen = element(), deleteKeep = element(), deleteFooter = element({hidden:false}), deleteInput = element({disabled:true});
+  const deleteConfirm = element({querySelector:() => deleteInput});
   const wrapper = {querySelector: selector => ({textarea, '[contenteditable]': editor,
     '[role="toolbar"]': toolbar, label}[selector])};
   const form = element({querySelector: name => ({'[data-email-editor]': wrapper, '[name="subject"]': subject,
     '[name="template"]': selector, '[name="link_token"]': linkToken,
     '[data-email-link-note]': linkNote, '[data-email-link-hint]': linkHint,
-    '[data-test-email-status]': testStatus}[name]), getAttribute: () => '/template/',
+    '[data-test-email-status]': testStatus, '[data-template-delete-open]': deletable ? deleteOpen : null,
+    '[data-template-delete-confirm]':deleteConfirm, '[data-template-footer]':deleteFooter,
+    '[data-template-delete-keep]':deleteKeep}[name]), getAttribute: () => '/template/',
     querySelectorAll: name => ({'[name="heading"]': [heading], '[data-token]': [token], '.email-insert-fields': [menu]}[name] || [])});
   const payload = {subject: 'Welcome', body: '<p>Ready</p>', link_token: 'signed-link', link_hint: 'Adds a guest details button.'};
   const range = {commonAncestorContainer: editor, cloneRange() { return this; },
@@ -58,9 +62,26 @@ function page({empty = false, template = false, saved = false, response = {messa
   vm.runInContext(tokensSource, context, {filename: 'static/admin/email-template-tokens.js'});
   vm.runInContext(source, context, {filename: 'static/scheduling/email-editor.js'});
   return {form, textarea, editor, subject, heading, selector, token, toolbar, linkToken, linkNote, linkHint,
-    selection, commands, alerts, document, window, testStatus, requests, menu, menuSummary};
+    selection, commands, alerts, document, window, testStatus, requests, menu, menuSummary,
+    deleteOpen, deleteKeep, deleteFooter, deleteInput, deleteConfirm};
 }
 const click = (element, button) => element.listeners.click({target: {closest: () => button}});
+
+test('saved message deletion requires inline confirmation and Keep restores focus', async () => {
+  const p = page({template:true, deletable:true});
+  p.deleteOpen.listeners.click();
+  assert.equal(p.deleteConfirm.hidden, false);
+  assert.equal(p.deleteFooter.hidden, true);
+  assert.equal(p.deleteInput.disabled, false);
+  assert.equal(p.deleteKeep.focused, true);
+  p.deleteKeep.listeners.click();
+  assert.equal(p.deleteConfirm.hidden, true);
+  assert.equal(p.deleteFooter.hidden, false);
+  assert.equal(p.deleteInput.disabled, true);
+  assert.equal(p.deleteOpen.focused, true);
+  await p.form.listeners.submit({submitter:{value:'delete'}, preventDefault() {assert.fail('Delete must not validate unsaved body');}});
+  assert.equal(p.alerts.length, 0);
+});
 
 test('insert field menu closes after selection and returns focus on Escape', () => {
   const p = page({template: true});

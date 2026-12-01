@@ -3,7 +3,7 @@
 {% block page_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 {% if simplified_school %}{% include 'scheduling/school/lesson_form_back.html' %}{% elif school_layout %}<a class="back-link" href="{% url 'scheduling:lessons' school_slug=business.slug %}">Lessons</a>{% else %}<a class="back-link" href="{% url 'scheduling:workspace' school_slug=business.slug %}">Workspace</a>{% endif %}
-<section data-inline-editor>
+<section data-inline-editor{% if simplified_school %} class="school-lesson-editor"{% endif %}>
 <h2>{{ title }}</h2>
 {% if credit %}<p>{{ credit.snapshot.student }} &middot; {{ credit.snapshot.service }} &middot; {{ credit.snapshot.duration_minutes }} minutes</p>{% endif %}
 {% if occurrence %}<p>{{ occurrence.series.snapshot.student }} &middot; {{ occurrence.starts_at|date:'D, M j, Y' }} at {{ occurrence.starts_at|time:'g:i A' }}</p>{% endif %}

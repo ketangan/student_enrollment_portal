@@ -49,6 +49,13 @@ def cancel_data(s, **changes):
 
 def review(s, action, data):
     path = url(s, "session_cancel" if action == "cancel" else "session_edit", pk=s.session.pk)
+    if action == 'cancel':
+        # Bulk callers still use the shared service's explicit review protocol.
+        submitted = QueryDict(mutable=True)
+        submitted.update(data)
+        saved, form, preview = session_changes.save(s.user, s.school.slug, s.session.pk, action, submitted, preview_only=True)
+        assert not saved and preview
+        return path, {**data, 'review_token': form['review_token'].value()}
     response = s.client.post(path, data, **HEADER)
     assert response.status_code == 200, response.context["form"].errors
     assert response.context["preview"]
@@ -179,7 +186,9 @@ def test_session_editor_shows_compact_customer_contacts(notifications, headers):
     assert source.purchaser_name not in html
     assert source.purchaser_email in html and source.purchaser_phone not in html
     assert 'class="session-customer-seats">2 seats' in html
-    assert 'data-notify-customers checked' in html
+    from pytest_django.asserts import assertInHTML
+    assertInHTML('<input type="checkbox" data-notify-customers data-notification-toggle checked>', html)
+    assert 'data-staff-notification' in html
 
 
 def test_move_review_shows_contacts_without_payment_or_local_email_noise(notifications):
@@ -207,12 +216,12 @@ def test_move_review_shows_contacts_without_payment_or_local_email_noise(notific
 def test_cancel_review_only_shows_money_when_relevant(notifications, paid):
     s = notifications
     booked(s) if paid else reserve(s)
-    response = s.client.post(url(s, "session_cancel", pk=s.session.pk), cancel_data(s), **HEADER)
+    response = s.client.get(url(s, "session_cancel", pk=s.session.pk), **HEADER)
     assert response.status_code == 200
     assert (b"Payment received" in response.content) == paid
-    assert (b"No refunds will be issued" in response.content) == paid
+    assert (b"Cancel without refund keeps existing payments" in response.content) == paid
     assert b'class="booking-danger booking-danger-solid"' in response.content
-    assert response.context["preview"]["show_payments"] == paid
+    assert response.context["cancellation_paid"] == paid
 
 
 @pytest.mark.parametrize("delivery", [False, True])

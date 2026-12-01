@@ -1,5 +1,6 @@
 """Opt-in booking email presentation; existing outbox eligibility owns delivery."""
 import re
+from copy import copy
 from datetime import datetime
 from html import unescape
 from zoneinfo import ZoneInfo
@@ -8,7 +9,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
-from django.utils.html import strip_tags
+from django.utils.html import strip_tags, escape
 
 from core.models import SchoolEmailTemplate
 from core.services.email_content import clean_html, render_tokens, transport_html
@@ -17,6 +18,12 @@ from core.services.url_builder import app_reverse, demo_reverse
 
 
 DEFAULTS = {
+    "payment_received": ("Payment confirmation", "Your payment has been received", "both", "none",
+        "Thank you. We have received your payment for this reservation."),
+    "refund_completed": ("Refund confirmation", "Your refund has been completed", "both", "none",
+        "The refund amount shown below has been completed. Your bank may take additional time to display it."),
+    "booking_canceled": ("Reservation cancellation", "Your reservation has been canceled", "both", "none",
+        "Your reservation has been canceled. Please contact us if you would like to book another date."),
     "party_appointment_reminder": ("Party appointment reminder", "Your upcoming party", "party", "none",
         "We look forward to seeing you for your party. Your reservation details are below."),
     "workshop_appointment_reminder": ("Workshop appointment reminder", "Your upcoming workshop", "workshop", "none",
@@ -77,6 +84,9 @@ def seed_defaults(profile, *, events=None):
     from .models import SchedulingProfile
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
     for event in DEFAULTS if events is None else events:
+        from .financial_notifications import EVENTS, enabled as financial_enabled
+        if event in EVENTS and not financial_enabled(profile, event):
+            continue
         if event.endswith('_appointment_reminder') and not profile.appointment_reminders_enabled:
             continue
         template = default_template(profile.school, event)
@@ -89,7 +99,7 @@ def brand(profile):
     return school_brand(profile.school)
 
 
-def facts(item, event, *, before=None, refund_requested=False, customer_message=""):
+def facts(item, event, *, before=None, refund_requested=False, customer_message="", financial=None, money=None):
     from . import guest_lists, workshop_followup
     from .checkout import payment_request_url
     from core.payments.checkout import amount_due
@@ -143,46 +153,87 @@ def facts(item, event, *, before=None, refund_requested=False, customer_message=
     if event == "rescheduled":
         paragraphs.append("Your agreed price and payments have not changed.")
     if event in {"booking_updated", "party_appointment_reminder", "workshop_appointment_reminder"}:
-        money = totals(item.order)
+        money = money or totals(item.order)
         currency = item.order.currency.upper()
         details.extend([("Reservation total", f"{currency} {money['total']:.2f}"),
             ("Balance due", f"{currency} {money['outstanding']:.2f}")])
-    if event == "canceled" and refund_requested:
+    if event in {"canceled", "booking_canceled"} and refund_requested:
         paragraphs.append("A refund has been requested to the original payment method. Processing time depends on the payment provider.")
     if customer_message:
         paragraphs.append(customer_message)
-    return {"details": details, "paragraphs": paragraphs, "actions": actions}
+    result = {"details": details, "paragraphs": paragraphs, "actions": actions}
+    if financial:
+        details.extend(financial["details"])
+        paragraphs.extend(financial["paragraphs"])
+        result["financial_evidence"] = financial["evidence"]
+    return result
 
 
 def payload(item, event, subject, body, **context):
     from .reservation_email import variables
+    selection = context.pop('notification_template', None)
+    if selection:
+        from .staff_notifications import selected_template
+        template = selected_template(item.profile, event, 'party' if item.party_request_id else 'workshop', selection)
+        if selection == 'custom':
+            values = {**variables(item), 'business_name': brand(item.profile)['brand']}
+            return {'subject': render_tokens(template.subject, values).replace('\r', ' ').replace('\n', ' ')[:200],
+                'body': '<p>' + str(escape(context.get('customer_message', '').strip())).replace('\n', '<br>') + '</p>',
+                'email_layout': {**brand(item.profile), 'heading': '', 'details': [], 'paragraphs': [], 'actions': []}}
+        if template.booking_kind == 'both':
+            template = copy(template)
+            template.booking_kind = 'party' if item.party_request_id else 'workshop'
+        context['customer_message'] = ''
+        details = facts(item, event, **context)
+        from .reservation_email import customer_link
+        event_actions = {action['kind']: action for action in details['actions']}
+        details['actions'] = [link for kind in selected_links(template)
+            if (link := event_actions.get(kind) or customer_link(item, kind))]
+        values = {**variables(item), 'business_name': brand(item.profile)['brand']}
+        data = render_payload(item.profile, template, values, details)
+        data['email_layout']['staff_message'] = clean_html(render_tokens(template.body, values, html=True))
+        return data
     template = SchoolEmailTemplate.objects.filter(school=item.profile.school, purpose="bookings",
-        booking_event=event, is_active=True).first()
+        booking_event=event).first()
+    if template and not template.is_active and event not in item.profile.notification_preferences:
+        template = None
+    replacement = context.get('customer_message', '').strip() if event in {'canceled', 'booking_canceled'} else ''
     if template is None:
-        if not enabled(item.profile.school):
+        if not enabled(item.profile.school) and not replacement:
             return {"subject": subject, "body": body}
         template = default_template(item.profile.school, event)
     from .reservation_email import customer_link
-    details = facts(item, event, **context)
+    if event in {'booking_canceled', 'payment_received', 'refund_completed'} and template.booking_kind == 'both':
+        template = copy(template)
+        template.booking_kind = 'party' if item.party_request_id else 'workshop'
+    details = facts(item, event, **{**context, 'customer_message': ''} if replacement else context)
     event_actions = {action['kind']: action for action in details['actions']}
     details['actions'] = [link for kind in selected_links(template)
         if (link := event_actions.get(kind) or customer_link(item, kind))]
     for action in details['actions']:
         if action['kind'] == 'payment':
             action['label'] = 'Make payment'
-    return render_payload(item.profile, template, variables(item), details)
+    data = render_payload(item.profile, template, variables(item), details, replacement=replacement)
+    if event == 'workshop_appointment_reminder':
+        from .appointment_reminders import selection_layout, selection_link
+        data['email_layout'] = selection_layout(data['email_layout'], selection_link(item))
+    return data
 
 
-def render_payload(profile, template, values, details):
+def render_payload(profile, template, values, details, *, replacement=''):
     values = {**values, 'customer_name': values.get('customer_name', values.get('full_name', '')),
         'business_name': brand(profile)['brand']}
     details = {**details, 'actions': [a for a in details.get('actions', [])
         if a.get('kind') in selected_links(template)]}
-    if template.booking_event:
+    if template.booking_event and not replacement:
         details['details'] = [(label, value) for label, value in details.get('details', [])
             if label not in {'Package', 'Workshop', 'Location', 'Room', 'Starts', 'Ends', 'Participants'}]
     subject = render_tokens(template.subject, values).replace("\r", " ").replace("\n", " ")
-    return {"subject": subject[:200], "body": clean_html(render_tokens(editable_body(template), values, html=True)),
+    body = clean_html(render_tokens(editable_body(template), values, html=True))
+    if replacement:
+        # Staff text is literal, never rich HTML or a second template language.
+        body = '<p>Hi ' + str(escape(values.get('first_name', values['customer_name']))) + ',</p><p>' + str(escape(replacement)).replace('\n', '<br>') + '</p>'
+    return {"subject": subject[:200], "body": body,
         "email_layout": {**brand(profile), "branded": enabled(profile.school),
             "heading": render_tokens(template.heading, values), **details}}
 
@@ -190,6 +241,8 @@ def render_payload(profile, template, values, details):
 
 
 def make_email(message, legacy_factory, **kwargs):
+    from .appointment_reminders import refresh_selection_prompt
+    refresh_selection_prompt(message)
     if not message.email_layout:
         email = legacy_factory(subject=message.subject, body=message.body, **kwargs)
         if message.is_html:
@@ -200,6 +253,12 @@ def make_email(message, legacy_factory, **kwargs):
     email = EmailMultiAlternatives(subject=message.subject, body=text, **kwargs)
     email.attach_alternative(html, "text/html")
     return email
+
+
+def preview_content(data):
+    html = (presentation(data['body'], data['email_layout'], preview=True)[1]
+        if data.get('email_layout') else '<div style="white-space:pre-wrap;font:16px/1.5 sans-serif;padding:16px">' + str(escape(data['body'])) + '</div>')
+    return {'subject': data['subject'], 'html': html}
 
 
 def preview(profile, template):
@@ -217,12 +276,20 @@ def preview(profile, template):
     if template.booking_event == "rescheduled":
         details["details"].insert(1, ("Previous time", "Nov 24, 2026, 9:00 AM PST"))
         details["paragraphs"].append("Your agreed price and payments have not changed.")
+    if template.booking_event == "payment_received":
+        details["details"].extend([("Payment received", "USD 150.00"), ("Balance due", "USD 350.00")])
+    if template.booking_event == "refund_completed":
+        details["details"].append(("Amount refunded", "USD 150.00"))
     if not template.booking_event:
         details["details"] = []
     details['actions'] = [{'kind': key, 'label': ('Add guest details' if template.booking_kind == 'party'
         else 'Update participant selections') if key == 'guests' else label, 'url': 'https://example.invalid/preview'}
         for key, label in LINK_CHOICES if key in selected_links(template)]
     data = render_payload(profile, template, values, details)
+    if template.booking_event == "workshop_appointment_reminder":
+        from .appointment_reminders import selection_layout
+        data['email_layout'] = selection_layout(data['email_layout'],
+            {'kind': 'guests', 'label': 'Complete design selections', 'url': 'https://example.invalid/preview'})
     return {"subject": data["subject"], "html": presentation(data["body"], data["email_layout"], preview=True)[1]}
 
 

@@ -99,6 +99,8 @@ def setup(request, school_slug):
     context["availability"] = context["availability"].select_related("teacher", "location")
     context["closures"] = context["closures"].select_related("teacher", "location")
     context["students"] = context["students"].select_related("household")
+    if context["simplified_school"] and context["setup_section"] == "students":
+        return render(request, "scheduling/school/students.html", context)
     if context["simplified_school"] and context["setup_section"] in {"teachers", "services"}:
         teacher_id = request.GET.get("teacher", "")
         teacher = get_object_or_404(context["teachers"], pk=teacher_id if teacher_id.isdigit() else 0) if teacher_id else None
@@ -143,6 +145,14 @@ def edit_setup(request, school_slug, kind, pk=None):
     context = _context(request, profile, role, "lessons")
     context.update(form=form, title=f'{"Edit" if pk else "Add"} {LABELS[kind]}', submit_label="Save",
         setup_section="students" if kind in {"students", "households"} else "teachers")
+    if context["simplified_school"] and kind in {"students", "households"}:
+        from django.urls import reverse
+        context["setup_return_url"] = reverse("scheduling:lesson_setup", kwargs={"school_slug": school_slug}) + "?section=students"
+        context["setup_return_label"] = "Students"
+        if kind == "households":
+            context["title"] = f'{"Edit" if pk else "Add"} contact'
+        elif "household" in form.fields:
+            form.fields["household"].label = "Contact"
     if context["simplified_school"] and kind in {"services", "teachers"}:
         from django.urls import reverse
         context["setup_kind"] = kind

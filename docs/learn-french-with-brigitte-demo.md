@@ -6,7 +6,77 @@ as recorded in `docs/release-tracker.md`. Hosted deployment/provisioning and inb
 checks remain pending. Nothing has been sent to Brigitte. Customer private-lesson
 self-booking is excluded. Existing SBMC and Plushie workflow defaults are unchanged.
 
-## Public Navigation Cleanup
+## Admin Alignment (November 29, Local Review)
+
+- Reuses SBMC's standard enrollment admin templates, controls and stylesheet:
+  Dashboard, Submissions, Leads, Reports and Settings. No custom admin skin.
+- Removed the demo's arbitrary disabled enrollment feature overrides. Features
+  inherit the existing custom-plan defaults, as SBMC does; form fields, program
+  names and configured status choices remain school data.
+- Scheduling was initially disabled during admin alignment. The local staff
+  scheduling follow-up below supersedes that temporary restriction.
+- 58 targeted tests passed in 7.73 seconds, unchanged source fingerprint:
+  `test-results/workshop-adjustments-1796007781/`. Covers configuration, school
+  isolation, form delivery, standard admin routes and settings layout.
+- Chrome desktop 1440x900: reviewed dashboard, submissions/detail/edit, leads/
+  detail, reports and all settings tabs; compared SBMC dashboard/detail directly.
+  Phone 390x844: dashboard, submission detail and Forms settings. Submission
+  detail also checked at 768x1024 and 1024x768. Fixed shared dashboard grid
+  overflow so wide tables scroll internally. Physical Android and virtual
+  keyboard behavior remain unverified; existing compact SBMC controls retained.
+- This follow-up is local and unpushed. The earlier full-suite pass does not
+  cover these changes. Hosted setup and verification remain separate.
+
+### Follow-up Admin Layout Audit
+
+- Fixed Leads action-column spacing, phone overflow in Reports and the email
+  editor, responsive contact/submission forms, and consistent form back links.
+- 129 targeted tests passed; evidence:
+  `test-results/workshop-adjustments-1796009129/`. Chrome checks covered desktop
+  1440x900, phone 390x844, and tablet 768x1024/1024x768 emulation across Dashboard,
+  Leads, Submissions, Reports, Settings and related forms. Physical devices were
+  not tested. These changes remain local and require release-batch verification.
+
+### Staff Scheduling: Enabled Locally
+
+- Preserve the standard enrollment admin shell and existing features. Add staff
+  scheduling through existing capabilities, services and shared controls, not a
+  new school-specific interface or a switch to the booking portal's navigation.
+- Reviewed the retained lesson/teacher fixtures and enabled staff lesson routes.
+  Keep public private-lesson self-booking excluded until separately
+  approved; enabling staff scheduling must not expose it automatically.
+- Match the current admin widths, typography, tables, buttons and back navigation
+  on every enabled scheduling screen, including teacher availability, forms and
+  settings. Use inline editing where the existing controls support it.
+- Acceptance: desktop/phone visual checks, working create/edit/move/cancel flows,
+  availability and conflict validation, scoped permissions and cross-school tests.
+  SBMC and Plushie defaults must remain unchanged. Local review precedes hosting.
+- The school now enables lessons, recurring lessons, student/contact management
+  and teacher availability through existing scoped capabilities. The shared
+  enrollment header is reused on scheduling pages; no customer-specific skin.
+- Practical workflow: review an inquiry, add its contact and student under
+  Schedule > Students, set teaching hours under Teachers & availability, then
+  schedule a one-off lesson or weekly series. Existing conflict checks and
+  reschedule/cancel services apply. Inquiry-to-student conversion is manual.
+- This is staff scheduling, not public self-booking. Lesson scheduling does not
+  collect fees or send customer emails. Availability and lesson times are sample
+  data, not Brigitte's confirmed teaching hours. Do not present this as a complete
+  online paid-booking workflow.
+- Local data cleanup renamed 11 explicitly identified manual-review records;
+  QA/Mobile QA names were not part of the YAML seed. No customer data was deleted.
+  The seed contains realistic names and creates eight sample lesson occurrences.
+  Sample customers remain excluded from production provisioning.
+- Targeted checks: 450 passed in 65.15 seconds; evidence:
+  `test-results/workshop-adjustments-1796011704/`. The final table-layout correction
+  passed 167 focused tests in `test-results/workshop-adjustments-1796011796/`.
+  Browser checks completed
+  contact/student creation, lesson creation, rescheduling and cancellation.
+  Chrome desktop emulation covered 1440x1000, 390x844, 768x1024 and 1024x768
+  across schedule/list/calendar, teachers, students and lesson forms/details.
+  No page overflow or JavaScript errors. Physical Android remains unverified.
+- Local, unpushed. Full release regression and hosted verification are pending.
+
+## Public Navigation Cleanup History
 
 - Brigitte disables the optional public school hub using
   `scheduling.navigation.public_page_enabled: false`. Its old `/school/` URL
@@ -25,7 +95,8 @@ self-booking is excluded. Existing SBMC and Plushie workflow defaults are unchan
 
 - Inquiry and registration are enabled locally. Both browser submissions reached
   their confirmation screens in Chrome desktop; required-field validation was
-  also exercised. Synthetic records are named Provisioning Review.
+  also exercised. Those manual-review records were subsequently renamed in the
+  local sample-data cleanup described above.
 - Customer confirmations are enabled in YAML. The local school email flag is
   enabled and staff alerts are addressed to ketan@mypontora.com. Customer
   confirmations go to the entered customer address, not the staff alert address.
@@ -72,10 +143,8 @@ self-booking is excluded. Existing SBMC and Plushie workflow defaults are unchan
 - Admin: http://127.0.0.1:8002/schools/learn-french-with-brigitte/admin/
 - Inquiry: http://127.0.0.1:8002/schools/learn-french-with-brigitte/lead/
 - Registration: http://127.0.0.1:8002/schools/learn-french-with-brigitte/apply/
-- Schedule: http://127.0.0.1:8002/bookings/learn-french-with-brigitte/school/schedule/
 
 Local admin: `brigitte_admin`, password `admin`.
-Local teacher: `brigitte_teacher`, password `admin`.
 These are local review credentials, not production credentials.
 
 ## Scope
@@ -83,15 +152,15 @@ These are local review credentials, not production credentials.
 - Branded inquiry and registration forms using the existing form services.
 - Existing dashboard, submissions, leads, follow-ups, programs and reports.
 - Four programs, 24 sample registrations and eight sample inquiries.
-- Staff scheduling, one teacher, weekly availability and eight lesson occurrences.
+- Standard enrollment administration with staff scheduling and teacher availability.
 - Five integration previews: dedicated page, below class information, dialog,
   link-out and standalone form. These demonstrate placement, not a complete
   duplicate of the WordPress website.
 
 Registrations are requests for review, not paid or confirmed class bookings.
-Program rosters use the enrollment/submission workflow. Sample calendar lessons
-illustrate staff scheduling, not group-class checkout. Teacher access uses the
-existing restricted self-service permissions. No payment account is connected;
+Program rosters use the enrollment/submission workflow. Private tutoring schedules
+use the existing lesson services, separately from enrollment review.
+No payment account is connected;
 the local server uses an in-memory email backend. Customer confirmations and
 staff alerts are enabled locally but captured rather than delivered externally.
 
@@ -105,14 +174,14 @@ clean provisioning command below supports hosted inquiry/registration setup.
 | Area | Current state | Required before hosted use |
 | --- | --- | --- |
 | Inquiry and registration | Working locally; hosted setup command implemented | Run guarded provisioning after deployment, then hosted end-to-end checks |
-| Admin and teacher workspace | Local accounts and sample records | Hosted demo accounts/data and permission verification; mobile staff checks remain pending |
+| Admin workspace | Standard SBMC admin and staff scheduling locally | Hosted demo accounts/data, scheduling profile and permission verification |
 | Customer email | Triggers enabled; local mail captured | Run provisioning with explicit email activation and verify actual customer/staff inbox delivery through Pontora |
 | Payments | Disconnected and outside this demo scope | Separate approved payment setup and verification |
 | Customer private-lesson booking | Excluded by configuration | Separate enablement/implementation and verification, not automatic on demo |
-| Application status portal | Disabled intentionally; confirmation no longer links to it | Only enable deliberately if included in the agreed demo scope |
-| Mobile/desktop compatibility | Customer pages checked; staff mobile pending | Complete staff mobile checks; tablets are not required for this prospect |
+| Application status portal | Uses standard plan capability, as SBMC does | Verify hosted confirmation and status link |
+| Mobile/desktop compatibility | Customer pages and key admin pages checked locally | Verify deployed pages; physical-device checks are separate |
 
-Before publication: complete the remaining staff mobile checks, verify the final
+Before publication: verify the final
 release batch, run the guarded hosted demo setup below, and verify the
 deployed demo. Do not weaken the local seed guard or copy local credentials into
 hosted access without an approved access plan. Local-review approval is not a
@@ -171,8 +240,9 @@ env PYTHONPATH=/Users/njulka/.codex/visualizations/2026/08/07/019fd9a2-8b5e-7f93
 
 The command refuses nonlocal databases, live schools, enabled delivery/payment
 settings and unrelated accounts. Re-running preserves passwords and registration
-edits. Review edited availability before reseeding: configured sample windows are
-ensured, so this is not a scheduling migration tool.
+edits. Scheduling fixtures are skipped when `demo_seed.include_scheduling` is false.
+This does not disable an existing profile: explicitly set that school's
+`SchedulingProfile.enabled` to false when retiring a previously enabled demo flow.
 Email is now enabled on the local school, so the sample seed will deliberately
 refuse a rerun. Do not disable delivery or weaken its guard just to reseed.
 
@@ -201,18 +271,20 @@ production service with `--environment production --plan <approved-plan>`, the
 approved owner and staff recipients, and a new strong password. First dry-run,
 then apply and verify. Never migrate the demo's synthetic customers to production.
 
-`scheduling.workflows.lesson_self_booking: false` hides/blocks public
-trial booking while preserving staff scheduling. The default is true for existing
-configurations; no existing school is opted into new behavior.
+`scheduling.workflows.lesson_self_booking: false` also blocks public trial booking.
+The local scheduling profile is enabled; form provisioning alone creates no
+teachers, students, availability or lesson fixtures.
+Other schools' defaults remain unchanged.
 
 ## Review Steps
 
 1. Submit an inquiry and registration with synthetic details. Find them in
    Leads/Submissions; edit a status and follow-up date.
 2. Review Programs and Reports for meaningful labels and sample data.
-3. Open Schedule, then Teachers & availability. Browse the upcoming week and
-   edit a weekly availability window. Review the teacher's restricted workspace
-   with its separate login.
+3. Check Settings, inline application editing and lead follow-ups against SBMC.
+   Schedule must preserve the same header and navigation. Under Students, add a
+   contact and student; schedule one lesson, move it and cancel it. Review weekly
+   hours and time off under Teachers & availability. Public trial booking stays off.
 4. Try the integration options and forms on a phone and computer. Choose which placement to
    present; these are alternatives, not five required workflows.
 

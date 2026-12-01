@@ -75,11 +75,59 @@ test('native disclosures load only the opened email and retain it when collapsed
   assert.equal(p.target.children[0], first.root);
 });
 
-test('inline history is read-only and never attaches delivery action handlers', async () => {
+test('inline history does not attach legacy delivery actions', async () => {
   const p = setup(); const first = p.response(); p.responses.push(first.value); p.toggle(); await tick();
   assert.equal(first.editor.listeners.submit, undefined);
   assert.equal(p.requests.length, 1);
   assert.equal(p.status.textContent, '');
+});
+
+function resendForm() {
+  const form = new Element(), button = new Element();
+  form.action = new Element(); // A named input shadows HTMLFormElement.action.
+  form.getAttribute = name => name === 'action' ? '/protected/messages/0/?history=1' : null;
+  form.button = button;
+  form.querySelector = () => button;
+  return form;
+}
+
+test('resend submits once, replaces status and never reloads the page', async () => {
+  const p = setup(), form = resendForm();
+  p.responses.push(p.response().value); p.toggle(); await tick();
+  let finish;
+  p.responses.push(new Promise(resolve => {finish = resolve;}));
+  const event = {target:{closest:() => form}};
+  p.target.fire('submit', event); p.target.fire('submit', event);
+  assert.equal(p.requests.length, 2);
+  assert.equal(p.requests[1].method, 'POST');
+  assert.equal(p.requests[1].url, '/protected/messages/0/?history=1');
+  assert.equal(p.requests[1].credentials, 'same-origin');
+  assert.equal(p.requests[1].body.form, form);
+  assert.equal(form.button.disabled, true);
+  const queued = p.response({label:'Queued', form:false});
+  finish(queued.value); await tick();
+  assert.equal(p.target.children[0], queued.root);
+  assert.equal(p.badge.children[0].textContent, 'Queued');
+  assert.equal(p.status.textContent, 'Email queued.');
+  p.target.fire('submit', {target:{closest:() => null}});
+  assert.equal(p.requests.length, 2);
+});
+
+test('resend surfaces validation and requires reload after an ambiguous network result', async () => {
+  for (const failure of [new Error('offline'), {id:'another'}, {content:false}, {ok:false, status:400}]) {
+    const p = setup(), form = resendForm();
+    p.responses.push(p.response().value); p.toggle(); await tick();
+    const response = failure instanceof Error ? failure : p.response(failure).value;
+    p.responses.push(response);
+    p.target.fire('submit', {target:{closest:() => form}}); await tick();
+    if (failure.status === 400) assert.equal(p.status.textContent, '');
+    else {
+      assert.match(p.status.textContent, /Reload details/);
+      assert.equal(p.reload.hidden, false);
+      assert.equal(form.button.disabled, true);
+    }
+    assert.equal(p.requests.length, 2);
+  }
 });
 
 test('busy loads prevent duplicate requests without forcing disclosures open', async () => {

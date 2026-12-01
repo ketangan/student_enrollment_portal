@@ -2,6 +2,20 @@
 (() => {
   const form = document.querySelector('[data-email-form]');
   if (!form) return;
+  const deleteOpen = form.querySelector('[data-template-delete-open]');
+  if (deleteOpen) {
+    const confirmation = form.querySelector('[data-template-delete-confirm]');
+    const footer = form.querySelector('[data-template-footer]');
+    const keep = form.querySelector('[data-template-delete-keep]');
+    const toggle = open => {
+      confirmation.hidden = !open;
+      footer.hidden = open;
+      confirmation.querySelector('input').disabled = !open;
+      (open ? keep : deleteOpen).focus({preventScroll:true});
+    };
+    deleteOpen.addEventListener('click', () => toggle(true));
+    keep.addEventListener('click', () => toggle(false));
+  }
   const wrapper = form.querySelector('[data-email-editor]');
   const textarea = wrapper.querySelector('textarea');
   const editor = wrapper.querySelector('[contenteditable]');
@@ -102,6 +116,7 @@
     else selector.value = selectedTemplate;
   });
   form.addEventListener('submit', async event => {
+    if (event.submitter?.value === 'delete') return;
     sync();
     if (!editor.textContent.trim() || textarea.value.length > 20000) {
       event.preventDefault();

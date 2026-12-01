@@ -6,19 +6,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ booking_navigation.section.label|default:'Bookings' }}{% endblock %} | Pontora</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
-  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261123-editor-surface">
-  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261115-select-controls">
-  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261129-shared-settings">
+  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261130-shared-time-3">
+  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261129-admin-audit">
+  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261130-staff-composer">
   <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261129-settings-review">
   <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
 <link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261006-color-settings">
-{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261109-session-grids">{% endif %}
-{% if simplified_school %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261110-record-status">{% endif %}
+{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261129-inline-layout">{% endif %}
+{% if simplified_school %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261129-school-scheduling">{% endif %}
 {% include 'scheduling/date_picker_assets.html' %}
 {% block extra_css %}{% endblock %}
+<link rel="stylesheet" href="{% static 'scheduling/staff-notification.css' %}">
 </head>
 <body class="dash-body booking-admin{% if school_layout %} school-scheduling{% endif %}{% if simplified_school %} school-shell{% endif %}">
   <a class="skip-link" href="#content">Skip to content</a>
+  {% if school_shell %}
+  {% include 'school_admin/header.html' with school=school_shell.school active_nav=school_shell.active_nav leads_enabled=school_shell.leads_enabled broadcast_enabled=school_shell.broadcast_enabled is_editor=school_shell.is_editor billing_only=school_shell.billing_only scheduling_entry=school_shell.scheduling_entry now=school_shell.now %}
+  {% else %}
   <header class="dash-header{% if dashboard_location_form %} has-location-filter{% endif %}">
     <div class="dash-header-left">
       {% if branded_admin_demo %}
@@ -29,14 +33,10 @@
       {% endif %}
     </div>
     {% if business %}
-    <nav class="dash-nav" id="booking-nav" aria-label="{% if school_shell %}School{% else %}Bookings{% endif %}">
-      {% if school_shell %}
-      {% include 'school_admin/navigation_links.html' with school=school_shell.school active_nav=school_shell.active_nav leads_enabled=school_shell.leads_enabled broadcast_enabled=school_shell.broadcast_enabled is_editor=school_shell.is_editor billing_only=school_shell.billing_only scheduling_entry=school_shell.scheduling_entry %}
-      {% else %}
+    <nav class="dash-nav" id="booking-nav" aria-label="Bookings">
       {% for item in booking_navigation.sections %}
       <a href="{{ item.url }}" class="dash-nav-link{% if item.active %} dash-nav-link--active{% endif %}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
       {% endfor %}
-      {% endif %}
     </nav>
     {% endif %}
     <div class="dash-header-right">
@@ -52,6 +52,7 @@
       {% account_menu %}
     </div>
   </header>
+  {% endif %}
   {% if business.is_payment_overdue %}
   <div class="dash-trial-banner" role="status" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 20px;">
     <span>Subscription payment failed. Resolve it by {{ business.payment_grace_ends_at|date:"M j, Y, g:i A" }} to keep access.</span>
@@ -76,10 +77,12 @@
   <script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script>
   <script defer src="{% static 'scheduling/admin.js' %}?v=20261115-workshop-schedule"></script>
   <script defer src="{% static 'school_admin/column-filters.js' %}"></script>
-  <script defer src="{% static 'scheduling/session-preflight.js' %}?v=20261117-notify-changes"></script>
-  <script defer src="{% static 'scheduling/session-fields.js' %}?v=20261116-session-review"></script>
+  <script defer src="{% static 'scheduling/session-preflight.js' %}?v=20261130-staff-composer"></script>
+  <script defer src="{% static 'scheduling/session-fields.js' %}?v=20261130-shared-time"></script>
   <script defer src="{% static 'scheduling/reservation-fields.js' %}?v=20261123-editor-surface"></script>
   {% if simplified_school %}<script defer src="{% static 'scheduling/inline-editor.js' %}?v=20261109-grid-targets"></script>{% endif %}
   {% block scripts %}{% endblock %}
+  <script defer src="{% static 'scheduling/email-preview-size.js' %}"></script>
+  <script defer src="{% static 'scheduling/staff-notification.js' %}"></script>
 </body>
 </html>

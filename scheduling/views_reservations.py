@@ -17,7 +17,7 @@ from core.payments.service import totals
 from core.payments.models import PaymentAttempt, Refund
 from .access import get_staff_reservation, require_location_access, staff_locations
 from .models import PartyRequest
-from .reservation_forms import BookingRefundForm, CancellationForm, QuoteForm, ReservationFilterForm
+from .reservation_forms import BookingRefundForm, QuoteForm, ReservationFilterForm
 from .reservation_queries import ATTENTION, BALANCE_DUE, completion_filter_query, staff_reservations, filter_reservations, reservation_location, preparation_queue, hide_completed_reservations
 from .reservations import create_reservation, locked_profile
 from .views import _context
@@ -447,17 +447,33 @@ def preparation_update(request, school_slug, public_id):
 @login_required
 @require_http_methods(["GET", "POST"])
 def reservation_cancel(request, school_slug, public_id):
-    from .cancellation import cancel
+    from . import reservation_cancellation, reservation_email, staff_notifications
     from .views_recovery import process_refund
     profile, role = require_location_access(request.user, school_slug, "setup.edit", capability="reservations")
     from .calendar import editor_request
     calendar_editor = editor_request(request, profile)
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
     amounts = totals(item.order)
-    form = CancellationForm(request.POST if request.method == "POST" else None, unpaid=amounts["net_cents"] <= 0)
+    form = reservation_cancellation.form_for(request.user, item, request.POST if request.method == "POST" else None)
+    if request.method == 'POST' and (request.headers.get('X-Cancellation-Preview') == '1'
+            or request.headers.get('X-Notification-Preview') == '1'):
+        form.notification_preview = True
+        if not form.is_valid():
+            return JsonResponse({'error': 'Check the message and refund options.'}, status=400)
+        refund_requested = False
+        if form.cleaned_data['resolution'] == 'with_refund':
+            from .cancellation import refund_plan
+            try:
+                planned, _ = refund_plan(profile, item)
+                refund_requested = bool(planned)
+            except ValidationError as exc:
+                return JsonResponse({'error': ' '.join(exc.messages)}, status=400)
+        return JsonResponse(staff_notifications.preview_response(reservation_cancellation.content(item,
+            customer_message=form.cleaned_data['customer_message'],
+            refund_requested=refund_requested, notification_template=form.cleaned_data.get('notification_template'))))
     if request.method == "POST" and form.is_valid():
         try:
-            _, approved = cancel(request.user, school_slug, public_id, **form.cleaned_data)
+            _, approved = reservation_cancellation.save(request.user, school_slug, public_id, form.cleaned_data)
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
@@ -473,4 +489,12 @@ def reservation_cancel(request, school_slug, public_id):
             return redirect("scheduling:reservation_detail", school_slug=school_slug, public_id=public_id)
     context = detail_context(request, _context(request, profile, role, "reservations"), item)
     context.update(form=form, amounts=amounts, cancellation_review=True, calendar_editor=calendar_editor)
+    contact = reservation_email.variables(item)
+    customer = {'id': item.pk, 'name': contact['customer_name'], 'email': contact['email'],
+        'quantity': item.quantity, 'currency': item.order.currency.upper(), 'paid': amounts['net']}
+    context.update(customers=[customer], cancellation_seats=item.quantity,
+        cancellation_paid=amounts['net_cents'] > 0,
+        cancellation_recipients=[customer] if contact['email'] and reservation_email.enabled(item)
+            and (item.state == 'confirmed' or amounts['net_cents'] > 0) else [])
+    context.update(staff_notifications.context(form, context['cancellation_recipients'], heading='Email a cancellation notice'))
     return render(request, "scheduling/reservation_cancel.html", context, status=400 if request.method == "POST" else 200)

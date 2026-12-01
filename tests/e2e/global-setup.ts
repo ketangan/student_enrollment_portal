@@ -31,6 +31,7 @@ function runPython(args: string[]) {
 }
 
 export default async function globalSetup() {
+  require('../../testing/e2e-safety.cjs').validateEnvironment(process.env);
   // Ensure schema is up-to-date for E2E.
   runPython(['manage.py', 'migrate', '--noinput']);
 

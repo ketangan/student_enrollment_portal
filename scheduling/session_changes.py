@@ -24,6 +24,7 @@ from .requests import submission_digest
 from .reservation_forms import CancellationForm
 from .reservation_queries import staff_reservations
 from .staff_workshops import check_room
+from . import staff_notifications
 
 SALT = "scheduling.session-change.v1"
 
@@ -55,7 +56,7 @@ def revision(session, items):
         "phone": item.workshop_request.purchaser_phone} for item in items]})
 
 
-class SessionChangeForm(forms.Form):
+class SessionChangeForm(staff_notifications.NotificationFormMixin, forms.Form):
     def __init__(self, *args, session, **kwargs):
         super().__init__(*args, **kwargs)
         source = WorkshopSessionForm(instance=copy(session), offering=session.offering)
@@ -91,18 +92,20 @@ def build_form(user, profile, session, action, data=None):
         "user": user.pk, "profile": profile.pk, "session": session.pk, "action": action,
         "revision": revision(session, items), "key": str(uuid.uuid4())}, salt=SALT))
     form.fields["review_token"] = forms.CharField(required=False, widget=forms.HiddenInput)
+    staff_notifications.configure(form, profile, 'canceled' if action == 'cancel' else 'rescheduled',
+        'workshop', 'email_customers' if action == 'cancel' else 'notify_customers')
     return form
 
 
 def preview_rows(items):
-    return [{"name": item.workshop_request.purchaser_name, "phone": item.workshop_request.purchaser_phone,
+    return [{"id": item.pk, "name": item.workshop_request.purchaser_name, "phone": item.workshop_request.purchaser_phone,
         "email": item.workshop_request.purchaser_email,
-        "quantity": item.quantity,
+        "quantity": item.quantity, "state": item.state,
         "paid": Decimal(item.net_received) / 100, "currency": item.order.currency.upper()} for item in items]
 
 
 @transaction.atomic
-def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series=True):
+def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series=True, confirm_cancellation=False):
     permission = "setup.edit" if action == "cancel" else "sessions.edit"
     profile, _ = require_location_access(user, slug, permission, capability="workshops")
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
@@ -164,7 +167,10 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
         accepted = signing.loads(values.get("review_token", ""), salt=SALT + ".review", max_age=7200) == review
     except signing.BadSignature:
         accepted = False
-    if preview_only or (action == "cancel" or items and time_changed) and not accepted:
+    # The single-session form already displays the affected bookings and payment
+    # choices. Its signed revision was verified above under the payment locks.
+    needs_review = action == "cancel" and not confirm_cancellation or action == "edit" and items and time_changed
+    if preview_only or needs_review and not accepted:
         from .session_notifications import delivery_enabled
         from .messaging import preview_enabled
         recipients = [i for i in items if i.state == "confirmed" or action == "cancel" and i.net_received > 0]
@@ -186,7 +192,7 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
             if values.get("email_customers") and (item.state == "confirmed" or item.net_received > 0):
                 from .session_notifications import capture
                 capture(canceled, "canceled", before, key, refund_requested=choice == "with_refund",
-                    customer_message=values.get("customer_message", ""))
+                    customer_message=values.get("customer_message", ""), notification_template=values.get('notification_template'))
         session.is_published, session.canceled_at = False, timezone.now()
         session.save(update_fields=["is_published", "canceled_at"])
     else:
@@ -208,7 +214,8 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
                 reservations._audit(user, item, "session_moved", before=before, session_change_key=str(key))
                 if item.state == "confirmed" and values.get("notify_customers") != "0":
                     from .session_notifications import capture
-                    capture(item, "rescheduled", before, key)
+                    capture(item, "rescheduled", before, key, customer_message=values.get('customer_message', ''),
+                        notification_template=values.get('notification_template'))
     AdminAuditLog.objects.create(actor=user, action="change", model_label="scheduling.session", object_id=str(pk),
         object_repr=str(session), changes={"action": action, "before": before,
             "after": {"start": str(candidate.starts_at), "end": str(candidate.ends_at), "room": candidate.room_id}},

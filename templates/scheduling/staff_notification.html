@@ -1,0 +1,18 @@
+<section class="staff-notification" data-staff-notification>
+  <label class="staff-notification-toggle">
+    <span><strong>{{ notification.heading }}</strong><small data-notification-recipient-count>{{ notification.recipients|length }} recipient{{ notification.recipients|length|pluralize }}</small></span>
+    {% if notification.hidden_toggle %}<input type="checkbox" data-notify-customers data-notification-toggle{% if notification.enabled %} checked{% endif %}>{% else %}{{ notification.toggle }}{% endif %}
+  </label>
+  <div data-notification-fields{% if not notification.enabled %} hidden{% endif %}>
+    <div class="notification-template-heading"><label for="{{ form.notification_template.id_for_label }}">Template</label>{% if can_edit_setup %}<a href="{{ notification.manage_url }}" target="_blank" rel="noopener">Manage templates</a>{% endif %}</div>
+    {{ form.notification_template }}{{ form.notification_template.errors }}
+    <div class="form-field" data-notification-saved-message><label>Message</label><div class="notification-saved-message" data-template-message>{{ notification.default_message }}</div></div>
+    <div class="form-field" data-customer-note{% if form.notification_template.value != 'custom' %} hidden{% endif %}>{{ form.customer_message.label_tag }}{{ form.customer_message }}{{ form.customer_message.errors }}</div>
+    <div class="notification-preview-controls">
+      <button type="button" class="notification-preview-toggle" data-notification-preview-toggle aria-expanded="false">Preview email</button>
+      <label class="notification-recipient">Preview for <select data-preview-recipient aria-label="Preview for">{% for recipient in notification.recipients %}<option value="{{ recipient.id }}">{{ recipient.name }}</option>{% endfor %}</select></label>
+    </div>
+    <p class="notification-status" data-notification-status role="status"></p>
+    <div data-notification-preview hidden>{% include 'scheduling/email_preview.html' with preview=None %}</div>
+  </div>
+</section>

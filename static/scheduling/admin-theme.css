@@ -20,10 +20,11 @@
 .booking-admin a { color: var(--dash-primary); }
 .booking-admin h1 { font-size: 20px; }
 .booking-admin h2 { font-size: 16px; }
-.booking-admin .dash-header { box-sizing: content-box; height: 60px; background: var(--dash-card); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; }
+.booking-admin:not(.school-scheduling) .dash-header { box-sizing: content-box; height: 60px; background: var(--dash-card); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; }
+.booking-admin.school-scheduling .dash-header { box-sizing: content-box; }
 .booking-admin .dash-header-left { min-width: 0; }
 .booking-admin .dash-school-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.booking-admin .dash-logo { max-width: 80px; object-fit: contain; }
+.booking-admin:not(.school-scheduling) .dash-logo { max-width: 80px; object-fit: contain; }
 .booking-admin .booking-demo-brand { display: inline-flex; align-items: center; flex-shrink: 0; padding: 3px; border-radius: 4px; background: #202020; }
 .booking-admin .booking-demo-brand img { display: block; width: 48px; height: 44px; object-fit: contain; }
 .booking-admin .dash-nav { flex-shrink: 0; }
@@ -536,9 +537,9 @@
   .booking-admin .reservation-section .section-heading { align-items: flex-start; }
 }
 @media(min-width:901px) and (max-width:1200px) {
-  .booking-admin .dash-date { display: none; }
+  .booking-admin:not(.school-scheduling) .dash-date { display: none; }
   .booking-admin .dashboard-location-filter select { width: 150px; }
-  .booking-admin .dash-header { gap: 12px; }
+  .booking-admin:not(.school-scheduling) .dash-header { gap: 12px; }
 }
 @media print {
   .booking-admin:has(.workshop-preparation) { background: white; color: black; font-size: 11px; }
@@ -556,16 +557,16 @@
   .booking-admin .preparation-table tr, .booking-admin .materials li { break-inside: avoid; }
 }
 @media(max-width:900px) {
-  .booking-admin .dash-header { padding: 0 16px; display: flex; }
-  .booking-admin .dash-date { display: none; }
-  .booking-admin .dash-mobile-menu-btn { display: flex; }
-  .booking-admin .dash-nav { display: none; }
-  .booking-admin .dash-nav--mobile-open { display: flex; flex-direction: column; align-items: stretch; position: fixed; top: 60px; left: 0; right: 0; padding: 8px 16px 12px; gap: 2px; background: var(--dash-card); border-bottom: 1px solid var(--dash-border); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
-  .booking-admin .dash-nav-link { padding: 12px; min-height: 44px; display: flex; align-items: center; }
-  .booking-admin .has-location-filter { padding-bottom: 50px; }
+  .booking-admin:not(.school-scheduling) .dash-header { padding: 0 16px; display: flex; }
+  .booking-admin:not(.school-scheduling) .dash-date { display: none; }
+  .booking-admin:not(.school-scheduling) .dash-mobile-menu-btn { display: flex; }
+  .booking-admin:not(.school-scheduling) .dash-nav { display: none; }
+  .booking-admin:not(.school-scheduling) .dash-nav--mobile-open { display: flex; flex-direction: column; align-items: stretch; position: fixed; top: 60px; left: 0; right: 0; padding: 8px 16px 12px; gap: 2px; background: var(--dash-card); border-bottom: 1px solid var(--dash-border); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  .booking-admin:not(.school-scheduling) .dash-nav-link { padding: 12px; min-height: 44px; display: flex; align-items: center; }
+  .booking-admin .dash-header.has-location-filter { padding-bottom: 54px; }
   .booking-admin .has-location-filter .dashboard-location-filter { position: absolute; left: 16px; right: 16px; bottom: 10px; }
-  .booking-admin .has-location-filter .dashboard-location-filter select { flex: 1; width: 0; }
-  .booking-admin .has-location-filter .dash-nav--mobile-open { top: 111px; }
+  .booking-admin .has-location-filter .dashboard-location-filter select { flex: 1; width: 0; min-height: 44px; }
+  .booking-admin .has-location-filter .dash-nav--mobile-open { top: 115px; }
   .booking-admin .booking-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
   .booking-admin .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -857,6 +858,6 @@
 .booking-admin .session-email-choice input { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; }
 .schedule-impact-row { padding: 12px 0; border-bottom: 1px solid var(--border, #e5e7eb); }
 .schedule-impact-row h4 { font-size: 16px; margin: 0 0 8px; }
-.booking-editor:not(:has([name="email_customers"]:checked, [name="notify_customer"]:checked)) .form-field:has([name="customer_message"]) { display: none; }
+.booking-editor:not(:has([data-staff-notification])):not(:has([name="email_customers"]:checked, [name="notify_customer"]:checked)) .form-field:has([name="customer_message"]) { display: none; }
 [data-calendar-editor] > p:has(a[data-calendar-load]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 [data-calendar-editor] > p > a[data-calendar-load] { display: inline-flex; align-items: center; min-height: 44px; }

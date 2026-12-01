@@ -72,11 +72,11 @@ These are the project owner's standing requirements for all work in this reposit
   does not prove Android Chrome or physical-tablet compatibility. Keep actual-device
   checks explicitly pending when unavailable, including printing where applicable.
 
-- At the start of each new change request, check the preceding background full-suite
-  run and address any failures before proceeding with the new implementation.
-- Complete targeted tests and relevant manual UI checks for each iterative change.
-  Do not start a full regression after every change; run the full suite for an
-  agreed release batch before pushing or promoting it.
+- Complete targeted tests and relevant manual UI checks for each change. Do not
+  start or wait for a full regression unless explicitly requested by the owner.
+  When requested, start it detached and return; check its results only when the
+  owner asks. Report any known failures honestly, without implying a pending run
+  passed. Coordinate active runs before modifying their source or test database.
 - Keep a durable log, completion/exit status, and code revision plus working-tree
   fingerprint for each run. Report full-suite verification as pending until checked;
   never attribute an earlier passing run to newer or concurrently modified code.
@@ -89,8 +89,9 @@ These are the project owner's standing requirements for all work in this reposit
 - Do not overlap test runs against the same test database. If the prior run is still
   active, coordinate its completion or cancellation before starting another run or
   changing the code it is testing. Do not create extra databases as a workaround.
-- Before an approved release or push, verify the final code has passed the required
-  full-suite checks. Background testing is an iteration shortcut, not a release waiver.
+- Before an approved release or push, report targeted results and the status of
+  any explicitly requested regression. Do not claim older runs cover newer code;
+  preserve GitHub CI and production-promotion checks.
 
 ## Release Tracking
 

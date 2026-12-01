@@ -79,7 +79,7 @@ def test_branding_is_opt_in_and_seed_preserves_edits_and_enrollment(stock, booki
     emails.seed_defaults(stock.profile)
     template.refresh_from_db(); enrollment.refresh_from_db()
     assert template.body == '<p>School wording</p>' and enrollment.body == 'Original'
-    assert SchoolEmailTemplate.objects.filter(school=stock.school, purpose='bookings').count() == 7
+    assert SchoolEmailTemplate.objects.filter(school=stock.school, purpose='bookings').count() == 8
     other = SchedulingProfile.objects.create(school=School.objects.create(slug='untouched'))
     assert not other.school.use_email_branding
     assert not SchoolEmailTemplate.objects.filter(school=other.school).exists()
@@ -150,7 +150,7 @@ def test_brand_save_seeds_and_preview_does_not_write_or_send(stock, mailoutbox):
     assert stock.client.post(path, data).status_code == 302
     assert stock.client.post(path, {'action': 'save_brand_mode', 'branded_booking_email': 'true'}).status_code == 200
     stock.profile.school.refresh_from_db()
-    assert stock.profile.school.use_email_branding and SchoolEmailTemplate.objects.count() == 7
+    assert stock.profile.school.use_email_branding and SchoolEmailTemplate.objects.count() == 8
     assert not mailoutbox and not BookingMessage.objects.exists()
 
 
@@ -246,8 +246,8 @@ def test_templates_edit_and_preview_stay_on_settings_tab(stock):
     assert response.status_code == 200
     assert b'data-email-form' in response.content and b'data-preview-frame' in response.content
     assert b'data-token="first_name"' in response.content
-    assert b'Unused sample' not in response.content
-    assert len(response.context['email_templates']) == 7
+    assert b'Unused sample' in response.content
+    assert len(response.context['email_templates']) == 9
     template = response.context['selected_template']
     assert f'template={template.pk}'.encode() in response.content
     other = SchoolEmailTemplate.objects.create(school=School.objects.create(slug='outside-email'),

@@ -14,7 +14,7 @@
         <div class="dash-activity-who" title="{{ event.title }}">{{ event.title }}</div>
         <div class="dash-activity-what">{{ event.kind }} &middot; {{ event.location.name }}{% if event.person %} &middot; {{ event.person }}{% endif %}</div>
         {% timezone event.location.timezone_name %}{% with start=event.starts_at|localtime end=event.ends_at|localtime %}
-        <div class="dash-activity-when"><time datetime="{{ start|date:'c' }}">{{ start|date:'D, M j, Y, g:i A' }}</time> to {% if start.date != end.date %}{{ end|date:'M j, Y' }} {% endif %}{{ end|date:'g:i A' }} &middot; {{ event.location.timezone_name }}</div>
+        <div class="dash-activity-when"><time datetime="{{ start|date:'c' }}">{{ start|date:'D, M j, Y, g:i A' }}</time> to {% if start.date != end.date %}{{ end|date:'M j, Y' }} {% endif %}{{ end|date:'g:i A' }}</div>
         {% endwith %}{% endtimezone %}
       </div>
     </a>

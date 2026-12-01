@@ -3,3 +3,4 @@ pytest-django
 factory_boy
 pytest-factoryboy
 markdown-it-py==4.0.0
+playwright==1.57.0

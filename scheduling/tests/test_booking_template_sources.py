@@ -12,7 +12,7 @@ from scheduling.tests.test_reservation_email import data, url, template_url
 pytestmark = pytest.mark.django_db
 
 
-def test_settings_are_the_only_source_and_edits_and_deactivation_reach_composer(stock, booking, settings):
+def test_settings_are_the_only_source_and_edits_and_deletion_reach_composer(stock, booking, settings):
     settings.DEBUG = True
     assert set(email.draft_options(booking)) == {""}
     saved = stock.client.post(template_url(stock, "email_template_new"), {
@@ -37,6 +37,12 @@ def test_settings_are_the_only_source_and_edits_and_deactivation_reach_composer(
     assert option["body"] == "<p>Changed body</p>" and not option["link_token"] and not option["link_hint"]
     changed.pop("is_active")
     assert stock.client.post(edit_url, changed).status_code == 302
+    assert set(email.draft_options(booking)) == {"", key}
+    # Legacy inactive records remain selectable; deletion now removes a saved message.
+    SchoolEmailTemplate.objects.filter(pk=template.pk).update(is_active=False)
+    assert set(email.draft_options(booking)) == {"", key}
+    assert stock.client.post(edit_url, {"action": "delete", "confirm_delete": "yes"}).status_code == 302
+    assert not SchoolEmailTemplate.objects.filter(pk=template.pk).exists()
     assert set(email.draft_options(booking)) == {""}
 
 

@@ -122,6 +122,17 @@ class SeriesForm(forms.Form):
         self.fields["location"].queryset = Location.objects.filter(profile=profile)
         self.fields["room"].queryset = Room.objects.filter(location__profile=profile).select_related("location")
 
+        from .school_navigation import school_policy
+        navigation = school_policy(profile.school)["navigation"]
+        if navigation["simplified"]:
+            self.fields["service"].label = "Lesson type"
+            for name in ("service", "teacher", "location", "room"):
+                options = list(self.fields[name].queryset[:2])
+                if len(options) == 1:
+                    self.initial.setdefault(name, options[0].pk)
+                    if name == "location" and navigation["single_location"]:
+                        self.fields[name].widget = forms.HiddenInput()
+
     def clean(self):
         data = super().clean()
         if self.errors:

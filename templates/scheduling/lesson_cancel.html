@@ -3,7 +3,7 @@
 {% block page_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 {% if booking %}<a class="back-link" href="{% url 'scheduling:lesson_booking_detail' school_slug=business.slug public_id=booking.public_id %}">{% if simplified_school %}<i data-lucide="arrow-left" aria-hidden="true"></i>{% endif %}Back to booking</a>{% else %}<a class="back-link" href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}">{% if simplified_school %}<i data-lucide="arrow-left" aria-hidden="true"></i>{% endif %}Lesson schedule</a>{% endif %}
-<section data-inline-editor>
+<section data-inline-editor{% if simplified_school %} class="school-lesson-editor"{% endif %}>
 <h2>{% if simplified_school %}Cancel booking{% else %}Cancel lessons{% endif %}</h2>
 <p>{{ occurrence.series.snapshot.student }} &middot; {{ occurrence.series.snapshot.service }} &middot; {{ occurrence.starts_at|date:'M j, Y' }} at {{ occurrence.starts_at|time:'g:i A' }}</p>
 <form method="post" novalidate>{% csrf_token %}

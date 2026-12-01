@@ -1,14 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 import fs from 'fs';
-import dotenv from 'dotenv';
 import path from 'path';
 
 
-if (fs.existsSync('.env.e2e')) {
-  dotenv.config({ path: '.env.e2e' });
-}
-
-const baseURL = process.env.BASE_URL || 'http://127.0.0.1:8000';
+const {validateEnvironment} = require('./testing/e2e-safety.cjs');
+const baseURL = validateEnvironment(process.env);
 
 function resolvePythonExecutable(): string {
   const repoRoot = process.cwd();
@@ -49,7 +45,7 @@ export default defineConfig({
   webServer: {
     command: `${resolvePythonExecutable()} manage.py runserver ${serverAddressFromBaseURL(baseURL)}`,
     url: webServerReadyUrlFromBaseURL(baseURL),
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 20_000,
   },
   timeout: 20_000,
@@ -62,6 +58,8 @@ export default defineConfig({
     viewport: { width: 1280, height: 720 },
     ignoreHTTPSErrors: true,
     actionTimeout: 10_000,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

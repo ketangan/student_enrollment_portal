@@ -3,7 +3,6 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
@@ -98,8 +97,8 @@ class BookingTemplateForm(forms.ModelForm):
 
     class Meta:
         model = SchoolEmailTemplate
-        fields = ("name", "booking_kind", "booking_link", "subject", "heading", "body", "is_active", "booking_links")
-        labels = {"booking_kind": "Available for", "booking_link": "Included button", "is_active": "Active"}
+        fields = ("name", "booking_kind", "booking_link", "subject", "heading", "body", "booking_links")
+        labels = {"booking_kind": "Available for", "booking_link": "Included button"}
 
     def __init__(self, *args, **kwargs):
         branded = kwargs.pop("branded", False)
@@ -115,13 +114,7 @@ class BookingTemplateForm(forms.ModelForm):
             self.fields.pop("heading")
             self.fields.pop('booking_links')
         if self.instance.booking_event:
-            from .appointment_reminders import EVENTS as REMINDER_EVENTS
             self.fields["booking_kind"].disabled = self.fields["booking_link"].disabled = True
-            if branded and self.instance.booking_event not in REMINDER_EVENTS:
-                self.fields['is_active'].initial = True
-                self.initial['is_active'] = True
-                self.fields['is_active'].disabled = True
-                self.fields['is_active'].widget = forms.HiddenInput()
         if preview:
             for field in ('name', 'subject', 'body'):
                 self.fields[field].required = False
@@ -153,8 +146,7 @@ class BookingTemplateForm(forms.ModelForm):
 
 
 def template_context(context, profile, selected=None, form=None):
-    templates = SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings').filter(
-        Q(is_active=True) | ~Q(booking_event='')).order_by('name', 'pk')
+    templates = SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings').order_by('name', 'pk')
     if form is not None:
         template = form.instance
     elif selected == 'new':
@@ -187,8 +179,23 @@ def template_edit(request, school_slug, pk=None):
     profile, role = require_access(request.user, school_slug, "setup.edit", capability="workshops")
     get_object_or_404(scope_schools(SchedulingProfile.objects.all(), request, "school__"), pk=profile.pk)
     template = get_object_or_404(SchoolEmailTemplate, pk=pk, school=profile.school, purpose="bookings") if pk else SchoolEmailTemplate(school=profile.school, purpose="bookings")
-    workspace = uses_template_workspace(profile)
+    event = request.GET.get('event') if not pk else None
+    if event:
+        if event not in booking_templates.DEFAULTS:
+            raise Http404
+        template = SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings', booking_event=event).first() or booking_templates.default_template(profile.school, event)
+    workspace = uses_template_workspace(profile) or bool(template.booking_event)
     action = request.POST.get("action", "save")
+    if request.method == 'POST' and action == 'delete':
+        if not pk or template.booking_event or request.POST.get('confirm_delete') != 'yes':
+            return HttpResponseBadRequest('Only saved messages can be deleted. Confirm the deletion first.')
+        with transaction.atomic():
+            SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
+            template = get_object_or_404(SchoolEmailTemplate.objects.select_for_update(), pk=pk, school=profile.school, purpose='bookings', booking_event='')
+            log_admin_audit(request=request, action='delete', obj=template, changes={}, extra={'name': 'email_template_deleted'})
+            template.delete()
+        messages.success(request, 'Saved message deleted.')
+        return redirect(reverse('scheduling:guest_communication', args=[school_slug]) + '?notification_tab=saved')
     if request.method == "POST" and action not in {"save", "preview", "send_test"}:
         return HttpResponseBadRequest("Choose a valid template action.")
     form = BookingTemplateForm(request.POST if request.method == "POST" else None, instance=template,
@@ -218,6 +225,8 @@ def template_edit(request, school_slug, pk=None):
         template_heading="Edit email template" if pk else "Add email template")
     if workspace:
         template_context(context, profile, form=form)
+        if event and not template.pk:
+            context['template_action'] += '?event=' + event
         return render(request, 'scheduling/email_settings.html', context, status=400 if form.errors else 200)
     return render(request, "scheduling/email_template_form.html", context, status=400 if form.errors else 200)
 

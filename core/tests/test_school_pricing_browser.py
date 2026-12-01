@@ -11,7 +11,7 @@ import pytest
 from core.tests.factories import SchoolFactory, UserFactory, SchoolAdminMembershipFactory
 from core.tests.test_school_pricing import stripe, school, offer, location_update  # noqa: F401 - shared isolated fixtures
 
-pytestmark = [pytest.mark.django_db(transaction=True),
+pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
               pytest.mark.skipif(os.environ.get("PONTORA_BROWSER_QA") != "1", reason="Opt-in browser verification")]
 
 

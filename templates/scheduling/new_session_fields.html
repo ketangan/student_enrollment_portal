@@ -1,17 +1,18 @@
 <div class="session-start-row">
 <div class="form-field">{{ form.starts_at.label_tag }}{{ form.starts_at }}{{ form.starts_at.errors }}</div>
 <div class="form-field" hidden>{{ form.repeat_date.label_tag }}{{ form.repeat_date }}{{ form.repeat_date.errors }}</div>
+<div class="form-field session-end-field"><label for="{{ form.last_date.id_for_label }}">Ends on</label>{{ form.last_date }}{{ form.last_date.errors }}</div>
 <div class="form-field">{{ form.duration_minutes.label_tag }}{{ form.duration_minutes }}{{ form.duration_minutes.errors }}</div>
 <div class="form-field">{{ form.capacity.label_tag }}{{ form.capacity }}{{ form.capacity.errors }}</div>
 </div>
 <section class="session-schedule-section"><h3>Schedule</h3>
 <div class="session-repeat-row">
 <div class="form-field"><label class="sr-only" for="{{ form.mode.id_for_label }}">{{ form.mode.label }}</label>{{ form.mode }}{{ form.mode.errors }}</div>
-<div class="form-field"><label class="sr-only" for="{{ form.interval.id_for_label }}">Repeat every (weeks)</label>{{ form.interval }}<span data-repeat-unit>week on</span>{{ form.interval.errors }}</div>
+<div class="form-field"><label class="sr-only" for="{{ form.interval.id_for_label }}">Repeat every (weeks)</label>{{ form.interval }}<span data-repeat-unit>week</span>{{ form.interval.errors }}</div>
 </div>
-<div class="form-field">{% include 'scheduling/weekday_choices.html' with field=form.weekdays %}{{ form.weekdays.errors }}{% include 'scheduling/weekday_times.html' %}</div>
+<div class="form-field">{% include 'scheduling/weekday_choices.html' with field=form.weekdays %}{{ form.weekdays.errors }}</div>
+<div data-weekday-times data-shared-time><div class="form-field">{{ form.shared_start_time.label_tag }}{{ form.shared_start_time }}{{ form.shared_start_time.errors }}</div></div>
 </section>
-<div class="form-field session-end-field"><label for="{{ form.last_date.id_for_label }}">Ends on</label>{{ form.last_date }}{{ form.last_date.errors }}</div>
 {% if not form.room.is_hidden %}<div class="form-field">{{ form.room.label_tag }}{{ form.room }}{{ form.room.errors }}</div>{% endif %}
 <fieldset class="session-visibility"><legend>Visibility</legend>{% for choice in form.visibility %}
 <label for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}<small>{% if choice.data.value == 'published' %}Customers can find and book it online{% else %}Only staff can see it; you can still add bookings{% endif %}</small></span></label>

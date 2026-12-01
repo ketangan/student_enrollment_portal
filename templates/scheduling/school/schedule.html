@@ -12,6 +12,8 @@
     <div class="actions">
       {% if journey_features.workshops %}<a class="button" href="{% url 'scheduling:requests' school_slug=business.slug %}">Class requests</a>{% endif %}
       {% if journey_features.lessons %}<a class="button" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=teachers">Teachers &amp; availability</a>{% endif %}
+      {% if family_management_enabled %}<a class="button" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=students">Students</a>{% endif %}
+      {% if can_edit_sessions and 'recurring_lessons' in school_workflows.optional_features %}<a class="button primary" href="{% url 'scheduling:lesson_series_new' school_slug=business.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Schedule lessons</a>{% endif %}
       {% if trial_booking_available %}<a class="button primary" href="{% url 'scheduling:staff_lesson_trials' school_slug=business.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Book a trial</a>{% endif %}
     </div>
   </header>

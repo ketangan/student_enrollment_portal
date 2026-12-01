@@ -137,15 +137,19 @@ test('admin can change submission status via change form', async ({ page }) => {
 
   // Status might be a select or text input — handle both
   const tagName = await statusField.evaluate((el) => el.tagName.toLowerCase());
+  let expectedStatus = 'Reviewed';
+  const editURL = page.url();
   if (tagName === 'select') {
     // Pick the second non-empty option (different from current)
-    const options = await statusField.locator('option').allTextContents();
+    const options = await statusField.locator('option').evaluateAll(nodes => nodes.map(node => (node as HTMLOptionElement).value));
     const current = await statusField.inputValue();
     const target = options.find((o) => {
       const val = o.trim();
       return val !== '' && val !== 'Select...' && val !== current;
     });
-    if (target) await statusField.selectOption({ label: target });
+    expect(target).toBeTruthy();
+    expectedStatus = target!;
+    await statusField.selectOption(expectedStatus);
   } else {
     await statusField.fill('Reviewed');
   }
@@ -158,11 +162,9 @@ test('admin can change submission status via change form', async ({ page }) => {
   await page.waitForLoadState('networkidle');
 
   // If we're back on the changelist, the save succeeded
-  const url = page.url();
-  const savedOk =
-    /\/admin\/core\/submission\/?(\?.*)?$/.test(url) ||
-    /\/admin\/core\/submission\/\d+\/change\//.test(url);
-  expect(savedOk).toBeTruthy();
+  await expect(page.locator('.errorlist')).toHaveCount(0);
+  await page.goto(editURL);
+  await expect(page.locator('#id_status')).toHaveValue(expectedStatus);
 });
 
 // ---------------------------------------------------------------------------

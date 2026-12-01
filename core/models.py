@@ -538,8 +538,11 @@ class SchoolEmailTemplate(models.Model):
         ("party_reminder", "Guest-selection reminder"), ("workshop_confirmation", "Workshop confirmation"),
         ("payment_request", "Party payment request"), ("rescheduled", "Workshop schedule update"),
         ("canceled", "Workshop cancellation"), ("booking_updated", "Reservation update"),
+        ("booking_canceled", "Reservation cancellation"),
         ("party_appointment_reminder", "Party appointment reminder"),
-        ("workshop_appointment_reminder", "Workshop appointment reminder")])
+        ("workshop_appointment_reminder", "Workshop appointment reminder"),
+        ("payment_received", "Payment confirmation"),
+        ("refund_completed", "Refund confirmation")])
     heading = models.CharField(max_length=160, blank=True)
     booking_action_enabled = models.BooleanField(default=True)
     booking_guide_enabled = models.BooleanField(default=True)

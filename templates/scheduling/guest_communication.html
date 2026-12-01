@@ -1,21 +1,34 @@
 {% extends 'shared/settings_base.html' %}
 {% load static %}
 {% block title %}Guest communication{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review"><link rel="stylesheet" href="{% static 'scheduling/guest-communication.css' %}?v=20261129-history-cleanup">{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261130-notification-preferences"><link rel="stylesheet" href="{% static 'scheduling/guest-communication.css' %}?v=20261130-notification-preferences">{% endblock %}
 {% block settings_content %}
 <div class="communication-settings">
 {% if demo_delivery %}<p class="notice warning">Automatic emails only apply to new demo bookings, not copied records.</p>{% endif %}
 <section class="settings-section communication-section" aria-labelledby="notification-heading">
-<div class="section-heading"><h2 id="notification-heading">Booking notifications</h2><a class="communication-back" href="{% url 'scheduling:email_settings' school_slug=business.slug %}?tab=templates{% if reminder_template_id %}&amp;template={{ reminder_template_id }}{% endif %}">Edit email templates <i data-lucide="arrow-right" aria-hidden="true"></i></a></div>
+<div class="section-heading"><h2 id="notification-heading">Booking notifications</h2></div>
+<nav class="communication-notification-tabs communication-filters" aria-label="Booking notification categories">
+<a href="?notification_tab=automatic#notification-heading" {% if notification_tab == 'automatic' %}aria-current="page"{% endif %}>Automatic <span>{{ notification_rows|length }}</span></a>
+<a href="?notification_tab=saved#notification-heading" {% if notification_tab == 'saved' %}aria-current="page"{% endif %}>Saved messages <span>{{ saved_templates|length }}</span></a>
+</nav>
+{% if notification_tab == 'automatic' %}
 <form method="post" class="settings-form communication-notifications" data-notification-settings>{% csrf_token %}<input type="hidden" name="action" value="notifications">
+<input type="hidden" name="notification_preferences_version" value="1">
 {{ notification_form.non_field_errors }}
 <div class="communication-controls">
-{% include 'shared/settings/switch_row.html' with field=notification_form.party_notifications_enabled description='Sent when a party is booked, and to remind the host to finish the guest list.' %}
-{% include 'shared/settings/switch_row.html' with field=notification_form.workshop_notifications_enabled description='Sent when someone books a workshop.' %}
-{% include 'shared/settings/switch_row.html' with field=notification_form.appointment_reminders_enabled description='Sent 24 hours before each workshop or party.' %}
+{% for row in notification_rows %}<div class="communication-notification-row">
+{% if row.field %}{% include 'shared/settings/switch_row.html' with field=row.field description=row.description %}{% else %}<div class="settings-switch-row"><span><strong>{{ row.name }}</strong><span class="settings-control-description">{{ row.description }}</span></span></div>{% endif %}
+<a class="button icon-button" href="{{ row.url }}" aria-label="Edit {{ row.name }}" title="Edit {{ row.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a>
+</div>{% endfor %}
 </div>
 <div class="settings-actions communication-save"><p class="muted" role="status" data-notification-status></p><button type="submit" class="primary dash-action-btn dash-action-btn--primary">Save notifications</button></div>
 </form>
+{% else %}
+<div class="communication-controls">
+{% for template in saved_templates %}<div class="communication-notification-row"><strong>{{ template.name }}</strong><a class="button icon-button" href="{% url 'scheduling:email_template_edit' school_slug=business.slug pk=template.pk %}" aria-label="Edit {{ template.name }}" title="Edit {{ template.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a></div>{% empty %}<p class="muted">No saved messages.</p>{% endfor %}
+<a class="communication-back" href="{% url 'scheduling:email_template_new' school_slug=business.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Add saved message</a>
+</div>
+{% endif %}
 </section>
 <section class="settings-section communication-section" aria-labelledby="guide-heading">
 <div class="section-heading"><h2 id="guide-heading">Design guide</h2></div>
@@ -49,4 +62,4 @@
 </section>
 </div>
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'scheduling/notification-settings.js' %}?v=20261129-fixed-reminders"></script><script defer src="{% static 'scheduling/email-preview-size.js' %}?v=20261129"></script><script defer src="{% static 'scheduling/email-history.js' %}?v=20261129-history-cleanup"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'scheduling/notification-settings.js' %}?v=20261129-fixed-reminders"></script><script defer src="{% static 'scheduling/email-preview-size.js' %}?v=20261129"></script><script defer src="{% static 'scheduling/email-history.js' %}?v=20261130-notification-preferences"></script>{% endblock %}

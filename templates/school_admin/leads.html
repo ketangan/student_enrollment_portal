@@ -248,7 +248,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
                 Last activity <span class="col-sort-icon">{% if sort_key == 'last_activity' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
               </a>
             </th>
-            <th>Action</th>
+            <th class="dash-col-actions">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -307,11 +307,12 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
             <td class="dash-col-last-activity" data-col="last_activity" style="color: var(--dash-muted); font-size: 12px; white-space: nowrap;">
               {{ lead.last_activity|date:"M j, Y" }}
             </td>
-            <td style="white-space:nowrap;">
+            <td class="dash-col-actions">
+              <div class="dash-table-actions">
               {% if lead.is_converted %}
               <a href="{{ lead.converted_submission_admin_url }}"
                  class="dash-action-btn dash-action-btn--secondary"
-                 style="font-size:12px;padding:4px 10px;margin-right:4px;">
+                 style="font-size:12px;padding:4px 10px;">
                 View Submission
               </a>
               {% endif %}
@@ -320,6 +321,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
                  style="font-size:12px;padding:4px 10px;">
                 {% if lead.is_terminal %}Open{% else %}Review{% endif %}
               </a>
+              </div>
             </td>
           </tr>
           {% endfor %}

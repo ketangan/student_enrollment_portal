@@ -6,14 +6,14 @@
 <main class="dash-main">
 
   <div style="margin-bottom:20px;">
-    <a href="{{ back_url }}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;">← Settings</a>
+    <a href="{{ back_url }}" class="dash-form-back">← Settings</a>
     <h1 style="font-size:18px;font-weight:700;margin:8px 0 0;">{{ form_heading }}</h1>
   </div>
 
   <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
 
     <!-- Form -->
-    <div class="dash-card" style="flex:1;min-width:340px;padding:24px;">
+    <div class="dash-card" style="flex:1 1 340px;min-width:0;max-width:100%;box-sizing:border-box;padding:24px;">
       <form method="post" action="{{ form_action }}" id="tmpl-form">
         {% csrf_token %}
 
@@ -57,7 +57,7 @@
               <button type="button" id="link-btn" title="Insert link" onclick="openLinkPopover()"
                       style="height:28px;padding:0 10px;border:1px solid var(--dash-border);border-radius:4px;background:#fff;cursor:pointer;font-size:12px;color:var(--dash-text);white-space:nowrap;">🔗 Link</button>
               <!-- Link popover -->
-              <div id="link-popover" style="display:none;position:absolute;top:42px;left:0;z-index:100;background:#fff;border:1px solid var(--dash-border);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:12px 14px;min-width:320px;">
+              <div id="link-popover" style="display:none;position:absolute;top:42px;left:0;z-index:100;background:#fff;border:1px solid var(--dash-border);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:12px 14px;width:320px;max-width:100%;box-sizing:border-box;">
                 <div style="font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:6px;">Insert link</div>
                 <input id="link-url-input" type="url" placeholder="https://example.com"
                        style="width:100%;box-sizing:border-box;padding:6px 8px;font-size:13px;border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);color:var(--dash-text);margin-bottom:8px;"
@@ -107,7 +107,7 @@
     </div>
 
     <!-- Token reference panel -->
-    <div class="dash-card" style="width:220px;flex-shrink:0;padding:18px;">
+    <div class="dash-card" style="width:256px;max-width:100%;box-sizing:border-box;flex-shrink:0;padding:18px;">
 
       <!-- Built-in tokens -->
       {% include 'school_admin/includes/email_tokens.html' %}

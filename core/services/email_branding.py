@@ -20,6 +20,11 @@ def brand_preview(school):
         brand(school), preview=True)[1]}
 
 
+def plain_text(body):
+    """Retain paragraph boundaries without rendering an email template."""
+    return unescape(strip_tags(re.sub(r"</(?:p|div|li)>|<br\s*/?>", "\n", clean_html(body))))
+
+
 def presentation(body, layout, *, preview=False):
     """Only sanitized wording is HTML; all layout data is escaped by Django."""
     layout = {**layout}
@@ -38,7 +43,7 @@ def presentation(body, layout, *, preview=False):
     html = render_to_string("scheduling/email/branded.html" if branded else "scheduling/email/rich_text.html",
         {"email": layout, "body": safe_body, "preview": preview})
     # Explicit separators preserve paragraph/list structure in plain-text clients.
-    plain = unescape(strip_tags(re.sub(r"</(?:p|div|li)>|<br\s*/?>", "\n", clean_html(body))))
+    plain = plain_text(body)
     text = "\n\n".join(filter(None, [layout.get("brand") if branded else '', layout.get("heading"), plain,
         "\n".join(f"{label}: {value}" for label, value in layout.get("details", [])),
         "\n\n".join(layout.get("paragraphs", [])),

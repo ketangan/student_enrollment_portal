@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from . import booking_edits
+from . import booking_edits, staff_notifications
 from .access import get_staff_reservation, require_location_access
 from .views import _context
 
@@ -57,6 +57,15 @@ def edit(request, school_slug, public_id):
             except ValidationError as exc:
                 return JsonResponse({"error": " ".join(exc.messages)}, status=400)
         preview = None
+        if request.method == 'POST' and request.headers.get('X-Notification-Preview') == '1':
+            try:
+                _, preview_form, data = booking_edits.save(request.user, school_slug, public_id,
+                    request.POST, notification_preview=True)
+                if preview_form.errors or data is None:
+                    return JsonResponse({'error': 'Check the reservation fields before previewing.'}, status=400)
+                return JsonResponse(data)
+            except ValidationError as exc:
+                return JsonResponse({'error': ' '.join(exc.messages)}, status=400)
         if request.method == "POST":
             try:
                 saved, form, preview = booking_edits.save(request.user, school_slug, public_id, request.POST)
@@ -89,5 +98,7 @@ def edit(request, school_slug, public_id):
             change_fields.append({"name": name, "label": field.label,
                 "value": str(value) if value is not None else ""})
         context["booking_change_fields"] = change_fields
+        context.update(staff_notifications.context(form, [staff_notifications.recipient(item)],
+            heading='Email the updated reservation'))
         return render(request, "scheduling/booking_edit.html", context,
             status=400 if request.method == "POST" else 200)

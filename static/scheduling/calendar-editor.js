@@ -92,6 +92,7 @@
       }
       for (const form of fragment.querySelectorAll("form")) {
         const action = form.getAttribute("action") || url;
+        form.action = action;
         window.SessionPreflight?.mount(form, action);
         form.addEventListener("submit", event => {
           event.preventDefault();
