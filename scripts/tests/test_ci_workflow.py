@@ -8,6 +8,10 @@ def workflow():
     return yaml.safe_load((Path(__file__).parents[2] / ".github/workflows/ci.yml").read_text())
 
 
+def test_browser_runner_uses_a_playwright_supported_pinned_os():
+    assert workflow()["jobs"]["python-tests"]["runs-on"] == "ubuntu-24.04"
+
+
 def test_python_partitions_are_complements_with_isolated_databases():
     job = workflow()["jobs"]["python-tests"]
     assert job["strategy"]["matrix"]["include"] == [

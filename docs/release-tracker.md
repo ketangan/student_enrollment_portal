@@ -1,5 +1,19 @@
 # Release Tracker
 
+### November 30: CI Browser Runner Compatibility Fix
+
+- Main CI run `46546897504` failed during browser installation, before browser
+  tests ran: `ubuntu-latest` selected Ubuntu 26.04, unsupported by pinned
+  Playwright 1.57.0. The missing browser artifact was a downstream consequence.
+- Pin the Python test runners to supported Ubuntu 24.04 and add a workflow
+  contract test. Application code, dependencies and coverage gates are unchanged.
+- The preceding full local regression passed; Linux runner verification requires
+  the corrected GitHub CI run. Demo deployment remains CI-gated; no production
+  promotion is authorized.
+- All five targeted workflow tests and `git diff --check` passed. The failed
+  GitHub run's application and migration partitions both passed. No application
+  changes or test-gate bypasses are included in this workflow-only correction.
+
 ### November 30: Regression Follow-Up and Approved Demo Release
 
 - `regression-20261130-notifications-shared-time` completed with unchanged source:
