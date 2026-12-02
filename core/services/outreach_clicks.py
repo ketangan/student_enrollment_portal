@@ -279,7 +279,11 @@ def _matched_raw_row(
     raw_rows_by_key: dict[tuple[str, ...], list[tuple[int, str]]],
     view_record: dict,
 ) -> tuple[int, str] | None:
-    matches = raw_rows_by_key.get(_key_for_record(view_record), [])
+    original = dict(view_record)
+    for field in ("lead_id", "utm_source", "utm_campaign"):
+        if f"raw_{field}" in view_record:
+            original[field] = view_record[f"raw_{field}"]
+    matches = raw_rows_by_key.get(_key_for_record(original), [])
     if not matches:
         return None
     return matches.pop(0)
