@@ -284,7 +284,7 @@ def test_unmapping_all_does_not_contact_sellers_or_change_payment_accounts(multi
 
 
 @pytest.mark.django_db(transaction=True)
-def test_upgrade_preserves_legacy_bindings_and_enrollment_school():
+def test_migration_upgrade_preserves_legacy_bindings_and_enrollment_school():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor
     executor = MigrationExecutor(connection)

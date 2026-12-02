@@ -575,7 +575,9 @@ def _complete_submission_from_draft(
                 # Already submitted (race or payment double-confirm) — redirect silently.
                 return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
 
-            duplicate_submission = None if getattr(request, "booking_admission", None) else _find_recent_duplicate_submission(
+            # A separate verified payment must retain its own application evidence;
+            # matching family details are not a duplicate payment identity.
+            duplicate_submission = None if (getattr(request, "booking_admission", None) or payment_status == "paid") else _find_recent_duplicate_submission(
                 school=school,
                 form_key=submission_form_key,
                 data=dict(draft.data or {}),
@@ -784,9 +786,8 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
             # Use URL form_key for waiver check (single-form schools use "default"; multi-key
             # schools with multi_form_enabled=False still route each key through this branch).
             fee_cfg = get_application_fee_config(raw_config, form_key, form_data=cleaned)
-            _stripe_ready = bool(school.app_fee_stripe_public_key) or settings.DEV_SKIP_PAYMENT
-            if fee_cfg["enabled"] and not fee_cfg["waived"] and _stripe_ready:
-                active_draft = _resolve_active_draft(request, school, school_slug)
+            active_draft = _resolve_active_draft(request, school, school_slug)
+            if (fee_cfg["enabled"] and not fee_cfg["waived"]) or (active_draft and active_draft.payment_quote):
                 draft = _save_draft(
                     school=school, form_key=form_key, cleaned=cleaned,
                     config_raw=raw_config, last_form_key=form_key, draft=active_draft,
@@ -948,7 +949,6 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
         # GET: pre-populate from session draft
         active_draft = _resolve_active_draft(request, school, school_slug)
         _fee_cfg_get = get_application_fee_config(raw_config, form_key)
-        _stripe_ready_get = bool(school.app_fee_stripe_public_key) or settings.DEV_SKIP_PAYMENT
         ctx = _apply_form_context(
             school=school,
             branding=branding,
@@ -961,7 +961,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
         )
         ctx["save_resume_enabled"] = save_resume_enabled
         ctx["embed_mode"] = request.GET.get("embed") == "1"
-        ctx["fee_is_pending"] = _fee_cfg_get["enabled"] and not _fee_cfg_get["waived"] and _stripe_ready_get
+        ctx["fee_is_pending"] = _fee_cfg_get["enabled"] and not _fee_cfg_get["waived"]
         ctx["draft_token"] = active_draft.token if active_draft else ""
         return render(request, "apply_form.html", ctx)
 
@@ -1050,8 +1050,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
 
         # Final step — check application fee before creating Submission
         fee_cfg = get_application_fee_config(raw_config, form_key, form_data=draft.data or {})
-        _stripe_ready = bool(school.app_fee_stripe_public_key) or settings.DEV_SKIP_PAYMENT
-        if fee_cfg["enabled"] and not fee_cfg["waived"] and _stripe_ready:
+        if (fee_cfg["enabled"] and not fee_cfg["waived"]) or draft.payment_quote:
             return redirect(reverse(
                 "apply_payment",
                 kwargs={"school_slug": school_slug, "draft_token": draft.token},
@@ -1070,10 +1069,9 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
         )
 
     # GET render
-    _stripe_ready_get = bool(school.app_fee_stripe_public_key) or settings.DEV_SKIP_PAYMENT
     if not next_key:
         _fee_cfg_get = get_application_fee_config(raw_config, form_key)
-        _fee_is_pending = _fee_cfg_get["enabled"] and not _fee_cfg_get["waived"] and _stripe_ready_get
+        _fee_is_pending = _fee_cfg_get["enabled"] and not _fee_cfg_get["waived"]
     else:
         _fee_is_pending = False
     ctx = _apply_form_context(
@@ -1127,13 +1125,13 @@ def apply_payment_view(request, school_slug: str, draft_token: str):
     effective_form_key = draft.last_form_key or draft.form_key or "default"
     fee_cfg = get_application_fee_config(raw_config, effective_form_key, form_data=draft.data or {})
 
-    _stripe_ready = bool(school.app_fee_stripe_public_key) or settings.DEV_SKIP_PAYMENT
-    if not (fee_cfg["enabled"] and not fee_cfg["waived"] and _stripe_ready):
+    if not draft.payment_quote and not (fee_cfg["enabled"] and not fee_cfg["waived"]):
         # No fee applicable — complete directly
         form_cfg = config.form if hasattr(config, "form") else {}
         return _complete_submission_from_draft(
             request=request, school=school, school_slug=school_slug,
             draft=draft, raw_config=raw_config, config=config, form_cfg=form_cfg,
+            payment_status="waived" if fee_cfg["waived"] else "",
         )
 
     amount_cents = fee_cfg["amount"] * 100
@@ -1149,7 +1147,7 @@ def apply_payment_view(request, school_slug: str, draft_token: str):
         back_url = reverse("apply", kwargs={"school_slug": school_slug})
 
     # Dev bypass: show the payment page UI without creating a Stripe PaymentIntent.
-    if settings.DEV_SKIP_PAYMENT and not school.app_fee_stripe_public_key:
+    if not settings.IS_PROD and settings.DEV_SKIP_PAYMENT and not school.app_fee_stripe_public_key and not draft.payment_quote:
         bypass_url = reverse("apply_payment_bypass", kwargs={"school_slug": school_slug, "draft_token": draft_token})
         return render(request, "apply_payment.html", {
             "school": school,
@@ -1167,24 +1165,51 @@ def apply_payment_view(request, school_slug: str, draft_token: str):
             "back_url": back_url,
         })
 
+    client_secret = None
+    payment_error = ""
+    payment_pending = False
+    payment_verified = False
     try:
-        client_secret, _pi_id = create_application_fee_intent(
+        if not school.app_fee_stripe_public_key or not school.app_fee_stripe_secret_key:
+            raise ValueError("Application payment credentials are not configured")
+        from core.services.application_payment_attempts import prepare_attempt, obtain_attempt
+        quote = prepare_attempt(
+            draft,
             school=school,
             amount_cents=amount_cents,
             metadata={
                 "school_slug": school_slug,
                 "draft_token": draft_token,
                 "student_name": student_name,
+                "application_fee_cents": str(amount_cents),
             },
         )
+        fee_cfg = {**fee_cfg, "amount": quote["amount_cents"] / 100}
+        intent = obtain_attempt(draft, school=school, create=create_application_fee_intent,
+                                retrieve=retrieve_application_fee_intent)
+        from core.services.application_fee_validation import matches_application_fee
+        payment_verified = matches_application_fee(intent, payment_intent_id=draft.payment_intent_id,
+                school_slug=school_slug, draft_token=draft_token,
+                legacy_amount_cents=quote["amount_cents"]) and intent.amount == quote["amount_cents"]
+        if not payment_verified:
+            if (intent.id != draft.payment_intent_id or intent.amount != quote["amount_cents"]
+                    or intent.currency != "usd" or dict(intent.metadata) != quote["metadata"]):
+                raise ValueError("Application payment identity or quote does not match")
+            if intent.status in ("processing", "requires_capture"):
+                payment_pending = True
+            elif intent.status in ("requires_payment_method", "requires_confirmation", "requires_action"):
+                client_secret = intent.client_secret
+            else:
+                raise ValueError("Application payment cannot be resumed")
     except Exception:
-        logger.exception("Failed to create PaymentIntent for school %s", school_slug)
-        # Graceful degradation: if Stripe is not reachable, let the submission through
-        form_cfg = config.form if hasattr(config, "form") else {}
+        logger.exception("Application payment unavailable for school %s", school_slug)
+        payment_error = "We couldn't confirm your payment. Your application is saved as a draft. Please retry or contact the school."
+
+    if payment_verified:
         return _complete_submission_from_draft(
-            request=request, school=school, school_slug=school_slug,
-            draft=draft, raw_config=raw_config, config=config, form_cfg=form_cfg,
-        )
+            request=request, school=school, school_slug=school_slug, draft=draft,
+            raw_config=raw_config, config=config, form_cfg=getattr(config, "form", {}),
+            payment_intent_id=draft.payment_intent_id, payment_status="paid")
 
     from core.services.url_builder import request_reverse
     confirm_url = request_reverse(request, "apply_payment_confirm", kwargs={"school_slug": school_slug, "draft_token": draft_token})
@@ -1197,6 +1222,9 @@ def apply_payment_view(request, school_slug: str, draft_token: str):
         "fee_cfg": fee_cfg,
         "stripe_public_key": school.app_fee_stripe_public_key,
         "client_secret": client_secret,
+        "payment_error": payment_error,
+        "payment_pending": payment_pending,
+        "retry_url": reverse("apply_payment", kwargs={"school_slug": school_slug, "draft_token": draft_token}),
         "confirm_url": confirm_url,
         "student_name": student_name,
         "embed_mode": request.GET.get("embed") == "1",
@@ -1238,15 +1266,24 @@ def apply_payment_confirm_view(request, school_slug: str, draft_token: str):
     if not payment_intent_id:
         return redirect(reverse("apply_payment", kwargs={"school_slug": school_slug, "draft_token": draft_token}))
 
-    # Verify the intent server-side
+    raw_config = getattr(config, "raw", {}) or {}
+    fee_cfg = get_application_fee_config(raw_config, draft.last_form_key or draft.form_key or "default", form_data=draft.data or {})
+    legacy_amount = fee_cfg["amount"] * 100 if fee_cfg["enabled"] and not fee_cfg["waived"] else None
+    # Verify ownership and amount, not the browser's redirect status.
+    from core.services.application_fee_validation import matches_application_fee
     try:
         intent = retrieve_application_fee_intent(school=school, payment_intent_id=payment_intent_id)
-        intent_status = intent.status
+        valid_payment = (
+            (not draft.payment_intent_id or draft.payment_intent_id == payment_intent_id)
+            and matches_application_fee(intent, payment_intent_id=payment_intent_id,
+                school_slug=school_slug, draft_token=draft_token, legacy_amount_cents=legacy_amount)
+            and (not draft.payment_quote or intent.amount == draft.payment_quote["amount_cents"])
+        )
     except Exception:
         logger.exception("Failed to retrieve PaymentIntent %s for school %s", payment_intent_id, school_slug)
-        intent_status = ""
+        valid_payment = False
 
-    if intent_status != "succeeded":
+    if not valid_payment:
         raw_config = getattr(config, "raw", {}) or {}
         branding = merge_branding(getattr(config, "branding", None))
         from core.services.url_builder import request_reverse
@@ -1261,6 +1298,8 @@ def apply_payment_confirm_view(request, school_slug: str, draft_token: str):
             "confirm_url": request_reverse(request, "apply_payment_confirm", kwargs={"school_slug": school_slug, "draft_token": draft_token}),
             "student_name": "",
             "payment_error": "Payment was not completed. Please try again.",
+            "retry_url": (reverse("apply_payment", kwargs={"school_slug": school_slug, "draft_token": draft_token})
+                          if draft.payment_intent_id else request.get_full_path()),
             "embed_mode": request.GET.get("embed") == "1",
         })
 
@@ -1287,7 +1326,7 @@ def apply_payment_bypass_view(request, school_slug: str, draft_token: str):
     Dev-only endpoint: completes a submission without Stripe when DEV_SKIP_PAYMENT=True.
     Hard 404 in production — the settings guard ensures IS_PROD=False before this is reachable.
     """
-    if not settings.DEV_SKIP_PAYMENT:
+    if settings.IS_PROD or not settings.DEV_SKIP_PAYMENT:
         raise Http404("Not available")
 
     try:
@@ -1304,6 +1343,12 @@ def apply_payment_bypass_view(request, school_slug: str, draft_token: str):
 
     if draft.submitted_at:
         return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
+
+    if draft.is_expired():
+        return render(request, "apply_expired.html", {"school": school, "branding": branding})
+
+    if draft.payment_quote:
+        return redirect(reverse("apply_payment", kwargs={"school_slug": school_slug, "draft_token": draft_token}))
 
     raw_config = getattr(config, "raw", {}) or {}
     form_cfg = config.form if hasattr(config, "form") else {}

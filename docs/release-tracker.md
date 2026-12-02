@@ -1,5 +1,333 @@
 # Release Tracker
 
+### December 1: Approved Demo Push, Regression Corrections
+
+- Owner requested deployment before any further regression-speed optimizations.
+  No new categorization, parallel workers or migration-test refactoring is included.
+  Previously implemented settings, timezone, inline-room and payment work is included.
+- Full run `/private/tmp/pontora-regression-20261201-application-drafts/` completed
+  in 27m34s with unchanged source fingerprint
+  `0e023e4a27481a6db847a0ad6dca59fd0d792c647e753c2be6eb405d8c83e2b3`.
+  Application: 6,857 passed, two failed. Migrations: 33 passed. Browser: 65 passed.
+  Migration drift, JavaScript tests and all coverage gates passed.
+- Both failures were stale test contracts: admissions supplied only a succeeded
+  status without payment identity/amount, and room settings expected the replaced
+  standalone Add Room link. Updated the payment fixture with complete evidence;
+  updated the room assertion to verify the inline link and opened editor.
+  No application code changed after the full run.
+- Correction verification: 137 tests passed across admissions, settings layout,
+  inline rooms and payment protection/draft flows. Evidence:
+  `test-results/pre-push-regression-corrections.xml`. `git diff --check` passed.
+  The original full run remains recorded as failed; it is not relabeled as passing.
+- Push to `main` approved for demo only. GitHub CI must pass on the pushed revision
+  before automatic demo web/maintenance deployment. Deployment confirmation remains
+  pending. Production promotion is not authorized. Nested local agent worktree
+  changes are excluded from the release.
+
+### December 1: Unpaid Applications Remain Drafts (Local Review)
+
+- Owner approved removing unpaid completion when an application fee is required.
+  Missing Stripe credentials and provider failures now retain the draft, send no
+  enrollment confirmation and offer Retry. Processing payments offer Check payment.
+  Single-form and multi-step callers use the same fee decision without treating
+  credential availability as a waiver. Existing configured `waived_for_forms`
+  rules and fee-disabled schools remain supported; no separate staff waiver UI
+  was introduced. SBMC's configured fee-disabled enrollment remains unchanged.
+- Reuses existing Stripe account/environment validation, payment verification,
+  draft locking, completion, enrollment and email delivery. Additive migration
+  `core.0079_draft_application_payment` stores an immutable quote and unique
+  nullable provider identity on drafts; existing drafts retain their data/tokens.
+  Applied only to the existing isolated local preview database, not demo/production.
+- Refreshes and concurrent retries reuse the same idempotency key, provider
+  identity and amount. Ambiguous attempts older than 23 hours, or whose account
+  credentials changed, require reconciliation rather than risk a duplicate charge.
+  Stripe can prune idempotency keys after 24 hours:
+  https://docs.stripe.com/api/idempotent_requests
+- Verified signed success webhooks can finish newly tracked applications after
+  the browser closes, including webhook-before-create-response ordering. They
+  retrieve authoritative payment evidence, retain school/admission gates and
+  reuse completion deduplication. Separate paid drafts preserve each payment's
+  evidence instead of silently merging by family name/email. Development bypass
+  cannot override a payment attempt already underway.
+- Deployment dependency: school-owned application-fee webhooks and their signing
+  secrets must be configured for browser-independent completion. Legacy untracked
+  intents retain browser-confirmation behavior. Existing notification delivery
+  services are unchanged; this is not a new guaranteed email-delivery mechanism.
+- Final targeted verification: **408 passed**, including 11 Chromium browser
+  checks at 1440x900 and 390x900 (touch-enabled phone emulation), SBMC enrollment,
+  Kidworks, payment failure/retry/processing, duplicate confirmations, concurrent
+  creation, wrong evidence, account isolation, explicit configured waivers and
+  migration preservation. Manually inspected payment screenshots. No real Stripe
+  charge or physical-device verification was performed.
+- Targeted statement/branch coverage: payment validator 100%, new payment-attempt
+  helper 95.45%, application webhook module 88.57%; combined 92.86%. These are
+  targeted figures, not full-regression coverage. No thresholds were reduced.
+  Evidence: `test-results/application-drafts-final.xml`,
+  `test-results/application-drafts-coverage.json`, and `test-results/browser/`.
+  Migration drift check and `git diff --check` passed. Existing duplicate jazzmin
+  template-tag warning remains. Preview continues on port 8002.
+- Separate existing UI finding: SBMC's phone Email Templates header clips the
+  Add Template button text. This payment batch does not change that settings UI;
+  record it for a scoped follow-up rather than claim all SBMC UI is clean.
+- Requested detached regression output:
+  `/private/tmp/pontora-regression-20261201-application-drafts/`.
+  Results pending; runner records base revision and full working-tree fingerprint,
+  logs, exit status and bounded sleep prevention. Do not attribute prior regression
+  results to these changes. Subsequent demo push approval is recorded above.
+
+### December 1: Enrollment Test Gaps and Payment Evidence (Local Review)
+
+- Stopped `/private/tmp/pontora-regression-20261201-inline-room-rerun/` at the
+  owner's request before edits. Runner and child processes exited; durable status
+  records KeyboardInterrupt, exit 1 and unchanged source. This is a cancelled run,
+  not a completed regression result. At that point full regression was not restarted;
+  the subsequent application-draft batch above records the next requested run.
+- Added 96 behavioral backend cases across legacy enrollment email editing,
+  submission actions and payment protections, plus four Chromium browser cases.
+  Existing branded/booking email flows and SBMC enrollment services are reused;
+  no parallel UI, model or email-delivery implementation was introduced.
+- Email tests verify real create/edit persistence, length/empty-body validation,
+  owner/editor/viewer and school/purpose isolation, deactivate/reactivate compose
+  visibility, token validation/duplicates/deletion confirmation and audit records.
+- Submission tests exercise portal CSV/ZIP/print output (not just admin helpers),
+  filters, mixed-school/invalid IDs, duplicate/missing files, exact print limit,
+  escaped content, actual contact/status writes, terminal-status preservation,
+  manual enrollment audit context and transactional rollback on audit failure.
+- Payment tests use real completion/database/email-outbox paths; only external
+  Stripe responses and deliberate failures are substituted. Cover wrong redirect
+  claims, provider failure/retry, expiration/ownership, development-only access,
+  unchanged paid evidence, notification failure and concurrent confirmation
+  yielding exactly one submission and one email pair.
+- New tests reproduced expired-draft acceptance by dev bypass and missing explicit
+  production defense when settings conflict. Added expiry and IS_PROD guards.
+  Normal configuration already disables bypass in production; this is additional
+  protection, not evidence that deployed production had bypass enabled.
+- With explicit owner approval, application-fee confirmation now validates Stripe
+  intent ID, succeeded status, school/draft metadata, USD and exact amount received.
+  New intents carry server-generated `application_fee_cents` metadata so an
+  in-progress paid quote survives later configuration changes. Old intents without
+  this quote must match the current configured fee. A legacy intent whose fee
+  changed may require staff reconciliation; it is not silently marked paid.
+  No payment schema migration or change to subscription/booking payment services.
+- At that stage, deliberately unchanged business policy: failure to create a Stripe application
+  fee intent can still complete the application unpaid (existing Phase 18 test).
+  The subsequent owner-approved application-draft batch above supersedes that policy.
+- Verification: final targeted batch 326 passed, exit 0, including SBMC workflows,
+  deployment/domain isolation, original payment/email/export tests and coverage
+  gate tests. Final submission-action rerun 25 passed (two additional cases,
+  328 unique backend/gate cases overall). Four browser cases passed at 1440x900
+  and 390x900, exercising real editor save/reload and rejected-payment feedback.
+  Manually inspected payment screenshots. No physical-device or real Stripe
+  charge verification; no visible UI markup was changed in this batch.
+- Targeted combined statement/branch coverage: legacy email view module 98.5%,
+  new payment validator 100%, bulk contact/download/print and inline-status
+  functions 100%, profile-export function 94.44%. These are targeted measurements,
+  NOT a new full-suite coverage claim. Email views and the payment validator now
+  join the existing 90% per-module regression gate without lowering any threshold.
+- Evidence: `test-results/coverage-gap-final.xml`,
+  `test-results/submission-actions-final.xml`,
+  `test-results/enrollment-action-browser.xml`,
+  `test-results/coverage-gap-final.json`, and
+  `test-results/enrollment-action-browser/`. Base revision:
+  `cafe436c238111b6c682480447284c22603308e9`.
+  Tested-source SHA-256: `047d8fc688bab6876e0b8a771f1e50f7df164dc311680ea12d49d183b8c38c5e`
+  (SHA-256 of ordered shasum output for views_public.py, application_fee_validation.py,
+  the four new test files, test_phase18.py, test_enrollment_link_domains.py,
+  testing/coverage_scope.py and scripts/tests/test_coverage_scope.py).
+- Remaining previously identified gaps: other submission/operations workflows,
+  broader notification failure cases, legacy demo seed commands and physical-device
+  coverage. No push, demo activation or production promotion performed.
+
+### December 1: Inline Add Room and Regression Corrections (Local Review)
+
+- Completed US-zone/runtime regression: 27m22s versus baseline 28m51s (about
+  1m29s / 5% faster, not a major speedup). Exact source remained unchanged.
+  Application stage: 6,732 passed and two failed; migrations: 32 passed;
+  browser, JavaScript and all coverage gates passed. Run evidence:
+  `/private/tmp/pontora-regression-20261201-us-zones-runtime/`.
+- Both failures were existing setup tests posting UTC for a new location.
+  Updated those fixtures to valid US zones so they again exercise inventory
+  initialization and audit-failure rollback, without relaxing assertions.
+- Add room now opens an inline row in its location. Reuses RoomForm, setup
+  permission checks, validation, duplicate protection, audit and persistence;
+  Add/Edit share one partial. The server fixes the new room's location from
+  the authorized enclosing section, ignoring a tampered posted location.
+  Existing standalone URLs remain supported. No changes to enrollment/payments.
+- Backend targeted checks: 162 passed. Browser checks: 14 passed, including
+  cancel/no-write, invalid input, focus, save/reload, location ownership and
+  desktop/phone/tablet layouts. Screenshot review prompted a scoped validation
+  alignment fix; all six final browser cases (four-viewport room workflows plus
+  isolation checks) passed after that change. Inspected clean screenshots at all
+  four sizes; final XML is `test-results/inline-add-room-browser-final.xml`.
+  Evidence: `test-results/inline-add-room-targeted.xml`,
+  `test-results/inline-add-room-browser.xml`, and
+  `test-results/inline-add-room-browser/`. Physical-device checks remain pending.
+- Requested next detached full regression:
+  `/private/tmp/pontora-regression-20261201-inline-room-rerun/`.
+  Results pending; no push or deployment.
+
+#### Coverage Follow-up From the Completed Run
+
+These are verified test gaps, not claims that the corresponding features are
+broken. Review used the full coverage JSON plus source, routes and existing tests.
+Overall measured coverage is 90.05% combined, but branch coverage is 86.28%.
+`testing/coverage_scope.py` excludes many older core modules from the per-module
+90% gate, while still reporting them. Passing the gate does not mean each
+customer-facing workflow is adequately tested.
+
+1. **Enrollment email templates (high):**
+   `core/views_school_email_templates.py` is 36.5% covered. Legacy create/edit
+   POST paths and custom-token create/delete have little or no execution.
+   Existing legacy tests largely check GET markup and rendering. Add real
+   save/read-back, validation boundaries, cross-school/role denial, delete and
+   reactivate visibility, token-in-use protection, audit and safe-redirect cases.
+   The branded workspace tests do not substitute for the legacy path.
+2. **Submission exports and bulk actions (high):**
+   `core/views_school_submissions.py` is 68.14% covered. Profile export, inline
+   status, bulk mark-contacted, bulk download and bulk print bodies have 0%
+   coverage. Existing export-profile tests exercise Django admin helpers, not
+   these portal routes. Test mixed-school IDs, viewer denial, CSV values and
+   escaping, ZIP filenames/duplicate or unreadable files, print limits, empty
+   selections, status validation and actual persisted/audited outcomes.
+3. **Enrollment payment bypass/completion (high):**
+   `core/views_public.py` is 79.61%; the dev payment-bypass body is unexecuted,
+   and draft completion is 52.2%. Add endpoint/config tests proving bypass stays
+   unavailable in production, school/draft ownership, expired/replayed drafts,
+   and exactly one completion/notification. Configuration already contains a
+   production guard; this finding is missing verification, not a proven bypass.
+4. **Operations access lifecycle (high):**
+   `core/views_ops.py` is 70.09%; welcome-email and demo-token-extension bodies
+   have 0% coverage. Exercise operator-only POST, missing/expired/current tokens,
+   correct school, extension baseline, audit evidence and failed email feedback.
+5. **Enrollment notification failures (medium):**
+   `core/services/notifications.py` is 84.77%; resume/status link functions are
+   62.5%/58.8%. Add missing sender/recipient, transport exception, correct school
+   connection and failure-alert assertions. Delivery failure must not appear as
+   success or leak a different school's link. Some success/domain tests exist.
+6. **Demo seed commands (medium, inventory first):** seven legacy school/demo
+   seed commands have 0% coverage. Confirm which remain supported, then test
+   environment guards, repeatability, reset scope and preservation of unrelated
+   tenants. Retire unused commands rather than testing dead code for a number.
+7. **Browser/device evidence (release limitation):** the shared browser fixture
+   exercises Chromium. Responsive touch emulation and axe do not establish
+   Safari/iOS, Android keyboard, physical tablet or printer behavior. Keep a
+   small cross-browser/device release checklist for actual customer workflows.
+
+Prioritize 1-4 as route-level behavioral tests, then notification failures.
+Do not replace existing assertions with mocks or disable checks to raise the
+percentage. Expanding the core coverage gate should follow meaningful coverage,
+not lower thresholds or exclude additional production code.
+
+### December 1: US Time Zones and Regression Runtime (Local Review)
+
+- Replaced the worldwide Python zoneinfo dropdown with one shared US shortlist:
+  eight state-region choices plus Puerto Rico/USVI, Guam/Northern Mariana Islands,
+  and American Samoa. Friendly labels retain IANA values and daylight-saving
+  behavior. No external API was involved. Repository audit found no second
+  worldwide selector; inline and standalone location editors reuse LocationForm.
+- Existing saved zones outside the shortlist remain selectable only on that
+  record. Existing scheduling locks, authorization and stored timestamps are
+  unchanged. No database migration or SBMC policy/default change.
+- Regression optimization: session-cancellation and initial-ledger migration
+  tests check rollback at their feature boundary before upgrading preserved
+  records to latest, avoiding duplicate full-history round trips. Moved the
+  existing Square upgrade test into the migration stage by correcting its name.
+- Browser tests share a loopback-only Chromium server but retain per-test clients,
+  isolated contexts/cookies, network restrictions, screenshots and traces. Python
+  and Node Playwright versions are checked; browser teardown is bounded and tested.
+  No test database concurrency or asynchronous-Django safety bypass was added.
+- Targeted verification: 63 backend/migration tests and 18 browser/runtime checks
+  passed. Browser evidence: `test-results/us-timezones-browser.xml` and
+  `test-results/us-timezones-browser/`. Manually inspected new-location screenshots
+  at 1440x900, 390x844, 768x1024 and 1024x768. SBMC/French settings navigation
+  checks passed at desktop/phone widths. Physical devices remain unverified.
+- Baseline `/private/tmp/pontora-regression-20261201-settings-panels/` passed all
+  stages, exit 0, unchanged source, in 28m51s (application 15m27s, migrations
+  9m56s, browser about 3m16s). Baseline fingerprint:
+  `c5d6c4dd3f93741a4b613fa1018a6c8bcdd8f7800aa50d4862e6c0a20d877e82`.
+- New timed full regression requested, detached, at
+  `/private/tmp/pontora-regression-20261201-us-zones-runtime/`; results and speed
+  comparison remain pending until checked. Logs retain exact source fingerprint,
+  revision and per-stage timestamps. No push or deployment requested.
+
+### December 1: Settings Contrast and Square Account Panels (Local Review)
+
+- Darkened shared settings muted text, including navigation, with scoped theme
+  colors. Whole-page accessibility checks now pass for booking locations and
+  integrations; school navigation checks pass for SBMC and French-class settings.
+- Square Add and Manage now expand full-width below their headers. Added clear
+  Close/Cancel controls, focus restoration, account identity marks, a direct
+  Connect action for disconnected accounts, and a separate disconnect area.
+  Removed obsolete spacing rules that conflicted with the new layout.
+- Existing server forms, account IDs/revisions, authorization, OAuth, mapping,
+  retries and payment services are unchanged. Account names remain required,
+  unlike the optional label in the reference image, to preserve current validation.
+  No provider calls, charges, connections or disconnections were performed manually.
+- Targeted verification: 174 backend tests, 12 Chromium browser cases and two
+  JavaScript tests passed (exit 0). Browser evidence covers 1440x900, 390x844,
+  768x1024 and 1024x768; SBMC/French settings navigation also checked at desktop
+  and phone widths. Manually inspected screenshots and local Plushie Chrome
+  expansion/closing. Physical-device keyboards and live Square OAuth remain
+  unverified. Evidence: `test-results/payment-settings-targeted.xml` and
+  `test-results/payment-settings-browser/`. Final spacing cleanup was covered by
+  the final browser rerun; backend behavior did not change.
+- Full regression requested next, detached, with durable per-stage logs,
+  source fingerprint, revision and bounded macOS sleep prevention in
+  `/private/tmp/pontora-regression-20261201-settings-panels/`.
+  Checked December 1: all stages passed, exit 0, unchanged source, in 28m51s.
+  This baseline does not cover the subsequent US-zone/runtime changes above.
+  No push or deployment.
+
+### December 1: Inline Location and Room Editors (Local Review)
+
+- Add location opens above the list; Edit location replaces its header while
+  retaining the room list; Edit room replaces that row. Reuses existing forms,
+  setup writer, authorization, stock initialization, audit trail and revision
+  protection. Errors stay inline. No migrations or changes to SBMC enrollment,
+  payment logic, tax policy or room-capacity rules.
+- Preserved the actual time-zone rule: locked after scheduling records exist,
+  not immediately upon location creation. Existing standalone URLs remain valid.
+- Targeted backend suite: 131 passed, exit 0. Four Chromium touch-emulated
+  browser workflows passed, exit 0, at 1440x900, 390x844, 768x1024 and 1024x768.
+  Added regression coverage for create/save/cancel/reload, invalid input,
+  focus, touch targets, field/column alignment, overflow, stale writes and
+  cross-school/location authorization. Existing CI browser discovery includes
+  the new marked tests. No full regression was started.
+- Manually inspected editor screenshots across those sizes and opened all three
+  editors in the existing local Plushie Chrome preview. No preview records were
+  changed. Physical-device/virtual-keyboard and other-school manual checks remain
+  pending. Existing shared navigation muted-text contrast fails whole-page axe;
+  new form-scoped accessibility checks pass. That broader contrast issue is not
+  changed by this work.
+- Evidence: `test-results/location-inline-targeted.xml` and
+  `test-results/location-inline-browser/` (XML, screenshots, browser traces).
+  Base revision `cafe436c238111b6c682480447284c22603308e9`; final targeted-source
+  fingerprint `38912bfad35f25db76725b145347fb892562d1207519407521d512a0619adf89`
+  is SHA-256 of ordered `shasum -a 256` output for views.py, locations.html,
+  location_inline_form.html, location-editors.css, test_location_inline.py,
+  test_location_inline_browser.py, test_location_access.py,
+  test_settings_layout.py, test_setup.py and test_location_tax_defaults.py.
+  Backend rerun includes the final permission-test additions; browser run used
+  the same application and browser-test source. Not pushed or deployed.
+
+### November 30: Hosted Plushie Demo Review Data
+
+- Through the authenticated demo UI, added six missing system templates:
+  party/workshop appointment reminders, payment/refund confirmations, and
+  reservation update/cancellation. Compared each editor's name, subject, heading
+  and HTML body with local before saving; all matched. Existing templates and
+  notification preferences were preserved.
+- Copied the three missing local saved messages: Sample - Before your visit,
+  Sample - After your visit, and Preview check - visit details. Preserved rich
+  message content through HTML paste and verified save confirmations.
+- Added three unpublished Pasadena workshop sessions on December 2, 3 and 4,
+  2026, 10 AM-noon PST, eight seats each, Workshop studio. Verified after reload:
+  five calendar events total, including the two pre-existing booked events.
+  New samples have no reservations, charges or outgoing emails; draft visibility
+  keeps them off public booking pages. No production or SBMC changes.
+- Data-only operation through existing forms; no application code, migrations,
+  regression run or deployment. Manual verification used desktop Chrome.
+
 ### November 30: CI Email History Browser Synchronization
 
 - Run `46552836128` installed Chromium successfully; application and migration

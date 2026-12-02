@@ -1,16 +1,16 @@
 from datetime import timedelta, timezone as datetime_timezone
 from decimal import Decimal
-from zoneinfo import available_timezones
 
 from django import forms
 
 from .models import InventoryCatalog, LessonAvailability, LessonSeries, Location, Offering, PartyRequest, Room, Session
 from .capabilities import has_capability
 from .access import staff_locations
+from .timezones import US_TIMEZONE_CHOICES
 
 
 class LocationForm(forms.ModelForm):
-    timezone_name = forms.ChoiceField(label="Time zone", choices=[(name, name.replace("_", " ")) for name in sorted(available_timezones())])
+    timezone_name = forms.ChoiceField(label="Time zone", choices=US_TIMEZONE_CHOICES)
 
     class Meta:
         model = Location
@@ -22,6 +22,11 @@ class LocationForm(forms.ModelForm):
     def __init__(self, *args, profile, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.profile = profile
+        saved_zone = self.instance.timezone_name
+        if self.instance.pk and saved_zone not in dict(US_TIMEZONE_CHOICES):
+            # Preserve legacy records without offering worldwide zones to new locations.
+            self.fields["timezone_name"].choices = [
+                *US_TIMEZONE_CHOICES, (saved_zone, f"Current: {saved_zone.replace('_', ' ')}")]
         if self.is_bound and "default_tax_rate" not in self.data:
             self.fields["default_tax_rate"].disabled = True
         self.fields["timezone_name"].initial = self.instance.timezone_name

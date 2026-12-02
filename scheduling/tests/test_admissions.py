@@ -534,7 +534,13 @@ def test_payment_entry_is_denied_before_provider_call_and_links_after_verificati
     draft = admissions.prepare_draft(case)
     draft.data = {"student_name": "Sam", "guardian_name": "Taylor", "contact_email": case.lead.email}
     draft.save()
-    retrieve = Mock(return_value=SimpleNamespace(status="succeeded"))
+    retrieve = Mock(return_value=SimpleNamespace(
+        id="pi_local_example", status="succeeded", amount=5000,
+        amount_received=5000, currency="usd", metadata={
+            "school_slug": w.school.slug, "draft_token": draft.token,
+            "application_fee_cents": "5000",
+        },
+    ))
     monkeypatch.setattr("core.views_public.retrieve_application_fee_intent", retrieve)
     path = core_url(w, "apply_payment_confirm", draft_token=draft.token)
     w.policy.application_release = "staff"

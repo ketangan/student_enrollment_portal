@@ -268,7 +268,7 @@ def test_material_crud_receive_counts_and_location_creation(stock):
     assert post_form(s.client, url(s, "material_edit", pk=material.pk), {"name": "Soft fleece", "sku": "M1", "unit": "pieces", "is_active": "on"}).status_code == 302
     material.refresh_from_db(); assert material.unit == "m"
     from scheduling.setup import save_setup
-    form = save_setup(s.user, s.school.slug, "locations", {"name": "East", "timezone_name": "UTC"})
+    form = save_setup(s.user, s.school.slug, "locations", {"name": "East", "timezone_name": "America/New_York"})
     assert form.is_valid(), form.errors
     assert StockLevel.objects.filter(location=form.instance).count() == 2
 

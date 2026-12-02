@@ -636,6 +636,7 @@ def create_application_fee_intent(
     amount_cents: int,
     currency: str = "usd",
     metadata: dict | None = None,
+    idempotency_key: str | None = None,
 ) -> tuple[str, str]:
     """
     Create a PaymentIntent on the school's Stripe account.
@@ -655,6 +656,7 @@ def create_application_fee_intent(
         metadata=metadata or {},
         automatic_payment_methods={"enabled": True},
         api_key=secret_key,
+        **({"idempotency_key": idempotency_key} if idempotency_key else {}),
     )
     return intent.client_secret, intent.id
 

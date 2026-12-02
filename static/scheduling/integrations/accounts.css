@@ -1,0 +1,21 @@
+.square-account { border-bottom: 1px solid var(--dash-border); }
+.square-account:last-child { border-bottom: 0; }
+.settings-page .square-account-row { border-bottom: 0; align-items: center; flex-wrap: wrap; }
+.square-account-identity { display: flex; gap: 16px; align-items: center; flex: 1 1 300px; }
+.square-account-identity > div { min-width: 0; }
+.square-account-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; background: #111827; color: #fff; font-size: 20px; font-weight: 700; }
+.square-account-icon-inactive { background: var(--dash-border); color: var(--dash-muted); }
+.square-account-panel { padding: 24px; background: var(--dash-bg); border-top: 1px solid var(--dash-border); }
+.square-account-panel[hidden] { display: none; }
+.settings-page .square-name-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; max-width: none; margin: 0; }
+.settings-page .square-name-form .settings-field { flex: 0 1 380px; min-width: 0; margin: 0; }
+.square-name-form .settings-row-actions { margin: 0; }
+.square-account-danger { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--dash-border); margin-top: 24px; padding-top: 20px; }
+.square-account-danger p { flex: 1 1 320px; margin: 0; }
+.square-account-danger .settings-row-actions { margin: 0; }
+.square-account-danger .square-disconnect { color: #b91c1c; border-color: #fca5a5; }
+body.dash-midnight .square-account-danger .square-disconnect { color: #fca5a5; }
+@media (max-width: 600px) {
+  .square-account-panel { padding: 16px; }
+  .settings-page .square-name-form .settings-field { flex-basis: 100%; }
+}

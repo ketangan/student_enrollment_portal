@@ -214,14 +214,50 @@ def access_list(request, school_slug):
 
 @never_cache
 @login_required
-@require_GET
+@require_http_methods(["GET", "POST"])
 def locations(request, school_slug):
     profile, role = require_location_access(request.user, school_slug)
     context = _context(request, profile, role, "locations")
     context["locations"] = list(context["location_filter"].filter(
         records(profile, "locations"), "pk").prefetch_related("rooms"))
     context["room_count"] = sum(len(location.rooms.all()) for location in context["locations"])
-    return render(request, "scheduling/locations.html", context)
+    editors = [key for key in ("new_location", "edit_location", "edit_room", "new_room") if key in request.GET]
+    if len(editors) > 1 or (request.method == "POST" and not editors):
+        return HttpResponseBadRequest("Choose one location or room to edit.")
+    if editors:
+        require_location_access(request.user, school_slug, "setup.edit")
+        editor = editors[0]
+        pk = None
+        if editor != "new_location":
+            try:
+                pk = forms.IntegerField(min_value=1, max_value=2**63 - 1).clean(request.GET[editor])
+            except ValidationError:
+                raise Http404 from None
+        new_room_location = pk if editor == "new_room" else None
+        if new_room_location:
+            pk = None
+        kind = "rooms" if editor in ("edit_room", "new_room") else "locations"
+        form = build_form(profile, kind, pk=pk)
+        location_pk = new_room_location or (form.instance.location_id if kind == "rooms" else pk)
+        if location_pk and location_pk not in {item.pk for item in context["locations"]}:
+            raise Http404
+        if request.method == "POST":
+            data = request.POST.copy()
+            if new_room_location:
+                # The enclosing location owns this row; never trust a posted location.
+                data["location"] = str(new_room_location)
+            form = save_setup(request.user, school_slug, kind, data, pk=pk)
+            if form.is_valid():
+                messages.success(request, "Changes saved." if pk else "Created successfully.")
+                anchor = form.instance.location_id if kind == "rooms" else form.instance.pk
+                return redirect(reverse("scheduling:locations", args=[school_slug]) + f"#location-{anchor}")
+        form.fields["name"].widget.attrs["autofocus"] = True
+        context.update(inline_form=form, inline_kind=kind, new_location=editor == "new_location",
+                       new_room_location=new_room_location,
+                       editing_location=pk if kind == "locations" else None,
+                       editing_room=pk if kind == "rooms" else None)
+    return render(request, "scheduling/locations.html", context,
+                  status=400 if request.method == "POST" else 200)
 
 
 @never_cache

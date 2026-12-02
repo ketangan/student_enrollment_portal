@@ -952,6 +952,10 @@ class DraftSubmission(models.Model):
     # Set on successful final submit (draft kept so link shows "already submitted")
     submitted_at = models.DateTimeField(null=True, blank=True)
 
+    # Immutable quote and provider identity for retrying the same application fee.
+    payment_quote = models.JSONField(default=dict, blank=True)
+    payment_intent_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

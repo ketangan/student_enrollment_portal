@@ -80,7 +80,12 @@ def test_room_creation_prefills_only_an_accessible_location(stock):
         assert stock.client.get(path, {'room_location': value}).status_code == 404
     listing = stock.client.get(reverse('scheduling:locations', args=[stock.school.slug]))
     assert listing.context['room_count'] == 1
-    assert f'{path}?room_location={stock.location.pk}'.encode() in listing.content
+    assert f'href="?new_room={stock.location.pk}"'.encode() in listing.content
+    inline = stock.client.get(reverse('scheduling:locations', args=[stock.school.slug]),
+                              {'new_room': stock.location.pk})
+    assert inline.status_code == 200
+    assert inline.context['new_room_location'] == stock.location.pk
+    assert b'id="new-room"' in inline.content
 
 
 def test_template_preview_is_accessible_and_stays_in_its_existing_form(stock):

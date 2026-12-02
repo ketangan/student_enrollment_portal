@@ -19,3 +19,10 @@ def test_widened_report_does_not_weaken_the_established_module_gate(tmp_path, ca
 def test_partial_coverage_cannot_masquerade_as_full_application_measurement(files):
     with pytest.raises(ValueError):
         established_report({'files': files})
+
+
+def test_email_actions_and_payment_evidence_are_now_enforced_modules():
+    names = ['core/views_public.py', 'core/views_school_email_templates.py',
+             'core/services/application_fee_validation.py']
+    report = {'files': {name: {'summary': {'percent_covered': 75}} for name in names}}
+    assert set(established_report(report)['files']) == set(names[1:])

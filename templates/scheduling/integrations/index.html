@@ -1,50 +1,58 @@
 {% extends 'shared/settings_base.html' %}
 {% load static %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/integrations/accounts.css' %}">{% endblock %}
 {% block settings_content %}
-<div class="section-heading"><h2>Payments</h2></div>
+<div class="section-heading"><div><h2>Payments</h2><p class="muted">Applies to every location in this workspace.</p></div></div>
 <section class="settings-group square-settings" aria-labelledby="square-heading">
   <header class="settings-group-header">
     <div><h2 id="square-heading">Square accounts <span class="status">{{ square.environment }}</span></h2>
     {% if business.is_demo %}<p class="muted">Sandbox accounts simulate payments. No real cards are charged.</p>{% endif %}</div>
-    {% if square.ready %}<details class="settings-disclosure">
-      <summary class="button"><i data-lucide="plus" aria-hidden="true"></i>Add Square account</summary>
-      <form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}" class="settings-form settings-disclosure-body">
-        {% csrf_token %}<div class="settings-field"><label for="square-new-name">Account name</label><input id="square-new-name" name="label" maxlength="80" required></div>
-        <button type="submit" name="action" value="add" class="primary">Connect Square</button>
-      </form>
-    </details>{% else %}<p class="muted">Connection setup pending.</p>{% endif %}
+    {% if square.ready %}<button type="button" data-square-toggle aria-expanded="false" aria-controls="square-add"><i data-lucide="plus" aria-hidden="true"></i>Add Square account</button>{% else %}<p class="muted">Connection setup pending.</p>{% endif %}
   </header>
+  {% if square.ready %}<div id="square-add" class="square-account-panel" hidden>
+    <form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}" class="settings-form square-name-form">
+      {% csrf_token %}<div class="settings-field"><label for="square-new-name">Account name</label><input id="square-new-name" name="label" maxlength="80" required placeholder="e.g. Pasadena studio"></div>
+      <div class="settings-row-actions"><button type="button" data-square-close="square-add">Cancel</button><button type="submit" name="action" value="add" class="primary">Connect Square <i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
+    </form>
+  </div>{% endif %}
   {% for connection in square.accounts %}
-  <article class="settings-group-body square-account-row">
-    <div><h3>{{ connection.display_name }} {% with connection_status=connection.display_status %}<span class="status {% if connection_status == 'Connected' %}confirmed{% else %}draft{% endif %}">{{ connection_status }}</span>{% endwith %}</h3>
+  <article class="square-account" aria-label="{{ connection.display_name }}">
+  <div class="settings-group-body square-account-row">
+    <div class="square-account-identity"><span class="square-account-icon{% if connection.status == 'disconnected' %} square-account-icon-inactive{% endif %}" aria-hidden="true">S</span><div><h3>{{ connection.display_name }} {% with connection_status=connection.display_status %}<span class="status {% if connection_status == 'Connected' %}confirmed{% else %}draft{% endif %}">{{ connection_status }}</span>{% endwith %}</h3>
       <p class="muted">{% if connection.merchant_id %}{{ connection.merchant_id }}{% endif %}{% if connection.checked_at %} &middot; Last checked {{ connection.checked_at|date:"M j, g:i A" }}{% endif %}</p>
-    </div>
+    </div></div>
     {% if square.ready %}
     <div class="settings-row-actions">
       {% if connection.status == 'connected' or connection.status == 'attention' %}
       <form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}">
         {% csrf_token %}<input type="hidden" name="connection_id" value="{{ connection.pk }}"><input type="hidden" name="revision" value="{{ connection.revision }}">
         <button type="submit" name="action" value="check">Check connection</button>
+      </form>{% elif connection.status == 'disconnected' %}<form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}">
+        {% csrf_token %}<input type="hidden" name="connection_id" value="{{ connection.pk }}"><input type="hidden" name="revision" value="{{ connection.revision }}">
+        <button type="submit" name="action" value="connect" class="primary">Connect Square <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
       </form>{% endif %}
-      <details class="settings-disclosure">
-        <summary class="button">Manage</summary>
-        <div class="settings-disclosure-body">
-          <form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}" class="settings-form">
+      <button type="button" data-square-toggle data-square-label aria-expanded="false" aria-controls="square-manage-{{ connection.pk }}">Manage</button>
+    </div>
+    {% endif %}
+  </div>
+    {% if square.ready %}
+        <div id="square-manage-{{ connection.pk }}" class="square-account-panel" hidden>
+          <form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}" class="settings-form square-name-form">
             {% csrf_token %}<input type="hidden" name="connection_id" value="{{ connection.pk }}"><input type="hidden" name="revision" value="{{ connection.revision }}">
             <div class="settings-field"><label for="square-name-{{ connection.pk }}">Account name</label><input id="square-name-{{ connection.pk }}" name="label" value="{{ connection.display_name }}" maxlength="80" required></div>
             <button type="submit" name="action" value="rename">Save name</button>
           </form>
-          <form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}" class="settings-actions">
+          {% if connection.status != 'disconnected' %}<div class="square-account-danger"><p class="muted">Disconnecting stops online payments at every location using this account.</p>
+          <form method="post" action="{% url 'scheduling:square_connection_update' school_slug=business.slug %}" class="settings-row-actions">
             {% csrf_token %}<input type="hidden" name="connection_id" value="{{ connection.pk }}"><input type="hidden" name="revision" value="{{ connection.revision }}">
             {% if connection.status == 'connected' or connection.status == 'attention' %}
               <button type="submit" name="action" value="connect">Reconnect</button>
-              <button type="submit" name="action" value="disconnect">Disconnect</button>
+              <button type="submit" name="action" value="disconnect" class="square-disconnect">Disconnect</button>
             {% elif connection.status == 'disconnecting' %}<button type="submit" name="action" value="disconnect">Retry disconnect</button>
-            {% else %}<button type="submit" name="action" value="connect" class="primary">Connect Square</button>{% endif %}
+            {% endif %}
           </form>
+          </div>{% endif %}
         </div>
-      </details>
-    </div>
     {% endif %}
   </article>
   {% empty %}<p class="settings-group-body muted">No Square accounts connected.</p>{% endfor %}
@@ -71,4 +79,4 @@
 {% endif %}
 {% include 'scheduling/integrations/terminals.html' %}
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'scheduling/terminal-collection.js' %}?v=20261106-payment-dialog"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'scheduling/terminal-collection.js' %}?v=20261106-payment-dialog"></script><script defer src="{% static 'scheduling/integrations/accounts.js' %}"></script>{% endblock %}

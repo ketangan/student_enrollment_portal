@@ -1,0 +1,13 @@
+<form method="post" class="location-inline-form" novalidate>
+  {% csrf_token %}
+  {% include 'scheduling/form_hidden_fields.html' with form=inline_form %}
+  {% if inline_form.errors %}<div class="notice error" role="alert">Please correct the fields below.{{ inline_form.non_field_errors }}</div>{% endif %}
+  <div class="location-inline-fields">
+    {% for field in inline_form.visible_fields %}<div class="form-field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+      {{ field }}{{ field.errors }}
+      {% if field.help_text %}<p class="muted">{{ field.help_text }}</p>{% endif %}
+    </div>{% endfor %}
+  </div>
+  <div class="location-inline-actions"><a class="button" href="{% url 'scheduling:locations' school_slug=business.slug %}{% if editing_location %}#location-{{ editing_location }}{% endif %}">Cancel</a><button type="submit" class="primary">{% if new_location %}Add location{% else %}Save location{% endif %}</button></div>
+</form>

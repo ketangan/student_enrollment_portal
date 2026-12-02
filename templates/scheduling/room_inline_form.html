@@ -1,0 +1,7 @@
+<form method="post" class="room-inline-form" novalidate>{% csrf_token %}
+  {% include 'scheduling/form_hidden_fields.html' with form=inline_form %}
+  {% if inline_form.errors %}<div class="notice error" role="alert">Please correct the fields below.{{ inline_form.non_field_errors }}{{ inline_form.location.errors }}</div>{% endif %}
+  <div class="form-field"><label class="sr-only" for="{{ inline_form.name.id_for_label }}">Room name</label>{{ inline_form.name }}{{ inline_form.name.errors }}</div>
+  <div class="form-field"><label class="sr-only" for="{{ inline_form.capacity.id_for_label }}">Room capacity</label>{{ inline_form.capacity }}{{ inline_form.capacity.errors }}</div>
+  <div class="location-inline-actions"><a class="button" href="{% url 'scheduling:locations' school_slug=business.slug %}#location-{{ location.pk }}">Cancel</a><button type="submit" class="primary">Save</button></div>
+</form>

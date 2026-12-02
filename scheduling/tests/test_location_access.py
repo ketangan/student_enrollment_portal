@@ -87,6 +87,9 @@ def test_add_room_prefill_respects_staff_location_scope(two_locations, booking_m
     target = path(booking_member, "room_new")
     assert client.get(target, {"room_location": mine[1].location_id}).status_code == 200
     assert client.get(target, {"room_location": other[1].location_id}).status_code == 404
+    inline = path(booking_member, "locations") + f'?new_room={other[1].location_id}'
+    assert client.get(inline).status_code == 404
+    assert client.post(inline, {'name': 'Forbidden', 'capacity': '2'}).status_code == 404
 
 
 def test_location_tampering_empty_assignments_and_revocation(two_locations, booking_member, client):
@@ -190,6 +193,12 @@ def test_restricted_owner_cannot_change_global_settings(two_locations, booking_m
     assert client.post(path(booking_member, "reservation_settings"), {"action": "disable"}).status_code == 404
     assert client.get(path(booking_member, "location_new")).status_code == 404
     assert client.post(path(booking_member, "location_new"), {"name": "New", "timezone_name": "UTC"}).status_code == 404
+    assert client.get(path(booking_member, "locations") + "?new_location=1").status_code == 404
+    assert client.post(path(booking_member, "locations") + "?new_location=1", {}).status_code == 404
+    other = two_locations[1]
+    for query in (f"edit_location={other[1].location_id}", f"edit_room={other[2].pk}"):
+        assert client.get(path(booking_member, "locations") + "?" + query).status_code == 404
+        assert client.post(path(booking_member, "locations") + "?" + query, {}).status_code == 404
     booking_member.profile.refresh_from_db()
     assert booking_member.profile.native_reservations_enabled
 

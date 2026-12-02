@@ -476,7 +476,7 @@ def test_audit_and_setup_write_are_atomic(booking_member, catalog, monkeypatch):
         raise RuntimeError("Audit storage unavailable")
     monkeypatch.setattr(AdminAuditLog.objects, "create", fail)
     with pytest.raises(RuntimeError):
-        save(booking_member, "locations", {"name": "Must roll back", "timezone_name": "UTC"})
+        save(booking_member, "locations", {"name": "Must roll back", "timezone_name": "America/Los_Angeles"})
     assert not Location.objects.filter(name="Must roll back").exists()
 
 

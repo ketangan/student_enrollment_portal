@@ -1,4 +1,6 @@
 {% extends 'shared/settings_base.html' %}
+{% load static %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/location-editors.css' %}?v=20261201-add-room">{% endblock %}
 {% block title %}Locations &amp; rooms{% endblock %}
 {% block settings_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block settings_content %}
@@ -6,23 +8,31 @@
 <div class="section-heading">
   <div><h2>{% if school_policy.single_location and not show_location_filter %}Rooms{% else %}Locations &amp; rooms{% endif %}</h2>
     <p class="muted">{{ locations|length }} location{{ locations|length|pluralize }} &middot; {{ room_count }} room{{ room_count|pluralize }}</p></div>
-  {% if can_edit_setup and school_wide_access and show_location_filter %}<a class="button primary" href="{% url 'scheduling:location_new' school_slug=business.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Add location</a>{% endif %}
+  {% if can_edit_setup and school_wide_access and show_location_filter %}{% if inline_form %}<button class="primary" disabled><i data-lucide="plus" aria-hidden="true"></i>Add location</button>{% else %}<a class="button primary" href="?new_location=1"><i data-lucide="plus" aria-hidden="true"></i>Add location</a>{% endif %}{% endif %}
 </div>
+{% if new_location %}<section class="settings-group location-editing" id="new-location" aria-labelledby="new-location-heading"><header class="settings-group-header"><h2 id="new-location-heading">New location</h2></header>{% include 'scheduling/location_inline_form.html' %}</section>{% endif %}
 {% for location in locations %}
-<section class="settings-group" aria-labelledby="location-{{ location.pk }}">
+<section class="settings-group{% if editing_location == location.pk %} location-editing{% endif %}" aria-labelledby="location-{{ location.pk }}">
+  {% if editing_location == location.pk %}<h2 class="sr-only" id="location-{{ location.pk }}">Edit {{ location.name }}</h2>{% include 'scheduling/location_inline_form.html' %}{% else %}
   <header class="settings-group-header">
     <div><h2 id="location-{{ location.pk }}">{{ location.name }}</h2>
       {% if location.address %}<p class="muted">{{ location.address }}</p>{% endif %}
       <p class="muted">{{ location.timezone_name }} &middot; Sales tax {% if location.default_tax_rate != None %}{{ location.default_tax_rate|floatformat:'-3' }}%{% else %}not set{% endif %} &middot; {{ location.rooms.all|length }} room{{ location.rooms.all|length|pluralize }}</p>
     </div>
-    {% if can_edit_setup %}<a class="button" href="{% url 'scheduling:location_edit' school_slug=business.slug pk=location.pk %}">Edit location</a>{% endif %}
+    {% if can_edit_setup and not inline_form %}<a class="button" href="?edit_location={{ location.pk }}">Edit location</a>{% endif %}
   </header>
+  {% endif %}
   <div class="table-wrap" role="region" aria-label="{{ location.name }} rooms" tabindex="0"><table class="settings-table settings-room-table">
     <thead><tr><th>Room</th><th>Capacity</th><th><span class="sr-only">Actions</span></th></tr></thead>
-    <tbody>{% for room in location.rooms.all %}<tr><td>{{ room.name }}</td><td>{{ room.capacity }} people</td><td>{% if can_edit_setup %}<a class="settings-text-action" href="{% url 'scheduling:room_edit' school_slug=business.slug pk=room.pk %}" aria-label="Edit {{ room.name }}">Edit</a>{% endif %}</td></tr>
-    {% empty %}<tr><td colspan="3" class="muted">No rooms added.</td></tr>{% endfor %}</tbody>
+    <tbody>{% for room in location.rooms.all %}{% if editing_room == room.pk %}
+    <tr id="room-{{ room.pk }}" class="room-editing"><td colspan="3">
+      {% include 'scheduling/room_inline_form.html' %}
+    </td></tr>
+    {% else %}<tr><td>{{ room.name }}</td><td>{{ room.capacity }} people</td><td>{% if can_edit_setup and not inline_form %}<a class="settings-text-action" href="?edit_room={{ room.pk }}" aria-label="Edit {{ room.name }}">Edit</a>{% endif %}</td></tr>{% endif %}
+    {% empty %}{% if new_room_location != location.pk %}<tr><td colspan="3" class="muted">No rooms added.</td></tr>{% endif %}{% endfor %}
+    {% if new_room_location == location.pk %}<tr class="room-editing" id="new-room"><td colspan="3">{% include 'scheduling/room_inline_form.html' %}</td></tr>{% endif %}</tbody>
   </table></div>
-  {% if can_edit_setup %}<footer class="settings-group-footer"><a class="settings-text-action" href="{% url 'scheduling:room_new' school_slug=business.slug %}?room_location={{ location.pk }}"><i data-lucide="plus" aria-hidden="true"></i>Add room</a></footer>{% endif %}
+  {% if can_edit_setup and not inline_form %}<footer class="settings-group-footer"><a class="settings-text-action" href="?new_room={{ location.pk }}"><i data-lucide="plus" aria-hidden="true"></i>Add room</a></footer>{% endif %}
 </section>
 {% empty %}<p class="empty-state">No locations yet.</p>{% endfor %}
 {% endblock %}

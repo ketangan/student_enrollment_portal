@@ -179,6 +179,10 @@ def test_existing_fee_return_and_draft_completion_keep_domain(client, monkeypatc
     assert response.status_code == 200
     assert response.context["confirm_url"] == expected
     intent.status = "succeeded"
+    intent.id = 'pi_fake'
+    intent.amount = intent.amount_received = 5000
+    intent.currency = 'usd'
+    intent.metadata = {'school_slug': school.slug, 'draft_token': draft.token}
     monkeypatch.setattr("core.views_public.send_submission_notification_email", Mock())
     confirmation = Mock(return_value=True)
     monkeypatch.setattr("core.views_public.send_applicant_confirmation_email", confirmation)

@@ -588,7 +588,6 @@
 .booking-admin .square-mapping-form td { width: 50%; vertical-align: middle; }
 .booking-admin .square-mapping-form label { margin: 0; }
 .booking-admin .square-mapping-footer { margin-top: 16px; }
-.booking-admin .square-account { padding: 16px 0; border-bottom: 1px solid var(--dash-border); }
 .booking-admin .square-account-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .booking-admin .square-account-heading h3 { margin: 0; overflow-wrap: anywhere; }
 .booking-admin .square-refresh { margin-left: auto; }
@@ -597,9 +596,6 @@
 .booking-admin .square-add-account { margin-top: 16px; }
 .booking-admin .square-add-account > summary { display: inline-flex; align-items: center; list-style: none; }
 .booking-admin .square-add-account > summary::-webkit-details-marker { display: none; }
-.booking-admin .square-name-form { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin: 8px 0 16px; }
-.booking-admin .square-name-form > div { width: 320px; max-width: 100%; }
-.booking-admin .square-name-form input { width: 100%; }
 .booking-admin .square-settings input, .booking-admin .square-settings select, .booking-admin .square-settings button { min-height: 44px; }
 .booking-admin .square-account-controls { flex-wrap: wrap; }
 .booking-admin .stock-entry-form { margin-bottom: 28px; }

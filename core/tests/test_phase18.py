@@ -138,16 +138,17 @@ def test_apply_view_wizard_creates_draft_before_payment_redirect(client, maplewo
 
 @pytest.mark.django_db
 @override_settings(DEV_SKIP_PAYMENT=False)
-def test_apply_view_wizard_skips_payment_when_no_stripe_keys(client, maplewood_school):
+def test_apply_view_wizard_keeps_draft_when_no_stripe_keys(client, maplewood_school):
     """
     School has fee enabled in YAML but no Stripe keys configured in DB.
-    Graceful degradation: Submission is created directly without blocking the applicant.
+    Missing credentials must not waive a configured fee.
     """
     resp = _post_wizard(client, "maplewood-learning")
 
     assert resp.status_code == 302
-    assert "/apply/pay/" not in resp["Location"]
-    assert Submission.objects.filter(school=maplewood_school).count() == 1
+    assert "/apply/pay/" in resp["Location"]
+    assert not Submission.objects.filter(school=maplewood_school).exists()
+    assert DraftSubmission.objects.get(school=maplewood_school).submitted_at is None
 
 
 @pytest.mark.django_db
@@ -209,7 +210,13 @@ def test_apply_payment_view_renders_with_client_secret(client, maplewood_school_
     with mock.patch(
         "core.views_public.create_application_fee_intent",
         return_value=("pi_test_secret_123", "pi_test_123"),
-    ):
+    ), mock.patch("core.views_public.retrieve_application_fee_intent", return_value=mock.Mock(
+        id="pi_test_123", status="requires_payment_method", amount=5000, currency="usd",
+        client_secret="pi_test_secret_123", metadata={
+            "school_slug": "maplewood-learning", "draft_token": draft.token,
+            "student_name": "Grace Park", "application_fee_cents": "5000",
+        },
+    )):
         resp = client.get(url)
 
     assert resp.status_code == 200
@@ -219,8 +226,8 @@ def test_apply_payment_view_renders_with_client_secret(client, maplewood_school_
 
 
 @pytest.mark.django_db
-def test_apply_payment_view_graceful_when_stripe_fails(client, maplewood_school_with_keys):
-    """If Stripe raises an exception, fall through and create Submission without payment."""
+def test_apply_payment_view_keeps_draft_when_stripe_fails(client, maplewood_school_with_keys):
+    """A provider failure cannot waive the required fee."""
     draft = DraftSubmission.objects.create(
         school=maplewood_school_with_keys,
         form_key="multi",
@@ -241,8 +248,11 @@ def test_apply_payment_view_graceful_when_stripe_fails(client, maplewood_school_
     ):
         resp = client.get(url)
 
-    assert resp.status_code == 302
-    assert Submission.objects.filter(school=maplewood_school_with_keys).count() == 1
+    assert resp.status_code == 200
+    assert resp.context["payment_error"]
+    assert not Submission.objects.filter(school=maplewood_school_with_keys).exists()
+    draft.refresh_from_db()
+    assert draft.submitted_at is None
 
 
 @pytest.mark.django_db
@@ -287,6 +297,10 @@ def test_apply_payment_confirm_creates_submission_on_success(client, maplewood_s
 
     fake_intent = mock.MagicMock()
     fake_intent.status = "succeeded"
+    fake_intent.id = 'pi_test_abc'
+    fake_intent.amount = fake_intent.amount_received = 5000
+    fake_intent.currency = 'usd'
+    fake_intent.metadata = {'school_slug': maplewood_school_with_keys.slug, 'draft_token': draft.token}
 
     with mock.patch(
         "core.views_public.retrieve_application_fee_intent",

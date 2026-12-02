@@ -10,6 +10,7 @@ ESTABLISHED = (
     'core/management/commands/maintain_demo_account.py', 'core/services/school_pricing.py',
     'core/forms_school_pricing.py', 'core/views_school_pricing.py', 'core/services/email_content.py',
     'core/services/go_live.py', 'core/services/onboarding.py', 'core/views_health.py',
+    'core/services/application_fee_validation.py', 'core/views_school_email_templates.py',
 )
 
 

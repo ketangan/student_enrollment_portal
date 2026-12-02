@@ -1,5 +1,9 @@
 """Real browser fixture sharing pytest-django's disposable database and live server."""
 import os
+import json
+import selectors
+import subprocess
+from importlib.metadata import version
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -8,8 +12,33 @@ import pytest
 from django.test import Client
 
 
+@pytest.fixture(scope="session")
+def browser_endpoint():
+    """Keep Playwright's async loop out of Django's synchronous fixture thread."""
+    server = subprocess.Popen(
+        ["node", str(Path(__file__).with_name("browser_server.cjs"))],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        with selectors.DefaultSelector() as ready:
+            ready.register(server.stdout, selectors.EVENT_READ)
+            if not ready.select(timeout=30):
+                raise RuntimeError("Timed out starting the test browser")
+            details = json.loads(server.stdout.readline())
+        if details["version"].split(".")[:2] != version("playwright").split(".")[:2]:
+            raise RuntimeError("Python and Node Playwright major/minor versions must match")
+        yield details["endpoint"]
+    finally:
+        server.stdin.close()
+        try:
+            server.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+        server.stdout.close()
+
+
 @pytest.fixture
-def browser_page(live_server, settings, request):
+def browser_page(live_server, settings, request, browser_endpoint):
     from playwright.sync_api import sync_playwright
     settings.DEBUG = True
     settings.APP_BASE_URL = live_server.url
@@ -19,7 +48,7 @@ def browser_page(live_server, settings, request):
     name = request.node.name.replace("/", "_")
     errors = []
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.connect(browser_endpoint)
         context = browser.new_context(viewport={"width": 1440, "height": 900}, has_touch=True,
                                       reduced_motion="reduce")
         # Browser traffic is outside Python's socket guard. Permit only this test server.
@@ -34,9 +63,12 @@ def browser_page(live_server, settings, request):
             yield page
             assert not errors, errors
         finally:
-            page.screenshot(path=str(output / (name + ".png")), full_page=True)
-            context.tracing.stop(path=str(output / (name + ".zip")))
-            browser.close()
+            try:
+                page.screenshot(path=str(output / (name + ".png")), full_page=True)
+                context.tracing.stop(path=str(output / (name + ".zip")))
+            finally:
+                context.close()
+                browser.close()
 
 
 def sign_in(page, live_server, user):

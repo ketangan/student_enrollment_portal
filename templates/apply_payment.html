@@ -88,6 +88,15 @@
         cursor: not-allowed !important;
       }
 
+      .payment-retry {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        box-sizing: border-box;
+        text-decoration: none;
+      }
+
       .payment-back {
         display: inline-flex;
         align-items: center;
@@ -173,7 +182,7 @@
 
           <div class="fee-row">
             <span>{{ fee_cfg.description }}</span>
-            <span class="fee-amount">${{ fee_cfg.amount }}</span>
+            <span class="fee-amount">${{ fee_cfg.amount|floatformat:2 }}</span>
           </div>
 
           {% if dev_bypass_mode %}
@@ -202,11 +211,16 @@
             </svg>
             Secured by Stripe — we never store your card details
           </div>
-          {% else %}
+          {% elif payment_pending %}
+          <p role="status">Your payment is processing. Your application is saved as a draft until payment is confirmed.</p>
+          {% elif not payment_error %}
           <p style="color:#dc2626;font-size:14px;font-family:var(--font);">
             Payment is temporarily unavailable. Please contact
             <strong>{{ school.display_name }}</strong> directly.
           </p>
+          {% endif %}
+          {% if retry_url and not client_secret %}
+          <a class="btn btn-primary payment-retry" href="{{ retry_url }}">{% if payment_pending %}Check payment{% else %}Retry{% endif %}</a>
           {% endif %}
         </div>
 

@@ -28,14 +28,15 @@ def test_session_cancellation_upgrade_preserves_existing_sessions():
         start = timezone.now() + timedelta(days=1)
         session = apps.get_model("scheduling", "Session").objects.create(offering=offering,
             starts_at=start, ends_at=start + timedelta(hours=1), capacity=12, is_published=True)
+        MigrationExecutor(connection).migrate([("scheduling", "0060_session_canceled_at")])
+        MigrationExecutor(connection).migrate(old)
+        assert apps.get_model("scheduling", "Session").objects.get(pk=session.pk).is_published
         MigrationExecutor(connection).migrate(latest)
         from scheduling.models import Session
         saved = Session.objects.get(pk=session.pk)
         assert saved.canceled_at is None and saved.is_published and saved.capacity == 12
         assert saved.series_id is None
         assert saved.starts_at == start
-        MigrationExecutor(connection).migrate(old)
-        assert apps.get_model("scheduling", "Session").objects.get(pk=session.pk).is_published
     finally:
         MigrationExecutor(connection).migrate(latest)
 
@@ -514,6 +515,12 @@ def test_native_reservation_and_shared_ledger_migrations_are_additive():
         profile = apps.get_model("scheduling", "SchedulingProfile").objects.create(school=school, enabled=True)
         location = apps.get_model("scheduling", "Location").objects.create(profile=profile, name="Original room location")
         offering = apps.get_model("scheduling", "Offering").objects.create(location=location, name="Party", accepts_party_requests=True)
+        MigrationExecutor(connection).migrate([
+            ("scheduling", "0005_schedulingprofile_native_reservations_enabled_and_more")])
+        MigrationExecutor(connection).migrate([("payments", None)])
+        tables = connection.introspection.table_names()
+        assert "payments_paymentorder" not in tables and "scheduling_reservation" not in tables
+        assert apps.get_model("scheduling", "Offering").objects.get(pk=offering.pk).name == "Party"
         MigrationExecutor(connection).migrate(latest)
         from scheduling.models import Offering, SchedulingProfile
         from core.payments.models import PaymentOrder
@@ -522,9 +529,5 @@ def test_native_reservation_and_shared_ledger_migrations_are_additive():
         assert Offering.objects.get(pk=offering.pk).accepts_party_requests
         assert not PaymentOrder.objects.exists()
         assert School.objects.get(pk=school.pk).plan == "custom"
-        MigrationExecutor(connection).migrate([("payments", None)])
-        tables = connection.introspection.table_names()
-        assert "payments_paymentorder" not in tables and "scheduling_reservation" not in tables
-        assert apps.get_model("scheduling", "Offering").objects.get(pk=offering.pk).name == "Party"
     finally:
         MigrationExecutor(connection).migrate(latest)
