@@ -116,6 +116,7 @@ def test_submission_status_defaults_to_new():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_migration_backfills_public_id_for_existing_rows():
     executor = MigrationExecutor(connection)
 

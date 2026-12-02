@@ -361,6 +361,7 @@ def test_parallel_operator_saves_detect_stale_state(operator, booking_profile):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_capability_migration_preserves_old_access_but_defaults_new_off():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()

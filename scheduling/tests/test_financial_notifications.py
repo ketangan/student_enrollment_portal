@@ -272,6 +272,7 @@ def test_receipt_reuses_template_wording_branding_and_selected_links(active, ter
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_financial_settings_migration_leaves_existing_schools_disabled():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

@@ -349,7 +349,7 @@ def test_signed_wrong_event_scope_cannot_settle(inventory, merchant, booking_mem
     assert not LedgerEntry.objects.exists()
 
 
-@pytest.mark.parametrize("field,value",[("payment_order","wrong"),("payment_attempt","bad-uuid"),("payment_attempt",str(uuid.uuid4())),("purpose","subscription")])
+@pytest.mark.parametrize("field,value",[("payment_order","wrong"),("payment_attempt","bad-uuid"),("payment_attempt",str(uuid.uuid4())),("purpose","subscription")], ids=["wrong-order", "invalid-attempt", "unknown-attempt", "wrong-purpose"])
 def test_signed_wrong_metadata_cannot_settle(inventory, merchant, booking_member, client, settings, field, value):
     event=event_for(prepare(online(booking_member,workshop_request(inventory))))
     event["data"]["object"]["metadata"][field]=value

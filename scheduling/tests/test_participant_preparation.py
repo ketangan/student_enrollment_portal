@@ -432,6 +432,7 @@ def test_staff_names_reject_stale_booking_and_foreign_tokens(stock, booking):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_staff_names_migration_preserves_reservation_and_session(stock):
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor
@@ -450,6 +451,7 @@ def test_staff_names_migration_preserves_reservation_and_session(stock):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_booking_staff_migration_preserves_existing_assignments(stock):
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

@@ -1,4 +1,4 @@
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 import re
 
 import dj_database_url
@@ -14,6 +14,22 @@ def test_database(url):
     config = dj_database_url.parse(url, conn_max_age=0)
     config["TEST"] = {"NAME": name}
     return config
+
+
+def regression_database_url(url, partition):
+    """Approved regression workers get fixed, local-only disposable databases."""
+    config = test_database(url)
+    suffixes = {"application-1": "app_1", "application-2": "app_2", "browser": "browser",
+                "migrations": "migrations"}
+    if partition not in suffixes:
+        raise ValueError("Unknown regression database partition")
+    name = f"{config['NAME']}_{suffixes[partition]}"
+    if len(name) > 63:
+        raise ValueError("Regression database name exceeds PostgreSQL's limit")
+    parsed = urlsplit(url)
+    result = urlunsplit(parsed._replace(path="/" + name))
+    test_database(result)
+    return result
 
 
 def test_environment(current):

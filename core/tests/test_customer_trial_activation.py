@@ -552,6 +552,7 @@ def test_demo_token_expiry_is_still_enforced(client):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_trial_migration_preserves_existing_schools_and_rolls_back():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

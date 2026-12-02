@@ -5,6 +5,7 @@ import pytest
 
 from testing import network
 from testing.safety import test_database as database_config, test_environment as safe_environment
+from testing.safety import regression_database_url
 
 
 @pytest.mark.parametrize("url", ["postgres://localhost/prod", "postgres://remote.example/test_pontora_ci", "sqlite:///:memory:",
@@ -23,6 +24,21 @@ def test_disposable_database_and_environment():
     assert original["STRIPE_SECRET_KEY_LIVE"] == "real"
     assert clean["STRIPE_SECRET_KEY_LIVE"] == clean["ANTHROPIC_API_KEY"] == clean["BOOKINGS_INTEGRATION_KEYS"] == ""
     assert clean["PATH"] == "/bin" and clean["DJANGO_ENV"] == "local"
+
+
+def test_regression_workers_get_distinct_local_test_databases_only():
+    base = 'postgresql://user:secret@127.0.0.1:5432/test_pontora_local'
+    urls = [regression_database_url(base, worker) for worker in
+            ('application-1', 'application-2', 'migrations', 'browser')]
+    assert len(set(urls)) == 4 and base not in urls
+    assert all(database_config(url)['USER'] == 'user' for url in urls)
+    assert all(database_config(url)['PASSWORD'] == 'secret' for url in urls)
+    for bad, worker in [('postgresql://remote/test_pontora_ci', 'browser'),
+                        ('postgresql://localhost/production', 'browser'),
+                        (base, '../prod'),
+                        ('postgresql://localhost/test_pontora_' + 'x' * 50, 'browser')]:
+        with pytest.raises(ValueError):
+            regression_database_url(bad, worker)
 
 
 @pytest.mark.parametrize("host", ["api.stripe.com", "8.8.8.8", "127.0.0.1.evil.example", "localhost.", None])

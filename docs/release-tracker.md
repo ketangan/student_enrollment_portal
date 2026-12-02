@@ -1,5 +1,41 @@
 # Release Tracker
 
+### December 1: Isolated Parallel Regression Benchmark (Demo Push Approved)
+
+- Owner approved test optimizations without deleting tests or reducing quality.
+  Two whole-file application partitions, migration tests and browser tests now run
+  concurrently, using separate disposable local test databases and upload folders.
+  JavaScript runs alongside them. Application and migration assertions are retained;
+  migration test bodies have not been refactored in this first benchmark.
+- Explicit migration markers replace name-based routing. A complete inventory and
+  execution check rejects missing, duplicate or incomplete worker selections.
+  Five parametrized tests now have stable IDs; randomized inputs are unchanged.
+  Coverage is combined from every worker with unchanged thresholds. CI uses the
+  same grouping. Serial mode supports a like-for-like follow-up comparison.
+- Targeted runner/safety/coverage checks: 69 passed. Targeted branch/statement
+  coverage: runner 95.26%, partition plugin 100%, inventory checker 93.22%, database
+  safety 100%. Evidence: `test-results/parallel-runner-targeted.xml` and
+  `test-results/parallel-runner-targeted-coverage`.
+- Full collection audit: 6,992 cases assigned exactly once (3,447 per application
+  worker, 33 migration cases, 65 browser cases). The 27 renamed payment/scheduling
+  cases passed on the isolated application worker database; evidence:
+  `test-results/parallel-stable-cases.xml`. `git diff --check` passed.
+- Benchmark requested at `/private/tmp/pontora-regression-20261201-parallel-workers/`.
+  Completed successfully in 10m55s: 6,894 application, 33 migration and 65 browser
+  tests passed (6,992 total). JavaScript, exact-once inventory, migration drift and
+  all combined coverage gates passed. Source fingerprint stayed unchanged:
+  `ef190544a6be49e5b940268dedf5bfe05c6c604cdc19e089cf237a94a9a1a981`.
+  Compared with the preceding 27m34s run, this saved about 16m39s (60% less wall
+  time). That baseline had two subsequently corrected stale test failures; this
+  is one observed comparison, not a guarantee across machine load/cache states.
+- No application behavior or preview configuration changed. No production or demo
+  database is used. Owner approved pushing these test/runner/CI/documentation changes
+  to `main` after the successful benchmark. Only release documentation changed after
+  that run; GitHub CI on the pushed revision remains pending. Production promotion
+  is not authorized. Unrelated nested worktree changes are excluded. Prior revision `0daded2`
+  passed GitHub CI run `46777589631`; actual demo deployment remains unverified.
+  Operational instructions: `docs/regression-testing.md`.
+
 ### December 1: Approved Demo Push, Regression Corrections
 
 - Owner requested deployment before any further regression-speed optimizations.

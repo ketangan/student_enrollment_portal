@@ -273,7 +273,7 @@ def test_stale_previews_rejected(music,change):
     assert not LessonSeries.objects.exists()
 
 
-@pytest.mark.parametrize("token",["","bad",signing.dumps({"key":"not-a-uuid"},salt=lessons.TOKEN_SALT)])
+@pytest.mark.parametrize("token",["","bad",signing.dumps({"key":"not-a-uuid"},salt=lessons.TOKEN_SALT)], ids=["empty", "forged", "invalid-key"])
 def test_invalid_signed_confirmation(music,token):
     with pytest.raises(ValidationError,match="preview"):
         lessons.create_series(music["user"],music["slug"],music["data"],token)

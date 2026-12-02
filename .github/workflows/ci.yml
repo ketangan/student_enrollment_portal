@@ -20,14 +20,21 @@ jobs:
       matrix:
         include:
           - suite: migrations
-            selection: migration
-            marker: not browser
-          - suite: application
-            selection: not migration
-            marker: not browser
+            group: migrations
+            shard: 0
+            shards: 1
+          - suite: application-1
+            group: application
+            shard: 0
+            shards: 2
+          - suite: application-2
+            group: application
+            shard: 1
+            shards: 2
           - suite: browser
-            selection: not migration
-            marker: browser
+            group: browser
+            shard: 0
+            shards: 1
 
     services:
       postgres:
@@ -76,10 +83,11 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Test with local-only providers
         env:
-          TEST_SELECTION: ${{ matrix.selection }}
-          TEST_MARKER: ${{ matrix.marker }}
+          TEST_GROUP: ${{ matrix.group }}
+          TEST_SHARD: ${{ matrix.shard }}
+          TEST_SHARDS: ${{ matrix.shards }}
           PONTORA_BROWSER_QA: '1'
-        run: python -m coverage run --data-file=coverage-part --source=scheduling,core,testing -m pytest -p testing.browser -k "$TEST_SELECTION" -m "$TEST_MARKER"
+        run: python -m coverage run --data-file=coverage-part --source=scheduling,core,testing -m pytest -p testing.browser --regression-group="$TEST_GROUP" --regression-shard="$TEST_SHARD" --regression-shards="$TEST_SHARDS" --regression-manifest=partition.json --maxfail=0
       - name: Upload browser evidence
         if: always() && matrix.suite == 'browser'
         uses: actions/upload-artifact@v4
@@ -91,7 +99,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-${{ matrix.suite }}
-          path: coverage-part
+          path: |
+            coverage-part
+            partition.json
           if-no-files-found: error
           retention-days: 7
 
@@ -124,8 +134,10 @@ jobs:
         with:
           pattern: coverage-*
           path: coverage-parts
+      - name: Verify complete test inventory
+        run: python -m testing.partition_check coverage-parts/coverage-migrations/partition.json coverage-parts/coverage-application-1/partition.json coverage-parts/coverage-application-2/partition.json coverage-parts/coverage-browser/partition.json
       - name: Combine every partition
-        run: python -m coverage combine coverage-parts/coverage-migrations/coverage-part coverage-parts/coverage-application/coverage-part coverage-parts/coverage-browser/coverage-part
+        run: python -m coverage combine coverage-parts/coverage-migrations/coverage-part coverage-parts/coverage-application-1/coverage-part coverage-parts/coverage-application-2/coverage-part coverage-parts/coverage-browser/coverage-part
       - name: Report whole application coverage
         run: python -m coverage report
       - name: Export module coverage

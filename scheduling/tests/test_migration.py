@@ -10,6 +10,7 @@ from core.models import School
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_session_cancellation_upgrade_preserves_existing_sessions():
     from datetime import timedelta
     from django.utils import timezone
@@ -42,6 +43,7 @@ def test_session_cancellation_upgrade_preserves_existing_sessions():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_square_and_deposit_upgrade_preserves_existing_stripe_payments():
     import uuid
     from django.utils import timezone
@@ -118,6 +120,7 @@ def test_square_and_deposit_upgrade_preserves_existing_stripe_payments():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_message_migration_does_not_queue_historical_confirmations():
     from datetime import date, time
     import uuid
@@ -159,6 +162,7 @@ def test_message_migration_does_not_queue_historical_confirmations():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_offer_policy_migration_preserves_existing_offer_with_credits_disabled():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
@@ -186,6 +190,7 @@ def test_offer_policy_migration_preserves_existing_offer_with_credits_disabled()
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_booking_migration_leaves_old_family_grants_read_only():
     from datetime import timedelta
     from django.utils import timezone
@@ -217,6 +222,7 @@ def test_booking_migration_leaves_old_family_grants_read_only():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_family_access_migration_preserves_existing_households_without_grants():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
@@ -246,6 +252,7 @@ def test_family_access_migration_preserves_existing_households_without_grants():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_credit_migration_preserves_lesson_history_and_is_opt_in():
     from datetime import date, time, timedelta
     from django.utils import timezone
@@ -287,6 +294,7 @@ def test_credit_migration_preserves_lesson_history_and_is_opt_in():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_lesson_changes_migration_preserves_schedules_and_defaults():
     from datetime import date, time, timedelta
     from django.utils import timezone
@@ -335,6 +343,7 @@ def test_lesson_changes_migration_preserves_schedules_and_defaults():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_lesson_migration_preserves_camps_and_defaults_off():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
@@ -362,6 +371,7 @@ def test_lesson_migration_preserves_camps_and_defaults_off():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_camp_migration_preserves_existing_reservation_and_ledger():
     from datetime import timedelta
     from django.utils import timezone
@@ -401,6 +411,7 @@ def test_camp_migration_preserves_existing_reservation_and_ledger():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_party_migration_preserves_workshop_requests_and_defaults_off():
     from datetime import timedelta
     from django.utils import timezone
@@ -433,6 +444,7 @@ def test_party_migration_preserves_workshop_requests_and_defaults_off():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_initial_migration_is_additive_and_reversible():
     school = School.objects.create(slug="preserve-school", display_name="Preserve", plan="custom")
     executor = MigrationExecutor(connection)
@@ -456,6 +468,7 @@ def test_initial_migration_is_additive_and_reversible():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_request_migration_preserves_setup_and_defaults_collection_off():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
@@ -481,6 +494,7 @@ def test_request_migration_preserves_setup_and_defaults_collection_off():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_setup_migration_preserves_access_and_school_records():
     from scheduling.models import Location, SchedulingProfile
     school = School.objects.create(slug="preserve-m1b", display_name="Original", plan="custom")
@@ -504,6 +518,7 @@ def test_setup_migration_preserves_access_and_school_records():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_native_reservation_and_shared_ledger_migrations_are_additive():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()

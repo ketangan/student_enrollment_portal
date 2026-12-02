@@ -194,6 +194,7 @@ def test_unpaid_edit_rejects_changed_price_and_rereviews(stripe_demo, browser):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_price_migration_preserves_existing_workshop(catalog):
     pk = catalog[2].pk
     executor = MigrationExecutor(connection)

@@ -438,6 +438,7 @@ def test_payment_balance_is_net_of_received_and_refunded_money(stock, booking, m
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_reminder_migration_keeps_existing_school_off():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor
@@ -462,6 +463,7 @@ def test_reminder_migration_keeps_existing_school_off():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_fixed_reminder_migration_preserves_opt_in_and_other_settings():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

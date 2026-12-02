@@ -159,6 +159,7 @@ def test_test_delivery_validates_tls_and_does_not_save():
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_branding_migration_preserves_booking_settings_and_legacy_defaults():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

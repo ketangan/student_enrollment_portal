@@ -238,6 +238,7 @@ def test_visit_cannot_use_workshop_completion(tour, booking_member, client):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_completed_state_migration_preserves_existing_records(stock):
     from django.db import connection, IntegrityError, transaction
     from django.db.migrations.executor import MigrationExecutor

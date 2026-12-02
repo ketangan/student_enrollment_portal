@@ -434,6 +434,7 @@ def test_link_view_is_staff_only_and_has_no_get_side_effect(linking, client):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_enrollment_link_migration_preserves_existing_booking(linking):
     _, booking, submission, _, _ = linking
     executor = MigrationExecutor(connection)

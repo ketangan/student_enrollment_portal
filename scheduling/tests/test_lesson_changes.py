@@ -255,7 +255,7 @@ def test_cancel_retry_does_not_expand_original_scope(music):
     assert source.occurrences.filter(state="scheduled").count() == 2
 
 
-@pytest.mark.parametrize("token", ["", "forged", signing.dumps({"key": "bad"}, salt=changes.CHANGE_SALT)])
+@pytest.mark.parametrize("token", ["", "forged", signing.dumps({"key": "bad"}, salt=changes.CHANGE_SALT)], ids=["empty", "forged", "invalid-key"])
 def test_invalid_change_token(music, token):
     item = book(music).occurrences.first()
     with pytest.raises(ValidationError, match="preview"):

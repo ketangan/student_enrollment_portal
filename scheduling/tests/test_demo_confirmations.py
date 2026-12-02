@@ -90,6 +90,7 @@ def test_production_is_never_enabled_by_demo_policy(demo, booking):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_demo_notification_migration_keeps_old_records_and_switches():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

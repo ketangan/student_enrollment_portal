@@ -291,6 +291,7 @@ def test_concurrent_resends_only_queue_once(notifications):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_preferences_migration_preserves_existing_flags():
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

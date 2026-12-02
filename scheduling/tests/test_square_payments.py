@@ -196,7 +196,8 @@ def test_unsubmitted_close_prevents_late_submit(attempt, monkeypatch):
 @pytest.mark.parametrize("field,value", [("location_id", "OTHER"), ("reference_id", str(uuid.uuid4())),
     ("source_type", "BANK_ACCOUNT"), ("amount_money", {"amount": 1, "currency": "USD"}),
     ("amount_money", {"amount": 2500, "currency": "CAD"}), ("total_money", {"amount": 2501, "currency": "USD"}),
-    ("application_details", {"application_id": "live-app"}), ("status", "INVALID"), ("id", "../evil")])
+    ("application_details", {"application_id": "live-app"}), ("status", "INVALID"), ("id", "../evil")],
+    ids=["location", "reference", "source", "amount", "currency", "total", "application", "status", "id"])
 def test_payment_mismatch_cannot_settle(attempt, monkeypatch, field, value):
     payment = payment_for(attempt)
     payment[field] = value

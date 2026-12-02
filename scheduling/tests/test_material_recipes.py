@@ -123,6 +123,7 @@ def test_catalog_does_not_call_archived_material_recipe_ready(stock):
     assert not page.context["designs"][0]["variants"][0].recipe_ready
 
 
+@pytest.mark.migration
 def test_raw_material_migration_refuses_lossy_rollback(stock):
     from importlib import import_module
     from types import SimpleNamespace

@@ -15,14 +15,17 @@ def test_browser_runner_uses_a_playwright_supported_pinned_os():
 def test_python_partitions_are_complements_with_isolated_databases():
     job = workflow()["jobs"]["python-tests"]
     assert job["strategy"]["matrix"]["include"] == [
-        {"suite": "migrations", "selection": "migration", "marker": "not browser"},
-        {"suite": "application", "selection": "not migration", "marker": "not browser"},
-        {"suite": "browser", "selection": "not migration", "marker": "browser"},
+        {"suite": "migrations", "group": "migrations", "shard": 0, "shards": 1},
+        {"suite": "application-1", "group": "application", "shard": 0, "shards": 2},
+        {"suite": "application-2", "group": "application", "shard": 1, "shards": 2},
+        {"suite": "browser", "group": "browser", "shard": 0, "shards": 1},
     ]
     assert job["services"]["postgres"]["image"] == "postgres:18"
     assert job["strategy"]["fail-fast"] is False
     command = next(s for s in job["steps"] if s.get("name") == "Test with local-only providers")
-    assert '-k "$TEST_SELECTION" -m "$TEST_MARKER"' in command["run"]
+    assert '--regression-group="$TEST_GROUP"' in command["run"]
+    assert '--regression-shard="$TEST_SHARD" --regression-shards="$TEST_SHARDS"' in command["run"]
+    assert '--regression-manifest=partition.json --maxfail=0' in command["run"]
     assert "--data-file=coverage-part" in command["run"]
 
 
@@ -32,8 +35,10 @@ def test_required_gate_cannot_pass_on_failed_partitions_or_partial_coverage():
     assert job["steps"][0]["run"] == 'test "$PYTHON_RESULT" = success'
     steps = {s.get("name"): s for s in job["steps"]}
     combine = steps["Combine every partition"]["run"]
-    for suite in ("migrations", "application", "browser"):
+    inventory = steps["Verify complete test inventory"]["run"]
+    for suite in ("migrations", "application-1", "application-2", "browser"):
         assert f"coverage-parts/coverage-{suite}/coverage-part" in combine
+        assert f"coverage-parts/coverage-{suite}/partition.json" in inventory
     assert "testing.coverage_scope coverage.json" in steps["Separate established gate without hiding core gaps"]["run"]
     assert "testing.coverage_gate" in steps["Check every established module"]["run"]
     assert "--test-coverage-branches=90" in steps["Test scheduling browser controls"]["run"]

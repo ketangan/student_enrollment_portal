@@ -287,6 +287,7 @@ def test_local_transport_includes_pdf_without_external_send(stock, booking, sett
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_document_snapshot_migration_preserves_existing_outbox(stock, booking, settings):
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor

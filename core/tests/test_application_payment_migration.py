@@ -4,6 +4,7 @@ from django.db.migrations.executor import MigrationExecutor
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.migration
 def test_payment_tracking_migration_preserves_existing_drafts():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()

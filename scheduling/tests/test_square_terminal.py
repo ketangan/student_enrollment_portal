@@ -176,7 +176,8 @@ def test_cancel_race_can_still_settle_a_completed_payment(item, terminal, bookin
 @pytest.mark.parametrize("field,value", [("location_id", "OTHER"), ("app_id", "OTHER"),
     ("reference_id", str(uuid.uuid4())), ("device_options", {"device_id": "OTHER"}),
     ("amount_money", {"amount": 1, "currency": "USD"}), ("status", "INVALID"), ("id", "../bad"),
-    ("payment_ids", ["one", "two"])])
+    ("payment_ids", ["one", "two"])],
+    ids=["location", "application", "reference", "device", "amount", "status", "id", "payments"])
 def test_terminal_mismatch_is_not_settled(item, terminal, booking_member, monkeypatch, field, value):
     attempt = prepare(booking_member, item, terminal)
     result = result_for(attempt)
