@@ -30,6 +30,13 @@
 - Chromium receipt rendering inspected at 1280x800 and 390x844, with no overflow.
   Existing shared branding template reused unchanged; physical email clients not
   verified. Hosted deployment and a fresh paid-trial delivery remain pending.
+- Initial release `c31da0e` was blocked by CI: the two new browser checks passed
+  their layout assertions but failed saving screenshots because CI does not set
+  `PONTORA_BROWSER_OUTPUT`. Corrected the test to use the established default
+  output folder; no application behavior changed. All 35 focused checks passed
+  with that environment variable explicitly absent, recorded in
+  `test-results/trial-email-ci-browser-fix-20261204/`. A new exact-revision CI run
+  must pass before demo deployment.
 
 ### December 4: Confirmation/Email Demo Deployment Verified
 
