@@ -75,6 +75,7 @@ class BookingEditForm(staff_notifications.NotificationFormMixin, PurchaserForm):
 
     def __init__(self, *args, item, user, **kwargs):
         self.item = item
+        self.scheduling_only = bool(item.snapshot.get("scheduling_only"))
         self.offering = offering_for(item)
         source = item.workshop_request if item.workshop_request_id else item.party_request
         prefix = "purchaser" if item.workshop_request_id else "organizer"
@@ -115,6 +116,9 @@ class BookingEditForm(staff_notifications.NotificationFormMixin, PurchaserForm):
             widget=forms.NumberInput(attrs={"placeholder": "0.00", "step": "0.01"}))
         self.fields["adjustment_note"] = forms.CharField(label="Internal adjustment note (optional)", required=False,
             max_length=500, widget=forms.Textarea(attrs={"rows": 2}))
+        if self.scheduling_only:
+            self.fields.pop("price_adjustment")
+            self.fields.pop("adjustment_note")
         staff_notifications.configure(self, item.profile, 'booking_updated',
             'party' if item.party_request_id else 'workshop', 'notify_customer')
 
@@ -189,8 +193,10 @@ def resize_workshop(item, quantity, removed):
     remaining = [person for person in people if person.pk not in removed_ids]
     # Existing positions stay stable; new rows append without renumbering survivors.
     position = max((p.position for p in people), default=-1) + 1
+    from .requests import participant_choices_required
+    needs_choices = participant_choices_required(offering)
     RequestParticipant.objects.bulk_create([RequestParticipant(request=source, position=position + i,
-        name=f"Participant {len(remaining) + i + 1}", selections=[], selections_deferred=True)
+        name=f"Participant {len(remaining) + i + 1}", selections=[], selections_deferred=needs_choices)
         for i in range(max(0, quantity - len(remaining)))])
     for pk in removed_ids:
         item.snapshot["participant_preparation"].pop(str(pk), None)

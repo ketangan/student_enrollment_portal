@@ -228,6 +228,31 @@ def _settings_url(school: School) -> str:
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize('scheduling_enabled', [None, False, True])
+@pytest.mark.parametrize('embed', [False, True])
+@pytest.mark.parametrize('instrument', ['piano', 'violin', 'viola', 'cello', 'drums'])
+def test_trial_makemusic_redirect_is_independent_of_scheduling(client, scheduling_enabled, embed, instrument):
+    from scheduling.models import SchedulingProfile
+    from scheduling.appointment_models import TrialIntake
+    school = _sbmc_school()
+    if scheduling_enabled is not None:
+        SchedulingProfile.objects.create(school=school, enabled=scheduling_enabled)
+    defaults = {field['key']: field['default'] for field in _load_yaml()['override_slots']['booking_urls']['fields']}
+    expected = defaults.get('booking_url_' + instrument, defaults['booking_url_default'])
+    url = reverse('school_lead_form', args=[SBMC_SLUG]) + ('?embed=1' if embed else '')
+    response = client.post(url, {'student_name': 'Emma Park', 'instrument': instrument,
+        'email': 'parent@example.invalid', 'phone': '3105550101'})
+    if embed:
+        assert response.status_code == 200
+        assert f'href="{expected}"'.encode() in response.content
+    else:
+        assert response.status_code == 302
+        assert response['Location'] == expected
+    assert Lead.objects.filter(school=school, email='parent@example.invalid').count() == 1
+    assert not TrialIntake.objects.filter(lead__school=school).exists()
+
+
+@pytest.mark.django_db
 def test_trial_lead_form_creates_lead(client):
     """POST to SBMC trial form creates a Lead with instrument and student_age."""
     school = _sbmc_school()

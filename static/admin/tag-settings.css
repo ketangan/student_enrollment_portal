@@ -1,0 +1,30 @@
+.settings-page .tag-settings { scroll-margin-top: 80px; padding: 24px; }
+.tag-settings .settings-group-header { padding: 0; margin-bottom: 16px; border-bottom: 0; }
+.tag-settings-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 0 16px; }
+#tags [hidden] { display: none !important; }
+.tag-settings-list { list-style: none; margin: 0; padding: 0; }
+.tag-settings-row { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px 24px; padding: 12px 0; border-bottom: 1px solid var(--dash-border); }
+.tag-settings-row:last-child { border-bottom: 0; }
+.tag-settings-identity { flex: 1 1 160px; min-width: 0; padding: 6px 0; }
+.tag-settings-identity strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.tag-settings-identity span, .tag-settings-empty { font-size: 13px; color: var(--dash-muted); }
+.tag-settings-row .settings-row-actions { align-items: start; }
+.tag-settings-rename { max-width: 100%; }
+.tag-settings-rename > summary { min-height: 44px; box-sizing: border-box; }
+.tag-settings-edit { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; max-width: 320px; }
+.settings-page .tag-settings-edit input { flex: 1 1 180px; width: 180px; }
+.tag-settings-empty { margin: 0; padding: 12px 0; }
+.tag-settings-error { margin: 0; padding: 12px 0; color: #b42318; font-size: 13px; overflow-wrap: anywhere; }
+.tag-settings-notice { color: var(--dash-muted); }
+.tag-settings-archived > summary { box-sizing: border-box; min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 13px; font-weight: 600; }
+.tag-settings-archived > summary:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
+.tag-settings-search, .tag-settings-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.settings-page .tag-settings-search input { flex: 1 1 220px; min-width: 0; min-height: 44px; }
+.settings-page .tag-settings-search { flex: 1 1 220px; max-width: none; }
+.tag-settings-search a, .tag-settings-pages a { display: inline-flex; align-items: center; min-height: 44px; }
+.tag-settings-pages { justify-content: flex-end; font-size: 13px; padding: 12px 0; }
+@media (max-width: 600px) {
+  .tag-settings-row > .settings-row-actions { width: 100%; justify-content: flex-start; }
+  .tag-settings-rename[open] { flex-basis: 100%; }
+  .settings-page .tag-settings input[type=text], .settings-page .tag-settings input[type=search] { font-size: 16px; }
+}

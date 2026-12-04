@@ -27,7 +27,7 @@ class Command(BaseCommand):
             (Refund, Refund.ACTIVE, "attempt__order", refunds.process),
             (PaymentAttempt, PaymentAttempt.ACTIVE, "order", recover_attempt),
         ]:
-            scope = {f"{prefix}__purpose": "booking", f"{prefix}__environment": options["environment"]}
+            scope = {f"{prefix}__purpose__in": ['booking', 'lesson_booking'] if model == PaymentAttempt else ['booking'], f"{prefix}__environment": options["environment"]}
             if options["provider"]:
                 scope[f"{prefix}__account__provider"] = options["provider"]
             if options["environment"] == "live":
@@ -39,6 +39,10 @@ class Command(BaseCommand):
             for record in records.filter(**scope)[:max(1, limit // 2)]:
                 if checked >= limit:
                     break
-                succeeded += bool(operation(record))
+                if model == PaymentAttempt and record.order.purpose == 'lesson_booking':
+                    from scheduling.trial_checkout import recover_attempt as recover_trial
+                    succeeded += bool(recover_trial(record))
+                else:
+                    succeeded += bool(operation(record))
                 checked += 1
         self.stdout.write(f"Checked {checked}; verified {succeeded}. Environment: {options['environment']}.")

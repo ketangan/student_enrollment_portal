@@ -56,7 +56,7 @@ def school_policy(school):
     workflows = scheduling.get("workflows", {})
     if not isinstance(workflows, dict):
         raise ValidationError("Scheduling workflows must be a mapping.")
-    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking"}
+    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking", "demo_trial_checkout"}
     if set(workflows) - allowed:
         raise ValidationError("Choose supported scheduling workflow settings.")
     if "workflows" in scheduling and allowed.intersection(raw):
@@ -67,6 +67,10 @@ def school_policy(school):
     if not isinstance(self_booking, bool):
         raise ValidationError("Scheduling workflow lesson_self_booking must be true or false.")
     workflow["lesson_self_booking"] = self_booking
+    trial_checkout = workflows.get("demo_trial_checkout", False)
+    if not isinstance(trial_checkout, bool):
+        raise ValidationError("Scheduling workflow demo_trial_checkout must be true or false.")
+    workflow["demo_trial_checkout"] = trial_checkout
     reason_required = workflows.get("reschedule_reason_required", True)
     if not isinstance(reason_required, bool):
         raise ValidationError("Scheduling workflow reschedule_reason_required must be true or false.")
@@ -90,7 +94,7 @@ def school_policy(school):
     workflow["optional_features"] = optional
     for key, choices, old_default in (
         ("lesson_changes", ("single", "series"), "single" if flags["simplified"] else "series"),
-        ("class_setup", ("requests", "checkout"), "requests" if flags["simplified"] else "checkout"),
+        ("class_setup", ("requests", "checkout", "schedule"), "requests" if flags["simplified"] else "checkout"),
     ):
         value = old_default if legacy else workflows.get(key, choices[1])
         if value not in choices:

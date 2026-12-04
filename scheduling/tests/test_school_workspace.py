@@ -130,6 +130,33 @@ def test_teacher_filter_is_tenant_scoped_and_excludes_unassigned_classes(school_
     assert b"Private teacher" not in invalid.content and b"Riley" not in invalid.content
 
 
+@pytest.mark.parametrize("recurring,trials", [(True, True), (True, False), (False, True), (False, False)])
+def test_schedule_booking_menu_reuses_enabled_destinations(school_workspace, monkeypatch, recurring, trials):
+    s = school_workspace
+    s.policy["optional_features"] = ["recurring_lessons"] if recurring else []
+    monkeypatch.setattr(workspace, "self_booking_enabled", lambda school: trials)
+    response = s.client.get(url(s, "school_schedule"))
+    content = response.content
+    assert (b"Add booking" in content) == (recurring or trials)
+    assert (url(s, "lesson_series_new").encode() in content) == recurring
+    assert (url(s, "staff_lesson_trials").encode() in content) == trials
+    assert b"Teachers &amp; availability" in content
+    assert b">Schedule lessons</a>" not in content and b">Book a trial</a>" not in content
+    assert b"scheduling/action-menus.js" in content
+
+
+def test_schedule_booking_menu_hidden_for_viewers(school_workspace):
+    s = school_workspace
+    s.policy["optional_features"] = ["recurring_lessons"]
+    s.member.role = "viewer"
+    s.member.save(update_fields=["role"])
+    response = s.client.get(url(s, "school_schedule"))
+    assert response.status_code == 200
+    assert b"Add booking" not in response.content
+    assert url(s, "lesson_series_new").encode() not in response.content
+    assert url(s, "staff_lesson_trials").encode() not in response.content
+
+
 @pytest.mark.parametrize("query", [{"date": "bad"}, {"date": "9999-12-31"}, {"teacher": "bad"}, {"location": "-1"}])
 def test_invalid_filters_never_widen_schedule(school_workspace, query):
     s = school_workspace
@@ -164,7 +191,7 @@ def test_location_restricted_staff_see_only_assigned_sessions_not_lessons(school
     assert response.status_code == 200
     assert b"Assigned class" in response.content
     assert b"Private class" not in response.content and b"Riley" not in response.content
-    assert b"Book a trial" not in response.content and b"Teachers &amp; availability" not in response.content
+    assert b"Add booking" not in response.content and b"Teachers &amp; availability" not in response.content
     assert s.client.get(url(s, "school_schedule"), {"location": other_location.pk}).status_code == 400
     assert s.client.get(url(s, "school_schedule"), {"teacher": s.teacher.pk}).status_code == 400
     s.member.locations.clear()
@@ -240,6 +267,31 @@ def test_viewer_has_no_setup_or_enrollment_edit_actions(school_workspace):
     assert page.status_code == 200
     for label in [b"Add class", b"Add enrollment program", b"Add trial lesson", b">Edit</a>"]:
         assert label not in page.content
+
+
+@pytest.mark.parametrize("role", ["owner", "editor"])
+def test_programs_reuse_settings_navigation_without_empty_forms(school_workspace, role):
+    s = school_workspace
+    school = s.profile.school
+    school.program_field_key = "program"
+    school.feature_flags["enable_email_branding"] = True
+    school.save(update_fields=["program_field_key", "feature_flags"])
+    SchoolAdminMembership.objects.filter(user=s.user).update(role=role)
+    response = s.client.get(url(s, "school_programs"))
+    assert response.status_code == 200
+    names = {template.name for template in response.templates}
+    assert {"shared/settings_base.html", "school_admin/settings_navigation.html", "scheduling/school/programs_content.html"} <= names
+    content = response.content.decode()
+    assert content.count('data-settings-layout') == 1
+    assert '<h1>Settings</h1>' in content
+    assert response.context["active_tab"] == "programs"
+    assert response.context["school_shell"]["active_nav"] == "settings"
+    assert not response.context["has_forms_settings"]
+    assert '?tab=forms' not in content
+    assert ('?tab=team' in content) == (role == "owner")
+    assert ('?tab=billing' in content) == (role == "owner")
+    assert 'class="settings-tab active" href="' + url(s, "school_programs") + '"' in content
+    assert 'class="settings-tab active" href="' + reverse("school_settings", args=[s.slug]) + '?tab=email"' not in content
 
 
 def test_public_has_three_choices_and_preserves_preview_gate(school_workspace, settings):

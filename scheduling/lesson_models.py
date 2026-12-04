@@ -116,7 +116,10 @@ class LessonStudent(models.Model):
         ordering = ["name", "pk"]
 
     def __str__(self):
-        return f"{self.name} - {self.household.name}"
+        contact = self.household.name.strip()
+        if contact.casefold() == self.name.strip().casefold():
+            return self.name
+        return f"{self.name} (contact: {contact})"
 
 
 class LessonSeries(models.Model):
@@ -150,7 +153,7 @@ class LessonOccurrence(models.Model):
     series = models.ForeignKey(LessonSeries, on_delete=models.PROTECT, related_name="occurrences")
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
-    state = models.CharField(max_length=12, choices=[("scheduled", "Scheduled"), ("skipped", "Closed"), ("canceled", "Canceled"), ("rescheduled", "Rescheduled")])
+    state = models.CharField(max_length=12, choices=[("scheduled", "Scheduled"), ("held", "Awaiting payment"), ("expired", "Checkout expired"), ("review", "Payment review"), ("skipped", "Closed"), ("canceled", "Canceled"), ("rescheduled", "Rescheduled")])
     reason = models.CharField(max_length=200, blank=True)
     replacement = models.OneToOneField("self", null=True, blank=True, on_delete=models.PROTECT, related_name="replaces")
     attendance = models.CharField(max_length=10, choices=ATTENDANCE_CHOICES, default="unmarked")
@@ -162,7 +165,7 @@ class LessonOccurrence(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["series", "starts_at"], name="lesson_occurrence_unique"),
             models.CheckConstraint(condition=models.Q(ends_at__gt=models.F("starts_at")), name="lesson_occurrence_time_valid"),
-            models.CheckConstraint(condition=models.Q(state__in=["scheduled", "skipped", "canceled", "rescheduled"]), name="lesson_occurrence_state_valid"),
+            models.CheckConstraint(condition=models.Q(state__in=["scheduled", "held", "expired", "review", "skipped", "canceled", "rescheduled"]), name="lesson_occurrence_state_valid"),
             models.CheckConstraint(condition=models.Q(attendance__in=["unmarked", "present", "absent", "no_show"]), name="lesson_attendance_valid"),
             models.CheckConstraint(condition=models.Q(state="scheduled") | models.Q(attendance="unmarked"), name="lesson_attendance_state_valid"),
             models.CheckConstraint(condition=(models.Q(state="rescheduled", replacement__isnull=False) | (~models.Q(state="rescheduled") & models.Q(replacement__isnull=True))), name="lesson_replacement_state_valid"),

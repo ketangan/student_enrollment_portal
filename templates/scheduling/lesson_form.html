@@ -7,8 +7,8 @@
 <h2>{{ title }}</h2>
 {% if credit %}<p>{{ credit.snapshot.student }} &middot; {{ credit.snapshot.service }} &middot; {{ credit.snapshot.duration_minutes }} minutes</p>{% endif %}
 {% if occurrence %}<p>{{ occurrence.series.snapshot.student }} &middot; {{ occurrence.starts_at|date:'D, M j, Y' }} at {{ occurrence.starts_at|time:'g:i A' }}</p>{% endif %}
-<form method="post" class="setup-form{% if setup_kind == 'teachers' and simplified_school %} teacher-editor{% elif setup_kind == 'services' and simplified_school %} lesson-type-editor{% endif %}" novalidate>{% csrf_token %}
-{% if setup_kind == 'teachers' and simplified_school %}{% include 'scheduling/school/teacher_fields.html' %}{% else %}{% include 'scheduling/lesson_fields.html' %}{% endif %}
+<form method="post" class="setup-form{% if form.hour_rows %} availability-editor{% elif setup_kind == 'teachers' and simplified_school %} teacher-editor{% elif setup_kind == 'services' and simplified_school %} lesson-type-editor{% endif %}" novalidate>{% csrf_token %}
+{% if form.hour_rows %}{% include 'scheduling/availability_fields.html' %}{% elif setup_kind == 'teachers' and simplified_school %}{% include 'scheduling/school/teacher_fields.html' %}{% else %}{% include 'scheduling/lesson_fields.html' %}{% endif %}
 <div class="actions"><button class="primary" type="submit">{{ submit_label }}</button>
 {% if simplified_school %}{% include 'scheduling/school/lesson_form_back.html' with cancel=True %}
 {% elif occurrence %}<a href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}">Back to lessons</a>

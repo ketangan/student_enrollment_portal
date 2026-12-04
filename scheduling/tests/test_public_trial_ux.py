@@ -107,6 +107,17 @@ def test_snapshot_matches_existing_planner_and_notice_boundary(music, offer):
     assert len(queries) == 0
 
 
+def test_calendar_dates_cover_horizon_without_extra_queries(music, offer):
+    availability = TrialAvailability(offer)
+    initial = availability.available_dates()
+    with CaptureQueriesContext(connection) as queries:
+        dates = availability.available_dates(limit=None)
+    assert dates[:7] == initial
+    assert len(dates) > 7
+    assert all(availability.first_day <= day <= availability.last_day for day in dates)
+    assert len(queries) == 0
+
+
 @pytest.mark.parametrize("now,day", [
     (datetime(2030, 3, 9, 12, tzinfo=utc.utc), date(2030, 3, 10)),
     (datetime(2030, 11, 2, 12, tzinfo=utc.utc), date(2030, 11, 3)),
@@ -147,6 +158,12 @@ def test_existing_layout_date_and_copy_unchanged(music, offer, client, monkeypat
     assert response.context["booking_base"] == "scheduling/family_base.html"
     assert not response.context["slots"]
     assert b"Local booking preview" not in response.content
+
+
+def test_existing_contact_authority_requirement_is_unchanged():
+    from django.core.exceptions import ValidationError
+    with pytest.raises(ValidationError, match='authority'):
+        appointments.booking_contact(None, None, {k: v for k, v in CONTACT.items() if k != 'authority'})
 
 
 def test_family_layout_does_not_opt_in(music, offer, client, simplified):

@@ -1599,6 +1599,15 @@ def school_lead_form_view(request, school_slug, form_key=None):
     lead_cfg = get_lead_form_config(raw, form_key)
     if lead_cfg is None:
         raise Http404  # named variant not defined in YAML
+    trial_booking_available = False
+    if lead_cfg.get('booking_instrument_field'):
+        from scheduling.appointments import booking_profile
+        try:
+            booking_profile(school.slug)
+        except Http404:
+            lead_cfg['cta_text'] = 'Send My Request'
+        else:
+            trial_booking_available = True
     if school.program_field_key:
         db_opts = get_program_options(school)
         if db_opts:
@@ -1609,6 +1618,20 @@ def school_lead_form_view(request, school_slug, form_key=None):
 
     src_param = request.GET.get("src", "").strip()[:100]
     errors: dict = {}
+    saved_trial_values = {}
+    resume_intake = None
+    if request.GET.get('resume') == 'trial' and lead_cfg.get('booking_instrument_field'):
+        if request.method == 'POST':
+            # Embedded first-time inquiries remain public; editing a saved inquiry
+            # must prove the request came from this browser's form.
+            from django.middleware.csrf import CsrfViewMiddleware
+            csrf_error = CsrfViewMiddleware(lambda req: None).process_view(request, lambda req: None, (), {})
+            if csrf_error:
+                return csrf_error
+        from scheduling.trial_intake import form_values, resumable
+        resume_intake = resumable(school, request.session, form_key)
+        if resume_intake and request.method == 'GET':
+            saved_trial_values = form_values(resume_intake)
 
     if request.method == "POST":
         if request.POST.get("trap_field"):
@@ -1661,6 +1684,18 @@ def school_lead_form_view(request, school_slug, form_key=None):
             if not appointment_value_is_valid(appointment_field, custom_field_values.get(key, "")):
                 errors[key] = "Please select one of the available times."
 
+        trial_contact = None
+        if lead_cfg.get('booking_instrument_field'):
+            from scheduling import trial_intake
+            trial_intake.require_enabled(school)
+            try:
+                trial_contact = trial_intake.validate_contact(lead_cfg, custom_field_values, name, email)
+            except _ValidationError as exc:
+                errors[lead_cfg['booking_instrument_field']] = exc.messages[0]
+            if not trial_booking_available:
+                # Inquiry capture remains available when lesson booking is off.
+                trial_contact = None
+
         if not errors:
             # When name_field_key is set, use that custom field as the lead name
             name_field_key = lead_cfg.get("name_field_key", "")
@@ -1694,6 +1729,11 @@ def school_lead_form_view(request, school_slug, form_key=None):
                 extra_data["category"] = lead_cfg["category"]
                 extra_data["pipeline_visible"] = lead_cfg["pipeline_visible"]
 
+            existing_lead = None
+            if resume_intake and not resume_intake.lead.converted_submission_id:
+                from scheduling.appointment_models import LessonBooking
+                if not LessonBooking.objects.filter(intake__lead=resume_intake.lead).exists():
+                    existing_lead = resume_intake.lead
             lead, created = create_or_update_lead(
                 school=school,
                 name=name,
@@ -1707,6 +1747,7 @@ def school_lead_form_view(request, school_slug, form_key=None):
                 utm_campaign=utm_campaign,
                 data=extra_data,
                 form_key=form_key or "",
+                existing_lead=existing_lead,
             )
             if appointment_field and lead_cfg.get("appointment_auto_confirm"):
                 lead.status = LEAD_STATUS_TRIAL_SCHEDULED
@@ -1742,6 +1783,10 @@ def school_lead_form_view(request, school_slug, form_key=None):
                 field_val = custom_field_values.get(redirect_url_field, "")
                 if field_val and field_val in redirect_url_map:
                     redirect_url = redirect_url_map[field_val]
+            if trial_contact:
+                redirect_url = trial_intake.start(school, lead, *trial_contact, request.session, embed=embed)
+                if embed:
+                    redirect_url = request.build_absolute_uri(redirect_url)
             if redirect_url:
                 if embed:
                     # Try JS top-frame navigation first. On some hosts (Wix, Squarespace) the
@@ -1798,15 +1843,19 @@ body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
         utm_medium = request.GET.get("utm_medium", "")
         utm_campaign = request.GET.get("utm_campaign", "")
 
-    return render(request, "lead_form.html", {
+    response = render(request, "lead_form.html", {
         **_lead_form_ctx(school, config, branding, lead_cfg, program_options, embed),
         "errors": errors,
-        "form_data": request.POST if errors else {},
+        "form_data": request.POST if errors else saved_trial_values,
         "src": src_param,
         "utm_source": utm_source,
         "utm_medium": utm_medium,
         "utm_campaign": utm_campaign,
     })
+    if lead_cfg.get('booking_instrument_field'):
+        from django.utils.cache import patch_cache_control
+        patch_cache_control(response, private=True, no_store=True)
+    return response
 
 
 def _lead_form_ctx(school, config, branding, lead_cfg, program_options, embed, *, success=False):

@@ -1,3 +1,8 @@
+{% if class_layout %}{% include 'scheduling/class_schedule_fields.html' %}{% else %}
+{% if form.lesson_service %}<div class="form-grid">
+<div class="form-field">{{ form.lesson_service.label_tag }}{{ form.lesson_service }}{{ form.lesson_service.errors }}</div>
+<div class="form-field">{{ form.teacher.label_tag }}{{ form.teacher }}{{ form.teacher.errors }}</div>
+</div>{% endif %}
 <div class="session-start-row">
 <div class="form-field">{{ form.starts_at.label_tag }}{{ form.starts_at }}{{ form.starts_at.errors }}</div>
 <div class="form-field" hidden>{{ form.repeat_date.label_tag }}{{ form.repeat_date }}{{ form.repeat_date.errors }}</div>
@@ -15,5 +20,6 @@
 </section>
 {% if not form.room.is_hidden %}<div class="form-field">{{ form.room.label_tag }}{{ form.room }}{{ form.room.errors }}</div>{% endif %}
 <fieldset class="session-visibility"><legend>Visibility</legend>{% for choice in form.visibility %}
-<label for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}<small>{% if choice.data.value == 'published' %}Customers can find and book it online{% else %}Only staff can see it; you can still add bookings{% endif %}</small></span></label>
+<label for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}{% if not scheduling_only %}<small>{% if choice.data.value == 'published' %}Customers can find and book it online{% else %}Only staff can see it; you can still add bookings{% endif %}</small>{% endif %}</span></label>
 {% endfor %}{{ form.visibility.errors }}</fieldset>
+{% endif %}

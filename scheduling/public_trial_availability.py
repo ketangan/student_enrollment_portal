@@ -52,7 +52,7 @@ class TrialAvailability:
     def available_dates(self, limit=7):
         dates = []
         day = self.first_day
-        while day <= self.last_day and len(dates) < limit:
+        while day <= self.last_day and (limit is None or len(dates) < limit):
             if self.slots(day):
                 dates.append(day)
             day += timedelta(days=1)

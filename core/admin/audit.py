@@ -22,6 +22,7 @@ def log_admin_audit(
     obj=None,
     changes: dict[str, Any] | None = None,
     extra: dict[str, Any] | None = None,
+    environment: str = "unknown",
 ):
     """
     Level 1 audit log:
@@ -31,7 +32,11 @@ def log_admin_audit(
     - optional changes diff and metadata
 
     request=None is accepted for system-generated events (no HTTP actor).
+    Bulk callers with a validated school may supply its environment to avoid
+    inferring the same tenant again for every record. Other callers retain inference.
     """
+    if environment not in {"unknown", "demo", "production"}:
+        raise ValueError("Invalid audit environment.")
     model_label = ""
     object_id = ""
     object_repr = ""
@@ -58,6 +63,7 @@ def log_admin_audit(
         user_agent = getattr(request, "META", {}).get("HTTP_USER_AGENT", "") or ""
 
     AdminAuditLog.objects.create(
+        environment=environment,
         actor=actor,
         action=action,
         model_label=model_label,

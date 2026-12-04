@@ -147,6 +147,24 @@ def workspace(request, school_slug):
                     if context["can_edit_sessions"] and item.pk in bookable_ids else ""} for item in items],
             "today": timezone.localdate(timezone=ZoneInfo(location.timezone_name) if location else timezone.get_default_timezone()).isoformat(),
         }
+        from .calendar_presentation import calendar_labels
+        labels = calendar_labels(profile.school)
+        context["calendar_labels"] = labels
+        context["calendar_config"]["labels"] = labels
+        actions = []
+        if context["can_edit_sessions"]:
+            actions.append({"kind": "session", "icon": "calendar-plus", "label": labels["session"],
+                            "description": "Open a time customers can book"})
+            if context["features"]["reservations"]:
+                actions.append({"kind": "reservation", "icon": "user-plus", "label": labels["reservation"],
+                                "description": "Reserve seats for a customer"})
+        legend = [{"style": "empty", "label": "No bookings"}, {"style": "partial", "label": "Under half full"},
+                  {"style": "full", "label": "Half full or more"}]
+        for feature, key in (("parties", "party"), ("camps", "camp")):
+            if context["features"][feature]:
+                legend.append({"style": key, "label": labels[key]})
+        context["calendar_ui"] = {"summary": True, "offerings": True, "hide_empty": True,
+                                  "reservation_details": True, "actions": actions, "legend": legend}
         return render(request, "scheduling/calendar.html", context, status=200 if context["location_filter"].is_valid() else 400)
     from .workspace import overview
     form = context["location_filter"]
@@ -326,7 +344,9 @@ def setup_edit(request, school_slug, kind, pk=None, offering_pk=None):
             return change(request, school_slug, pk)
     from .calendar import editor_request
     calendar_editor = editor_request(request, profile)
-    if calendar_editor and kind != "sessions":
+    from .group_lessons import scheduling_only
+    class_editor = kind == "workshops" and scheduling_only(profile)
+    if calendar_editor and kind != "sessions" and not class_editor:
         raise Http404
     return_to_parties = kind == "workshops" and bool(pk) and request.GET.get("return_to") == "parties"
     parties_url = reverse("scheduling:party_setup", kwargs={"school_slug": school_slug})
@@ -384,6 +404,9 @@ def setup_edit(request, school_slug, kind, pk=None, offering_pk=None):
     if kind == "sessions" and pk:
         context["session_batch_available"] = session_changes.available(profile, form.instance)
     with timezone.override(ZoneInfo(zone)):
+        if class_editor:
+            return render(request, "scheduling/class_editor.html", context,
+                status=400 if request.method == "POST" and form.errors else 200)
         return render(request, "scheduling/setup_form.html", context, status=400 if calendar_editor and form.errors else 200)
 
 

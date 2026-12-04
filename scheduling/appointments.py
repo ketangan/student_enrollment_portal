@@ -32,12 +32,12 @@ def preview_enabled():
 
 def self_booking_enabled(school):
     from .school_navigation import workflow_policy
-    return preview_enabled() and workflow_policy(school)["lesson_self_booking"]
+    from .trial_intake import enabled
+    policy = workflow_policy(school)
+    return (enabled(school) if policy['demo_trial_checkout'] else preview_enabled()) and policy['lesson_self_booking']
 
 
 def booking_profile(slug, locked=False):
-    if not preview_enabled():
-        raise Http404
     profile = public_profile(slug, locked)
     if not self_booking_enabled(profile.school):
         raise Http404
@@ -82,6 +82,8 @@ def booking_scope(slug, session, family=False, locked=False):
     profile = booking_profile(slug, locked)
     grant = None
     if family:
+        if not preview_enabled():
+            raise Http404
         profile, grant = family_grant(slug, session)
         if not grant.allow_booking:
             raise Http404
@@ -147,12 +149,13 @@ def read_quote(token, profile, browser, grant):
         raise ValidationError(PREVIEW_ERROR) from exc
 
 
-def booking_contact(grant, student, raw):
+def booking_contact(grant, student, raw, *, require_authority=True):
     if grant:
         return dict(contact_name=grant.recipient_name, contact_email=grant.recipient_email, student_name=student.name)
-    form = TrialContactForm(raw)
+    form = TrialContactForm(raw, require_authority=require_authority)
     if not form.is_valid():
-        raise ValidationError("Enter the contact and student details, and confirm your authority to book.")
+        raise ValidationError("Enter the contact and student details." if not require_authority else
+            "Enter the contact and student details, and confirm your authority to book.")
     return {k: form.cleaned_data[k] for k in ("contact_name", "contact_email", "student_name")}
 
 
@@ -161,19 +164,33 @@ def confirm_booking(slug, session, token, raw, family=False, expected_offer=None
     if actor is not None:
         lesson_access(actor, slug, "sessions.edit")
     profile, grant = booking_scope(slug, session, family, locked=True)
+    from . import trial_intake, trial_checkout
+    online_trial = trial_intake.enabled(profile.school) and not family and actor is None
+    intake = trial_intake.current(profile.school, session) if online_trial else None
     browser = browser_secret(session)
     signed = read_quote(token, profile, browser, grant)
     if expected_offer is not None and str(expected_offer) != signed["offer"]:
         raise ValidationError(PREVIEW_ERROR)
     student = get_object_or_404(authorized_students(grant), pk=signed["student"]) if grant else None
-    contact = booking_contact(grant, student, raw)
+    contact = booking_contact(grant, student, raw, require_authority=intake is None)
+    if intake and contact != intake.contact:
+        raise ValidationError('Trial contact details changed. Start the trial form again.')
     payload = digest({"quote": signed, "contact": contact})
     existing = LessonBooking.objects.filter(series__profile=profile, series__submission_key=signed["key"]).first()
     if existing:
-        if existing.series.submission_digest != payload:
+        if existing.series.submission_digest != payload or existing.intake_id != (intake.pk if intake else None):
             raise ValidationError(PREVIEW_ERROR)
         return existing
+    if intake:
+        existing = LessonBooking.objects.filter(intake=intake).first()
+        if existing:
+            raise ValidationError('This trial already has a selected time. Return to its payment page.')
     offer = get_offer(profile, signed["offer"], family)
+    if intake and offer.service.subject.casefold() != intake.subject.casefold():
+        raise ValidationError('Choose a teacher for your selected instrument.')
+    account = trial_checkout.payment_account(profile.school) if online_trial else None
+    if online_trial and offer.fee_cents < 50:
+        raise ValidationError('This trial is not configured for online payment.')
     wall = datetime.fromisoformat(signed["start"]).astimezone(ZoneInfo(offer.location.timezone_name))
     validate_day(offer, wall.date())
     row = plan_dates(slot_data(offer, student), [wall.replace(tzinfo=None)])[0]
@@ -195,12 +212,16 @@ def confirm_booking(slug, session, token, raw, family=False, expected_offer=None
             "buffer_minutes": offer.teacher.buffer_minutes, "travel_minutes": offer.teacher.travel_minutes,
             "booking_offer": offer.title, "booking_price_cents": offer.fee_cents,
             "makeup_eligible": offer.makeup_eligible})
+    if online_trial:
+        row = {**row, 'state': 'held'}
     LessonOccurrence.objects.create(series=series, **row)
     order = payments.create_order(school=profile.school, purpose="lesson_booking", source_key=str(series.public_id),
-        total_cents=offer.fee_cents, deposit_cents=0, description=offer.title) if offer.fee_cents else None
+        total_cents=offer.fee_cents, deposit_cents=0, description=offer.title, account=account) if offer.fee_cents else None
     booking = LessonBooking.objects.create(offer=offer, series=series, order=order, grant=grant,
-        contact_name=contact["contact_name"], contact_email=contact["contact_email"], browser_hash=secret_hash(browser))
-    save_notice(booking, "confirmed", "Lesson booked")
+        contact_name=contact["contact_name"], contact_email=contact["contact_email"], browser_hash=secret_hash(browser),
+        intake=intake, hold_until=timezone.now() + timedelta(minutes=15) if online_trial else None)
+    if not online_trial:
+        save_notice(booking, "confirmed", "Lesson booked")
     audit(actor, profile, booking, "add", {"lesson_booking": "staff_trial" if actor else "family" if grant else "public_trial", "grant_id": grant.pk if grant else None})
     return booking
 

@@ -20,9 +20,16 @@
 .booking-calendar .ec-event.event-full {background:#2c4dc9; border-color:#2c4dc9; color:#fff;}
 .booking-calendar .ec-event.event-party {background:#fff0cf; border-color:#e6bf72; color:#794c0c;}
 .booking-calendar .ec-event.event-camp {background:#dff3e8; border-color:#8ac5a5; color:#225b3d;}
+.booking-calendar .ec-event.event-trial {background:var(--calendar-trial-bg,#0f766e);border-color:var(--calendar-trial-border,#115e59);color:var(--calendar-trial-text,#fff);}
 .calendar-event-title {display:block; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .calendar-event-location {display:block;font-size:12px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .calendar-event-meta {display:block; font-size:12px; line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.booking-calendar .ec-event.event-compact {padding:2px 6px;}
+.booking-calendar .event-compact .calendar-event-title {line-height:18px;}
+.booking-calendar .event-compact .calendar-event-meta {display:none;}
+#calendar-filter-button span {max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#calendar-filters .lesson-toolbar {margin:0;max-width:320px;}
+#calendar-filters .lesson-toolbar .form-field {flex-basis:100%;min-width:0;}
 .calendar-summary {display:flex; flex-wrap:wrap; gap:10px; margin:4px 0 20px;}
 .calendar-summary>span {display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border:1px solid #dce0e7; border-radius:6px; background:#fff; font-size:13px;}
 .calendar-summary>span:first-child {color:#9a5c19;border-color:#e3c7a7;}.calendar-summary>span:nth-child(2) {color:#244caa;border-color:#b4c7eb;}
@@ -44,6 +51,7 @@
 .calendar-legend {display:flex; flex-wrap:wrap; gap:16px; padding:12px 16px; font-size:12px; color:#596373; border-top:1px solid #e5e7eb;}
 .calendar-legend span:before {content:""; display:inline-block; width:10px; height:10px; margin-right:6px; border:1px solid #a1a8b3; border-radius:2px;}
 .calendar-legend .partial:before {background:#e0ebff;}.calendar-legend .full:before {background:#2c4dc9;}.calendar-legend .party:before {background:#fff0cf;}.calendar-legend .camp:before {background:#dff3e8;}
+.calendar-legend .trial:before {background:var(--calendar-trial-bg,#0f766e);border-color:var(--calendar-trial-border,#115e59);}
 #calendar-filters {border:1px solid #d5d9e0; border-radius:8px; padding:20px; max-width:min(440px,90vw); max-height:70vh; overflow:auto; box-shadow:0 8px 30px #0002;}
 #calendar-filters h3 {margin:0 0 14px;}#calendar-offerings .calendar-check {padding:8px 0;}
 #calendar-error {padding:12px 16px; background:#fef2f2; color:#991b1b;}#calendar-error[hidden]{display:none;}
@@ -108,6 +116,10 @@
 .calendar-legend {color:var(--dash-muted);border-color:var(--dash-border);}
 #calendar-editor {--booking-dialog-width:640px;}
 #calendar-editor:has(.reservation-editor) {--booking-dialog-width:680px;}
+#calendar-editor:has(.class-editor) {--booking-dialog-width:760px;}
+#calendar-editor:has(.class-editor) > header {padding-bottom:18px;border-bottom:1px solid var(--dash-border);}
+#calendar-editor-body .class-editor .form-field > label {font-size:14px;font-weight:600;}
+#calendar-editor-body .class-editor .session-weekdays label {display:flex;}
 #calendar-editor header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;}
 .booking-admin #calendar-editor h2 {font-size:18px;margin:0;}
 #calendar-editor-body .setup-form {max-width:none;}
@@ -136,13 +148,14 @@
 .booking-admin .calendar-new-menu button[hidden] {display:none;}
 .booking-admin .calendar-new-menu svg {width:24px;height:24px;flex:0 0 24px;box-sizing:content-box;padding:10px;background:#eaf0ff;border-radius:8px;color:#2959d9;}
 .booking-admin .calendar-new-menu [data-calendar-new=reservation] svg,.booking-admin .calendar-new-menu [data-calendar-new=party] svg {background:#fff4d7;color:#945a00;}
-.booking-admin .calendar-new-menu button {display:flex;align-items:center;justify-content:flex-start;gap:16px;width:100%;min-height:64px;border:0;background:transparent;text-align:left;padding:12px;}
-.calendar-new-menu button:is(:hover,:focus-visible) {background:var(--dash-bg,#f4f5f7);}
+.booking-admin .calendar-new-menu :is(button,a) {display:flex;align-items:center;justify-content:flex-start;gap:16px;width:100%;min-height:64px;border:0;background:transparent;text-align:left;padding:12px;box-sizing:border-box;text-decoration:none;color:var(--dash-text);}
+.calendar-new-menu :is(button,a):is(:hover,:focus-visible) {background:var(--dash-bg,#f4f5f7);}
 .calendar-new-menu svg {height:22px;width:22px;}
 .booking-calendar .ec-event.calendar-pending-slot {background:#eef2ff;border:2px dashed #315cf6;color:#224bce;pointer-events:none;}
 .calendar-new-menu {position:fixed;margin:0;max-width:calc(100vw - 24px);}
 .calendar-detail-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:0;gap:16px;}
 .calendar-detail-metric {padding:16px;border:1px solid var(--dash-border);border-radius:8px;}
+.calendar-detail-metric:only-child {grid-column:1 / -1;}
 .calendar-detail-metric:nth-child(2) {background:#fffbf2;border-color:#f0d1a0;}
 #calendar-detail-body .calendar-roster {overflow:visible;}
 #calendar-detail-body table {min-width:0;}
@@ -161,6 +174,8 @@ tr:nth-child(even) .calendar-avatar {background:#dcfce7;color:#166534;}
 .booking-admin #calendar-detail {--booking-dialog-width:680px;}
 @media(max-width:540px){#calendar-detail-body tbody tr {grid-template-columns:minmax(0,1fr) auto;}#calendar-detail-body td:nth-child(3){grid-column:1;grid-row:2;}#calendar-detail-body td:last-child{grid-column:2;grid-row:1;}.calendar-detail-metrics{gap:8px;}.calendar-detail-metric{padding:12px;}}
 .booking-admin #calendar-detail .calendar-add-reservation {display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:16px;padding:12px 16px;border:2px dashed #c5cedd;border-radius:8px;background:transparent;color:var(--dash-muted);font-size:13px;font-weight:600;}
+#calendar-detail-body .calendar-roster-scheduling tr {grid-template-columns:minmax(0,1fr) auto;}
+#calendar-detail-body .calendar-roster-scheduling td:last-child {grid-column:2;grid-row:1;}
 [data-session-conflict]:not([hidden]) {padding:12px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:6px;}
 .booking-admin #calendar-detail .calendar-session-actions {display:flex;flex-wrap:nowrap;gap:12px;margin:24px 0 0;padding-bottom:24px;border-bottom:1px solid var(--dash-border);}
 .booking-admin #calendar-detail .calendar-session-actions .button {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin:0;padding:12px 20px;font-size:13px;}

@@ -1,6 +1,5 @@
-<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_update_email' school.slug m.id %}{% endif %}" {% if not booking_team %}style="display:flex;gap:4px;align-items:center;"{% endif %}>
+<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_update_email' school.slug m.id %}{% endif %}">
                   {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="email"><input type="hidden" name="member" value="{{ m.pk }}">{% endif %}
-                  <input type="email" name="email" value="{{ m.user.email }}" required maxlength="254" placeholder="Email not set" aria-label="Email for {{ m.user.username }}"
-                         {% if not booking_team %}style="width:170px;padding:3px 6px;font-size:12px;border:1px solid var(--dash-border);border-radius:5px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
-                  <button type="submit" class="dash-action-btn" {% if not booking_team %}style="font-size:11px;padding:3px 8px;"{% endif %}>Save</button>
+                  <input type="email" name="email" value="{{ m.user.email }}" required maxlength="254" placeholder="Email not set" aria-label="Email for {{ m.user.username }}">
+                  <button type="submit" class="dash-action-btn">Save</button>
                 </form>

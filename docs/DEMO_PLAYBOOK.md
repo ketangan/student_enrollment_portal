@@ -120,7 +120,35 @@ corresponding `demo_seed` inputs.
 Extend an appropriate existing seed carefully when capabilities differ. Never
 bypass the guard to run it on Render.
 
+Hosted enrollment sample data is a separate explicit step after provisioning:
+`seed_hosted_enrollment_demo --school <slug> --dry-run`, then apply after review.
+Configure 24 distinct fictional `demo_seed.hosted_students` names in that school's
+YAML. This command reuses the enrollment builder only; requires a demo deployment,
+active demo school, existing matching programs and disconnected email/payments.
+It never creates accounts or scheduling fixtures and preserves existing edits.
+`--config-file` accepts a reviewed school YAML for an isolated operator job before
+deployment; its school slug must match. Record the exact source hash and job IDs.
+Never claim local fixtures were deployed automatically with the web code.
+
+For an explicitly approved isolated review with `provisioning.demo_only` and
+`review_setup`, reuse `prepare_school_review --school <slug> --admin-username
+<existing-owner> --dry-run`, then apply after inspection. It adds configured
+sample email templates/branding and optional teacher fixtures through existing
+services, preserving existing templates, preferences and schedules. It refuses
+production, connected payments and automatic delivery. Apply schema migrations
+first. See `docs/sbmc-tags-and-trial-demo-plan.md` for SBMC's source information,
+sample-only scope and hosted checklist. Do not use this to alter a live school
+or copy production templates without separate authorization.
+
 Required properties:
+- Use clean customer-facing school/template/teacher/room names. Never prepend
+  QA, Sample or Review Demo to visible names. Keep isolation in internal slugs,
+  accounts and explicit demo safety flags instead; do not remove those safeguards.
+- Reuse the shared Settings layout and email workspace. Hide empty merge-field
+  groups. Staff branding should expose name, brand color, sign-off and base/white
+  background; advanced typography/colors remain validated operator presets.
+  Removing a control must not erase stored settings or overwrite template content.
+  Check all enabled settings tabs on desktop and phone, not just Branding.
 - Default enrollment demos to the existing SBMC admin templates and stylesheet.
   Enable the mixed scheduling workspace only when explicitly requested. Do not
   disable standard enrollment capabilities merely to simplify a demo. Compare
@@ -237,6 +265,23 @@ teacher hours/time off, and one-off or weekly lesson creation/reschedule/cancel.
 State explicitly whether student self-booking, fees, email delivery and automatic
 enrollment-to-student linkage are supported, disabled or not implemented.
 Do not imply that enabling the calendar enables those separate workflows.
+
+For an explicitly approved paid-trial demonstration, reuse the demo-only
+`demo_trial_checkout` workflow with `lesson_self_booking`, existing trial offers,
+teacher availability and shared test checkout. Configure the inquiry's
+`booking_instrument_field` and `booking_subjects` mapping; retain its public theme
+through teacher/time/payment screens. Require an isolated demo school and a
+configured Stripe platform sandbox account. Enabling staff scheduling alone must
+not enable this flow. Production is refused by the trial adapter.
+
+Apply `scheduling.0068_demo_trial_checkout` before setup. Never create fake success
+responses in the demo app when credentials are missing: verify controlled provider
+responses in tests, report actual checkout as pending, then exercise the real
+sandbox after deployment. Verify holds, retries, signed settlement, expiration and
+late-payment review. Embedded handoff must keep personal data out of URLs and
+work without depending on third-party cookies. See
+`docs/sbmc-tags-and-trial-demo-plan.md` for the tested setup and hosted acceptance
+checklist; do not replace a live school's external scheduler during demo setup.
 
 Use realistic fictional names in reusable fixtures. Review manual-testing data
 before presenting; rename only explicitly identified synthetic records in the

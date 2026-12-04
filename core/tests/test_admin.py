@@ -43,6 +43,31 @@ class _DummyCfg:
         self.raw = raw or {}
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize('legacy', [True, False])
+def test_school_admin_preserves_omitted_brand_preset_and_allows_explicit_changes(monkeypatch, legacy):
+    from core.forms_email import EmailBrandPresetForm
+    school = SchoolFactory.create(email_body_font='manrope', email_heading_font='arial',
+        email_background_enabled=True, email_background_color='#123456', email_text_color='#234567',
+        email_accent_color='#345678', email_logo_url='https://example.com/logo.png')
+    before = {name: getattr(school, name) for name in EmailBrandPresetForm.Meta.fields[3:]}
+    monkeypatch.setattr(SchoolAdminForm, 'current_user_is_superuser', True)
+    data = {'slug': school.slug, 'display_name': school.display_name, 'plan': school.plan,
+        'feature_flags': '{}', 'default_follow_up_days': 2}
+    if not legacy:
+        data.update(before)
+        # An unchecked checkbox is absent from a normal browser submission.
+        data.pop('email_background_enabled')
+        data.update(email_body_font='arial', email_background_color='#ffffff')
+    form = SchoolAdminForm(instance=school, data=data)
+    assert form.is_valid(), form.errors
+    form.save()
+    school.refresh_from_db()
+    expected = before if legacy else {**before, 'email_background_enabled': False,
+        'email_body_font': 'arial', 'email_background_color': '#ffffff'}
+    assert {name: getattr(school, name) for name in before} == expected
+
+
 def test_admin_reports_hub_superuser_sees_schools(db):
     rf = RequestFactory()
     user = UserFactory.create(is_superuser=True, is_staff=True)

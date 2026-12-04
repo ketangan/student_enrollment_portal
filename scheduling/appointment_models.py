@@ -46,6 +46,18 @@ class LessonBookingOffer(models.Model):
             raise ValidationError("Choose at least one booking audience before publishing.")
 
 
+class TrialIntake(models.Model):
+    """Short-lived, one-browser handoff from an embedded inquiry form."""
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    lead = models.ForeignKey('core.Lead', on_delete=models.PROTECT)
+    subject = models.CharField(max_length=100)
+    contact = models.JSONField(default=dict)
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    browser_hash = models.CharField(max_length=64, blank=True, editable=False)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class LessonBooking(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     offer = models.ForeignKey(LessonBookingOffer, on_delete=models.PROTECT)
@@ -57,6 +69,8 @@ class LessonBooking(models.Model):
     contact_name = models.CharField(max_length=100)
     contact_email = models.EmailField()
     browser_hash = models.CharField(max_length=64, editable=False)
+    intake = models.OneToOneField(TrialIntake, null=True, blank=True, on_delete=models.PROTECT)
+    hold_until = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):

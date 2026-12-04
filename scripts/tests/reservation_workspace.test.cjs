@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('static/scheduling/reservation-workspace.js', 'utf8');
+const source = fs.readFileSync('static/scheduling/action-menus.js', 'utf8') + '\n' +
+  fs.readFileSync('static/scheduling/reservation-workspace.js', 'utf8');
 
 function element(extra = {}) {
   return {listeners: {}, attributes: {}, dataset: {}, hidden: false,

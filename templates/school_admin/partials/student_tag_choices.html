@@ -1,0 +1,16 @@
+<input type="search" placeholder="{% if allow_new %}Search or add tag...{% else %}Search tags...{% endif %}" aria-label="{% if allow_new %}Search or add tag{% else %}Search tags{% endif %}" class="student-tags__search" autocomplete="off" maxlength="64">
+{% if allow_new %}<input type="hidden" name="new_name" value="">{% endif %}
+<div class="student-tags__options">
+  {% for choice in tag_form.tags %}
+  <label class="student-tags__option">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
+  {% empty %}
+  <p class="student-tags__empty">No tags</p>
+  {% endfor %}
+  {% if allow_new %}
+  <label class="student-tags__candidate student-tags__option" hidden>
+    <input type="checkbox" aria-label="Add new tag">
+    <span class="student-tags__candidate-name"></span><small>New</small>
+  </label>
+  {% endif %}
+</div>
+<p class="student-tags__error" role="alert" hidden></p>

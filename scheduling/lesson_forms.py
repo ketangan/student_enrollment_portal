@@ -103,10 +103,22 @@ SETUP_FORMS = {"services": ServiceForm, "teachers": TeacherForm, "availability":
                "closures": ClosureForm, "households": HouseholdForm, "students": StudentForm}
 
 
+class ServiceTeacherSelect(forms.Select):
+    """Expose existing assignments to the picker without extra per-teacher queries."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        if value and hasattr(value, "instance"):
+            option["attrs"]["data-services"] = " ".join(str(service.pk) for service in value.instance.services.all())
+        return option
+
+
 class SeriesForm(forms.Form):
     student = forms.ModelChoiceField(queryset=LessonStudent.objects.none())
-    service = forms.ModelChoiceField(queryset=LessonService.objects.none())
-    teacher = forms.ModelChoiceField(queryset=LessonTeacher.objects.none())
+    service = forms.ModelChoiceField(queryset=LessonService.objects.none(),
+        widget=forms.Select(attrs={"data-lesson-service": ""}))
+    teacher = forms.ModelChoiceField(queryset=LessonTeacher.objects.none(),
+        widget=ServiceTeacherSelect(attrs={"data-service-teacher": ""}))
     location = forms.ModelChoiceField(queryset=Location.objects.none())
     room = forms.ModelChoiceField(queryset=Room.objects.none(), required=False, label="Room (optional)")
     first_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
@@ -118,7 +130,7 @@ class SeriesForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["student"].queryset = LessonStudent.objects.filter(household__profile=profile).select_related("household")
         self.fields["service"].queryset = LessonService.objects.filter(profile=profile, is_active=True)
-        self.fields["teacher"].queryset = LessonTeacher.objects.filter(profile=profile, is_active=True)
+        self.fields["teacher"].queryset = LessonTeacher.objects.filter(profile=profile, is_active=True).prefetch_related("services")
         self.fields["location"].queryset = Location.objects.filter(profile=profile)
         self.fields["room"].queryset = Room.objects.filter(location__profile=profile).select_related("location")
 
@@ -144,7 +156,7 @@ class SeriesForm(forms.Form):
         if data["room"] and data["room"].location_id != data["location"].pk:
             raise forms.ValidationError("Choose a room at the selected location.")
         if not data["teacher"].services.filter(pk=data["service"].pk).exists():
-            raise forms.ValidationError("This teacher is not assigned to the selected service.")
+            self.add_error("teacher", "Choose a teacher who offers this lesson type.")
         return data
 
 

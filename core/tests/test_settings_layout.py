@@ -3,8 +3,8 @@ Settings page — layout, rendering, and mobile responsiveness tests.
 
 Covers:
   - GET renders 200 for all roles
-  - Forms tab shows empty state when no programs + no YAML overrides
-  - Forms tab hides empty state when program_field_key is set
+  - Forms tab is hidden when no editable settings are available
+  - Existing program and form-content controls remain available
   - All five tabs present for owner; Team/Billing hidden for editor/viewer
   - Team table wrapped in scroll container (mobile scrollability)
   - Responsive grid: no hard-coded "1fr 1fr" in rendered HTML (regression guard)
@@ -103,6 +103,28 @@ def test_settings_renders_200_for_owner():
 
 
 @pytest.mark.django_db
+def test_general_and_team_reuse_shared_settings_controls():
+    school = SchoolFactory()
+    client = _make_client(school)
+    content = _get(client, school).content.decode()
+    assert 'class="settings-general-fields"' in content
+    assert 'settings-team settings-form settings-wide-form' in content
+    assert 'data-settings-dialog="team-add"' in content
+    assert 'scheduling/team-access.js' in content
+    assert 'Team Access' in content and 'Email settings' in content
+    assert '<th>Locations</th>' not in content
+    assert 'class="dash-card school-team"' not in content
+
+
+def test_settings_controls_do_not_reintroduce_legacy_team_resets():
+    css = _read_css()
+    assert '.school-team { box-sizing: content-box;' not in css
+    assert '.school-team :is(input, select, button) { min-height: 0;' not in css
+    settings_css = Path('static/admin/settings.css').read_text()
+    assert '.settings-override-field { grid-template-columns:minmax(0,1fr);' in settings_css
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize('branding', [False, True])
 @pytest.mark.parametrize('tab', ['general', 'email', 'team', 'billing', 'forms'])
 def test_settings_share_one_layout_without_changing_preferences(branding, tab):
@@ -133,7 +155,7 @@ def test_branded_workspace_navigation_preserves_editor_permissions():
     page = _get(_make_client(school, 'editor'), school, tab='email')
     assert page.status_code == 200
     content = page.content.decode()
-    assert '?tab=forms' in content and '?tab=general' in content
+    assert '?tab=forms' not in content and '?tab=general' in content
     assert '?tab=team' not in content and '?tab=billing' not in content
     assert 'data-brand-mode-form' not in content
 
@@ -167,13 +189,12 @@ def test_settings_returns_404_for_viewer():
 
 
 # ---------------------------------------------------------------------------
-# Forms tab — empty state
+# Forms tab availability
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_forms_tab_shows_empty_state_when_no_programs_no_overrides():
-    """Factory school: no YAML config, no program_field_key → empty state card."""
+def test_forms_tab_hidden_when_no_programs_no_overrides():
     school = SchoolFactory()
     assert not school.program_field_key, "Factory school should have no program_field_key"
     client = _make_client(school, "owner")
@@ -181,10 +202,8 @@ def test_forms_tab_shows_empty_state_when_no_programs_no_overrides():
     response = _get(client, school, tab="forms")
     content = response.content.decode()
 
-    assert "No form settings yet" in content, (
-        "Forms tab should show empty state when school has no programs and no YAML overrides"
-    )
-    assert "Program management and form content overrides will appear here" in content
+    assert 'data-tab="forms"' not in content
+    assert response.context['active_tab'] == 'general'
 
 
 @pytest.mark.django_db
@@ -205,15 +224,15 @@ def test_forms_tab_empty_state_hidden_when_program_field_key_set():
 
 
 @pytest.mark.django_db
-def test_forms_tab_empty_state_visible_for_editors_too():
-    """Editors see the same empty state; Forms tab is not owner-only."""
+def test_empty_forms_tab_hidden_for_editors_too():
     school = SchoolFactory()
     client = _make_client(school, "editor")
 
     response = _get(client, school, tab="forms")
     content = response.content.decode()
 
-    assert "No form settings yet" in content, "Editor should also see the Forms empty state"
+    assert 'data-tab="forms"' not in content
+    assert response.context['active_tab'] == 'general'
 
 
 # ---------------------------------------------------------------------------
@@ -223,7 +242,7 @@ def test_forms_tab_empty_state_visible_for_editors_too():
 
 @pytest.mark.django_db
 def test_owner_sees_all_five_tabs():
-    school = SchoolFactory()
+    school = SchoolFactory(program_field_key="program")
     client = _make_client(school, "owner")
     content = _get(client, school).content.decode()
 
@@ -234,7 +253,7 @@ def test_owner_sees_all_five_tabs():
 @pytest.mark.django_db
 def test_editor_does_not_see_team_or_billing_tabs():
     """Team and Billing tabs are owner-only; editors must not see them in the tab bar."""
-    school = SchoolFactory()
+    school = SchoolFactory(program_field_key="program")
     client = _make_client(school, "editor")
     content = _get(client, school).content.decode()
 
@@ -279,8 +298,12 @@ def test_team_table_is_wrapped_in_scroll_container():
     content = _get(client, school, tab="team").content.decode()
 
     # Both the scroll wrapper and the table itself must be present
-    assert "dash-table-scroll" in content, "Team table must be wrapped in dash-table-scroll"
-    assert 'class="dash-table"' in content, "Team table must use dash-table class"
+    assert 'class="table-wrap" role="region" aria-label="Team members" tabindex="0"' in content
+    assert 'class="settings-table settings-team-table"' in content
+    assert 'shared/team/compact_panel.html' in {t.name for t in _get(client, school, tab='team').templates}
+    assert '<button type="submit">Save role</button>' in content
+    assert 'onchange="this.form.submit()"' not in content
+    assert 'class="settings-dialog"' in content
 
 
 @pytest.mark.django_db
@@ -363,7 +386,7 @@ def test_css_table_has_mobile_overflow_fix():
 def test_table_action_column_fits_buttons():
     css = _read_css()
     assert ".dash-table .dash-col-actions {\n  width: 1%;\n  white-space: nowrap;\n}" in css
-    assert ".dash-table-actions {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 4px;\n}" in css
+    assert ".dash-table-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: max-content;\n}" in css
 
 
 def test_css_kpi_label_has_mobile_shrink():
@@ -381,3 +404,15 @@ def test_css_kpi_label_has_mobile_shrink():
     assert "font-size: 10px;" in css, (
         "CSS missing font-size:10px override for .dash-kpi-label in mobile media query"
     )
+
+
+@pytest.mark.django_db
+def test_sbmc_form_content_remains_available():
+    from core.models import School
+    school, _ = School.objects.get_or_create(slug="south-bay-music")
+    response = _get(_make_client(school), school, tab="forms")
+    assert response.status_code == 200
+    assert response.context["has_forms_settings"]
+    assert response.context["override_slots_groups"]
+    assert response.context["active_tab"] == "forms"
+    assert 'data-tab="forms"' in response.content.decode()

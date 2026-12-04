@@ -15,7 +15,7 @@ from .capabilities import require_capability
 from .editing import protect_edit
 from .lesson_forms import AvailabilityForm, ClosureForm
 from .lesson_models import LessonAvailability, LessonClosure, LessonOccurrence, LessonTeacher
-from .lessons import audit, availability_covers, lesson_access, local_datetime
+from .lessons import audit, availability_covers, capacity_lessons, lesson_access, local_datetime
 from .models import SchedulingMembership, SchedulingProfile, VisitSlot
 from .school_navigation import workflow_policy
 
@@ -144,6 +144,11 @@ def save_availability(user, profile, data, pk=None, *, teacher=None):
     else:
         profile, teacher = teacher_access(user, profile.school.slug, locked=True)
     form = availability_form(profile, data, pk, teacher=teacher)
+    return _save_availability_form(user, profile, form, pk)
+
+
+def _save_availability_form(user, profile, form, pk):
+    """Caller holds the profile lock; shared by single-window and weekday editors."""
     # ModelForm validation changes its instance; retain the stored record for splitting.
     original = copy(form.instance) if pk else None
     before = _window_state(original) if original else None
@@ -175,12 +180,17 @@ def save_availability(user, profile, data, pk=None, *, teacher=None):
     except ValidationError as exc:
         form.add_error("effective_date", "; ".join(exc.messages))
         return form
-    affected = LessonOccurrence.objects.filter(series__profile=profile, series__teacher=candidate.teacher,
-        series__location=candidate.location, state="scheduled", ends_at__gt=start)
+    affected = capacity_lessons().filter(series__profile=profile, series__teacher=candidate.teacher,
+        series__location=candidate.location, ends_at__gt=start)
     if end:
         affected = affected.filter(starts_at__lt=end)
+    from .group_lessons import occupied_classes
+    classes = occupied_classes().filter(teacher=candidate.teacher,
+        offering__location=candidate.location, ends_at__gt=start)
+    if end:
+        classes = classes.filter(starts_at__lt=end)
     conflicts = []
-    for item in affected if original else ():
+    for item in [*affected, *classes] if original else ():
         wall = item.starts_at.astimezone(zone).replace(tzinfo=None)
         end_wall = item.ends_at.astimezone(zone).replace(tzinfo=None)
         if (withdraw and availability_covers([original], wall, end_wall)
@@ -238,6 +248,8 @@ def save_time_off(user, slug, data):
     try:
         start = local_datetime(closure.first_date, time.min, zone)
         end = local_datetime(closure.last_date + timedelta(days=1), time.min, zone)
+        from .group_lessons import validate_class_closure
+        validate_class_closure(closure, start, end)
         if teacher_occurrences(profile, teacher).filter(state="scheduled", series__location=closure.location,
                 starts_at__lt=end, ends_at__gt=start).exists():
             raise ValidationError("Ask the school to move or cancel lessons during this time off first.")

@@ -6,6 +6,7 @@ import logging
 import zipfile
 from collections import Counter
 from datetime import date, datetime, timedelta
+from functools import partial
 from urllib.parse import urlencode
 
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -14,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.db.models import Case, Count, Exists, IntegerField, OuterRef, Q, Value, When
+from django.db.models import Case, Count, Exists, IntegerField, OuterRef, Prefetch, Q, Value, When
 from django.http import Http404, HttpResponse, FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.contrib.admin.views.decorators import staff_member_required
@@ -44,6 +45,7 @@ from .models import (
     School,
     SchoolProgram,
     Submission,
+    StudentTag,
     SubmissionFile,
 )
 from .services import feature_flags as ff
@@ -86,6 +88,8 @@ from .services.integrations import get_export_configs, normalize_csv_value, reso
 from .services.ai_summary import generate_ai_summary
 from .services.capacity import get_capacity_summary, get_program_field_key, get_program_value
 from .services.school_permissions import require_school_role
+from .forms_tags import StudentTagSelectionForm
+from .services.student_tags import bulk_update_submission_tags
 
 from .views_school_common import *  # noqa: F401,F403
 from .views_school_common import (  # noqa: F401 — private names not exported by *
@@ -114,6 +118,16 @@ _SCHED_FIELD_LABELS = {
     "sched_preferred_slot": "Ideal day and time",
     "sched_preferred_start_week": "Preferred start week",
 }
+
+
+def _submission_tag_filter(request, school, qs):
+    form = StudentTagSelectionForm(request.GET, school=school)
+    if not form.is_valid():
+        raise _ValidationError("Selected tags are unavailable. Clear the tag filter and try again.")
+    selected = list(form.cleaned_data["tags"])
+    if selected:
+        qs = qs.filter(tags__in=selected).distinct()
+    return qs, form, selected
 
 
 def _extract_sched_fields_from_submission(submission) -> list[dict]:
@@ -186,10 +200,32 @@ def school_submissions_view(request, school_slug: str):
         program_filter=program_filter,
     )
 
+    tags_enabled = school.features.student_tags_enabled
+    tag_filter_error = ""
+    try:
+        qs, tag_filter_form, selected_tags = _submission_tag_filter(request, school, qs)
+    except _ValidationError as exc:
+        tag_filter_error = exc.messages[0]
+        qs, selected_tags = qs.none(), []
+        tag_filter_form = StudentTagSelectionForm(school=school)
+    selected_tag_ids = [tag.pk for tag in selected_tags]
+    bulk_tags_form = None
+    if tags_enabled:
+        # Both pickers share one school-owned choices query, independent of row count.
+        tag_choices = list(school.student_tags.filter(is_archived=False).values_list("pk", "name"))
+        tag_filter_form.fields["tags"].choices = tag_choices
+        bulk_tags_form = StudentTagSelectionForm(school=school, auto_id="bulk_%s")
+        bulk_tags_form.fields["tags"].choices = tag_choices
+        qs = qs.prefetch_related(Prefetch(
+            "tags", queryset=StudentTag.objects.filter(school=school), to_attr="display_tags",
+        ))
     display_rows, display_cap_hit = fetch_queryset_with_cap(qs, 200)
     result_count = qs.count() if display_cap_hit else len(display_rows)
 
     submissions = [_build_submission_row(s, label_map, school_slug=school_slug) for s in display_rows]
+    if tags_enabled:
+        for row, submission in zip(submissions, display_rows):
+            row["tags"] = submission.display_tags
 
     # Distinct statuses for the fallback dropdown (only rendered when no workflow_filters).
     status_choices = list(
@@ -223,10 +259,12 @@ def school_submissions_view(request, school_slug: str):
         _export_params["program"] = program_filter
     if search_q:
         _export_params["q"] = search_q
+    if selected_tag_ids:
+        _export_params["tags"] = selected_tag_ids
     export_base = reverse("school_submission_export", kwargs={"school_slug": school_slug})
-    export_url = export_base + ("?" + urlencode(_export_params) if _export_params else "")
+    export_url = export_base + ("?" + urlencode(_export_params, doseq=True) if _export_params else "")
 
-    _qs_suffix = ("?" + urlencode(_export_params)) if _export_params else ""
+    _qs_suffix = ("?" + urlencode(_export_params, doseq=True)) if _export_params else ""
     export_profiles = [
         {
             "name": profile_name,
@@ -245,6 +283,9 @@ def school_submissions_view(request, school_slug: str):
 
     # Column filter data — program filter only shown for FK-backed schools.
     sub_base = reverse("school_submissions", kwargs={"school_slug": school_slug})
+    build_sub_url = partial(_build_list_url, sub_base, tags=selected_tag_ids)
+    clear_tags_url = _build_list_url(sub_base, active_filter=active_filter, status_filter=status_filter,
+                                    program_filter=program_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
     show_program_filter = bool(config_raw.get("program_field_key"))
     program_options = (
         list(
@@ -257,21 +298,21 @@ def school_submissions_view(request, school_slug: str):
     # Per-option URLs for the column header dropdown panels.
     # Status filter links intentionally omit active_filter to resolve smart-filter conflict.
     program_filter_urls = {
-        prog: _build_list_url(sub_base, active_filter=active_filter, status_filter=status_filter, search_q=search_q, program_filter=prog, sort=sort_key, sort_dir=sort_dir)
+        prog: build_sub_url(active_filter=active_filter, status_filter=status_filter, search_q=search_q, program_filter=prog, sort=sort_key, sort_dir=sort_dir)
         for prog in program_options
     }
     status_filter_urls = {
-        st: _build_list_url(sub_base, program_filter=program_filter, search_q=search_q, status_filter=st, sort=sort_key, sort_dir=sort_dir)
+        st: build_sub_url(program_filter=program_filter, search_q=search_q, status_filter=st, sort=sort_key, sort_dir=sort_dir)
         for st in allowed_statuses
     }
-    clear_program_url = _build_list_url(sub_base, active_filter=active_filter, status_filter=status_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
-    clear_status_url = _build_list_url(sub_base, active_filter=active_filter, program_filter=program_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
-    clear_filter_url = _build_list_url(sub_base, status_filter=status_filter, program_filter=program_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
+    clear_program_url = build_sub_url(active_filter=active_filter, status_filter=status_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
+    clear_status_url = build_sub_url(active_filter=active_filter, program_filter=program_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
+    clear_filter_url = build_sub_url(status_filter=status_filter, program_filter=program_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
     active_filter_label = (_SMART_FILTERS.get(active_filter) or {}).get("label", active_filter) if active_filter else ""
 
     def _sub_sort_url(field):
         new_dir = ("asc" if sort_dir == "desc" else "desc") if field == sort_key else _SUB_SORT_NATURAL_DIR[field]
-        return _build_list_url(sub_base, active_filter=active_filter, status_filter=status_filter,
+        return build_sub_url(active_filter=active_filter, status_filter=status_filter,
                                program_filter=program_filter, search_q=search_q, sort=field, sort_dir=new_dir)
     sub_sort_urls = {f: _sub_sort_url(f) for f in _SUB_SORTABLE}
 
@@ -281,6 +322,12 @@ def school_submissions_view(request, school_slug: str):
     ctx.update(
         {
             "submissions": submissions,
+            "student_tags_enabled": tags_enabled,
+            "tag_filter_form": tag_filter_form,
+            "bulk_tags_form": bulk_tags_form,
+            "tag_filter_error": tag_filter_error,
+            "selected_tags": selected_tags,
+            "clear_tags_url": clear_tags_url,
             "playdate_enabled": get_playdate_config(config_raw) is not None,
             "total_count": len(submissions),
             "result_count": result_count,
@@ -318,7 +365,7 @@ def school_submissions_view(request, school_slug: str):
             "sub_sort_urls": sub_sort_urls,
         }
     )
-    return render(request, "school_admin/submissions.html", ctx)
+    return render(request, "school_admin/submissions.html", ctx, status=400 if tag_filter_error else 200)
 
 
 # ── School admin: submission CSV export ──────────────────────────────────────
@@ -363,6 +410,10 @@ def school_submission_export_view(request, school_slug: str):
         program_filter=program_filter,
     )
 
+    try:
+        qs, _, _ = _submission_tag_filter(request, school, qs)
+    except _ValidationError as exc:
+        return HttpResponse(exc.messages[0], status=400)
     # No row cap for exports — iterate all matching rows.
     all_submissions = list(qs)
 
@@ -457,6 +508,10 @@ def school_submission_profile_export_view(request, school_slug: str, profile_nam
         active_filter, status_filter, workflow_filters, search_q,
         program_filter=program_filter,
     )
+    try:
+        qs, _, _ = _submission_tag_filter(request, school, qs)
+    except _ValidationError as exc:
+        return HttpResponse(exc.messages[0], status=400)
     all_submissions = list(qs)
 
     from .services.integrations import slugify_export_name
@@ -822,6 +877,14 @@ def school_submission_detail_view(request, school_slug: str, submission_id: int)
     from scheduling.admissions import family_context as booking_family_context
     from scheduling.enrollment_links import related_trials
     ctx = _school_admin_base_context(request, school, "submissions")
+    if school.features.student_tags_enabled:
+        from core.forms_tags import SubmissionTagsForm
+        selected_tags = list(submission.tags.filter(school=school))
+        ctx.update({
+            "student_tags_enabled": True,
+            "student_tags": selected_tags,
+            "student_tags_form": SubmissionTagsForm(school=school, submission=submission, selected=selected_tags),
+        })
     ctx.update({
         "submission": submission,
         "yaml_sections": yaml_sections,
@@ -859,6 +922,68 @@ def school_submission_detail_view(request, school_slug: str, submission_id: int)
         "playdate": playdate,
     })
     return render(request, "school_admin/submission_detail.html", ctx)
+
+
+@login_required
+@require_http_methods(["POST"])
+def school_submission_bulk_tags_view(request, school_slug: str):
+    school = _get_accessible_school_for_admin(request, school_slug)
+    require_school_role(request, school, "editor")
+    if not school.features.student_tags_enabled:
+        raise Http404
+    form = StudentTagSelectionForm(request.POST, school=school)
+    try:
+        if not form.is_valid():
+            raise _ValidationError("Choose tags from this school only.")
+        changed = bulk_update_submission_tags(
+            request=request, school=school,
+            submission_ids=request.POST.getlist("submission_ids"),
+            selected=form.cleaned_data["tags"], operation=request.POST.get("operation"),
+        )
+    except _ValidationError as exc:
+        return JsonResponse({"error": " ".join(exc.messages)}, status=400)
+    messages.success(request, f"Tags updated on {changed} submission{'s' if changed != 1 else ''}.")
+    return JsonResponse({"saved": True, "updated": changed})
+
+
+@login_required
+@require_http_methods(["POST"])
+def school_submission_tags_view(request, school_slug: str, submission_id: int):
+    from core.forms_tags import SubmissionTagsForm
+    from core.services.student_tags import update_submission_tags
+
+    school = _get_accessible_school_for_admin(request, school_slug)
+    require_school_role(request, school, "editor")
+    if not school.features.student_tags_enabled:
+        raise Http404
+    submission = get_object_or_404(Submission, school=school, pk=submission_id)
+    error = None
+    try:
+        if request.POST.get("action") == "remove":
+            tag_id = request.POST.get("tag_id", "")
+            if not tag_id.isascii() or not tag_id.isdigit() or len(tag_id) > 18:
+                raise Http404
+            tag = get_object_or_404(StudentTag, school=school, pk=tag_id)
+            update_submission_tags(request=request, submission=submission, remove_id=tag.pk)
+        else:
+            form = SubmissionTagsForm(request.POST, school=school, submission=submission)
+            if not form.is_valid():
+                error = " ".join(message for errors in form.errors.values() for message in errors)
+            else:
+                update_submission_tags(
+                    request=request, submission=submission,
+                    selected=form.cleaned_data["tags"], expected=form.cleaned_data["version"],
+                    new_name=form.cleaned_data["new_name"],
+                )
+    except _ValidationError as exc:
+        error = " ".join(exc.messages)
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse({"error": error} if error else {"saved": True}, status=400 if error else 200)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, "Tags saved.")
+    return redirect("school_submission_detail", school_slug=school_slug, submission_id=submission.pk)
 
 
 @login_required

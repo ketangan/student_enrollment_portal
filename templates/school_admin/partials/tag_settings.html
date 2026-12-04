@@ -1,0 +1,20 @@
+<section class="settings-surface tag-settings" id="tags" aria-labelledby="tag-settings-heading">
+  <header class="settings-group-header"><h2 id="tag-settings-heading">Tags</h2></header>
+  {% if tag_management_error %}<p data-tag-management-feedback class="tag-settings-error{% if tag_management_notice %} tag-settings-notice{% endif %}" role="{% if tag_management_notice %}status{% else %}alert{% endif %}">{{ tag_management_error }}</p>{% endif %}
+  <div class="tag-settings-controls">
+    <form method="get" class="settings-form tag-settings-search" action="{% url 'school_settings' school.slug %}#tags">
+      <input type="hidden" name="tab" value="general">
+      <input type="search" name="tag_q" value="{{ tag_query }}" maxlength="64" aria-label="Search or add tag" placeholder="Search or add tag..." autocomplete="off" aria-controls="tag-settings-results">
+      <button type="submit" data-tag-search-submit>Search</button>
+    </form>
+    <form method="post" class="settings-form tag-settings-create" action="{% url 'school_settings' school.slug %}?tab=general#tags" {% if not tag_can_create %}hidden{% endif %}>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="manage_tag">
+      <input type="hidden" name="operation" value="create">
+      <input type="hidden" name="name" value="{{ tag_query }}">
+      <button class="dash-action-btn--primary" type="submit">Add tag</button>
+    </form>
+  </div>
+  <p class="tag-settings-error" data-tag-search-error role="alert" hidden></p>
+  <div id="tag-settings-results">{% include 'school_admin/partials/tag_settings_results.html' %}</div>
+</section>

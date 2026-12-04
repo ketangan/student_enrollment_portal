@@ -144,6 +144,41 @@ demo:
       image_url: https://learnfrenchwithbrigitte.com/wp-content/uploads/2025/05/live_class.jpg
       image_alt: Online conversation class
 demo_seed:
+  registration_data:
+    student_group: adult
+    french_level: intermediate
+    goals: Conversation and travel
+    availability: Weekday mornings, Pacific time
+  program_data:
+    french_1: {french_level: beginner}
+  lead_data:
+    goals: Improve spoken French
+  # Fictional, distinct prospects for the hosted enrollment walkthrough.
+  hosted_students:
+    - {first: Maya, last: Laurent}
+    - {first: Daniel, last: Ortiz}
+    - {first: Priya, last: Shah}
+    - {first: Jordan, last: Kim}
+    - {first: Ana, last: Ruiz}
+    - {first: Sam, last: Lee}
+    - {first: Taylor, last: Martin}
+    - {first: Casey, last: Rivera}
+    - {first: Olivia, last: Chen}
+    - {first: Noah, last: Bennett}
+    - {first: Sofia, last: Patel}
+    - {first: Ethan, last: Brooks}
+    - {first: Amelia, last: Torres}
+    - {first: Lucas, last: Nguyen}
+    - {first: Chloe, last: Anderson}
+    - {first: Gabriel, last: Santos}
+    - {first: Emma, last: Wilson}
+    - {first: Adrian, last: Flores}
+    - {first: Isabel, last: Morgan}
+    - {first: Leo, last: Park}
+    - {first: Grace, last: Williams}
+    - {first: Nathan, last: Clarke}
+    - {first: Elena, last: Rossi}
+    - {first: Marcus, last: Reed}
   include_scheduling: true
   admin_username: brigitte_admin
   teacher_username: brigitte_teacher

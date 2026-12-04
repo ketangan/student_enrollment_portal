@@ -6,13 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ booking_navigation.section.label|default:'Bookings' }}{% endblock %} | Pontora</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
-  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261130-shared-time-3">
-  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261129-admin-audit">
+  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261203-class-compact">
+  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261203-settings-controls">
   <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261201-square-panels">
-  <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261201-contrast">
+  <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261203-shared-settings-2">
   <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
 <link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261006-color-settings">
-{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261129-inline-layout">{% endif %}
+{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261203-availability">{% endif %}
 {% if simplified_school %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261129-school-scheduling">{% endif %}
 {% include 'scheduling/date_picker_assets.html' %}
 {% block extra_css %}{% endblock %}
@@ -76,11 +76,13 @@
   </main>
   <script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script>
   <script defer src="{% static 'scheduling/admin.js' %}?v=20261115-workshop-schedule"></script>
+  <script defer src="{% static 'scheduling/action-menus.js' %}"></script>
   <script defer src="{% static 'school_admin/column-filters.js' %}"></script>
   <script defer src="{% static 'scheduling/session-preflight.js' %}?v=20261130-staff-composer"></script>
-  <script defer src="{% static 'scheduling/session-fields.js' %}?v=20261130-shared-time"></script>
-  <script defer src="{% static 'scheduling/reservation-fields.js' %}?v=20261123-editor-surface"></script>
-  {% if simplified_school %}<script defer src="{% static 'scheduling/inline-editor.js' %}?v=20261109-grid-targets"></script>{% endif %}
+  <script defer src="{% static 'scheduling/session-fields.js' %}?v=20261203-class-layout-2"></script>
+  <script defer src="{% static 'scheduling/lesson-fields.js' %}?v=20261203-groups"></script>
+  <script defer src="{% static 'scheduling/reservation-fields.js' %}?v=20261203-scheduling-only"></script>
+  {% if simplified_school %}<script defer src="{% static 'scheduling/inline-editor.js' %}?v=20261203-availability"></script>{% endif %}
   {% block scripts %}{% endblock %}
   <script defer src="{% static 'scheduling/email-preview-size.js' %}"></script>
   <script defer src="{% static 'scheduling/staff-notification.js' %}"></script>

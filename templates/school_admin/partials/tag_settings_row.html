@@ -1,0 +1,26 @@
+<li class="tag-settings-row">
+  <div class="tag-settings-identity"><strong>{{ tag.name }}</strong><span>{% if tag.is_archived %}Archived &middot; {% endif %}{{ tag.assignment_count }} application{{ tag.assignment_count|pluralize }}</span></div>
+  <div class="settings-row-actions">
+    <details class="settings-disclosure tag-settings-rename" {% if tag_error_id == tag.pk and tag_error_operation == 'rename' %}open{% endif %}>
+      <summary class="dash-action-btn dash-action-btn--secondary" aria-label="Rename {{ tag.name }}">Rename</summary>
+      <form method="post" class="settings-form tag-settings-edit" action="{% url 'school_settings' school.slug %}?tab=general#tags">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="manage_tag">
+        <input type="hidden" name="operation" value="rename">
+        <input type="hidden" name="version" value="{{ tag.management_version }}">
+        <input type="text" name="name" value="{% if tag_error_id == tag.pk and tag_error_operation == 'rename' %}{{ tag_error_name }}{% else %}{{ tag.name }}{% endif %}" maxlength="64" required aria-label="New name for {{ tag.name }}" autocomplete="off">
+        <button class="dash-action-btn--primary" type="submit">Save</button>
+      </form>
+    </details>
+    <form method="post" class="settings-form" action="{% url 'school_settings' school.slug %}?tab=general#tags">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="manage_tag">
+      <input type="hidden" name="version" value="{{ tag.management_version }}">
+      {% if tag.is_archived %}
+      <button type="submit" name="operation" value="restore" aria-label="Restore {{ tag.name }}">Restore</button>
+      {% else %}
+      <button type="submit" name="operation" value="archive" aria-label="Archive {{ tag.name }}" title="Keep assignments; hide from new tag selections">Archive</button>
+      {% endif %}
+    </form>
+  </div>
+</li>

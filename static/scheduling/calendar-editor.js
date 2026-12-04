@@ -72,6 +72,7 @@
       if (heading) {document.getElementById("calendar-editor-title").textContent = heading.textContent; heading.remove();}
       window.BookingEditFields?.mount(fragment);
       window.SessionFields?.mount(fragment);
+      window.LessonFields?.mount(fragment);
       const sessionForm = fragment.querySelector('[data-session-preflight], [data-new-session]');
       if (sessionForm) window.BookingDatePicker?.mount(sessionForm);
       window.ReservationFields?.mount(fragment, url);

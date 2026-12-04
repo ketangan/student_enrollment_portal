@@ -18,7 +18,7 @@ function element(tag = 'div') {
   };
 }
 
-function page({focused=false, form=false, editable=false, search='?view=calendar'} = {}) {
+function page({focused=false, form=false, editable=false, search='?view=calendar', config={}, omit=[], library=true, touch=false} = {}) {
   const ids = ['booking-calendar', 'calendar-config', 'calendar-error', 'calendar-count',
     'calendar-hide-empty', 'calendar-detail', 'calendar-detail-body', 'calendar-detail-title',
     'calendar-detail-close', 'calendar-range', 'calendar-offerings', 'calendar-retry',
@@ -33,15 +33,18 @@ function page({focused=false, form=false, editable=false, search='?view=calendar
     nodes['dashboard-location-filter'].querySelector=selector=>nodes['dashboard-location-filter'].children.find(child=>selector===`input[name="${child.name}"]`) || null;
   }
   nodes['calendar-config'].textContent = JSON.stringify({location:focused?'1':'',today:'2026-10-20',
-    eventsUrl:'/calendar/events/',resources:[{id:'2',title:'East',zone:'America/New_York'}],offerings:[{id:'1',locationId:'1',title:'<script>not markup</script>'},{id:'2',locationId:'2',title:'Workshop',createUrl: editable ? '/sessions/new/' : ''}]});
+    eventsUrl:'/calendar/events/',resources:[{id:'2',title:'East',zone:'America/New_York'}],offerings:[{id:'1',locationId:'1',title:'<script>not markup</script>'},{id:'2',locationId:'2',title:'Workshop',createUrl: editable ? '/sessions/new/' : ''}], ...config});
+  for (const id of omit) delete nodes[id];
   const ranges = ['day','week','month'].map(value => Object.assign(element('button'),{dataset:{calendarRange:value}}));
   const actions = ['prev','next','today'].map(value => Object.assign(element('button'),{dataset:{calendarAction:value}}));
   const filters = ['all','none'].map(value => Object.assign(element('button'),{dataset:{calendarFilter:value}}));
   const newChoices = ['session','reservation'].map(value => Object.assign(element('button'),{dataset:{calendarNew:value}}));
+  const popup = Object.assign(element('a'), {href:'/classes/new/', textContent:'Group class'});
   const requests = [], timers = [];
   const opened = [], editors = [];
+  const media = {matches:touch, addEventListener(_name, listener) {this.listener=listener;}};
   let options, refetches=0, prints=0;
-  const location = {href:`http://localhost/bookings/test/${search}`,origin:'http://localhost',search,assign(url){this.href=String(url);}};
+  const location = {href:`http://localhost/bookings/test/${search}`,origin:'http://localhost',search,assign(url){this.href=new URL(url, this.href).href;}};
   const calendar = {setOption(key,value) {options[key]=value;},getOption(key) {return key==='date'?new Date(options.date):options[key];},
     addEvent(event) {this.selection=event;}, removeEventById() {this.selection=null;},
     refetchEvents() {refetches++;},next() {this.nextCalled=true;},prev() {this.prevCalled=true;}};
@@ -51,15 +54,58 @@ function page({focused=false, form=false, editable=false, search='?view=calendar
       if(selector==='[data-calendar-action]')return actions;
       if(selector==='[data-calendar-filter]')return filters;
       if(selector==='[data-calendar-new]')return newChoices;
+      if(selector==='[data-calendar-popup]')return [popup];
       if(selector==='#calendar-offerings input')return nodes['calendar-offerings'].children.map(label=>label.children[0]);
       return [];
     }};
-  vm.runInNewContext(source,{document,location,URL,URLSearchParams,AbortController,Intl,window:{BookingCalendarEditor:{open(options){editors.push(options);}},print(){prints++;},open(...args){opened.push(args);}},
+  vm.runInNewContext(source,{document,location,URL,URLSearchParams,AbortController,Intl,window:{matchMedia:()=>media,BookingCalendarEditor:{open(options){editors.push(options);}},print(){prints++;},open(...args){opened.push(args);}},
     history:{replaceState(_a,_b,url){location.href=String(url);}},queueMicrotask,setTimeout:fn=>timers.push(fn),
     fetch:(url,opts)=>new Promise((resolve,reject)=>requests.push({url,opts,resolve,reject})),
-    EventCalendar:{create(_root,opts){options=opts;return calendar;}}}, {filename});
-  return {nodes,ranges,actions,filters,newChoices,requests,timers,calendar,location,opened,editors,get prints(){return prints;},get options(){return options;},get refetches(){return refetches;}};
+    ...(library ? {EventCalendar:{create(_root,opts){options=opts;return calendar;}}} : {})}, {filename});
+  return {nodes,ranges,actions,filters,newChoices,popup,requests,timers,calendar,location,opened,editors,media,get prints(){return prints;},get options(){return options;},get refetches(){return refetches;}};
 }
+
+test('configured class action opens the existing calendar editor without navigation', () => {
+  const p=page(); let prevented=false;
+  p.nodes['calendar-new-menu'].open=true;
+  p.popup.listeners.click({preventDefault(){prevented=true;}});
+  assert.ok(prevented);
+  assert.equal(p.nodes['calendar-new-menu'].open,false);
+  assert.equal(p.editors[0].url,'/classes/new/');
+  assert.equal(p.editors[0].title,'Group class');
+});
+
+test('scheduling-only class rosters name the teacher and omit every payment field', async () => {
+  const p=page();
+  const pending=p.options.eventClick({event:{title:'Class',extendedProps:{detailUrl:'/details/'}}});
+  p.requests[0].resolve({ok:true,json:async()=>({title:'Class',time:'Monday',location:'Studio',teacher:'Teacher Name',show_payments:false,
+    summary:detailSummary,reservations:[{name:'Alex',quantity:1,total:3000,received:0,currency:'usd',payment_status:'Unpaid',url:'/reservation/'}]})});
+  await pending;
+  const all=item=>[item,...item.children.flatMap(all)];
+  const content=all(p.nodes['calendar-detail-body']);
+  assert.ok(content.some(item=>item.textContent==='Teacher: Teacher Name'));
+  assert.ok(!content.some(item=>/Payment|due|\$30/.test(item.textContent)));
+  const row=content.find(item=>item.tag==='tbody').children[0];
+  assert.deepEqual(Array.from(row.children,item=>item.attrs['data-label']),['Customer','Participants','']);
+  assert.ok(content.some(item=>item.attrs['aria-label']==='View reservation for Alex'));
+});
+
+test('compact half-hours match hourly calendar density and expand for touch without changing workshop defaults', () => {
+  const p = page({config:{compactSlots:true, slotDuration:'00:30:00'}});
+  assert.equal(p.options.slotHeight,24);
+  const event={start:new Date('2026-12-07T10:00:00Z'),end:new Date('2026-12-07T10:30:00Z'),title:'Class',extendedProps:{url:'/class/',kind:'Class',occupancy:'0/4 seats'}};
+  assert.ok(p.options.eventClassNames({event}).includes('event-compact'));
+  assert.match(p.options.eventContent({event,timeText:'10 AM'}).domNodes[0].textContent,/0\/4 seats/);
+  p.media.matches=true; p.media.listener();
+  assert.equal(p.options.slotHeight,48);
+  assert.ok(!p.options.eventClassNames({event}).includes('event-compact'));
+  p.media.matches=false; p.media.listener();
+  assert.equal(p.options.slotHeight,24);
+  p.ranges[2].listeners.click();
+  assert.ok(!p.options.eventClassNames({event}).includes('event-compact'));
+  assert.equal(page().options.slotHeight,48);
+  assert.equal(page({touch:true,config:{compactSlots:true}}).options.slotHeight,48);
+});
 
 test('calendar writes use permission-filtered endpoints and preserve calendar context', async () => {
   const p = page({editable: true});
@@ -215,7 +261,7 @@ test('compact calendar roster includes portrait tablets, keeping View beside the
   assert.match(roster, /td:last-child a \{min-height:44px;/);
 });
 test('weekly prep print lives outside Calendar; session roster printing remains', () => {
-  const template = fs.readFileSync('templates/scheduling/calendar.html', 'utf8');
+  const template = fs.readFileSync('templates/scheduling/calendar_surface.html', 'utf8');
   assert.ok(!template.includes('calendar-prep-print'));
   assert.ok(template.includes('calendar-detail-print'));
   assert.ok(!template.includes('<details class="calendar-reservation-menu">'));
@@ -399,4 +445,83 @@ test('connection and aborted requests handle their distinct failure states',asyn
   const aborted=loadEvents(p,()=>{assert.fail('Aborted request must not publish data');});
   p.requests[1].reject(Object.assign(new Error('Canceled'),{name:'AbortError'}));await aborted;
   assert.equal(p.nodes['calendar-error'].hidden,true);
+});
+
+const lessonConfig = {offerings: [], filterOfferings: false, groupSimultaneous: false,
+  resourceDay: false, slotCreation: false, firstDay: 1, slotDuration: '00:30:00',
+  returnParameter: 'schedule', eventsUrl: '/school/events/?teacher=12'};
+const lessonOmissions = ['calendar-hide-empty', 'calendar-detail', 'calendar-detail-close',
+  'calendar-detail-print', 'calendar-unpaid', 'calendar-balances', 'calendar-empty'];
+
+test('trial appointments have a visible type label and accessible name', () => {
+  const p = page({config: {...lessonConfig, labels: {trial: 'Trial lesson'}}, omit: lessonOmissions});
+  const event = {title:'Violin', extendedProps:{kind:'Trial lesson',url:'/lesson/',person:'Nora Ellis',teacher:'Emily'}};
+  const content = p.options.eventContent({event,timeText:'4 PM'}).domNodes;
+  assert.equal(content[0].textContent,'Trial lesson · Nora Ellis');
+  assert.equal(p.options.eventClassNames({event})[0], 'event-trial');
+  const el = element();p.options.eventDidMount({el,event});
+  assert.match(el.attrs['aria-label'],/^Trial lesson, Violin, Nora Ellis/);
+});
+
+test('same controller supports lesson-only calendars without reservation controls', async () => {
+  const p = page({config: lessonConfig, omit: lessonOmissions});
+  assert.equal(p.options.firstDay, 1);
+  assert.equal(p.options.slotDuration, '00:30:00');
+  assert.equal(p.options.editable, false);
+  p.ranges[0].listeners.click();
+  assert.equal(p.options.view, 'timeGridDay');
+  let events;
+  const pending = loadEvents(p, value => {events = value;});
+  assert.equal(p.requests.length, 1, 'No workshop selection must not suppress lessons.');
+  assert.equal(p.requests[0].url.searchParams.get('teacher'), '12');
+  p.requests[0].resolve({ok: true, json: async () => ({events: []})});
+  await pending;
+  assert.equal(events.length, 0);
+  assert.equal(p.nodes['calendar-error'].hidden, true);
+});
+
+test('lesson events retain identity, safe text, keyboard access and current return context', async () => {
+  const p = page({config: {...lessonConfig, labels: {lesson: 'Music lesson'}}, omit: lessonOmissions});
+  for (const kind of ['Lesson', 'Class', 'Program session']) {
+    const event = {title: '<img onerror=alert(1)>', extendedProps: {kind,
+      url: '/record/#session-4', status: 'Draft', teacher: '', person: '', location: 'Main'}};
+    const content = p.options.eventContent({event, timeText: '10 AM'}).domNodes;
+    assert.equal(content[0].textContent, event.title);
+    assert.equal(content[0].innerHTML, undefined);
+    assert.ok(content[1].textContent.includes(kind === 'Lesson' ? 'Music lesson' : kind));
+    assert.ok(content[1].textContent.includes('Draft'));
+    assert.equal(p.options.eventClassNames({event})[0], kind === 'Lesson' ? 'event-partial' : kind === 'Class' ? 'event-party' : 'event-camp');
+    const el = element(); p.options.eventDidMount({el, event});
+    assert.equal(el.attrs.role, 'link');
+    el.listeners.keydown({key: 'Enter', preventDefault() {}});
+    const destination = new URL(p.location.href, 'http://localhost');
+    assert.equal(destination.hash, '#session-4');
+    assert.ok(destination.searchParams.has('schedule'));
+    assert.equal(p.requests.length, 0, 'Existing detail routes own lesson editing.');
+  }
+});
+
+test('school event refresh does not collapse simultaneous teachers or refetch initial data', async () => {
+  const events = [1,2,3].map(id => ({id: `lesson-${id}`, start: interval.startStr, end: interval.endStr,
+    extendedProps: {url: '/lesson/', person: `Student ${id}`}}));
+  const p = page({config: {...lessonConfig, events, initialWindow: [interval.startStr.slice(0,10), interval.endStr.slice(0,10)]}, omit: lessonOmissions});
+  let received;
+  await loadEvents(p, value => {received = value;});
+  assert.equal(received.length, 3);
+  assert.equal(p.requests.length, 0);
+  const refresh = loadEvents(p, value => {received = value;});
+  assert.equal(p.requests.length, 1);
+  p.requests[0].resolve({ok: true, json: async () => ({events})});
+  await refresh;
+  assert.equal(received.length, 3);
+});
+
+test('configured labels and missing-library fallback are shared', async () => {
+  const p = page({config: {labels: {offerings: 'Classes'}}});
+  p.filters[1].listeners.click();
+  await loadEvents(p, () => {});
+  assert.equal(p.nodes['calendar-count'].textContent, 'No classes selected');
+  const missing = page({library: false});
+  assert.equal(missing.nodes['calendar-error'].hidden, false);
+  assert.match(missing.nodes['calendar-error'].children[0].textContent, /Could not display/);
 });

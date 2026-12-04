@@ -54,6 +54,10 @@ class Command(BaseCommand):
         if config is None or not isinstance(config.raw.get("provisioning"), dict):
             raise CommandError("The school needs an explicit provisioning configuration.")
         policy = config.raw["provisioning"]
+        if type(policy.get("demo_only", False)) is not bool:
+            raise CommandError("provisioning.demo_only must be true or false.")
+        if policy.get("demo_only") and environment == "production":
+            raise CommandError("This configuration is for demo review only, not production onboarding.")
         flags = policy.get("feature_flags", {})
         if not isinstance(flags, dict) or any(key not in ALL_FLAGS or type(value) is not bool for key, value in flags.items()):
             raise CommandError("provisioning.feature_flags must contain known boolean feature settings.")

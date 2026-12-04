@@ -103,6 +103,7 @@ def workspace(request, school, *, template_id=None, create=False):
     if tab in {'branding', 'delivery'}:
         require_school_role(request, school, 'owner')
     context = _school_admin_base_context(request, school, 'settings')
+    context['active_tab'] = 'email'
     custom = list(SchoolCustomToken.objects.filter(school=school))
     action_url = reverse('school_email_template_edit', kwargs={'school_slug': school.slug, 'template_id': template.pk}) if template.pk else reverse('school_email_template_create', kwargs={'school_slug': school.slug})
     context.update(email_tab=tab, email_tab_prefix=prefix, email_settings_url=path + '?tab=email&email_tab=templates',

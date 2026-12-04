@@ -1,0 +1,19 @@
+<section class="class-schedule"><h3>Schedule</h3>
+<div class="form-grid">
+<div class="form-field">{{ form.repeat_date.label_tag }}{{ form.repeat_date }}{{ form.repeat_date.errors }}{{ form.starts_at.errors }}</div>
+<div class="form-field" data-weekday-times data-shared-time>{{ form.shared_start_time.label_tag }}{{ form.shared_start_time }}{{ form.shared_start_time.errors }}</div>
+<div class="form-field">{{ form.duration_minutes.label_tag }}<div class="class-duration">{{ form.duration_minutes }}<span>min</span></div>{{ form.duration_minutes.errors }}</div>
+<div class="form-field">{{ form.capacity.label_tag }}{{ form.capacity }}{{ form.capacity.errors }}</div>
+<div class="form-field">{{ form.mode.label_tag }}{{ form.mode }}{{ form.mode.errors }}</div>
+<div class="form-field"><label for="{{ form.interval.id_for_label }}">Repeat every</label>{{ form.interval }}{{ form.interval.errors }}</div>
+</div>
+<div class="form-field">{% include 'scheduling/weekday_choices.html' with field=form.weekdays expanded_days=True %}{{ form.weekdays.errors }}</div>
+<div class="form-grid"><div class="form-field">{{ form.last_date.label_tag }}{{ form.last_date }}{{ form.last_date.errors }}</div></div>
+<details class="recurrence-dates class-date-summary" data-recurrence-dates hidden>
+<summary><span><strong data-recurrence-count></strong><span class="muted" data-recurrence-summary></span></span><span class="class-see-dates">See dates</span></summary><ul></ul>
+</details>
+<details class="class-options"{% if form.room.errors or form.visibility.errors %} open{% endif %}><summary>Room &amp; visibility</summary>
+{% if not form.room.is_hidden %}<div class="form-field">{{ form.room.label_tag }}{{ form.room }}{{ form.room.errors }}</div>{% endif %}
+<fieldset class="session-visibility"><legend>{{ form.visibility.label }}</legend>{% for choice in form.visibility %}<label for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}{{ form.visibility.errors }}</fieldset>
+</details>
+</section>

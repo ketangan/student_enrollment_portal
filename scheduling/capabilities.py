@@ -10,6 +10,7 @@ CAPABILITIES = {
     "reservations": "Reservations & payments",
     "camps": "Camps",
     "lessons": "Lessons",
+    "group_lessons": "Group lessons",
     "integrations": "Integrations",
     "visits": "Tours & visits",
 }
@@ -17,6 +18,7 @@ DEPENDENCIES = {
     "parties": {"workshops"},
     "reservations": {"workshops"},
     "camps": {"workshops", "reservations"},
+    "group_lessons": {"lessons", "workshops", "reservations"},
 }
 
 
@@ -46,10 +48,11 @@ def require_capability(profile, key):
 
 def validate_removal(profile, selected):
     # Keep existing commitments manageable. Intake switches pause new work instead.
-    from .models import AdmissionPolicy, Camp, IntegrationConnection, LessonService, LessonTeacher, LessonHousehold, LessonClosure, Offering, PartyRequest, Reservation, VisitProgram
+    from .models import AdmissionPolicy, Camp, IntegrationConnection, LessonService, LessonTeacher, LessonHousehold, LessonClosure, Offering, PartyRequest, Reservation, Session, VisitProgram
 
     removed = set(profile.capabilities) - set(selected)
     history = {
+        "group_lessons": lambda: Session.objects.filter(offering__location__profile=profile, teacher__isnull=False).exists(),
         "integrations": lambda: IntegrationConnection.objects.filter(profile=profile).exists(),
         "workshops": lambda: Offering.objects.filter(location__profile=profile, visit_program__isnull=True).exists(),
         "visits": lambda: VisitProgram.objects.filter(offering__location__profile=profile).exists()

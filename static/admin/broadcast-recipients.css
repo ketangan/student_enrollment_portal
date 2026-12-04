@@ -1,0 +1,29 @@
+.bc-page .compose-card,.bc-page .sent-card,.bc-page .sent-body-pre,.bc-page .rp-pill,.bc-page .afd,.bc-page .sent-recip-table { background:var(--dash-card); color:var(--dash-text); border-color:var(--dash-border); border-radius:8px; }
+.bc-contact-search { padding:12px 18px; border-bottom:1px solid var(--dash-border); }
+.bc-contact-search input,.broadcast-recipient-select select { box-sizing:border-box; min-width:0; width:100%; min-height:44px; padding:8px 12px; font:inherit; color:var(--dash-text); background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; }
+.bc-contact-options { max-height:240px; overflow:auto; }
+.bc-contact-options button { display:block; text-align:left; width:100%; min-height:44px; padding:10px; background:var(--dash-card); color:var(--dash-text); border:0; border-bottom:1px solid var(--dash-border); font:inherit; overflow-wrap:anywhere; }
+.bc-contact-options button:focus-visible { outline:2px solid var(--dash-primary); outline-offset:-2px; }
+.bc-contact-options small { display:block; color:var(--dash-muted); }
+.bc-page .rp-pill { position:relative; padding-right:50px; }
+.bc-page .rp-remove { position:absolute; right:0; top:0; width:44px; height:44px; display:inline-flex; justify-content:center; align-items:center; border:0; background:transparent; color:var(--dash-muted); }
+.rp-remove svg { width:16px; height:16px; }
+.bc-page [hidden] { display:none !important; }
+.bc-history-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+.broadcast-message { margin:24px auto; padding:0 24px; }
+.broadcast-message h1 { font-size:20px; margin:12px 0 20px; }
+.broadcast-message .communication-back { color:var(--dash-primary); }
+.broadcast-message .dash-action-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 14px; font-family:inherit; font-size:14px; font-weight:600; line-height:1.4; }
+.broadcast-message .dash-action-btn svg { width:18px; height:18px; }
+.broadcast-message .communication-email-detail { background:var(--dash-card); padding:24px; border:1px solid var(--dash-border); border-radius:8px; }
+.broadcast-message .email-preview-panel { border:0; }
+.broadcast-recipient-select { display:flex; gap:12px; align-items:center; margin-bottom:20px; }
+.broadcast-recipient-select select { flex:1; }
+@media(max-width:600px) {
+  .bc-contact-search input,.broadcast-recipient-select select { font-size:16px; }
+  .broadcast-message { padding:0; }
+  .broadcast-message .communication-email-detail { display:block; padding:16px; }
+  .broadcast-message .communication-email-info { margin-top:20px; }
+  .broadcast-recipient-select { flex-wrap:wrap; }
+  .broadcast-recipient-select label { width:100%; }
+}

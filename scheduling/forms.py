@@ -93,6 +93,13 @@ class OfferingForm(forms.ModelForm):
             self.fields.pop("deposit_per_participant", None)
         else:
             self.fields.pop("accepts_requests", None)
+        if workflow["class_setup"] == "schedule":
+            for name in ("price_per_participant", "payment_at_booking", "deposit_per_participant"):
+                self.fields.pop(name, None)
+            if not self.instance.pk:
+                self.instance.price_per_participant = Decimal(0)
+                self.instance.deposit_per_participant = Decimal(0)
+                self.instance.accepts_requests = False
         if "inventory" not in workflow["optional_features"]:
             self.fields.pop("inventory_catalog", None)
         if "participant_choices" not in workflow["optional_features"]:
@@ -117,7 +124,7 @@ class OfferingForm(forms.ModelForm):
 class SessionForm(forms.ModelForm):
     class Meta:
         model = Session
-        fields = ["starts_at", "ends_at", "room", "capacity"]
+        fields = ["starts_at", "ends_at", "room", "capacity", "lesson_service", "teacher"]
         labels = {"starts_at": "Starts", "ends_at": "Ends", "room": "Room (optional)", "capacity": "Participant capacity"}
         widgets = {name: forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}) for name in ["starts_at", "ends_at"]}
 
@@ -125,6 +132,8 @@ class SessionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.instance.offering = offering
         self.fields["room"].queryset = Room.objects.filter(location=offering.location)
+        from .group_lessons import configure_teacher_fields
+        configure_teacher_fields(self, offering.location.profile)
 
 
 class WorkshopSessionForm(SessionForm):
@@ -132,7 +141,7 @@ class WorkshopSessionForm(SessionForm):
 
     class Meta:
         model = Session
-        fields = ["starts_at", "duration_minutes", "room", "capacity"]
+        fields = ["starts_at", "duration_minutes", "room", "capacity", "lesson_service", "teacher"]
         labels = {"starts_at": "Start time", "room": "Room (optional)", "capacity": "Capacity"}
         widgets = {"starts_at": forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"})}
 

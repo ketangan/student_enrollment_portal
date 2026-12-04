@@ -8,9 +8,9 @@
 {% if insert_fields %}<details class="email-insert-fields">
   <summary><i data-lucide="braces" aria-hidden="true"></i>Insert field<i data-lucide="chevron-down" aria-hidden="true"></i></summary>
   <div class="email-field-menu">
-    {% for group, fields in template_token_groups %}<div class="email-field-group">{{ group }}</div>
+    {% for group, fields in template_token_groups %}{% if fields %}<div class="email-field-group">{{ group }}</div>
       {% for token, label in fields %}<button type="button" data-token="{{ token }}" title="Insert {% templatetag openvariable %}{{ token }}{% templatetag closevariable %}"><span>{{ label }}</span><code>{{ token }}</code></button>{% endfor %}
-    {% endfor %}
+    {% endif %}{% endfor %}
   </div>
 </details>{% endif %}
 </div>

@@ -37,18 +37,19 @@ def create_or_update_lead(
     utm_campaign: str = "",
     data: dict | None = None,
     form_key: str = "",
+    existing_lead: Lead | None = None,
 ) -> tuple[Lead, bool]:
     """
-    Always creates a new Lead record.
+    Creates a Lead unless the caller supplies an authorized in-progress inquiry.
 
     Multiple leads per email per school are allowed — a guardian email can represent
     multiple students (different children) or the same student enrolling in multiple
     programs (e.g. piano + guitar). Deduplication is surfaced to admins via a hint
     on the lead detail page rather than enforced at the DB level.
 
-    Returns (lead, True) always. The second value is kept for API compatibility.
+    No email-based matching: callers must authorize an explicit existing record.
     """
-    lead = Lead.objects.create(
+    values = dict(
         school=school,
         name=name,
         email=email,
@@ -62,4 +63,13 @@ def create_or_update_lead(
         data=data or {},
         form_key=form_key,
     )
-    return lead, True
+    if existing_lead is None:
+        return Lead.objects.create(**values), True
+    if existing_lead.school_id != school.pk or existing_lead.form_key != form_key:
+        raise ValueError('An inquiry can only be updated in its original school and form.')
+    values.pop('school')
+    values['data'] = {**existing_lead.data, **values['data']}
+    for field, value in values.items():
+        setattr(existing_lead, field, value)
+    existing_lead.save(update_fields=[*values, 'updated_at'])
+    return existing_lead, False

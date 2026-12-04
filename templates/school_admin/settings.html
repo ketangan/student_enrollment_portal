@@ -2,8 +2,8 @@
 {% load static %}
 
 {% block page_title %}Settings{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review">{% endblock %}
-{% block extra_js %}<script src="{% static 'admin/email-delivery.js' %}" defer></script>{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261203-simple-branding">{% if school.features.student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/tag-settings.css' %}?v=4">{% endif %}{% endblock %}
+{% block extra_js %}<script src="{% static 'admin/email-delivery.js' %}" defer></script><script src="{% static 'scheduling/team-access.js' %}" defer></script>{% if school.features.student_tags_enabled %}<script src="{% static 'admin/tag-settings.js' %}?v=1" defer></script>{% endif %}{% endblock %}
 
 {% block settings_content %}
   <style>
@@ -28,7 +28,7 @@
   {% if scheduling_entry %}
   <section class="settings-panel" data-tab="scheduling" aria-label="Scheduling settings">
     {% if scheduling_entry.simplified %}
-    <div class="dash-card">
+    <div class="settings-surface">
       <div class="dash-card-header"><h2 class="dash-card-title">Scheduling settings</h2></div>
       <table class="dash-table school-settings-table">
         <tbody>{% for item in scheduling_entry.links %}
@@ -65,7 +65,7 @@
   <div class="settings-panel" data-tab="general">
 
     <!-- ── School Info ──────────────────────────────────────────────────── -->
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
+    <div class="settings-surface">
       <h2 style="font-size:15px;font-weight:700;margin:0 0 16px;">School Info</h2>
 
       {# Static read-only fields #}
@@ -87,10 +87,10 @@
 
       {# Editable fields — owner only; editors see read-only values #}
       {% if is_owner %}
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;max-width:680px;">
+      <div class="settings-general-fields">
 
         <!-- Display name -->
-        <form method="post" action="{% url 'school_settings' school.slug %}">
+        <form class="settings-form" method="post" action="{% url 'school_settings' school.slug %}">
           {% csrf_token %}
           <input type="hidden" name="action" value="update_display_name">
           <label style="display:block;font-size:11px;color:var(--dash-muted);text-transform:uppercase;
@@ -106,7 +106,7 @@
         </form>
 
         <!-- Follow-up window -->
-        <form method="post" action="{% url 'school_settings' school.slug %}">
+        <form class="settings-form" method="post" action="{% url 'school_settings' school.slug %}">
           {% csrf_token %}
           <input type="hidden" name="action" value="update_follow_up_days">
           <label style="display:block;font-size:11px;color:var(--dash-muted);text-transform:uppercase;
@@ -141,8 +141,12 @@
       {% endif %}
     </div>
 
+    {% if school.features.student_tags_enabled %}
+      {% include 'school_admin/partials/tag_settings.html' %}
+    {% endif %}
+
     <!-- ── Features ─────────────────────────────────────────────────────── -->
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
+    <div class="settings-surface">
       <h2 style="font-size:15px;font-weight:700;margin:0 0 4px;">Features</h2>
       <p style="font-size:12px;color:var(--dash-muted);margin:0 0 16px;">
         What's included on your current plan.
@@ -171,7 +175,7 @@
     </div>
 
     <!-- ── Form Links ────────────────────────────────────────────────────── -->
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
+    <div class="settings-surface">
       <h2 style="font-size:15px;font-weight:700;margin:0 0 4px;">Form Links</h2>
       <p style="font-size:13px;color:var(--dash-muted);margin:0 0 24px;">
         Share these links with families. Each form can also be embedded on your website.
@@ -265,7 +269,7 @@
   <div class="settings-panel" data-tab="email">
 
     <!-- ── Email Templates ──────────────────────────────────────────────── -->
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
+    <div class="settings-surface">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
         <div>
           <h2 style="font-size:15px;font-weight:700;margin:0 0 2px;">Email Templates</h2>
@@ -329,7 +333,7 @@
       {% endif %}
     </div>
 
-    {% if is_owner %}<div class="dash-card legacy-email-delivery">{% include 'shared/email_delivery.html' %}</div>{% endif %}
+    {% if is_owner %}<div class="settings-surface legacy-email-delivery">{% include 'shared/email_delivery.html' %}</div>{% endif %}
 
     {% include "shared/email_recipients.html" %}
   </div>{# /email panel #}
@@ -351,7 +355,7 @@
   <div class="settings-panel" data-tab="billing">
 
     <!-- ── Plan & Billing ───────────────────────────────────────────────── -->
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
+    <div class="settings-surface">
       <h2 style="font-size:15px;font-weight:700;margin:0 0 16px;">Plan &amp; Billing</h2>
 
       <!-- Inline stat strip -->
@@ -449,7 +453,7 @@
     </div>
 
     <!-- ── Stripe Payment Collection ──────────────────────────────────────── -->
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
+    <div class="settings-surface">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
         <h2 style="font-size:15px;font-weight:700;margin:0;">Payment Collection (Stripe)</h2>
         {% if school.app_fee_stripe_public_key %}
@@ -539,11 +543,12 @@
   <!-- ══════════════════════════════════════════════════════════════════════ -->
   <!-- FORMS panel: Programs + Form Content overrides                       -->
   <!-- ══════════════════════════════════════════════════════════════════════ -->
+  {% if has_forms_settings %}
   <div class="settings-panel" data-tab="forms">
 
     <!-- ── Programs ──────────────────────────────────────────────────────── -->
     {% if program_field_key and not scheduling_entry.simplified %}
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;" id="programs">
+    <div class="settings-surface" id="programs">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
         <h2 style="font-size:15px;font-weight:700;margin:0;">Programs</h2>
         <a href="{{ programs_create_url }}" class="dash-action-btn dash-action-btn--primary" style="font-size:12px;padding:5px 12px;">+ Add Program</a>
@@ -628,10 +633,10 @@
     </div>
 
     {% for group in override_slots_groups %}
-    <form method="post" action="{% url 'school_settings' school.slug %}">
+    <form class="settings-form settings-override-form" method="post" action="{% url 'school_settings' school.slug %}">
       {% csrf_token %}
       <input type="hidden" name="action" value="save_config_overrides">
-      <div class="dash-card" style="margin-bottom:20px;overflow:hidden;">
+      <div class="settings-group">
 
         <!-- Card header -->
         <div style="padding:16px 20px 14px;border-bottom:1px solid var(--dash-border);">
@@ -644,9 +649,7 @@
         <!-- Fields -->
         <div>
           {% for field in group.fields %}
-          <div style="display:grid;grid-template-columns:210px 1fr;gap:10px 24px;
-                      align-items:start;padding:14px 20px;
-                      {% if not forloop.last %}border-bottom:1px solid var(--dash-border);{% endif %}">
+          <div class="settings-override-field">
 
             <!-- Left column: label + hint -->
             <div style="padding-top:7px;">
@@ -689,7 +692,7 @@
               {% endif %}
 
               <!-- Meta row: Default · badge · Reset -->
-              <div style="display:flex;align-items:center;gap:6px;font-size:11px;min-width:0;">
+              <div class="settings-override-meta">
                 <span style="color:var(--dash-muted);font-weight:600;flex-shrink:0;">Default:</span>
                 <span style="color:var(--dash-muted);font-style:italic;
                              overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
@@ -714,9 +717,7 @@
 
         <!-- Card footer -->
         {% if is_owner %}
-        <div style="padding:12px 20px;border-top:1px solid var(--dash-border);
-                    background:var(--dash-surface,#f8fafc);
-                    display:flex;align-items:center;gap:14px;">
+        <div class="settings-group-footer">
           <button type="submit" class="dash-action-btn dash-action-btn--primary"
                   style="font-size:12px;padding:6px 16px;">
             Save {{ group.label }}
@@ -732,14 +733,8 @@
     {% endfor %}
     {% endif %}{# override_slots_groups #}
 
-    {% if not program_field_key and not override_slots_groups %}
-    <div class="dash-card" style="padding:48px 24px;text-align:center;">
-      <p style="margin:0 0 6px;font-size:14px;font-weight:600;color:var(--dash-text);">No form settings yet</p>
-      <p style="margin:0;font-size:13px;color:var(--dash-muted);">Program management and form content overrides will appear here once configured for your school.</p>
-    </div>
-    {% endif %}
-
   </div>{# /forms panel #}
+  {% endif %}
 
 <script>
 // Form Content — dynamic badge + Reset

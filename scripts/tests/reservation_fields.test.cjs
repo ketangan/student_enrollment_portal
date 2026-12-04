@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('static/scheduling/reservation-fields.js', 'utf8');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function page(options, calendarEnabled = false, adjustmentEnabled = false) {
+function page(options, calendarEnabled = false, adjustmentEnabled = false, schedulingOnly = false) {
   const node = tag => ({tag,children:[],listeners:{},append(...children){this.children.push(...children);},
     replaceChildren(){this.children=[];},addEventListener(name,fn){this.listeners[name]=fn;}});
   const select = {value:'current'}, container = node('div'), label = {}, dateInput = node('input');
@@ -15,9 +15,9 @@ function page(options, calendarEnabled = false, adjustmentEnabled = false) {
   const requests = [], timers = [], events = {}, quantityEvents = {};
   const quantity = {value:'2', dispatchEvent(){}, addEventListener:(name, fn) => {quantityEvents[name] = fn;}};
   const adjustment = node('input'); adjustment.value = '';
-  const balance = {}, submit = {}, unitPrice = {};
+  const balance = schedulingOnly ? null : {}, submit = {}, unitPrice = {};
   const breakdown = {children:[], replaceChildren(){this.children=[];}, append(row){this.children.push(row);}};
-  const form = {dataset:{}, isConnected:true, action:'/reservation/',
+  const form = {dataset:{schedulingOnly:String(schedulingOnly)}, isConnected:true, action:'/reservation/',
     querySelector(selector) {return selector.includes('price_adjustment') ? (adjustmentEnabled ? adjustment : null) : selector.includes('quantity') ? quantity : selector.includes('data-balance') ? balance : selector.includes('data-price-breakdown') ? breakdown : selector.includes('data-unit-price') ? unitPrice : selector.includes('submit') ? submit : selector.includes('reservation-picker') ? (options ? picker : null) : selector.includes('select[name') ? (options ? select : null) : selector.includes('data-session-select') ? {} : null;},
     addEventListener:(name, fn) => {events[name] = fn;}};
   const nav = node('button'); nav.setAttribute=()=>{}; nav.click=()=>{nav.clicked=true;};
@@ -31,6 +31,22 @@ function page(options, calendarEnabled = false, adjustmentEnabled = false) {
   const chooseDay = day => {dateInput.value=day;dateInput.listeners.change();};
   return {requests,timers,events,quantityEvents,quantity,adjustment,balance,submit,form,window,breakdown,unitPrice,container,select,chooseDay,summary,label,dateInput,calendarConfig,nav};
 }
+
+test('scheduling-only forms need no price summary or quote and still enforce seat limits', () => {
+  const p=page([{id:'current',open:4,date:'2026-11-17',label:'Class',name:'Class',duration:30}],false,false,true);
+  assert.equal(p.balance,null);
+  assert.equal(p.submit.disabled,false);
+  assert.equal(p.requests.length,0);
+  assert.equal(p.timers.length,0);
+  p.quantity.value='5'; p.quantityEvents.input();
+  assert.equal(p.submit.disabled,true);
+  let prevented=false;
+  p.events.submit({preventDefault(){prevented=true;}});
+  assert.ok(prevented);
+  p.quantity.value='4'; p.quantityEvents.input();
+  assert.equal(p.submit.disabled,false);
+  assert.equal(page(undefined,false,false,true).submit.disabled,false);
+});
 
 test('adjustment quotes replace stale prices and do not repeat on blur', async () => {
   const p = page(undefined, false, true);

@@ -49,7 +49,7 @@ def test_programs_use_shared_tables_not_a_second_list_theme(school_workspace):
     assert b'aria-label="Program types"' not in response.content
     assert b'Public school page' not in response.content
     assert b'Trial lessons' in response.content
-    assert b'One-time classes' in response.content
+    assert b'<h2 id="classes-title">Classes</h2>' in response.content
     assert b'Camps &amp; seasonal programs' in response.content
 
 

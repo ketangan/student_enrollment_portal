@@ -1,0 +1,52 @@
+{% if calendar_ui.summary %}
+<div class="calendar-summary" aria-label="Visible date range summary" aria-live="polite">
+  <span><i data-lucide="circle-alert" aria-hidden="true"></i> <strong id="calendar-unpaid">0</strong> unpaid reservations</span>
+  <span><i data-lucide="wallet" aria-hidden="true"></i> <strong id="calendar-balances">0</strong> balances outstanding</span>
+  <span><strong id="calendar-empty">0</strong> empty sessions</span>
+</div>
+{% endif %}
+<section class="booking-calendar" aria-label="Booking calendar">
+  <div class="calendar-toolbar">
+    <button type="button" data-calendar-action="today">Today</button>
+    <button type="button" data-calendar-action="prev" aria-label="Previous date range" title="Previous date range"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+    <button type="button" data-calendar-action="next" aria-label="Next date range" title="Next date range"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+    <h2 id="calendar-range" aria-live="polite"></h2>
+    {% if calendar_ui.filters_template %}
+    <button type="button" id="calendar-filter-button" popovertarget="calendar-filters" title="Filter schedule"><i data-lucide="list-filter" aria-hidden="true"></i><span>{{ calendar_ui.filters_label }}</span></button>
+    <div id="calendar-filters" popover><h3>Filter schedule</h3>{% include calendar_ui.filters_template %}</div>
+    {% endif %}
+    {% if calendar_ui.offerings %}
+    <button type="button" id="calendar-filter-button" popovertarget="calendar-filters"><i data-lucide="list-filter" aria-hidden="true"></i> {{ calendar_labels.offerings }}</button>
+    <div id="calendar-filters" popover><h3>{{ calendar_labels.offerings }}</h3><div id="calendar-offerings"></div><div class="actions"><button type="button" data-calendar-filter="all">All</button><button type="button" data-calendar-filter="none">None</button><button type="button" popovertarget="calendar-filters" popovertargetaction="hide">Done</button></div></div>
+    {% endif %}
+    {% if calendar_ui.hide_empty %}<label class="calendar-check"><input type="checkbox" id="calendar-hide-empty"> Hide empty sessions</label>{% endif %}
+    <div class="calendar-segment" role="group" aria-label="Calendar range"><button type="button" data-calendar-range="day">Day</button><button type="button" data-calendar-range="week">Week</button><button type="button" data-calendar-range="month">Month</button></div>
+    {% if calendar_ui.actions %}
+    <div class="calendar-create-actions">
+      <button type="button" class="primary calendar-new-button" id="calendar-add-session" popovertarget="calendar-new-menu"><i data-lucide="plus" aria-hidden="true"></i> New <span class="calendar-new-divider"></span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+      <div id="calendar-new-menu" popover class="calendar-new-menu">
+        <h3 id="calendar-new-time" hidden></h3>
+        {% for action in calendar_ui.actions %}
+        {% if action.url %}<a href="{{ action.url }}" data-calendar-destination{% if action.editor %} data-calendar-popup{% endif %}><i data-lucide="{{ action.icon }}" aria-hidden="true"></i><span><strong>{{ action.label }}</strong></span></a>
+        {% else %}<button type="button" data-calendar-new="{{ action.kind }}"><i data-lucide="{{ action.icon }}" aria-hidden="true"></i><span><strong>{{ action.label }}</strong>{% if action.description %}<small>{{ action.description }}</small>{% endif %}</span></button>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="calendar-context"><span>{{ calendar_ui.timezone|default:'Times are local to each location.' }}</span><span id="calendar-count" aria-live="polite"></span></div>
+  <p id="calendar-save-status" role="status" aria-live="polite" hidden></p>
+  <div id="calendar-error" role="alert" hidden><span></span> <button type="button" id="calendar-retry">Retry</button>{% if calendar_ui.fallback_url %} <a href="{{ calendar_ui.fallback_url }}">Open List</a>{% endif %}</div>
+  <div class="calendar-viewport" tabindex="0" role="region" aria-label="Calendar grid"><div id="booking-calendar"></div></div>
+  {% if calendar_ui.legend %}<div class="calendar-legend">{% for item in calendar_ui.legend %}<span class="{{ item.style }}">{{ item.label }}</span>{% endfor %}</div>{% endif %}
+</section>
+{% if calendar_ui.reservation_details %}
+<dialog id="calendar-detail" aria-labelledby="calendar-detail-title">
+  <header><div><div id="calendar-detail-badges" class="calendar-detail-badges"></div><h2 id="calendar-detail-title">{{ calendar_labels.session }}</h2></div><div class="calendar-detail-actions"><button type="button" id="calendar-detail-print" aria-label="Print session roster" title="Print session roster" disabled><i data-lucide="printer" aria-hidden="true"></i></button><button type="button" id="calendar-detail-close" aria-label="Close session" title="Close"><i data-lucide="x" aria-hidden="true"></i></button></div></header>
+  <div id="calendar-detail-body" aria-live="polite"></div>
+  <div id="calendar-session-menu" class="calendar-session-footer"></div>
+</dialog>
+{% include 'scheduling/calendar_editor_dialog.html' %}
+{% endif %}
+{{ calendar_config|json_script:'calendar-config' }}
+<noscript><p>JavaScript is required for the calendar. <a href="{{ calendar_ui.fallback_url|default:'?view=overview' }}">Open {{ calendar_ui.fallback_label|default:'overview' }}</a></p></noscript>

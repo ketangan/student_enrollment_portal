@@ -1,11 +1,11 @@
 <nav class="settings-tabs" aria-label="Settings sections" {% if not settings_link_navigation %}id="settings-tab-nav" data-active-tab="{{ active_tab }}"{% endif %}>
   {% include 'school_admin/settings_tab.html' with key='general' label='General' %}
-  {% if school.features.enable_email_branding %}<a class="settings-tab{% if settings_link_navigation %} active{% endif %}" href="{% url 'school_settings' school.slug %}?tab=email" {% if settings_link_navigation %}aria-current="page"{% endif %}>Email</a>{% else %}{% include 'school_admin/settings_tab.html' with key='email' label='Email' %}{% endif %}
+  {% if school.features.enable_email_branding %}{% include 'school_admin/settings_tab.html' with key='email' label='Email settings' settings_link_navigation=True %}{% else %}{% include 'school_admin/settings_tab.html' with key='email' label='Email settings' %}{% endif %}
   {% if is_owner %}
-    {% include 'school_admin/settings_tab.html' with key='team' label='Team' %}
+    {% include 'school_admin/settings_tab.html' with key='team' label='Team Access' %}
     {% include 'school_admin/settings_tab.html' with key='billing' label='Billing' %}
   {% endif %}
-  {% include 'school_admin/settings_tab.html' with key='forms' label='Forms' %}
-  {% if scheduling_entry.simplified %}<a class="settings-tab" href="{{ scheduling_entry.programs_url }}">Programs</a>{% endif %}
+  {% if has_forms_settings %}{% include 'school_admin/settings_tab.html' with key='forms' label='Forms' %}{% endif %}
+  {% if scheduling_entry.simplified %}<a class="settings-tab{% if active_tab == 'programs' %} active{% endif %}" href="{{ scheduling_entry.programs_url }}" {% if active_tab == 'programs' %}aria-current="page"{% endif %}>Programs</a>{% endif %}
   {% if scheduling_entry %}{% include 'school_admin/settings_tab.html' with key='scheduling' label='Scheduling' %}{% endif %}
 </nav>

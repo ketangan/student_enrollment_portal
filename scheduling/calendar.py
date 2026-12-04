@@ -153,7 +153,7 @@ def calendar_detail(profile, kind, pk):
         raise Http404
     if kind == "session":
         try:
-            session = Session.objects.select_related("offering__location", "room").get(pk=int(pk), offering__in=offerings(profile), canceled_at__isnull=True)
+            session = Session.objects.select_related("offering__location", "room", "teacher").get(pk=int(pk), offering__in=offerings(profile), canceled_at__isnull=True)
         except (ValueError, Session.DoesNotExist):
             raise Http404
         title, start, end, location = session.offering.name, session.starts_at, session.ends_at, session.offering.location
@@ -164,6 +164,9 @@ def calendar_detail(profile, kind, pk):
         room = session.room.name if session.room else ""
         capacity, published = session.capacity, session.is_published
         category = "Camp" if has_capability(profile, "camps") and session.camps.exists() else "Group workshop"
+        if session.teacher_id:
+            from .calendar_presentation import calendar_labels
+            category = calendar_labels(profile.school)["group_class"]
         availability = "Published" if published else "Unpublished"
     elif kind == "party" and has_capability(profile, "parties") and has_capability(profile, "reservations"):
         try:
@@ -197,7 +200,10 @@ def calendar_detail(profile, kind, pk):
                 "payment_status": "Paid" if item.net_received >= item.effective_total else "Part paid" if item.net_received > 0 else "Unpaid",
                 "currency": item.order.currency, "url": reverse("scheduling:reservation_detail", kwargs={"school_slug": profile.school.slug, "public_id": item.public_id})})
     local_start, local_end = local_times(start, end, location)
+    from .group_lessons import scheduling_only
     return {"title": title, "location": location.name, "room": room,
+        "show_payments": not (kind == "session" and session.teacher_id and scheduling_only(profile)),
+        "teacher": session.teacher.name if kind == "session" and session.teacher_id else "",
         "time": detail_time(local_start, local_end),
         "url": url, "category": category, "availability": availability,
         "summary": summary, "reservations": rows[:500], "truncated": len(rows) > 500}

@@ -8,18 +8,18 @@
 <h2>Edit Reservation</h2>
 <p class="muted">{{ item.snapshot.workshop }}</p>
 {% if can_edit_booking %}
-<form method="post" class="setup-form booking-editor"{% if item.workshop_request_id %} data-reservation-fields{% endif %}>{% csrf_token %}
+<form method="post" class="setup-form booking-editor"{% if item.workshop_request_id %} data-reservation-fields{% endif %}{% if form.scheduling_only %} data-scheduling-only="true"{% endif %}>{% csrf_token %}
 {% if preview %}<p class="notice" role="status">Changes are not saved yet. Review the updated total below, then confirm.</p>{% endif %}
 {{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 <div class="booking-fields">
 {% for field in form.visible_fields %}{% if field.name != 'remove' and field.name != 'notify_customer' and field.name != 'customer_message' and field.name != 'notification_template' %}{% if not item.workshop_request_id or field.name != 'quantity' and field.name != 'price_adjustment' and field.name != 'adjustment_note' %}<div class="form-field"{% if field.name == 'session' %} data-session-select{% endif %}>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endif %}{% endfor %}
 </div>
 {% if item.workshop_request_id %}{% include 'scheduling/reservation_picker.html' %}<div class="form-field reservation-seats"><label for="{{ form.quantity.id_for_label }}">Seats</label>{{ form.quantity }}{{ form.quantity.errors }}</div>
-<div class="booking-fields">
+{% if not form.scheduling_only %}<div class="booking-fields">
 <div class="form-field">{{ form.price_adjustment.label_tag }}{{ form.price_adjustment }}{{ form.price_adjustment.errors }}</div>
 <div class="form-field">{{ form.adjustment_note.label_tag }}{{ form.adjustment_note }}{{ form.adjustment_note.errors }}</div>
 </div>
-{% include 'scheduling/reservation_price_summary.html' %}{% endif %}
+{% include 'scheduling/reservation_price_summary.html' %}{% endif %}{% endif %}
 {% if form.remove %}<fieldset class="booking-removals" data-original-count="{{ form.removal_count }}"><legend>Who is no longer attending?</legend><p data-removal-count></p>{{ form.remove.errors }}{{ form.remove }}</fieldset>{% endif %}
 {% if preview %}<div class="booking-review" data-booking-review>
 <dl class="booking-review-totals" role="status">

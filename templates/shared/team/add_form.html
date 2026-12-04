@@ -1,61 +1,49 @@
 <form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_add' school.slug %}{% endif %}"
               class="team-create-form">
           {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="add">{% endif %}
-          <div {% if not booking_team %}style="display:flex;flex-direction:column;gap:4px;"{% endif %}>
-            <label {% if not booking_team %}style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.04em;"{% endif %}>
+          <div>
+            <label>
               First Name
             </label>
-            <input type="text" name="first_name" aria-label="First name" placeholder="First"
-                   {% if not booking_team %}style="padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+            <input type="text" name="first_name" aria-label="First name" placeholder="First">
           </div>
-          <div {% if not booking_team %}style="display:flex;flex-direction:column;gap:4px;"{% endif %}>
-            <label {% if not booking_team %}style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.04em;"{% endif %}>
+          <div>
+            <label>
               Last Name
             </label>
-            <input type="text" name="last_name" aria-label="Last name" placeholder="Last"
-                   {% if not booking_team %}style="padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+            <input type="text" name="last_name" aria-label="Last name" placeholder="Last">
           </div>
-          <div {% if not booking_team %}style="display:flex;flex-direction:column;gap:4px;"{% endif %}>
-            <label for="team-new-email" {% if not booking_team %}style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;"{% endif %}>Email <span {% if not booking_team %}style="color:var(--dash-danger);"{% endif %}>*</span></label>
-            <input id="team-new-email" type="email" name="email" required maxlength="254" autocomplete="email"
-                   {% if not booking_team %}style="padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+          <div>
+            <label for="team-new-email">Email <span>*</span></label>
+            <input id="team-new-email" type="email" name="email" required maxlength="254" autocomplete="email">
           </div>
-          <div {% if not booking_team %}style="display:flex;flex-direction:column;gap:4px;"{% endif %}>
-            <label {% if not booking_team %}style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.04em;"{% endif %}>
-              Username <span {% if not booking_team %}style="color:var(--dash-danger);"{% endif %}>*</span>
+          <div>
+            <label>
+              Username <span>*</span>
             </label>
             <input type="text" name="username" aria-label="Username" required placeholder="jsmith"
-                   autocomplete="off"
-                   {% if not booking_team %}style="padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+                   autocomplete="off">
           </div>
-          <div {% if not booking_team %}style="display:flex;flex-direction:column;gap:4px;"{% endif %}>
-            <label {% if not booking_team %}style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.04em;"{% endif %}>
-              Temp Password <span {% if not booking_team %}style="color:var(--dash-danger);"{% endif %}>*</span>
+          <div>
+            <label>
+              Temp Password <span>*</span>
             </label>
             <input type="text" name="password" aria-label="Temporary password" required placeholder="min 8 chars"
-                   autocomplete="new-password"
-                   {% if not booking_team %}style="padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+                   autocomplete="new-password">
           </div>
-          <div {% if not booking_team %}style="display:flex;flex-direction:column;gap:4px;"{% endif %}>
-            <label {% if not booking_team %}style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.04em;"{% endif %}>
-              Role <span {% if not booking_team %}style="color:var(--dash-danger);"{% endif %}>*</span>
+          <div>
+            <label>
+              Role <span>*</span>
             </label>
-            <select name="role" aria-label="Role"
-                    {% if not booking_team %}style="padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                           border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+            <select name="role" aria-label="Role">
               {% if booking_team %}<option value="scheduler">Scheduler</option>{% else %}<option value="editor">Editor</option>{% endif %}
               <option value="viewer">Viewer</option>
               <option value="owner">Owner</option>
             </select>
           </div>
-          {% if booking_team %}<div class="team-new-locations"><label for="team-scope-new" {% if not booking_team %}style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;"{% endif %}>Locations</label>{% include "scheduling/team_locations.html" with selected=True locations=team_locations key="new" %}</div>{% endif %}
-          <div {% if not booking_team %}style="display:flex;flex-direction:column;gap:4px;"{% endif %}>
-            <label {% if not booking_team %}style="font-size:11px;opacity:0;"{% endif %}>&#8203;</label>
-            <button type="submit" class="dash-action-btn dash-action-btn--primary"
-                    {% if not booking_team %}style="font-size:12px;padding:6px 14px;white-space:nowrap;"{% endif %}>Create &amp; Add</button>
+          {% if booking_team %}<div class="team-new-locations"><label for="team-scope-new">Locations</label>{% include "scheduling/team_locations.html" with selected=True locations=team_locations key="new" %}</div>{% endif %}
+          <div>
+            <label>&#8203;</label>
+            <button type="submit" class="dash-action-btn dash-action-btn--primary">Create &amp; Add</button>
           </div>
         </form>

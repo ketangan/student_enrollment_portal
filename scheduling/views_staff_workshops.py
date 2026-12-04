@@ -58,9 +58,8 @@ def create(request, school_slug, offering_pk):
             from . import reservations
             try:
                 quantity = form.fields["quantity"].clean(request.GET["quote_quantity"])
-                unit = reservations.workshop_unit_price(offering)
-                total, _ = reservations.workshop_quote(offering, unit, quantity)
-                breakdown = reservations.workshop_price_breakdown(offering, unit, quantity)
+                total, _, breakdown = staff_workshops.booking_quote(offering, quantity)
+                unit = breakdown["subtotal_cents"] // quantity
                 from .booking_documents import pricing_rows
                 return JsonResponse({"balance": total, "currency": "usd", "unit_price": unit,
                     "quantity": quantity, "rows": pricing_rows(
@@ -84,7 +83,10 @@ def create(request, school_slug, offering_pk):
                         return JsonResponse({"saved": True, "reservation_url": destination})
                     return redirect(destination)
         context = _context(request, profile, role, "overview")
+        from .calendar_presentation import calendar_labels
+        from .capabilities import has_capability
         context.update(form=form, offering=offering,
+            offering_label=calendar_labels(profile.school)["class"] if has_capability(profile, "group_lessons") else "Workshop",
             calendar_editor=request.headers.get("X-Calendar-Editor") == "1")
         from .session_picker import choices
         context.update(session_choices=choices(form, offering), picker_today=timezone.localdate().isoformat())

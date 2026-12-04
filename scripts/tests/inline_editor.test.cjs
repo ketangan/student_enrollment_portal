@@ -138,6 +138,19 @@ test('on narrow screens the editor stays full width below the scrollable table',
   assert.equal(p.links[0].row.next, undefined);
 });
 
+test('complex editors stay outside the grid even when opened on a wide screen', async () => {
+  for (const add of [false, true]) {
+    const p = page({row: !add, add, narrow: true});
+    const table = add ? p.body.table : p.links[0].table;
+    table.clientWidth = 900;
+    p.links[0].attrs['data-inline-placement'] = 'outside';
+    p.responses.push(p.response().value);
+    p.links[0].fire('click'); await tick();
+    assert.equal(table.next, p.panel);
+    assert.equal(p.body.children.length, 0);
+  }
+});
+
 test('Add opens in the target grid, including empty grids, never in the heading actions', async () => {
   for (const empty of [false, true]) {
     const p = page({add: true, empty}); p.responses.push(p.response().value);

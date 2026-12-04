@@ -62,8 +62,35 @@ def clear_delivery(school):
 
 
 class EmailBrandForm(forms.ModelForm):
+    email_background_enabled = forms.TypedChoiceField(
+        label='Background', choices=((True, 'Base color'), (False, 'White')),
+        coerce=lambda value: value == 'True', widget=forms.RadioSelect)
+
+    def __init__(self, data=None, *args, **kwargs):
+        # Older clients may post only the original branding controls.
+        if data is not None and kwargs.get('instance'):
+            data = data.copy()
+            for name in self.Meta.fields[3:]:
+                if name not in data:
+                    data[name] = getattr(kwargs['instance'], name)
+        super().__init__(data, *args, **kwargs)
+
     class Meta:
         model = School
-        fields = ("email_brand_name", "email_brand_color", "email_signoff")
-        labels = {"email_brand_name": "Business name", "email_brand_color": "Brand color", "email_signoff": "Sign-off"}
-        widgets = {"email_brand_color": forms.HiddenInput(), "email_signoff": forms.Textarea(attrs={"rows": 3})}
+        fields = ('email_brand_name', 'email_brand_color', 'email_signoff', 'email_background_enabled')
+        labels = {'email_brand_name': 'Business name', 'email_brand_color': 'Brand color', 'email_signoff': 'Sign-off'}
+        widgets = {'email_brand_color': forms.HiddenInput(), 'email_signoff': forms.Textarea(attrs={'rows': 3})}
+
+
+class EmailBrandPresetForm(EmailBrandForm):
+    """Operator-only preset validation; these fields are not staff controls."""
+
+    def clean_email_logo_url(self):
+        value = self.cleaned_data['email_logo_url']
+        if value and not value.startswith('https://'):
+            raise forms.ValidationError('Use an HTTPS image URL.')
+        return value
+
+    class Meta(EmailBrandForm.Meta):
+        fields = EmailBrandForm.Meta.fields + ('email_body_font', 'email_heading_font',
+            'email_background_color', 'email_text_color', 'email_accent_color', 'email_logo_url')

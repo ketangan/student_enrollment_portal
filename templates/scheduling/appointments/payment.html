@@ -1,0 +1,21 @@
+{% extends booking_base %}{% load tz %}
+{% block title %}Trial lesson payment{% endblock %}
+{% block content %}
+<section class="trial-payment" aria-labelledby="trial-payment-heading">
+<h1 id="trial-payment-heading">{% if confirmed %}Trial lesson confirmed{% elif item.state == 'review' %}Payment received{% else %}Trial lesson payment{% endif %}</h1>
+{% if confirmed %}<p>Your trial lesson is booked.</p>
+{% elif item.state == 'review' %}<p>Please contact the school to confirm a time. Your payment was received, but this time could not be confirmed.</p>
+{% elif hold_expired or item.state == 'expired' %}<p class="notice">This time is no longer held.</p><a href="{% url 'school_lead_form' school_slug=business.slug %}">Choose another time</a>
+{% elif item.state == 'held' %}<p>Your time is held until {% timezone booking.series.snapshot.timezone %}{{ booking.hold_until|date:'g:i A T' }}{% endtimezone %}. Payment confirms the booking.</p>{% endif %}
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<dl class="trial-receipt-summary">
+  <div><dt>Student</dt><dd>{{ booking.series.student }}</dd></div>
+  <div><dt>Instrument</dt><dd>{{ booking.series.service.subject }}</dd></div>
+  <div><dt>Teacher</dt><dd>{{ booking.series.teacher }}</dd></div>
+  <div><dt>Location</dt><dd>{{ booking.series.location }}</dd></div>
+  {% timezone booking.series.snapshot.timezone %}<div class="trial-receipt-when"><dt>Date &amp; time</dt><dd>{{ item.starts_at|date:'l, M j, Y' }}<br>{{ item.starts_at|date:'g:i A' }} &ndash; {{ item.ends_at|date:'g:i A T' }}</dd></div>{% endtimezone %}
+</dl>
+<dl class="details"><div><dt>Total</dt><dd>${{ booking.order.total|floatformat:2 }}</dd></div><div><dt>Paid</dt><dd>${{ amounts.net|floatformat:2 }}</dd></div><div><dt>Balance</dt><dd>${{ amounts.outstanding|floatformat:2 }}</dd></div></dl>
+{% if ready %}<p class="notice">Test payment only. No real charge.</p>{% include 'scheduling/payment_submit.html' %}{% endif %}
+</section>
+{% endblock %}

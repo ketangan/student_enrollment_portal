@@ -38,6 +38,13 @@ class SchoolAdminForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["email_brand_color"].required = False
+        from core.forms_email import EmailBrandPresetForm
+        preset_fields = EmailBrandPresetForm.Meta.fields[3:]
+        # Forms opened before the preset fields existed must not erase branding.
+        if self.is_bound and not any(self.add_prefix(name) in self.data for name in preset_fields):
+            for name in preset_fields:
+                if name in self.fields:
+                    self.fields[name].disabled = True
 
         # ✅ Only superusers can see/edit plan + flags
         if not self.current_user_is_superuser:

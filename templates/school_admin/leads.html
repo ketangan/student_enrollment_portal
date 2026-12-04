@@ -145,7 +145,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
   </div>
 
   <!-- Action bar: create + export -->
-  <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;">
     {% if leads_enabled and can_mutate %}
     <a href="{% url 'school_lead_create' school_slug=school.slug %}"
        class="dash-action-btn dash-action-btn--primary"

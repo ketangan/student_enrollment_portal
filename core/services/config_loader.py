@@ -239,6 +239,8 @@ def get_lead_form_config(config_raw: dict, form_key: str | None = None) -> dict 
         "fields": fields,
         "appointment_field": leads.get("appointment_field", ""),
         "appointment_auto_confirm": leads.get("appointment_auto_confirm") is True,
+        "booking_instrument_field": (leads.get("booking_instrument_field") or "").strip(),
+        "booking_subjects": leads.get("booking_subjects", {}),
     }
 
 

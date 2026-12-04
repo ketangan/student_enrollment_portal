@@ -315,7 +315,7 @@ def _extract_parent_name(data: dict) -> str:
     return ""
 
 
-def _build_list_url(base_url, *, active_filter="", status_filter="", program_filter="", search_q="", sort="", sort_dir=""):
+def _build_list_url(base_url, *, active_filter="", status_filter="", program_filter="", search_q="", sort="", sort_dir="", tags=()):
     """Build a filtered list URL from individual filter/sort params. Empty strings are omitted."""
     params = {}
     if active_filter:
@@ -330,7 +330,9 @@ def _build_list_url(base_url, *, active_filter="", status_filter="", program_fil
         params["sort"] = sort
     if sort_dir:
         params["dir"] = sort_dir
-    return base_url + ("?" + urlencode(params) if params else "")
+    if tags:
+        params["tags"] = tags
+    return base_url + ("?" + urlencode(params, doseq=True) if params else "")
 
 
 def _parse_sort(request, allowed: set, default: str, default_dir: str = "desc"):
@@ -345,6 +347,20 @@ def _parse_sort(request, allowed: set, default: str, default_dir: str = "desc"):
     if sort_dir not in ("asc", "desc"):
         sort_dir = default_dir
     return sort_key, sort_dir
+
+
+def _settings_forms_available(school, scheduling_entry):
+    if school.program_field_key and not (scheduling_entry or {}).get("simplified"):
+        return True
+    config = _safe_load_school_config(school.slug)
+    groups = getattr(config, "override_slots", {}) or {}
+    return any(
+        isinstance(group, dict) and any(
+            isinstance(field, dict) and field.get("key")
+            for field in group.get("fields", []) or []
+        )
+        for group in groups.values()
+    )
 
 
 def _school_admin_base_context(request, school, active_nav: str) -> dict:
@@ -376,7 +392,7 @@ def _school_admin_base_context(request, school, active_nav: str) -> dict:
     )
     current_role = current_membership.role if current_membership else ("owner" if request.user.is_superuser else None)
 
-    return {
+    context = {
         "school": school,
         "school_slug": school.slug,
         "leads_enabled": leads_enabled,
@@ -393,6 +409,9 @@ def _school_admin_base_context(request, school, active_nav: str) -> dict:
         "can_mutate": current_role in ("owner", "editor"),
         "scheduling_entry": school_entry(request.user, school),
     }
+    if active_nav == "settings":
+        context["has_forms_settings"] = _settings_forms_available(school, context["scheduling_entry"])
+    return context
 
 
 # Smart filter keys (hardcoded, always available for all schools — Phase 11)

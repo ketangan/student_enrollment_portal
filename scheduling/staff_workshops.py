@@ -17,7 +17,8 @@ from .booking_policies import notice
 from .lessons import digest
 from .models import RequestParticipant, ReservationOccurrence, SchedulingProfile, Session, WorkshopRequest
 from .request_forms import MAX_PARTICIPANTS, PurchaserForm
-from .requests import catalog_for, submission_digest
+from .requests import catalog_for, participant_choices_required, submission_digest
+from .group_lessons import scheduling_only
 
 SALT = "scheduling.staff-workshop.v1"
 
@@ -27,8 +28,8 @@ def booking_available(profile, offering):
     # Staff intake collects participant choices after reserving seats; public
     # request and choose-at-studio settings must not disable that workflow.
     return bool(profile.native_reservations_enabled and has_capability(profile, "reservations")
-        and offering.is_published and offering.inventory_catalog_id
-        and offering.price_per_participant is not None)
+        and offering.is_published and (offering.inventory_catalog_id or has_capability(profile, "group_lessons"))
+        and (offering.price_per_participant is not None or scheduling_only(profile)))
 
 
 def booking_offerings(profile):
@@ -42,10 +43,19 @@ def booking_offerings(profile):
 
 def configuration(offering):
     return digest({"price": format(offering.price_per_participant, ".2f") if offering.price_per_participant is not None else None,
+        "scheduling_only": scheduling_only(offering.location.profile),
         "deposit": format(offering.deposit_per_participant, ".2f"), "tax": str(Decimal(offering.location.default_tax_rate or 0).normalize()),
         "catalog": offering.inventory_catalog_id, "deferred": offering.allow_deferred_selections,
         "published": offering.is_published, "accepts_requests": offering.accepts_requests,
         "policy": notice(offering.location.profile.school, "workshop")})
+
+
+def booking_quote(offering, quantity):
+    if scheduling_only(offering.location.profile):
+        return 0, 0, {"subtotal_cents": 0, "tax_cents": 0, "total_cents": 0, "tax_rate": "0"}
+    unit = reservations.workshop_unit_price(offering)
+    total, deposit = reservations.workshop_quote(offering, unit, quantity)
+    return total, deposit, reservations.workshop_price_breakdown(offering, unit, quantity)
 
 
 def token_for(user, profile, offering, *, new=False, session=None):
@@ -58,7 +68,8 @@ def token_for(user, profile, offering, *, new=False, session=None):
 
 def session_revision(session):
     return digest({"start": session.starts_at.isoformat(), "end": session.ends_at.isoformat(),
-        "room": session.room_id, "capacity": session.capacity})
+        "room": session.room_id, "capacity": session.capacity,
+        "teacher": session.teacher_id, "lesson_service": session.lesson_service_id})
 
 
 def session_label(session, timezone_name):
@@ -114,6 +125,7 @@ class StaffWorkshopForm(PurchaserForm):
         initial = dict(initial or {})
         super().__init__(*args, initial=initial, **kwargs)
         self.profile, self.offering = profile, offering
+        self.scheduling_only = scheduling_only(profile)
         self.new = new
         self.can_book = booking_available(profile, offering)
         self.fields["purchaser_name"].label = "Customer name"
@@ -206,12 +218,13 @@ def create(user, slug, offering_pk, data):
     elif token.get("sessions", {}).get(str(session.pk)) != session_revision(session):
         raise ValidationError("This workshop time changed. Reopen the booking to review it.")
     check_room(session)
-    if not catalog_for(offering):
+    needs_choices = participant_choices_required(offering)
+    if needs_choices and not catalog_for(offering):
         raise ValidationError("Configure participant choices before taking a booking.")
-    total, deposit = reservations.workshop_quote(offering, reservations.workshop_unit_price(offering), values["quantity"])
+    total, deposit, breakdown = booking_quote(offering, values["quantity"])
     # Demo previews can use offline orders; never create a test ledger for a real studio.
     try:
-        account = reservations.booking_account(profile, True, offering.location)
+        account = None if form.scheduling_only else reservations.booking_account(profile, True, offering.location)
     except ValidationError:
         if not profile.school.is_demo:
             raise
@@ -223,13 +236,15 @@ def create(user, slug, offering_pk, data):
         session_snapshot={"workshop": offering.name, "location": offering.location.name,
             "timezone": offering.location.timezone_name, "room": session.room.name if session.room else "",
             "starts_at": session.starts_at.isoformat(), "ends_at": session.ends_at.isoformat(),
-            "price_breakdown": reservations.workshop_price_breakdown(offering, reservations.workshop_unit_price(offering), values["quantity"])})
+            "price_breakdown": breakdown})
     RequestParticipant.objects.bulk_create([RequestParticipant(request=source, position=i,
-        name=f"Participant {i + 1}", selections=[], selections_deferred=True) for i in range(values["quantity"])])
+        name=f"Participant {i + 1}", selections=[], selections_deferred=needs_choices) for i in range(values["quantity"])])
     item = reservations.workshop_reservation_item(profile, source)
     item.state = "confirmed"
     item.snapshot.update(staff_managed=True, staff_workshop=True,
         customer_policy=notice(profile.school, "workshop"))
+    if form.scheduling_only:
+        item.snapshot["scheduling_only"] = True
     item = reservations.save_reservation(item, source, "workshop", total, deposit, account, user)
     workshop_notifications.capture(item)
     return item, form

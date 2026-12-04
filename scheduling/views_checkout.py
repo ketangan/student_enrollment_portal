@@ -127,7 +127,12 @@ def stripe_test_webhook(request):
         event = billing_stripe.construct_merchant_test_event(request.body, request.headers.get("Stripe-Signature", ""))
         from core.payments.notifications import notify_booking_failure
         if not notify_booking_failure(event):
-            settle_booking_event(event)
+            attempt = checkout.event_attempt(event)
+            if attempt and attempt.order.purpose == 'lesson_booking':
+                from .trial_checkout import settle_event
+                settle_event(event)
+            else:
+                settle_booking_event(event)
     except ValidationError:
         return HttpResponseBadRequest("Event could not be verified for this payment.")
     return HttpResponse(status=200)

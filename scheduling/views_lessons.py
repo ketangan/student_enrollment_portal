@@ -213,7 +213,12 @@ def series_detail(request, school_slug, public_id):
             from urllib.parse import urlencode
             response["Location"] += "?" + urlencode({"schedule": context["school_schedule_return"]})
         return response
-    context.update(series=series, items=series.occurrences.select_related("replacement__series", "replaces__series", "cancellation", "issued_credit", "redeemed_credit"), now=timezone.now(), booking=booking)
+    if context["simplified_school"]:
+        from .lessons import current_occurrences
+        items = current_occurrences(series)
+    else:
+        items = series.occurrences.select_related("replacement__series", "replaces__series", "cancellation", "issued_credit", "redeemed_credit")
+    context.update(series=series, items=items, now=timezone.now(), booking=booking)
     with timezone.override(ZoneInfo(series.snapshot["timezone"])):
         return render(request, "scheduling/lesson_series.html", context)
 

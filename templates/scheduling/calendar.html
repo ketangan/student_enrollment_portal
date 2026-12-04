@@ -2,7 +2,7 @@
 {% block title %}Calendar{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'vendor/event-calendar/event-calendar.min.css' %}">
-<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261116-compact-prep">
+<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261203-class-layout">
 {% endblock %}
 {% block page_heading %}{% endblock %}
 {% block content %}
@@ -10,44 +10,6 @@
   <div><h1>Calendar</h1><p class="muted">{% if selected_location %}{{ selected_location.name }}{% elif school_wide_access %}All locations{% else %}All assigned locations{% endif %}</p></div>
   {% include 'scheduling/dashboard_toggle.html' with active_view='calendar' %}
 </div>
-<div class="calendar-summary" aria-label="Visible date range summary" aria-live="polite">
-  <span><i data-lucide="circle-alert" aria-hidden="true"></i> <strong id="calendar-unpaid">0</strong> unpaid reservations</span>
-  <span><i data-lucide="wallet" aria-hidden="true"></i> <strong id="calendar-balances">0</strong> balances outstanding</span>
-  <span><strong id="calendar-empty">0</strong> empty sessions</span>
-</div>
-<section class="booking-calendar" aria-label="Booking calendar">
-  <div class="calendar-toolbar">
-    <button type="button" data-calendar-action="today">Today</button>
-    <button type="button" data-calendar-action="prev" aria-label="Previous date range" title="Previous date range"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
-    <button type="button" data-calendar-action="next" aria-label="Next date range" title="Next date range"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
-    <h2 id="calendar-range" aria-live="polite"></h2>
-    <button type="button" id="calendar-filter-button" popovertarget="calendar-filters"><i data-lucide="list-filter" aria-hidden="true"></i> Workshops</button>
-    <div id="calendar-filters" popover><h3>Workshops</h3><div id="calendar-offerings"></div><div class="actions"><button type="button" data-calendar-filter="all">All</button><button type="button" data-calendar-filter="none">None</button><button type="button" popovertarget="calendar-filters" popovertargetaction="hide">Done</button></div></div>
-    <label class="calendar-check"><input type="checkbox" id="calendar-hide-empty"> Hide empty sessions</label>
-    <div class="calendar-segment" role="group" aria-label="Calendar range"><button type="button" data-calendar-range="day">Day</button><button type="button" data-calendar-range="week">Week</button><button type="button" data-calendar-range="month">Month</button></div>
-    <div class="calendar-create-actions">
-    {% if can_edit_sessions %}<button type="button" class="primary calendar-new-button" id="calendar-add-session" popovertarget="calendar-new-menu"><i data-lucide="plus" aria-hidden="true"></i> New <span class="calendar-new-divider"></span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
-    <div id="calendar-new-menu" popover class="calendar-new-menu">
-      <h3 id="calendar-new-time" hidden></h3>
-      <button type="button" data-calendar-new="session"><i data-lucide="calendar-plus" aria-hidden="true"></i><span><strong>Session</strong><small>Open a time customers can book</small></span></button>
-      <button type="button" data-calendar-new="reservation"><i data-lucide="user-plus" aria-hidden="true"></i><span><strong>Reservation</strong><small>Reserve seats for a customer</small></span></button>
-    </div>
-    {% endif %}
-    </div>
-  </div>
-  <div class="calendar-context"><span>Times are local to each location.</span><span id="calendar-count" aria-live="polite"></span></div>
-  <p id="calendar-save-status" role="status" aria-live="polite" hidden></p>
-  <div id="calendar-error" role="alert" hidden><span></span> <button type="button" id="calendar-retry">Retry</button></div>
-  <div class="calendar-viewport"><div id="booking-calendar"></div></div>
-  <div class="calendar-legend"><span class="empty">No bookings</span><span class="partial">Under half full</span><span class="full">Half full or more</span>{% if features.parties %}<span class="party">Party</span>{% endif %}{% if features.camps %}<span class="camp">Camp</span>{% endif %}</div>
-</section>
-<dialog id="calendar-detail" aria-labelledby="calendar-detail-title">
-  <header><div><div id="calendar-detail-badges" class="calendar-detail-badges"></div><h2 id="calendar-detail-title">Session</h2></div><div class="calendar-detail-actions"><button type="button" id="calendar-detail-print" aria-label="Print session roster" title="Print session roster" disabled><i data-lucide="printer" aria-hidden="true"></i></button><button type="button" id="calendar-detail-close" aria-label="Close session" title="Close"><i data-lucide="x" aria-hidden="true"></i></button></div></header>
-  <div id="calendar-detail-body" aria-live="polite"></div>
-  <div id="calendar-session-menu" class="calendar-session-footer"></div>
-</dialog>
-{% include 'scheduling/calendar_editor_dialog.html' %}
-{{ calendar_config|json_script:'calendar-config' }}
-<noscript><p>JavaScript is required for the calendar. <a href="?view=overview">Open overview</a></p></noscript>
+{% include 'scheduling/calendar_surface.html' %}
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'vendor/event-calendar/event-calendar.min.js' %}"></script><script defer src="{% static 'scheduling/booking-edit-fields.js' %}?v=20261130-staff-composer"></script><script defer src="{% static 'scheduling/party-inquiry.js' %}?v=20261116-party-entry"></script><script defer src="{% static 'scheduling/calendar-editor.js' %}?v=20261130-staff-composer"></script><script defer src="{% static 'scheduling/calendar.js' %}?v=20261116-compact-prep"></script>{% endblock %}
+{% block scripts %}{% include 'scheduling/calendar_scripts.html' %}{% endblock %}

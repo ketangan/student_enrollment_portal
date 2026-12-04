@@ -30,6 +30,7 @@ urlpatterns = [
     path("schools/<slug:school_slug>/admin/submissions/export/<str:profile_name>/", views.school_submission_profile_export_view, name="school_submission_profile_export"),
     # bulk/ paths must be BEFORE <int:submission_id>/ to avoid URL collision
     path("schools/<slug:school_slug>/admin/submissions/bulk-status/", views.school_submission_bulk_status_update_view, name="school_submission_bulk_status_update"),
+    path("schools/<slug:school_slug>/admin/submissions/bulk-tags/", views.school_submission_bulk_tags_view, name="school_submission_bulk_tags"),
     path("schools/<slug:school_slug>/admin/submissions/bulk-mark-contacted/", views.school_submission_bulk_mark_contacted_view, name="school_submission_bulk_mark_contacted"),
     path("schools/<slug:school_slug>/admin/submissions/bulk-follow-up/", views.school_submission_bulk_follow_up_view, name="school_submission_bulk_follow_up"),
     path("schools/<slug:school_slug>/admin/submissions/bulk-download/", views.school_submission_bulk_download_view, name="school_submission_bulk_download"),
@@ -37,6 +38,7 @@ urlpatterns = [
     # new/ must be BEFORE <int:submission_id>/ so "new" isn't captured as an int
     path("schools/<slug:school_slug>/admin/submissions/new/", views.school_submission_create_view, name="school_submission_create"),
     path("schools/<slug:school_slug>/admin/submissions/<int:submission_id>/", views.school_submission_detail_view, name="school_submission_detail"),
+    path("schools/<slug:school_slug>/admin/submissions/<int:submission_id>/tags/", views.school_submission_tags_view, name="school_submission_tags"),
     path("schools/<slug:school_slug>/admin/submissions/<int:submission_id>/edit/", views.school_submission_edit_view, name="school_submission_edit"),
     path("schools/<slug:school_slug>/admin/submissions/<int:submission_id>/update/", views.school_submission_update_view, name="school_submission_update"),
     path("schools/<slug:school_slug>/admin/submissions/<int:submission_id>/status/", views.school_submission_status_update_view, name="school_submission_status_update"),
@@ -118,6 +120,8 @@ urlpatterns = [
     path("schools/<slug:school_slug>/admin/broadcast/", views_broadcast.school_broadcast_view, name="school_broadcast"),
     path("schools/<slug:school_slug>/admin/broadcast/preview/", views_broadcast.school_broadcast_preview_view, name="school_broadcast_preview"),
     path("schools/<slug:school_slug>/admin/broadcast/audience/", views_broadcast.school_broadcast_audience_api, name="school_broadcast_audience"),
+    path("schools/<slug:school_slug>/admin/broadcast/contacts/", views_broadcast.school_broadcast_contacts_api, name="school_broadcast_contacts"),
+    path("schools/<slug:school_slug>/admin/broadcast/<int:broadcast_id>/", views_broadcast.school_broadcast_detail_view, name="school_broadcast_detail"),
 
     # Stripe webhook (outside admin — no CSRF, no admin auth)
     path("stripe/webhook/", stripe_webhook, name="stripe_webhook"),

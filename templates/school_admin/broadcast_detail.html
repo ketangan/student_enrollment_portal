@@ -1,0 +1,35 @@
+{% extends 'school_admin/base.html' %}
+{% load static %}
+{% block page_title %}Email details{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261129-settings-review">
+<link rel="stylesheet" href="{% static 'scheduling/guest-communication.css' %}?v=20261129-history-cleanup">
+<link rel="stylesheet" href="{% static 'admin/broadcast-recipients.css' %}?v=1">
+{% endblock %}
+{% block content %}
+<section class="broadcast-message communication-message">
+  <a class="communication-back" href="{% url 'school_broadcast' school.slug %}?tab=sent"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to Sent</a>
+  <h1>Email details</h1>
+  {% if item.delivery_state != 'complete' %}<p role="status">Delivery is not fully confirmed. Check recipient results and delivery logs before sending another copy. This broadcast will not retry automatically.</p>{% endif %}
+  <form method="get" class="broadcast-recipient-select">
+    <label for="history-recipient">Recipient</label>
+    <select id="history-recipient" name="recipient">
+      {% for r in recipients %}<option value="{{ r.pk }}" {% if r.pk == recipient.pk %}selected{% endif %}>{{ r.email }}{% if r.name %} · {{ r.name }}{% endif %} · {{ r.get_status_display }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="dash-action-btn dash-action-btn--secondary">View</button>
+  </form>
+  <div class="communication-email-detail">
+    {% include 'shared/email_preview.html' with fit_content=True preview_title='Broadcast email preview' %}
+    <div class="communication-email-info">
+      <dl class="communication-metadata">
+        {% for label,value in metadata %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+        <div><dt>Sent</dt><dd>{{ item.sent_at|date:'M j, Y, g:i A' }}</dd></div>
+      </dl>
+      {% if item.delivery_state == 'complete' and recipient %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resend"><button type="submit" class="dash-action-btn dash-action-btn--secondary"><i data-lucide="rotate-cw" aria-hidden="true"></i>Resend</button></form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}<script defer src="{% static 'scheduling/email-preview-size.js' %}?v=20261129"></script>{% endblock %}

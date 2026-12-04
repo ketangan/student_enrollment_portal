@@ -1,0 +1,5 @@
+{% extends 'shared/settings_base.html' %}
+{% block title %}Programs - Settings{% endblock %}
+{% block settings_heading %}{% include 'shared/settings/heading.html' with booking_navigation=None %}{% endblock %}
+{% block settings_navigation %}{% include 'school_admin/settings_navigation.html' with settings_link_navigation=True %}{% endblock %}
+{% block settings_content %}{% include 'scheduling/school/programs_content.html' %}{% endblock %}

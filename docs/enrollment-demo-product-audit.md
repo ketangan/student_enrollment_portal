@@ -1,5 +1,10 @@
 # Enrollment Demo Product Audit
 
+December 1 planning update: see [Pontora Modular Workspace Plan](pontora-modular-workspace-plan.md)
+for the current phased consolidation proposal and compatibility requirements.
+The November findings and verification below are historical, not verification of
+the current tree. Existing navigation remains unchanged until separately reviewed.
+
 Date: November 8, 2026. Scope: local Enrollment Request Demo, displayed as
 Riverside Learning Academy. This records the original audit and the implementation
 follow-up below, not a release claim. Existing SBMC and Plushie behavior must remain

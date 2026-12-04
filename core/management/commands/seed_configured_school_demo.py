@@ -86,17 +86,21 @@ class Command(BaseCommand):
                     "Waitlisted", "In Review", "Needs Follow Up", "New", "New", "New", "New"]
         people = seed["students"]
         codes = list(programs)
+        registration_data = seed.get("registration_data", {})
+        program_data = seed.get("program_data", {})
+        lead_data = seed.get("lead_data", {})
+        email_field = seed.get("registration_email_field", "contact_email")
+        phone_field = seed.get("registration_phone_field", "contact_phone")
         for index in range(24):
             person = people[index % len(people)]
             code = codes[index % len(codes)]
             email = f"{person['first'].lower()}.{index + 1}@example.invalid"
             sub, created = Submission.objects.get_or_create(school=school, data__demo_key=f"registration-{index}", defaults={
                 "status": statuses[index % len(statuses)], "program": programs[code],
-                "data": {"demo_key": f"registration-{index}", "student_first_name": person["first"],
-                    "student_last_name": person["last"], "student_group": "adult", "interested_in": code,
-                    "contact_email": email, "contact_phone": f"323555{1000 + index}",
-                    "french_level": "beginner" if code == "french_1" else "intermediate",
-                    "goals": "Conversation and travel", "availability": "Weekday mornings, Pacific time"},
+                "data": {**registration_data, **program_data.get(code, {}), **person.get("registration_data", {}),
+                    "demo_key": f"registration-{index}", "student_first_name": person["first"],
+                    "student_last_name": person["last"], school.program_field_key: code,
+                    email_field: email, phone_field: f"323555{1000 + index}"},
             })
             if created:
                 updates = {"created_at": now - timedelta(days=index * 2)}
@@ -109,7 +113,7 @@ class Command(BaseCommand):
                 "source": "website", "status": "contacted" if index < 3 else "new",
                 "interested_in_value": codes[index % len(codes)],
                 "interested_in_label": programs[codes[index % len(codes)]].name,
-                "data": {"interested_in": codes[index % len(codes)], "goals": "Improve spoken French"},
+                "data": {**lead_data, school.program_field_key: codes[index % len(codes)]},
             })
             if created and index < 3:
                 Lead.objects.filter(pk=lead.pk).update(next_follow_up_at=now - timedelta(days=1))
@@ -126,13 +130,30 @@ class Command(BaseCommand):
             raise CommandError("The local fixture must not have live booking or notification settings.")
         host, _ = SchedulingMembership.objects.get_or_create(profile=profile, user=admin, defaults={"role": "owner"})
         location, _ = Location.objects.get_or_create(profile=profile, name=seed["location"], defaults={"timezone_name": seed["timezone"]})
-        room, _ = Room.objects.get_or_create(location=location, name=seed["room"], defaults={"capacity": 2})
-        service, _ = LessonService.objects.get_or_create(profile=profile, name=seed["service"], defaults={
-            "subject": seed["subject"], "duration_minutes": seed["duration_minutes"]})
+        teachers = seed.get('teachers')
+        if teachers:
+            for index, teacher_seed in enumerate(teachers):
+                self.seed_teacher(school, profile, admin, None, location, teacher_seed,
+                    seed['students'][index * 2:index * 2 + 2], index * 2)
+            return
         teacher_user = self.account(seed["teacher_username"], password, school, staff=False)
-        teacher, _ = LessonTeacher.objects.get_or_create(profile=profile, name=seed["teacher_name"], defaults={
+        self.seed_teacher(school, profile, admin, host, location, {
+            'name': seed['teacher_name'], 'room': seed['room'],
+            'services': [{'name': seed['service'], 'subject': seed['subject'], 'duration_minutes': seed['duration_minutes']}],
+            'availability': seed['availability'],
+        }, seed['students'][:2], 0, teacher_user=teacher_user)
+
+    def seed_teacher(self, school, profile, admin, host, location, seed, people, offset, *, teacher_user=None):
+        room, _ = Room.objects.get_or_create(location=location, name=seed['room'], defaults={'capacity': 2})
+        services = []
+        for item in seed['services']:
+            service, _ = LessonService.objects.get_or_create(profile=profile, name=item['name'], defaults={
+                'subject': item['subject'], 'duration_minutes': item['duration_minutes']})
+            services.append(service)
+        service = services[0]
+        teacher, _ = LessonTeacher.objects.get_or_create(profile=profile, name=seed["name"], defaults={
             "login_user": teacher_user, "booking_host": host})
-        teacher.services.add(service)
+        teacher.services.add(*services)
         for window in seed["availability"]:
             LessonAvailability.objects.get_or_create(teacher=teacher, location=location, weekday=window["weekday"],
                 start_time=time.fromisoformat(window["start"]), end_time=time.fromisoformat(window["end"]))
@@ -140,8 +161,8 @@ class Command(BaseCommand):
         first = timezone.localdate(timezone=zone) + timedelta(days=1)
         while first.weekday() != seed["availability"][0]["weekday"]:
             first += timedelta(days=1)
-        for index, person in enumerate(seed["students"][:2]):
-            family, _ = LessonHousehold.objects.get_or_create(profile=profile, email=f"lesson-{index + 1}@example.invalid",
+        for index, person in enumerate(people):
+            family, _ = LessonHousehold.objects.get_or_create(profile=profile, email=f"lesson-{offset + index + 1}@example.invalid",
                 defaults={"name": f"{person['first']} {person['last']}"})
             student, _ = LessonStudent.objects.get_or_create(household=family, name=family.name)
             if LessonSeries.objects.filter(profile=profile, student=student).exists():

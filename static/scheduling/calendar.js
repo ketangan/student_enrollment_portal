@@ -4,8 +4,15 @@
   const root = document.getElementById("booking-calendar");
   if (!root) return;
   const config = JSON.parse(document.getElementById("calendar-config").textContent);
+  const labels = {offerings: 'Workshops', session: 'Session', reservation: 'Reservation',
+    lesson: 'Lesson', class: 'Class', program_session: 'Program session', ...(config.labels || {})};
   const params = new URLSearchParams(location.search);
   const error = document.getElementById("calendar-error");
+  if (typeof EventCalendar === 'undefined') {
+    error.hidden = false;
+    error.querySelector('span').textContent = 'Could not display the calendar. Reload the page or use List.';
+    return;
+  }
   const count = document.getElementById("calendar-count");
   const hideEmpty = document.getElementById("calendar-hide-empty");
   const dialog = document.getElementById("calendar-detail");
@@ -20,39 +27,45 @@
     && requestedDate >= "1900-01-01" && requestedDate <= "2200-12-31" ? requestedDate : config.today;
   let pendingNavigation = false;
   let requestNumber = 0, detailNumber = 0, controller;
+  let initialEvents = config.events;
   const node = (tag, text, className) => {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent = text;
     if (className) el.className = className;
     return el;
   };
-  const viewName = () => range === "month" ? "dayGridMonth" : range === "week" ? "timeGridWeek" : config.location ? "timeGridDay" : "resourceTimelineDay";
+  const resourceDay = () => !config.location && config.resourceDay !== false;
+  const viewName = () => range === "month" ? "dayGridMonth" : range === "week" ? "timeGridWeek" : resourceDay() ? "resourceTimelineDay" : "timeGridDay";
   const money = (amount, currency) => new Intl.NumberFormat(undefined, {style:"currency", currency}).format(amount / 100);
   function detailLink(path) {
     const current = new URL(location.href), url = new URL(path, location.origin);
-    url.searchParams.set("calendar", current.pathname + current.search);
-    return url.pathname + url.search;
+    url.searchParams.set(config.returnParameter || "calendar", current.pathname + current.search);
+    return url.pathname + url.search + url.hash;
   }
   function updateSummary(summary={unpaid:0,balance:0,empty:0}) {
-    document.getElementById("calendar-unpaid").textContent=summary.unpaid;
-    document.getElementById("calendar-balances").textContent=summary.balance;
-    document.getElementById("calendar-empty").textContent=summary.empty;
+    for (const [id, key] of [['calendar-unpaid', 'unpaid'], ['calendar-balances', 'balance'], ['calendar-empty', 'empty']]) {
+      const element = document.getElementById(id);
+      if (element) element.textContent = summary[key];
+    }
   }
   function syncUrl() {
     const url = new URL(location.href);
     url.searchParams.set("range", range);
     url.searchParams.set("date", anchorDate);
     history.replaceState(null, "", url);
-    const form = document.getElementById("dashboard-location-filter");
+    const form = document.getElementById(config.filterFormId || "dashboard-location-filter");
     if (form) for (const key of ["view", "range", "date"]) {
       let input = form.querySelector(`input[name="${key}"]`);
       if (!input) { input = node("input"); input.type = "hidden"; input.name = key; form.append(input); }
       input.value = key === "view" ? "calendar" : url.searchParams.get(key);
     }
+    document.querySelectorAll('[data-calendar-list]').forEach(link => {
+      const target = new URL(url); target.searchParams.set('view', 'list'); link.href = target.pathname + target.search;
+    });
   }
   function openDay(date) {range="day"; anchorDate=typeof date === "string" ? date.slice(0,10) : date.toISOString().slice(0,10); setRange();}
   function displayEvents(events) {
-    if (config.location || range !== "week") return events;
+    if (config.groupSimultaneous === false || config.location || range !== "week") return events;
     const groups = new Map();
     for (const event of events) {
       const key = `${event.start}/${event.end}`;
@@ -71,12 +84,13 @@
   }
   async function openDetail(event) {
     if (range === "month" || event.extendedProps.kind === "group") {openDay(event.start); return;}
+    if (event.extendedProps.url && !event.extendedProps.detailUrl) {location.assign(detailLink(event.extendedProps.url)); return;}
     const current = ++detailNumber;
     printButton.disabled = true;
     document.getElementById('calendar-session-menu')?.replaceChildren();
     detailBadges.replaceChildren();
     document.getElementById("calendar-detail-title").textContent = event.title;
-    detailBody.replaceChildren(node("p", "Loading session..."));
+    detailBody.replaceChildren(node("p", `Loading ${labels.session.toLowerCase()}...`));
     if (!dialog.open) dialog.showModal();
     try {
       const response = await fetch(event.extendedProps.detailUrl, {headers:{Accept:"application/json"}});
@@ -92,6 +106,7 @@
         line.append(icon, node('span', text)); return line;
       }
       detailBody.replaceChildren(detailLine('calendar', data.time), detailLine('map-pin', [data.location,data.room].filter(Boolean).join(" · ")));
+      if (data.teacher) detailBody.append(detailLine('user', `Teacher: ${data.teacher}`));
       if (data.edit_url || data.booking_url || data.booking_unavailable) {
         const actions = node("div", undefined, "actions calendar-session-actions");
         if (data.booking_url || data.booking_unavailable) {
@@ -130,13 +145,16 @@
       const booked=metric("Seats",`${summary.booked} of ${summary.capacity}`,`${summary.open} seats open`);
       const progress=node("progress"); progress.max=Math.max(1,summary.capacity);progress.value=summary.booked;
       progress.setAttribute("aria-label","Booked seats");booked.append(progress);
-      const payments = metric("Payments",summary.payments.length ? summary.payments.map(p=>money(p.received,p.order__currency)).join(" + ") : "—",
-        summary.payments.length ? `of ${summary.payments.map(p=>money(p.expected,p.order__currency)).join(" + ")} expected` : "No payments");
-      if (summary.needs_action) payments.append(node('small', `${summary.needs_action} require payment review`, 'calendar-payment-review'));
+      const showPayments = data.show_payments !== false;
+      if (showPayments) {
+        const payments = metric("Payments",summary.payments.length ? summary.payments.map(p=>money(p.received,p.order__currency)).join(" + ") : "—",
+          summary.payments.length ? `of ${summary.payments.map(p=>money(p.expected,p.order__currency)).join(" + ")} expected` : "No payments");
+        if (summary.needs_action) payments.append(node('small', `${summary.needs_action} require payment review`, 'calendar-payment-review'));
+      }
       detailBody.append(metrics,node("h3",`${summary.reservation_count} reservation${summary.reservation_count === 1 ? "" : "s"}`));
       if (data.reservations.length) {
-        const wrap = node("div", undefined, "calendar-roster"), table = node("table"), head = node("tr");
-        for (const label of ["Customer", "Seats", "Payment", ""]) head.append(node("th", label));
+        const wrap = node("div", undefined, showPayments ? "calendar-roster" : "calendar-roster calendar-roster-scheduling"), table = node("table"), head = node("tr");
+        for (const label of ["Customer", "Seats", ...(showPayments ? ["Payment"] : []), ""]) head.append(node("th", label));
         const thead = node("thead"), body = node("tbody"); thead.append(head); table.append(thead,body);
         for (const row of data.reservations) {
           const tr = node("tr");
@@ -144,9 +162,11 @@
           const initials = row.name.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase();
           const name = node('div'); name.append(node('strong',row.name),node('small',`${row.quantity} ${row.quantity === 1 ? "seat" : "seats"}`));
           identity.append(node("span", initials, "calendar-avatar"),name);customer.append(identity);tr.append(customer,node("td",`${row.quantity} ${row.quantity === 1 ? "seat" : "seats"}`));
-          const due = Math.max(0,row.total-row.received);
-          const payment=node("td"), status=node("span",due ? `${money(due,row.currency)} due` : row.payment_status,`calendar-payment-status ${row.payment_status === "Paid" ? "paid" : "pending"}`);
-          payment.append(status);tr.append(payment);
+          if (showPayments) {
+            const due = Math.max(0,row.total-row.received);
+            const payment=node("td"), status=node("span",due ? `${money(due,row.currency)} due` : row.payment_status,`calendar-payment-status ${row.payment_status === "Paid" ? "paid" : "pending"}`);
+            payment.append(status); tr.append(payment);
+          }
           const cell = node("td"), actions = node("div", undefined, "calendar-row-actions"), link = node("a", undefined, "button icon-button"); link.href = detailLink(row.url);link.setAttribute("aria-label",`View reservation for ${row.name}`); link.title = "View reservation";
           const viewIcon = node("i"); viewIcon.setAttribute("data-lucide", "eye"); viewIcon.setAttribute("aria-hidden", "true"); link.append(viewIcon); actions.append(link);
           cell.append(actions); tr.append(cell);
@@ -169,7 +189,7 @@
             const icon = node("i"); icon.setAttribute("data-lucide", "trash-2"); icon.setAttribute("aria-hidden", "true"); cancel.append(icon);
             cancel.addEventListener("click", () => editInCalendar(row.cancel_url, "Cancel reservation")); actions.append(cancel);
           }
-          ["Customer", "Participants", "Payment", ""].forEach((label, index) => tr.children[index].setAttribute("data-label", label));
+          ["Customer", "Participants", ...(showPayments ? ["Payment"] : []), ""].forEach((label, index) => tr.children[index].setAttribute("data-label", label));
           body.append(tr);
         }
         wrap.append(table); detailBody.append(wrap);
@@ -191,15 +211,20 @@
       }
     }
   }
-  document.getElementById("calendar-detail-close").addEventListener("click", () => dialog.close());
-  printButton.addEventListener("click", () => {if (dialog.open && !printButton.disabled) window.print();});
-  dialog.addEventListener("close", () => {detailNumber++;});
+  document.getElementById("calendar-detail-close")?.addEventListener("click", () => dialog.close());
+  printButton?.addEventListener("click", () => {if (dialog.open && !printButton.disabled) window.print();});
+  dialog?.addEventListener("close", () => {detailNumber++;});
+  const touchLayout = window.matchMedia?.('(max-width: 767px), (pointer: coarse)');
+  const compactSlots = () => config.compactSlots && !touchLayout?.matches;
+  const compactEvent = event => compactSlots() && range !== 'month' && event.extendedProps.url
+    && new Date(event.end) - new Date(event.start) <= 30 * 60 * 1000;
   const calendar = EventCalendar.create(root, {
     view:viewName(), date:anchorDate,
+    firstDay:config.firstDay || 0,
     timeZone:"UTC", headerToolbar:false, height:"680px", allDaySlot:false, nowIndicator:false, dayMaxEvents:true, slotEventOverlap:false,
     editable:false, selectable:false, eventStartEditable:false, eventDurationEditable:false,
-    scrollTime:"09:00:00", slotMinTime:"09:00:00", slotMaxTime:"19:00:00", flexibleSlotTimeLimits:true,
-    slotDuration:"01:00:00", snapDuration:"00:30:00", slotHeight:48, slotLabelInterval:"01:00:00",
+    scrollTime:"09:00:00", slotMinTime:config.slotMinTime || "09:00:00", slotMaxTime:"19:00:00", flexibleSlotTimeLimits:true,
+    slotDuration:config.slotDuration || "01:00:00", snapDuration:"00:30:00", slotHeight:compactSlots() ? 24 : 48, slotLabelInterval:"01:00:00",
     slotWidth:Math.max(88,Math.floor((root.clientWidth-180)/10)), resources:config.resources,
     datesSet(info) {
       if (pendingNavigation) {anchorDate=info.view.currentStart.toISOString().slice(0,10);pendingNavigation=false;}
@@ -212,12 +237,18 @@
         const current = ++requestNumber;
         if (controller) controller.abort(); controller = new AbortController();
         error.hidden = true; count.textContent = "Loading..."; updateSummary({unpaid:"...",balance:"...",empty:"..."});
-        if (!selected.size) {success([]); updateSummary(); count.textContent="No workshops selected"; return;}
+        const cached = initialEvents;
+        initialEvents = undefined;
+        if (cached && config.initialWindow?.[0] === info.startStr.slice(0,10) && config.initialWindow?.[1] === info.endStr.slice(0,10)) {
+          success(displayEvents(cached)); count.textContent = `${cached.length} events`; return;
+        }
+        if (config.filterOfferings !== false && !selected.size) {success([]); updateSummary(); count.textContent=`No ${labels.offerings.toLowerCase()} selected`; return;}
         const url = new URL(config.eventsUrl, location.origin);
         url.searchParams.set("start",info.startStr.slice(0,10)); url.searchParams.set("end",info.endStr.slice(0,10));
         url.searchParams.set("location",config.location);
+        url.searchParams.set("date",anchorDate); url.searchParams.set("range",range);
         if (selected.size !== config.offerings.length) for (const id of selected) url.searchParams.append("offering",id);
-        if (hideEmpty.checked) url.searchParams.set("hide_empty","1");
+        if (hideEmpty?.checked) url.searchParams.set("hide_empty","1");
         try {
           const response = await fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}});
           const data = await response.json();
@@ -235,11 +266,17 @@
     eventClassNames({event}) {
       const p=event.extendedProps;
       if (p.kind === 'selection') return ['calendar-pending-slot'];
+      if (p.url) return [p.kind === 'Trial lesson' ? 'event-trial' : p.kind === 'Program session' ? 'event-camp' : p.kind === 'Class' ? 'event-party' : 'event-partial', ...(compactEvent(event) ? ['event-compact'] : [])];
       return [p.kind==="party" ? "event-party" : p.camp ? "event-camp" : p.seats===0 ? "event-empty" : p.seats>=p.capacity/2 ? "event-full" : "event-partial"];
     },
     eventContent({event,timeText}) {
       const p=event.extendedProps;
       if (p.kind === 'selection') return {domNodes:[node('strong',timeText)]};
+      if (p.url) {
+        const kind = {Lesson: labels.lesson, 'Trial lesson': labels.trial || 'Trial lesson', Class: labels.class, 'Program session': labels.program_session}[p.kind] || p.kind;
+        return {domNodes: [node('strong', (p.kind === 'Trial lesson' ? kind + ' · ' : '') + (compactEvent(event) && p.occupancy ? p.occupancy + ' · ' : '') + (p.person || event.title), 'calendar-event-title'),
+          node('span', [timeText, p.teacher || kind, p.occupancy, p.status === 'Draft' ? 'Draft' : ''].filter(Boolean).join(' · '), 'calendar-event-meta')]};
+      }
       const bookings = `${p.bookings || 0} booking${p.bookings === 1 ? "" : "s"}`;
       if (range === "week") {
         const size=p.kind === "group" ? p.size : 1;
@@ -257,11 +294,13 @@
     eventClick:({event}) => {if (event.extendedProps.kind !== 'selection') return openDetail(event);},
     eventDidMount({el,event}) {
       if (event.extendedProps.kind === 'selection') return;
-      el.tabIndex=0; el.setAttribute("role","button"); el.setAttribute("aria-label",`${event.title}, ${event.extendedProps.location}, ${event.extendedProps.seats} of ${event.extendedProps.capacity} participants, ${event.extendedProps.bookings || 0} booking${event.extendedProps.bookings === 1 ? "" : "s"}`);
+      const p = event.extendedProps;
+      el.tabIndex=0; el.setAttribute("role", p.url && !p.detailUrl ? "link" : "button");
+      el.setAttribute("aria-label", p.url ? [p.kind === 'Trial lesson' ? labels.trial || 'Trial lesson' : '', event.title, p.person, p.teacher, p.status, p.location, p.zone].filter(Boolean).join(', ') : `${event.title}, ${p.location}, ${p.seats} of ${p.capacity} participants, ${p.bookings || 0} booking${p.bookings === 1 ? "" : "s"}`);
       el.addEventListener("keydown",e=>{if(e.key==="Enter" || e.key===" "){e.preventDefault();openDetail(event);}});
     },
     dateClick(info) {
-      if (range === "month" || info.allDay || !document.getElementById("calendar-add-session")) {
+      if (range === "month" || info.allDay || config.slotCreation === false || !document.getElementById("calendar-add-session")) {
         openDay(info.dateStr || info.date);
         return;
       }
@@ -295,7 +334,7 @@
   });
   function savedInCalendar(result) {
     if (dialog.open) dialog.close();
-    if (result?.session_created) document.getElementById("calendar-hide-empty").checked = false;
+    if (result?.session_created && hideEmpty) hideEmpty.checked = false;
     calendar.refetchEvents();
     count.textContent = "Saved. Updating calendar...";
     const notice = document.getElementById("calendar-save-status");
@@ -309,6 +348,11 @@
     if (dialog.open) dialog.close();
     window.BookingCalendarEditor.open({url, title, onSaved: savedInCalendar});
   }
+  document.querySelectorAll('[data-calendar-popup]').forEach(link => link.addEventListener('click', event => {
+    event.preventDefault();
+    document.getElementById('calendar-new-menu')?.hidePopover();
+    editInCalendar(link.href, link.textContent.trim());
+  }));
   const addSession = document.getElementById("calendar-add-session");
   let selectedStart, selectedLocation;
   const newMenu = document.getElementById("calendar-new-menu");
@@ -372,7 +416,7 @@
     root.dataset.range=range;
     calendar.setOption("view",viewName());
     calendar.setOption("date",anchorDate);
-    calendar.setOption("height",range === "day" && !config.location ? "480px" : "680px");
+    calendar.setOption("height",range === "day" && resourceDay() ? "480px" : "680px");
     calendar.refetchEvents();
     document.querySelectorAll("[data-calendar-range]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.calendarRange===range)));
     syncUrl();
@@ -392,7 +436,11 @@
     selected.clear(); const all=button.dataset.calendarFilter==="all";
     document.querySelectorAll("#calendar-offerings input").forEach(input=>{input.checked=all;if(all)selected.add(input.value);});calendar.refetchEvents();
   }));
-  hideEmpty.addEventListener("change",()=>calendar.refetchEvents());
+  hideEmpty?.addEventListener("change",()=>calendar.refetchEvents());
   document.getElementById("calendar-retry").addEventListener("click",()=>calendar.refetchEvents());
+  if (config.compactSlots) touchLayout?.addEventListener('change', () => {
+    calendar.setOption('slotHeight', compactSlots() ? 24 : 48);
+    calendar.refetchEvents();
+  });
   setRange();
 })();

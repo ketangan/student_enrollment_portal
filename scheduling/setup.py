@@ -63,7 +63,24 @@ def build_form(profile, kind, data=None, pk=None, offering_pk=None):
         from .capabilities import has_capability
         from .workshop_schedule import WorkshopScheduleForm
         if has_capability(profile, "reservations"):
-            form.schedule_form = WorkshopScheduleForm(data, profile=profile, prefix="schedule")
+            from .group_lessons import scheduling_only, configure_teacher_fields
+            if scheduling_only(profile):
+                from .workshop_schedule import NewSessionForm
+                locations = staff_locations(profile)
+                selected = str((data or {}).get("location", ""))
+                location = locations.filter(pk=int(selected)).first() if selected.isdecimal() and len(selected) < 19 else locations.first()
+                if location:
+                    form.instance.location = location
+                    form.initial["location"] = location.pk
+                    if locations.count() == 1:
+                        from django import forms
+                        form.fields["location"].disabled = True
+                        form.fields["location"].widget = forms.HiddenInput()
+                    form.fields['description'].widget.attrs['rows'] = 2
+                    form.schedule_form = NewSessionForm(data, offering=form.instance, action="create", split_start=True)
+                    configure_teacher_fields(form.schedule_form, profile, required=True)
+            else:
+                form.schedule_form = WorkshopScheduleForm(data, profile=profile, prefix="schedule")
     return form
 
 
@@ -115,6 +132,10 @@ def save_setup(user, school_slug, kind, data, pk=None, offering_pk=None):
                             for session in sessions:
                                 session.save()
                                 _audit(user, profile, session, {}, "add")
+                            from .group_lessons import scheduling_only
+                            if scheduling_only(profile):
+                                instance.is_published = True
+                                instance.save(update_fields=["is_published"])
                 except ValidationError as exc:
                     form.instance.pk = None
                     form.add_error(None, exc.messages)

@@ -47,6 +47,7 @@ def affected(profile, session):
 def revision(session, items):
     return digest({"session": {"start": str(session.starts_at), "end": str(session.ends_at),
         "room": session.room_id, "capacity": session.capacity, "published": session.is_published,
+        "teacher": session.teacher_id, "lesson_service": session.lesson_service_id,
         "canceled": str(session.canceled_at), "series": str(session.series_id)}, "bookings": [{"id": item.pk, "state": item.state,
         "start": str(item.starts_at), "end": str(item.ends_at), "room": item.room_id,
         "quantity": item.quantity, "net": item.net_received, "total": item.effective_total,
@@ -62,6 +63,9 @@ class SessionChangeForm(staff_notifications.NotificationFormMixin, forms.Form):
         source = WorkshopSessionForm(instance=copy(session), offering=session.offering)
         self.instance = source.instance
         self.fields = source.fields
+        # This reviewed move changes dates/seats, not the class's teaching assignment.
+        self.fields.pop("teacher", None)
+        self.fields.pop("lesson_service", None)
         self.fields["starts_at"].label = "Date and time"
         self.fields["room"].widget = forms.HiddenInput()
         self.initial.update(source.initial)

@@ -55,7 +55,46 @@ The first four were corrected from non-demo to demo during the November 9, 2026 
 
 School onboarding is separate from releasing code. Create the customer in production and apply its reviewed YAML and database-backed configuration. Do not copy sample students, bookings, test payments, demo passwords or access tokens. The old in-place Convert to Customer action is disabled on a dedicated demo deployment because it cannot move data between databases.
 
-### Features Awaiting Customer Approval
+### Staged Customer Rollout (December 3 Planning)
+
+Keep one shared application, independent demo/production databases, and explicit
+per-school capabilities/preferences. Do not fork themes or business logic per
+customer. This is the rollout plan, not a statement that these tenants have been
+provisioned or these capabilities have been deployed:
+
+| Workspace | Purpose | Activation boundary |
+| --- | --- | --- |
+| Enrollment Request Demo, demo | Broad showcase of approved, working modules with clean sample data | Enable modules deliberately; it need not mirror a live client's settings |
+| Separate SBMC review school, demo | Emily tests tags/Broadcast and later trial scheduling in her familiar admin interface | Separate school, memberships and synthetic sample data; do not modify live SBMC or redirect its trial form |
+| SBMC, production | Existing real enrollment, communications and trial flow | Keep new capabilities off until explicit acceptance and a reviewed production release |
+| Plushie, demo | Continue customer acceptance testing | Preserve current testing configuration while onboarding a separate production school |
+| Plushie, production, when approved | Real bookings and studio operations | Apply approved settings, credentials and real imports; complete the existing go-live checklist |
+| Brigitte, demo / eventual production | Prospect demo now; separate real school only after agreement | Do not convert the demo database or transfer sample data, demo credentials or access tokens |
+
+December 3 local status: `south-bay-music-review` now exists on the existing local
+preview database with isolated staff access, safe synthetic data and Tags/Broadcast
+enabled. It has not been provisioned on the hosted demo. Its YAML is demo-only;
+the standard provisioning command rejects it for production. Live SBMC remains
+untouched. See `docs/sbmc-tags-and-trial-demo-plan.md` for the review setup.
+
+New code reaches all demo schools on the demo deployment, but availability and
+active preferences remain school-scoped. Configuration must not silently turn on
+email triggers, bookings or payments. Demo emails can reach real inboxes: use safe
+sample addresses and approved test recipients, not copied live family contacts.
+
+Existing flags are not yet a complete uniform module system. Review each planned
+module's navigation, endpoints, background jobs, permissions and migrations before
+claiming it can be enabled independently. Recipient editing and resend currently
+share the default-off student-tags capability; separating that availability is a
+future configuration decision, not an unrequested change to live clients.
+
+For every release, record the exact code revision and per-school activation list
+in the release tracker. Production promotion is separate from demo deployment and
+from customer onboarding. Even disabled changes need compatibility checks when
+they touch shared UI, services or migrations. Use the release-branch procedure
+below when unapproved code cannot be isolated safely.
+
+### Capability and Release Gates
 
 Prefer the existing scoped capabilities and workflow settings: enable a proposed
 workflow in the demo school's configuration, keeping the production school's

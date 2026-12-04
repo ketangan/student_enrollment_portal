@@ -8,11 +8,12 @@
   <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261115-select-controls">
   <link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261108-theme">
   {% block extra_css %}{% endblock %}
+  {% if trial_brand_css %}<link rel="stylesheet" href="{% static trial_brand_css %}">{% endif %}
 </head>
-<body class="school-public school-journeys">
+<body class="school-public school-journeys{% if trial_brand_css %} lead-form trial-journey{% endif %}">
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="journey-public-header">
-  <a class="journey-brand" href="{% url 'scheduling:school_public' school_slug=business.slug %}">{% if business.logo_url %}<img src="{{ business.logo_url }}" alt="" width="44" height="44">{% endif %}<span>{{ business.display_name }}</span></a>
+  <a class="journey-brand" href="{% if public_home_url %}{{ public_home_url }}{% else %}{% url 'scheduling:school_public' school_slug=business.slug %}{% endif %}">{% if business.logo_url %}<img src="{{ business.logo_url }}" alt="" width="44" height="44">{% endif %}<span>{{ business.display_name }}</span></a>
   <nav class="journey-actions" aria-label="School public pages">
     <a href="{% url 'apply' school_slug=business.slug %}">Enroll</a>
     {% if trial_booking_available or simplified_trial %}<a href="{% url 'scheduling:lesson_trials' school_slug=business.slug %}">Book a trial</a>{% endif %}

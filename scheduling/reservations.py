@@ -35,13 +35,13 @@ def ensure_studio_available(location_id, start, end, exclude=None):
 
 def available_party_slots(slots, location_id, exclude=None):
     """Filter advertised times in one query; group capacity is checked on review."""
-    from .lessons import scheduled_lessons
+    from .lessons import capacity_lessons
     window = dict(starts_at__lt=OuterRef("slot_end"), ends_at__gt=OuterRef("starts_at"))
     claims = active_claims().exclude(pk=exclude).filter(**window)
     room_claims = claims.filter(room_id=OuterRef("package__room_id"))
     sessions = Session.objects.filter(is_published=True, **window)
     occurrences = ReservationOccurrence.objects.filter(reservation__in=active_claims().exclude(pk=exclude), **window)
-    lessons = scheduled_lessons().filter(**window)
+    lessons = capacity_lessons().filter(**window)
     return slots.annotate(
         studio_blocked=Exists(studio_claims(location_id, OuterRef("starts_at"), OuterRef("slot_end"), exclude)),
         room_claimed=Exists(room_claims),
@@ -136,6 +136,8 @@ def ensure_session_capacity(item, session, starts_at, ends_at, room_id):
         raise ValidationError("This session has changed since the quote was created.")
     if session_places_taken(session, item.pk) + item.quantity > session.capacity:
         raise ValidationError("There are not enough places left for this whole group.")
+    from .group_lessons import validate_class_session
+    validate_class_session(session, booking=True)
 
 
 def ensure_capacity(item):
@@ -165,12 +167,12 @@ def ensure_party_capacity(room, starts_at, ends_at, quantity, *, exclusive, spac
     claims = active_claims().exclude(pk=exclude)
     ensure_studio_available(room.location_id, starts_at, ends_at, exclude)
     if space == "studio":
-        from .lessons import scheduled_lessons
+        from .lessons import capacity_lessons
         window = dict(starts_at__lt=ends_at, ends_at__gt=starts_at)
         if (claims.filter(room__location_id=room.location_id, **window).exists()
                 or Session.objects.filter(offering__location_id=room.location_id, is_published=True, **window).exists()
                 or ReservationOccurrence.objects.filter(reservation__in=claims, session__offering__location_id=room.location_id, **window).exists()
-                or scheduled_lessons().filter(series__location_id=room.location_id, **window).exists()):
+                or capacity_lessons().filter(series__location_id=room.location_id, **window).exists()):
             raise ValidationError("The full studio is not available at that time.")
     from .lessons import validate_lesson_room
     validate_lesson_room(room.pk, starts_at, ends_at)

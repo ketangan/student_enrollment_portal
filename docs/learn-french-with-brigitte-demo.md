@@ -1,10 +1,30 @@
-# Learn French with Brigitte: Local Demo
+# Learn French with Brigitte: Demo Handoff
 
 Prepared for local owner review on November 29, 2026. The owner has now approved
 including this demo in the main release batch; the final full regression passed
-as recorded in `docs/release-tracker.md`. Hosted deployment/provisioning and inbox
-checks remain pending. Nothing has been sent to Brigitte. Customer private-lesson
+as recorded in `docs/release-tracker.md`. Hosted account/program provisioning and
+one-click admin access were completed December 2, 2026, using the existing
+deployed code. Clean hosted sample data and inquiry/registration walkthrough
+checks are now complete. Inbox delivery remains disabled and unverified.
+Nothing has been sent to Brigitte. Customer private-lesson
 self-booking is excluded. Existing SBMC and Plushie workflow defaults are unchanged.
+
+## Hosted Review (December 2)
+
+- Overview: https://demo.mypontora.com/demo/brigitte-demo/
+- Admin access: retrieve the existing enrollment link from hosted Ops; expires
+  December 16. Do not commit bearer tokens or replace the link unnecessarily.
+- 25 registrations and 25 inquiries: 24 configured fictional students plus one
+  clean record from each end-to-end form check. All sample emails use `.invalid`.
+  Includes 10 enrolled registrations, waitlisted/in-review/follow-up records,
+  historical submissions, a converted lead and saved staff notes.
+- Desktop 1440x1000 and phone-sized 390x844 Chromium review completed for the
+  admin and customer walkthrough. Form submissions, search, status/notes/follow-up,
+  report ranges/totals, CSV exports, login scope and four integration layouts
+  checked. These are desktop browser simulations, not physical-phone tests.
+- Ready to share for inquiry/registration review. Outgoing email, payments and
+  private self-booking remain disconnected; do not promise those in the email.
+  No email has been sent to Brigitte. No production deployment or school changes.
 
 ## Admin Alignment (November 29, Local Review)
 
@@ -246,7 +266,18 @@ This does not disable an existing profile: explicitly set that school's
 Email is now enabled on the local school, so the sample seed will deliberately
 refuse a rerun. Do not disable delivery or weaken its guard just to reseed.
 
-## Hosted Database Setup (Not Yet Run)
+## Hosted Database Setup
+
+December 2 status: provisioned on demo with email delivery left disabled, using
+the command below without `--enable-email` or `--notification-email`. Four programs
+and the school-only `brigitte_admin` owner exist. Sample customers were added in
+the separate approved import below; no schedules were imported. The generated
+one-click enrollment login expires December 16, 2026
+and is available in hosted Ops. Keep its bearer token out of repository files.
+Password-free login, access isolation and all seven public pages were checked.
+Subsequent public inquiry and registration submissions also passed. Email delivery
+has not been enabled or tested.
+See the release tracker for job IDs and the deployed revision.
 
 On the demo service, after the approved code is deployed and normal migrations
 have completed, securely set `PONTORA_INITIAL_ADMIN_PASSWORD` for the new owner.
@@ -275,6 +306,20 @@ then apply and verify. Never migrate the demo's synthetic customers to productio
 The local scheduling profile is enabled; form provisioning alone creates no
 teachers, students, availability or lesson fixtures.
 Other schools' defaults remain unchanged.
+
+### Hosted Sample Import
+
+Use `seed_hosted_enrollment_demo --school learn-french-with-brigitte --dry-run`,
+then repeat without `--dry-run` after reviewing the result. It requires an already
+provisioned, active demo on the demo deployment, with email/payments disconnected.
+It consumes `demo_seed.hosted_students` and reuses the existing enrollment builder;
+it never creates logins, schedules or program changes. Repeat runs preserve edits.
+The original local seed remains local-only.
+
+The December 2 import used the tested command source in an isolated Render job
+and a temporary reviewed YAML via `--config-file`, because the new operator
+command/config have not been pushed yet. See the release tracker for source hash,
+job IDs and the 42-test result. Do not execute the local seed on hosted services.
 
 ## Review Steps
 

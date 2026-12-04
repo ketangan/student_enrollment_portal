@@ -9,7 +9,15 @@ body.dash-mint .settings-page { --dash-muted: #3d7066; --dash-primary: #047857; 
 .settings-tabs .settings-tab:focus-visible { outline:2px solid var(--dash-primary); outline-offset:-3px; }
 .settings-panel { display:none; }
 .settings-panel.active { display:block; }
-.settings-page { min-width:0; }
+.settings-page { min-width:0; font-size:13px; line-height:1.5; letter-spacing:0; }
+.settings-page .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.settings-page :is(button,input,select,textarea) { font-family:inherit; }
+.settings-page .dash-action-btn { min-height:44px; box-sizing:border-box; }
+.settings-panel > .settings-surface { margin-bottom:20px; }
+.settings-general-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:20px; max-width:680px; }
+.settings-page .school-team.settings-wide-form { max-width:none; }
+.settings-page .school-team .team-create-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:16px; align-items:end; }
+.school-team .team-create-form > div { min-width:0; }
 .settings-page .settings-group { background:var(--dash-card); border:1px solid var(--dash-border); margin:0 0 20px; padding:0; }
 .settings-group-header, .settings-group-body, .settings-group-footer { padding:20px 24px; }
 .settings-group-header, .settings-group-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px 20px; }
@@ -21,6 +29,12 @@ body.dash-mint .settings-page { --dash-muted: #3d7066; --dash-primary: #047857; 
 .settings-page .settings-group .table-wrap { border:0; border-radius:0; padding:0; box-shadow:none; }
 .settings-page .settings-group table { width:100%; min-width:0; table-layout:fixed; }
 .settings-page .settings-group :is(td,th) { padding:12px 24px; overflow-wrap:anywhere; }
+.settings-page .settings-team-table { border-collapse:collapse; color:var(--dash-muted); font-size:13px; }
+.settings-page .settings-team-table th { text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0; border-bottom:1px solid var(--dash-border); }
+.settings-page .settings-team-table td { border-bottom:1px solid var(--dash-border); }
+.settings-page .settings-team-table tr:last-child td { border-bottom:0; }
+.settings-page .settings-team-table .icon-button { width:44px; height:44px; padding:10px; }
+.settings-page .settings-group .table-wrap { overflow-x:auto; }
 .settings-page .settings-wide-form { width:100%; max-width:none; }
 .settings-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
 .settings-row-actions form { margin:0; }
@@ -44,7 +58,8 @@ body.dash-mint .settings-page { --dash-muted: #3d7066; --dash-primary: #047857; 
 .settings-dialog::backdrop { background:#0006; }
 .settings-page .settings-dialog h2 { margin:0; font-size:18px; }
 .settings-page .settings-dialog h3 { margin:0 0 8px; font-size:13px; }
-.settings-page .settings-dialog .icon-button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:10px; }
+.settings-page .settings-dialog .icon-button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:10px; color:var(--dash-text); background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; cursor:pointer; }
+.settings-page .settings-dialog .icon-button:focus-visible { outline:2px solid var(--dash-primary); outline-offset:2px; }
 .settings-dialog .icon-button svg { width:18px; height:18px; }
 .settings-dialog .team-controls > section { padding:16px 0; border-top:1px solid var(--dash-border); }
 .settings-dialog .team-controls form { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
@@ -60,14 +75,19 @@ body.dash-mint .settings-page { --dash-muted: #3d7066; --dash-primary: #047857; 
 .settings-dialog .team-location-options { border-top:1px solid var(--dash-border); }
 .settings-dialog .team-location-menu input[type=checkbox] { width:20px; height:20px; margin:0; }
 @media(max-width:1000px) {
-  .settings-page .settings-team-table :is(th,td):nth-child(6) { display:none; }
+  .settings-page .settings-team-table .team-added { display:none; }
   .settings-page .settings-team-table :is(th,td) { padding:12px; }
   .settings-page .settings-team-table th:last-child { width:76px; }
 }
 .settings-page .settings-heading { margin-bottom:20px; }
 .settings-page .settings-heading h1 { font-size:20px; line-height:normal; font-weight:700; margin:0 0 4px; }
 .settings-page .settings-heading p { font-size:13px; color:var(--dash-muted); margin:0; }
-.settings-surface { background:var(--dash-card); padding:24px; }
+.settings-surface { box-sizing:border-box; min-width:0; background:var(--dash-card); padding:24px; }
+.settings-page .settings-surface h2 { font-size:15px; line-height:1.5; margin:0 0 16px; }
+.settings-override-field { display:grid; grid-template-columns:210px minmax(0,1fr); gap:10px 24px; align-items:start; padding:14px 20px; }
+.settings-override-field:not(:last-child) { border-bottom:1px solid var(--dash-border); }
+.settings-override-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11px; min-width:0; }
+.settings-page .settings-override-form { max-width:none; }
 .settings-section { padding:24px 0; border-bottom:1px solid var(--dash-border); }
 .settings-section:first-child { padding-top:0; }
 .settings-section:last-child { border-bottom:0; }
@@ -113,6 +133,7 @@ body.dash-mint .settings-page { --dash-muted: #3d7066; --dash-primary: #047857; 
 .settings-switch input:focus-visible + span { outline:2px solid var(--dash-primary); outline-offset:3px; }
 .settings-switch input:disabled + span { opacity:.5; }
 @media(max-width:600px) {
+  .settings-override-field { grid-template-columns:minmax(0,1fr); padding:16px; }
   .settings-page .settings-dialog { padding:16px; }
   .settings-dialog .team-create-form { grid-template-columns:minmax(0,1fr); }
   .settings-group-header, .settings-group-body, .settings-group-footer { padding:16px; }

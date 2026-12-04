@@ -64,6 +64,7 @@ _FEATURE_MIN_PLAN: dict[str, str] = {
 _OPERATOR_ONLY_FLAGS: frozenset[str] = frozenset({
     "broadcast_enabled",
     "enable_email_branding",
+    "student_tags_enabled",
 })
 
 ALL_FLAGS = list(_FEATURE_MIN_PLAN.keys()) + list(_OPERATOR_ONLY_FLAGS)

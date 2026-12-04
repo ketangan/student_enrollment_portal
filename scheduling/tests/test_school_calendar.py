@@ -58,16 +58,65 @@ def test_calendar_and_list_preserve_filters_and_show_same_week(calendar):
     assert listed.context["schedule_range"] == "week"
 
 
+def test_calendar_is_default_when_enabled(calendar):
+    response = calendar.client.get(url(calendar, "school_schedule"))
+    assert response.status_code == 200
+    assert response.context["schedule_view"] == "calendar"
+    assert response.context["schedule_range"] == "week"
+    assert b'id="booking-calendar"' in response.content
+    assert b'scheduling/calendar.js' in response.content
+    assert b'scheduling/school-calendar.js' not in response.content
+    assert 'scheduling/calendar_surface.html' in [template.name for template in response.templates]
+    assert response.context['calendar_config']['compactSlots'] is True
+    assert response.content.count(b'id="schedule-filter"') == 1
+    assert b'popovertarget="calendar-filters"' in response.content
+    assert 'scheduling/school/schedule_filters.html' in [t.name for t in response.templates]
+
+
+def test_group_class_opens_shared_reservation_roster(calendar):
+    from scheduling.tests.test_group_classes import group
+    s = calendar
+    item = group(vars(s))
+    item.full_clean()
+    item.save()
+    response = page(s, date='2030-01-07', range='day')
+    assert response.context['calendar_ui']['reservation_details']
+    event = response.context['calendar_config']['events'][0]['extendedProps']
+    assert event['occupancy'] == '0/4 seats'
+    assert '/calendar/session/' in event['detailUrl']
+    assert b'id="calendar-detail"' in response.content
+    assert b'scheduling/calendar-editor.js' in response.content
+
+
+def test_empty_group_classes_keep_teacher_filter_and_canceled_classes_disappear(calendar):
+    from scheduling.tests.test_group_classes import group
+    s = calendar
+    item = group(vars(s)); item.full_clean(); item.save()
+    filtered = page(s, date='2030-01-07', range='day', teacher=s.teacher.pk)
+    assert filtered.context['calendar_ui']['filters_label'] == s.teacher.name
+    assert len(filtered.context['calendar_config']['events']) == 1
+    assert filtered.context['calendar_config']['events'][0]['extendedProps']['occupancy'] == '0/4 seats'
+    item.canceled_at = item.starts_at - timedelta(days=1); item.save()
+    assert not page(s, date='2030-01-07', range='day').context['calendar_config']['events']
+
+
 def test_list_toggle_does_not_change_upcoming_scope(calendar):
     target = url(calendar, "school_schedule")
-    response = calendar.client.get(target)
-    assert response.context["schedule_list_url"] == target
+    response = calendar.client.get(target, {"view": "list"})
+    assert response.context["schedule_view"] == "list"
+    assert response.context["schedule_list_url"] == target + "?view=list"
     assert response.context["schedule_range"] == ""
 
 
 def test_reset_filters_preserves_calendar_view(calendar):
     response = page(calendar, teacher=calendar.teacher.pk)
     target = url(calendar, "school_schedule") + '?location=&amp;view=calendar'
+    assert f'href="{target}" aria-label="Reset filters"'.encode() in response.content
+
+
+def test_reset_filters_preserves_explicit_list_view(calendar):
+    response = page(calendar, view="list", teacher=calendar.teacher.pk)
+    target = url(calendar, "school_schedule") + '?location=&amp;view=list'
     assert f'href="{target}" aria-label="Reset filters"'.encode() in response.content
 
 
@@ -98,6 +147,7 @@ def test_calendar_is_opt_in_and_feature_scoped(calendar):
     s.profile.calendar_enabled = False
     s.profile.save(update_fields=["calendar_enabled"])
     assert page(s).context["schedule_view"] == "list"
+    assert s.client.get(url(s, "school_schedule")).context["schedule_view"] == "list"
     s.profile.calendar_enabled = True
     s.profile.save(update_fields=["calendar_enabled"])
     s.policy["features"] = []
@@ -120,7 +170,7 @@ def test_calendar_includes_past_and_overnight_events_in_location_time(calendar):
     assert len(events) == 1
     assert events[0]["start"] == "2029-11-03T23:30:00"
     assert events[0]["end"] == "2029-11-04T03:30:00"
-    assert s.client.get(url(s, "school_schedule"), {"date": "2029-11-03"}).context["agenda"]
+    assert s.client.get(url(s, "school_schedule"), {"date": "2029-11-03", "view": "list"}).context["agenda"]
 
 
 def test_calendar_rejects_overlarge_result_instead_of_silent_truncation(calendar, monkeypatch):

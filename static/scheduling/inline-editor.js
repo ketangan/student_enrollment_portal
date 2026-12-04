@@ -28,6 +28,8 @@
       }
       if (!content || (!response.ok && response.status !== 400)) throw new Error("Unavailable editor");
       editor.content.replaceChildren(content);
+      window.SessionFields?.mount(content);
+      window.LessonFields?.mount(content);
       const form = content.querySelector("form");
       form.action = editor.url;
       form.querySelectorAll(".actions a").forEach(link => {
@@ -89,7 +91,8 @@
       const row = link.closest("tr") || body?.querySelector("tr");
       const table = (body || link).closest(".table-wrap, .dash-table-scroll");
       let container = panel;
-      if ((row || body) && table && table.scrollWidth > table.clientWidth) {
+      const outside = link.getAttribute("data-inline-placement") === "outside";
+      if ((row || body) && table && (outside || table.scrollWidth > table.clientWidth)) {
         table.after(panel);
       } else if (row || body) {
         container = document.createElement("tr");

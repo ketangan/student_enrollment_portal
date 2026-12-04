@@ -29,6 +29,7 @@ def validate_host(profile, host, location, start, end, exclude=None):
         raise ValidationError("This host already has a visit at that time.")
     teacher = LessonTeacher.objects.filter(profile=profile, booking_host=host).first()
     if teacher:
+        validate_class_host(teacher, location, start, end)
         for lesson in LessonOccurrence.objects.filter(series__teacher=teacher, state="scheduled",
                 starts_at__lt=end+timedelta(hours=4), ends_at__gt=start-timedelta(hours=4)).select_related("series"):
             gap = max(teacher.buffer_minutes, lesson.series.snapshot.get("buffer_minutes", 0))
@@ -41,6 +42,7 @@ def validate_host(profile, host, location, start, end, exclude=None):
 def validate_teacher_mapping(teacher):
     # Check a new link against both existing calendars, not just subsequent bookings.
     for slot in VisitSlot.objects.filter(host=teacher.booking_host, session__is_published=True, session__ends_at__gt=timezone.now()).select_related("session", "program__offering__location"):
+        validate_class_host(teacher, slot.program.offering.location, slot.session.starts_at, slot.session.ends_at)
         for lesson in LessonOccurrence.objects.filter(series__teacher_id=teacher.pk, state="scheduled",
                 starts_at__lt=slot.session.ends_at+timedelta(hours=4),
                 ends_at__gt=slot.session.starts_at-timedelta(hours=4)).select_related("series"):
@@ -49,6 +51,15 @@ def validate_teacher_mapping(teacher):
                 gap = max(gap, teacher.travel_minutes, lesson.series.snapshot.get("travel_minutes", 0))
             if lesson.starts_at < slot.session.ends_at+timedelta(minutes=gap) and lesson.ends_at+timedelta(minutes=gap) > slot.session.starts_at:
                 raise ValidationError("Resolve overlapping visits and lessons before linking this host.")
+
+
+def validate_class_host(teacher, location, start, end):
+    from .group_lessons import class_conflict, occupied_classes
+    classes = occupied_classes().filter(teacher=teacher, starts_at__lt=end + timedelta(hours=4),
+        ends_at__gt=start - timedelta(hours=4)).select_related("offering")
+    reason = class_conflict(teacher, location, start, end, classes)
+    if reason:
+        raise ValidationError(reason)
 
 
 def apply_visit_closure(closure, start, end):

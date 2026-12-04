@@ -1,11 +1,9 @@
-<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_role' school.slug m.id %}{% endif %}" {% if not booking_team %}style="display:inline;"{% endif %}>
+<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_role' school.slug m.id %}{% endif %}">
                   {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="role"><input type="hidden" name="member" value="{{ m.pk }}">{{ m.access_form.edit_revision }}{% endif %}
-                  <select name="role" aria-label="Role" {% if not booking_team %}onchange="this.form.submit()"{% endif %}
-                          {% if not booking_team %}style="font-size:12px;padding:3px 6px;border:1px solid var(--dash-border);
-                                 border-radius:5px;background:var(--dash-bg);color:var(--dash-text);"{% endif %}>
+                  <select name="role" aria-label="Role">
                     {% for val, label in m.Role.choices %}
                     <option value="{{ val }}"{% if m.role == val %} selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                   </select>
-                {% if booking_team %}<button type="submit">Save role</button>{% endif %}
+                <button type="submit">Save role</button>
 </form>

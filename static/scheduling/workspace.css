@@ -282,10 +282,44 @@ button:disabled { color: #7b857f; cursor: default; background: #f4f6f4; }
 @media(max-width:540px){.booking-admin .session-start-row:has(.session-end-field[hidden]){grid-template-columns:1fr 1fr;}}
 .booking-admin .session-schedule-section {border-top:1px solid var(--dash-border);padding:12px 0;margin:12px 0 0;}
 .booking-admin .session-schedule-section h3 {margin:0 0 10px;}
+.booking-admin .class-editor .class-details {padding-bottom:8px;}
+.booking-admin .class-details-grid {display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:0 16px;}
+.booking-admin .class-description {margin:0 0 12px;}
+.booking-admin .class-description > summary {display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;font-size:14px;font-weight:600;color:var(--dash-primary);}
+.booking-admin .class-description > summary::-webkit-details-marker {display:none;}
+.booking-admin .class-description .description-open,.booking-admin .class-description[open] .description-closed {display:none;}
+.booking-admin .class-description[open] .description-open {display:inline;color:var(--dash-text);}
+.booking-admin .class-description[open] .form-field {margin-bottom:8px;}
+.booking-admin .class-editor h3 {font-size:16px;margin:0 0 18px;}
+.booking-admin .class-editor .class-schedule {padding-top:20px;border-top:1px solid var(--dash-border);}
+.booking-admin .class-editor .form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;}
+.booking-admin .class-editor .form-field {min-width:0;margin:0 0 18px;}
+.booking-admin .class-editor .form-field:has([name=interval]) {grid-row:auto;}
+.booking-admin .class-editor .form-field:has([name=last_date]) {border-top:0;padding-top:0;}
+.booking-admin .class-editor .form-field > label {display:block;font-size:14px;font-weight:600;margin-bottom:8px;text-transform:none;}
+.booking-admin .class-editor textarea {resize:vertical;min-height:76px;}
+.booking-admin .class-duration {position:relative;}
+.booking-admin .class-duration input {padding-right:48px;}
+.booking-admin .class-duration > span {position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--dash-muted);font-size:13px;pointer-events:none;}
+.booking-admin .class-editor .session-weekdays > div {gap:6px;}
+.booking-admin .class-editor .session-weekdays label,#calendar-editor-body .class-editor .session-weekdays label {width:auto;height:44px;gap:6px;padding:0 10px;border-radius:24px;font-weight:400;}
+.booking-admin .class-editor .session-weekdays input[type=checkbox] {position:static;opacity:1;width:16px;height:16px;min-height:16px;flex:0 0 16px;margin:0;accent-color:var(--dash-primary);}
+.booking-admin .class-editor .session-weekdays label:has(input:checked) {background:#eff6ff;color:var(--dash-primary);border-color:var(--dash-primary);}
+.booking-admin .class-editor .session-weekdays label > span[aria-hidden] {text-transform:uppercase;font-size:12px;}
+.booking-admin .class-date-summary {background:var(--dash-bg,#f3f4f6);border:0;border-radius:8px;padding:14px 16px;margin:0 0 16px;}
+.booking-admin .class-date-summary summary {display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;cursor:pointer;list-style:none;padding:0;color:var(--dash-text);font-size:14px;}
+.booking-admin .class-date-summary summary::-webkit-details-marker {display:none;}
+.booking-admin .class-date-summary summary strong,.booking-admin .class-date-summary [data-recurrence-summary] {display:block;}
+.booking-admin .class-date-summary [data-recurrence-summary] {font-size:13px;font-weight:400;margin-top:5px;}
+.booking-admin .class-see-dates {color:var(--dash-primary);white-space:nowrap;font-size:13px;}
+.booking-admin .class-options {margin:0 0 16px;}
+.booking-admin .class-options > summary {min-height:44px;align-content:center;cursor:pointer;font-size:13px;color:var(--dash-muted);}
+@media(max-width:540px){.booking-admin .class-editor .form-grid,.booking-admin .class-details-grid{grid-template-columns:1fr;}.booking-admin .class-date-summary summary{align-items:flex-start;}.booking-admin .class-editor .session-weekdays > div{gap:6px;}}
 .booking-admin .session-schedule-section > .form-field {margin-bottom:0;}
 .booking-admin .session-schedule-section .weekday-time-row:not([hidden]):not(:has(~ .weekday-time-row:not([hidden]))) {border-bottom:0;}
 .booking-admin .session-repeat-row {display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap;}
-.booking-admin .session-repeat-row .form-field {display:flex;align-items:center;gap:10px;margin:0;}
+.booking-admin .session-repeat-row .form-field {display:flex;align-items:center;gap:10px;margin:0;flex:0 0 auto;width:auto;}
+.booking-admin .session-repeat-row [data-repeat-unit] {white-space:nowrap;}
 .booking-admin .session-repeat-row input {width:70px;}
 .booking-admin .session-end-field {padding-top:0;}
 .booking-admin .session-end-field input {max-width:240px;}

@@ -1,7 +1,9 @@
 {% extends "school_admin/base.html" %}
 {% load audit_labels %}
+{% load static %}
 
 {% block extra_css %}
+{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=4">{% endif %}
 <style>
   /* ── Command bar ─────────────────────────────────────────────── */
   .sub-cmd-bar {
@@ -257,10 +259,11 @@
   </div>
 
   <!-- ── Two-column layout ─────────────────────────────────────── -->
-  <div class="dash-detail-grid">
+  <div class="dash-detail-grid{% if student_tags_enabled %} dash-detail-grid--tags{% endif %}">
+    {% if student_tags_enabled %}{% include 'school_admin/partials/student_tags.html' %}{% endif %}
 
     <!-- ── LEFT: AI Summary + Application + Activity ─────────── -->
-    <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+    <div class="submission-main" style="display:flex;flex-direction:column;gap:14px;min-width:0;">
 
       {% if related_trials %}
       <section aria-labelledby="related-trials-heading">
@@ -1034,6 +1037,8 @@
                 set follow-up (bulk){% if entry.extra.date %}: <strong>{{ entry.extra.date }}</strong>{% endif %}
               {% elif entry.extra.name == "submission_edit" %}
                 edited application data
+              {% elif entry.extra.name == "student_tags_updated" %}
+                updated internal tags
               {% elif scheduling_entry.simplified %}
                 {{ entry|record_audit_summary:'application' }}
               {% elif entry.extra.name %}
@@ -1060,7 +1065,7 @@
     </div><!-- /LEFT -->
 
     <!-- ── RIGHT sidebar ─────────────────────────────────────────── -->
-    <div class="no-print" style="display:flex;flex-direction:column;gap:14px;">
+    <div class="no-print submission-sidebar" style="display:flex;flex-direction:column;gap:14px;">
 
       <!-- 1. Actions (follow-up + tools + meta — consolidated) -->
       <div class="dash-card" style="padding:18px 22px;">
@@ -1146,7 +1151,7 @@
           <strong style="font-size:13px;display:block;">{{ linked_lead.name }}</strong>
           <a href="{% url 'school_lead_detail' school_slug=school_slug lead_id=linked_lead.id %}"
              class="dash-action-btn dash-action-btn--secondary"
-             style="font-size:11px;padding:3px 8px;display:inline-block;margin-top:5px;">
+             style="font-size:11px;padding:3px 8px;margin-top:5px;">
             Open Lead →
           </a>
         </div>

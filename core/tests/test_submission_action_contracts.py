@@ -2,6 +2,7 @@
 import csv
 import io
 import zipfile
+from html.parser import HTMLParser
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -10,7 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import AdminAuditLog, SchoolProgram, SchoolSession, SubmissionFile
+from core.models import AdminAuditLog, Lead, SchoolProgram, SchoolSession, SubmissionFile
 from core.tests.factories import SchoolFactory, SubmissionFactory
 from core.tests.test_settings_edge_cases import _owner_client
 
@@ -38,6 +39,30 @@ def route(school, action, *args):
 def attachment(submission, name, data=b'contents'):
     return SubmissionFile.objects.create(submission=submission, field_key='proof', original_name=name,
         file=SimpleUploadedFile('upload.txt', data), size_bytes=len(data))
+
+
+def test_linked_lead_action_preserves_shared_button_layout(portal):
+    school, client, _ = portal
+    submission = SubmissionFactory(school=school)
+    lead = Lead.objects.create(school=school, name='Linked parent', converted_submission=submission)
+    href = reverse('school_lead_detail', args=[school.slug, lead.pk])
+
+    class LinkParser(HTMLParser):
+        attributes = None
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == 'a' and attrs.get('href') == href:
+                self.attributes = attrs
+
+    response = client.get(route(school, 'detail', submission.pk))
+    assert response.status_code == 200
+    parser = LinkParser()
+    parser.feed(response.content.decode())
+    assert parser.attributes is not None
+    assert 'dash-action-btn' in parser.attributes['class'].split()
+    assert 'display:' not in parser.attributes.get('style', '').replace(' ', '')
+    assert client.get(href).status_code == 200
 
 
 def test_portal_profile_export_filters_and_preserves_csv_values(portal):

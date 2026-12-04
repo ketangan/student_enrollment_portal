@@ -26,6 +26,19 @@ from .models import Location, ReservationOccurrence, Room, SchedulingProfile, Se
 TOKEN_SALT = "scheduling.lesson-preview.v1"
 
 
+def current_occurrences(series):
+    """Resolve each original lesson to its latest time, retaining its history in storage."""
+    records = LessonOccurrence.objects.filter(series__profile_id=series.profile_id).select_related(
+        "series", "issued_credit", "redeemed_credit", "cancellation")
+    rows = list(records.filter(series=series))
+    seen = {row.pk for row in rows}
+    while pending := {row.replacement_id for row in rows if row.replacement_id and row.replacement_id not in seen}:
+        replacements = records.in_bulk(pending)
+        seen.update(pending)
+        rows = [replacements.get(row.replacement_id, row) for row in rows]
+    return sorted({row.pk: row for row in rows}.values(), key=lambda row: (row.starts_at, row.pk))
+
+
 def lesson_access(user, slug, permission="workspace.view", locked=False):
     profile, role = require_access(user, slug, permission, capability="lessons")
     if locked:
@@ -51,7 +64,10 @@ def setup_form(profile, kind, data=None, pk=None):
         from .school_navigation import require_optional_feature
         require_optional_feature(profile, "family_management")
     if kind == "availability":
-        from .school_navigation import workflow_policy
+        from .school_navigation import workflow_policy, navigation_policy
+        if navigation_policy(profile.school)['simplified'] and not workflow_policy(profile.school)['teacher_self_service']:
+            from .weekday_availability import weekday_form
+            return weekday_form(profile, data=data, pk=pk)
         if workflow_policy(profile.school)["teacher_self_service"]:
             from .teacher_availability import availability_form
             return availability_form(profile, data=data, pk=pk)
@@ -70,7 +86,8 @@ def setup_form(profile, kind, data=None, pk=None):
     # immutable gaps saved on existing series, so changing defaults is safe.
     if pk and kind == "students" and LessonSeries.objects.filter(student=instance).exists():
         frozen = ["household"]
-    if pk and kind == "availability" and LessonSeries.objects.filter(teacher=instance.teacher, location=instance.location).exists():
+    if pk and kind == "availability" and (LessonSeries.objects.filter(teacher=instance.teacher, location=instance.location).exists()
+            or Session.objects.filter(teacher=instance.teacher, offering__location=instance.location).exists()):
         frozen = list(form.fields)
     for field in frozen:
         form.fields[field].disabled = True
@@ -87,7 +104,10 @@ def audit(user, profile, instance, action, details):
 def save_lesson_setup(user, slug, kind, data, pk=None):
     profile, _ = lesson_access(user, slug, "setup.edit", locked=True)
     if kind == "availability":
-        from .school_navigation import workflow_policy
+        from .school_navigation import workflow_policy, navigation_policy
+        if navigation_policy(profile.school)['simplified'] and not workflow_policy(profile.school)['teacher_self_service']:
+            from .weekday_availability import save_weekdays
+            return save_weekdays(user, slug, data, pk)
         if workflow_policy(profile.school)["teacher_self_service"]:
             from .teacher_availability import save_availability
             return save_availability(user, profile, data=data, pk=pk)
@@ -107,6 +127,8 @@ def save_lesson_setup(user, slug, kind, data, pk=None):
                     affected = affected.filter(series__teacher=closure.teacher)
                 if affected.exists():
                     raise ValidationError("Scheduled lessons fall within this closure. Cancel or move them explicitly first.")
+                from .group_lessons import validate_class_closure
+                validate_class_closure(closure, start, end)
                 from .visit_resources import apply_visit_closure
                 apply_visit_closure(closure, start, end)
         except ValidationError as exc:
@@ -131,14 +153,21 @@ def scheduled_lessons():
     return LessonOccurrence.objects.filter(state="scheduled")
 
 
+def capacity_lessons():
+    from core.payments.models import PaymentAttempt
+    return LessonOccurrence.objects.filter(Q(state="scheduled") | (
+        Q(state="held") & (Q(series__self_booking__hold_until__gt=timezone.now()) |
+        Q(series__self_booking__order__attempts__state__in=PaymentAttempt.ACTIVE)))).distinct()
+
+
 def validate_lesson_room(room_id, start, end):
-    if room_id and scheduled_lessons().filter(series__room_id=room_id, starts_at__lt=end, ends_at__gt=start).exists():
+    if room_id and capacity_lessons().filter(series__room_id=room_id, starts_at__lt=end, ends_at__gt=start).exists():
         raise ValidationError("This room has a scheduled lesson at that time.")
 
 
 class SlotCalendar:
     """Bounded conflict snapshot shared by staff checks and a day's public slots."""
-    def __init__(self, data, start, end, exclude_ids=()):
+    def __init__(self, data, start, end, exclude_ids=(), exclude_session_ids=()):
         from .reservations import active_claims, studio_claims
         teacher, student, room = (data[k] for k in ["teacher", "student", "room"])
         zone = ZoneInfo(data["location"].timezone_name)
@@ -153,8 +182,13 @@ class SlotCalendar:
             relevant |= Q(series__student=student)
         if room:
             relevant |= Q(series__room=room)
-        self.lessons = list(scheduled_lessons().filter(relevant, series__profile=teacher.profile,
+        self.lessons = list(capacity_lessons().filter(relevant, series__profile=teacher.profile,
             starts_at__lt=end+gap, ends_at__gt=start-gap).exclude(pk__in=exclude_ids).select_related("series"))
+        from .group_lessons import occupied_classes
+        from .capabilities import has_capability
+        self.classes = list(occupied_classes().filter(teacher=teacher,
+            starts_at__lt=end+gap, ends_at__gt=start-gap).exclude(pk__in=exclude_session_ids)
+            .select_related("offering")) if has_capability(teacher.profile, "group_lessons") else []
         self.sessions, self.claims = [], []
         studio_windows = list(studio_claims(data["location"].pk, start, end).values_list("starts_at", "ends_at"))
         self.visits = list(VisitSlot.objects.filter(host_id=teacher.booking_host_id, session__is_published=True,
@@ -169,6 +203,10 @@ class SlotCalendar:
 
     def conflict(self, data, start, end):
         teacher, student, room, location = (data[k] for k in ["teacher", "student", "room", "location"])
+        from .group_lessons import class_conflict
+        reason = class_conflict(teacher, location, start, end, self.classes)
+        if reason:
+            return reason
         for visit in self.visits:
             gap = teacher.buffer_minutes
             if visit.program.offering.location_id != location.pk:

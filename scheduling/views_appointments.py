@@ -2,19 +2,21 @@ import uuid
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.debug import sensitive_post_parameters
 from django_ratelimit.decorators import ratelimit
 
 from core.payments import service as payments
-from . import appointments
+from . import appointments, trial_intake, trial_checkout
 from .appointment_forms import AvailabilityForm, OfferForm, TrialContactForm, OfflineLessonPaymentForm
 from .appointment_models import LessonBookingOffer, LessonBooking
 from .capabilities import has_capability
@@ -29,7 +31,15 @@ from .views_family import private_page
 def _public_trial_context(profile, family=False):
     policy = navigation_policy(profile.school) if not family else {}
     simplified = policy.get("layout") == "school" and policy.get("simplified", False)
-    return {"simplified_trial": simplified,
+    demo_trial = not family and trial_intake.enabled(profile.school)
+    trial_css = ''
+    if demo_trial and profile.school.features.custom_branding_enabled:
+        from core.services.config_loader import load_school_config
+        config = load_school_config(profile.school.slug)
+        trial_css = (config.raw.get('branding', {}).get('custom_css', '') if config else '')
+    return {"simplified_trial": simplified, 'demo_trial': demo_trial,
+        'trial_brand_css': trial_css,
+        'public_home_url': (profile.school.website_url or reverse('school_lead_form', args=[profile.school.slug])) if demo_trial else '',
         "booking_base": "scheduling/appointments/public_base.html" if simplified else "scheduling/family_base.html",
         "trial_classes_enabled": simplified and any(key in policy.get("features", []) and has_capability(profile, key)
             for key in ("workshops", "camps"))}
@@ -78,8 +88,38 @@ def edit_offer(request, school_slug, pk=None):
 def catalogue(request, school_slug, family=False, staff=False):
     staff_context = _staff_trial_context(request, school_slug) if staff else {}
     profile, grant = appointments.booking_scope(school_slug, request.session, family)
+    intake = None
+    offers = appointments.offers(profile, family)
+    if trial_intake.enabled(profile.school) and not family and not staff:
+        try:
+            intake = trial_intake.current(profile.school, request.session)
+        except Http404:
+            return redirect('school_lead_form', school_slug=school_slug)
+        booking = LessonBooking.objects.filter(intake=intake).first()
+        if booking:
+            return redirect('scheduling:trial_payment', school_slug=school_slug, public_id=booking.public_id)
+        offers = offers.filter(service__subject__iexact=intake.subject)
     return render(request, "scheduling/booking_catalogue.html", {"business": profile.school, "grant": grant, "family": family,
-        "offers": appointments.offers(profile, family), **_public_trial_context(profile, family), **staff_context})
+        "offers": offers, 'intake': intake, **_public_trial_context(profile, family), **staff_context})
+
+
+@private_page
+@require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters('access_token')
+@ratelimit(key='ip', rate='10/m', method='POST', block=True)
+def intake_entry(request, school_slug):
+    profile = appointments.booking_profile(school_slug)
+    trial_intake.require_enabled(profile.school)
+    error = ''
+    if request.method == 'POST':
+        try:
+            trial_intake.redeem(profile.school, request.POST.get('access_token', ''), request.session)
+        except ValidationError as exc:
+            error = exc.messages[0]
+        else:
+            return redirect('scheduling:lesson_trials', school_slug=school_slug)
+    return render(request, 'scheduling/appointments/intake_entry.html', {
+        'business': profile.school, 'error': error, **_public_trial_context(profile)}, status=400 if error else 200)
 
 
 def _staff_trial_context(request, school_slug):
@@ -110,8 +150,15 @@ def select_slot(request, school_slug, public_id, family=False, staff=False):
     offer = appointments.get_offer(profile, public_id, family)
     students = authorized_students(grant) if grant else None
     public_context = _public_trial_context(profile, family)
+    intake = trial_intake.current(profile.school, request.session) if public_context['demo_trial'] and not staff else None
+    if intake and offer.service.subject.casefold() != intake.subject.casefold():
+        raise Http404
+    if intake and request.method == 'GET':
+        existing = LessonBooking.objects.filter(intake=intake).first()
+        if existing:
+            return redirect('scheduling:trial_payment', school_slug=school_slug, public_id=existing.public_id)
     availability = TrialAvailability(offer) if public_context["simplified_trial"] else None
-    available_dates = availability.available_dates() if availability else []
+    available_dates = availability.available_dates(limit=None if intake else 7) if availability else []
     first_day = (timezone.now() + timedelta(hours=offer.notice_hours)).astimezone(ZoneInfo(offer.location.timezone_name)).date()
     if availability:
         first_day = available_dates[0] if available_dates else min(availability.first_day, availability.last_day)
@@ -124,6 +171,13 @@ def select_slot(request, school_slug, public_id, family=False, staff=False):
         selection.fields["date"].widget.attrs.update(min=timezone.localdate(timezone=availability.zone).isoformat(),
             max=availability.last_day.isoformat())
     contact = TrialContactForm(request.POST if request.method == "POST" else None) if not family else None
+    booking_data = request.POST
+    if intake:
+        booking_data = intake.contact
+        contact = TrialContactForm(booking_data if request.method == 'POST' else None,
+            initial=intake.contact, require_authority=False)
+        for name in intake.contact:
+            contact.fields[name].widget = forms.HiddenInput()
     if staff and contact:
         contact.fields["contact_name"].label = "Contact name"
         contact.fields["contact_email"].label = "Contact email"
@@ -131,11 +185,13 @@ def select_slot(request, school_slug, public_id, family=False, staff=False):
     error = ""
     if request.method == "POST" and (family or contact.is_valid()):
         try:
-            booking = appointments.confirm_booking(school_slug, request.session, request.POST.get("slot", ""), request.POST, family, public_id,
+            booking = appointments.confirm_booking(school_slug, request.session, request.POST.get("slot", ""), booking_data, family, public_id,
                 actor=request.user if staff else None)
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
+            if intake:
+                return redirect('scheduling:trial_payment', school_slug=school_slug, public_id=booking.public_id)
             return redirect("scheduling:lesson_booking_detail" if staff else "scheduling:lesson_booking_receipt",
                 school_slug=school_slug, public_id=booking.public_id)
     slots = []
@@ -148,8 +204,10 @@ def select_slot(request, school_slug, public_id, family=False, staff=False):
         except ValidationError as exc:
             selection.add_error(None, "; ".join(exc.messages))
     context = {"business": profile.school, "grant": grant, "family": family, "offer": offer, "selection": selection,
-        "form": contact, "slots": slots, "error": error, "available_dates": available_dates,
-        "availability_end": availability.last_day if availability else None, **public_context, **staff_context}
+        "form": contact, 'intake': intake, "slots": slots, "error": error, "available_dates": available_dates,
+        "availability_end": availability.last_day if availability else None,
+        "calendar_dates": [day.isoformat() for day in available_dates] if intake else [],
+        **public_context, **staff_context}
     return render(request, "scheduling/booking_select.html", context,
         status=400 if error or selection.errors or (contact and contact.errors) else 200)
 
@@ -158,10 +216,49 @@ def select_slot(request, school_slug, public_id, family=False, staff=False):
 @require_GET
 def receipt(request, school_slug, public_id):
     booking = appointments.customer_booking(school_slug, request.session, public_id)
+    if booking.intake_id:
+        return redirect('scheduling:trial_payment', school_slug=school_slug, public_id=public_id)
     series = appointments.current_series(booking.series)
     return render(request, "scheduling/booking_receipt.html", {"business": booking.offer.profile.school,
         "booking": booking, "series": series, "item": series.occurrences.first(),
         **_public_trial_context(booking.offer.profile, bool(booking.grant_id))})
+
+
+@private_page
+@require_http_methods(['GET', 'POST'])
+@ratelimit(key='ip', rate='20/m', block=True)
+def trial_payment(request, school_slug, public_id):
+    from core.payments import checkout
+    from core.payments.models import PaymentAttempt
+    booking = appointments.customer_booking(school_slug, request.session, public_id)
+    if not booking.intake_id or not booking.order_id:
+        raise Http404
+    trial_checkout.validate_order(booking.order)
+    active = booking.order.attempts.filter(state__in=PaymentAttempt.ACTIVE).first()
+    if active:
+        trial_checkout.recover_attempt(active)
+    error = ''
+    return_url = request.build_absolute_uri(reverse('scheduling:trial_payment', args=[school_slug, public_id]))
+    if request.method == 'POST':
+        try:
+            attempt = trial_checkout.prepare(booking, return_url)
+            target = checkout.open_checkout(attempt)
+        except ValidationError as exc:
+            error = exc.messages[0]
+        else:
+            return redirect(target or return_url)
+    item = booking.series.occurrences.get()
+    booking.refresh_from_db()
+    amounts = payments.totals(booking.order)
+    active = booking.order.attempts.filter(state__in=PaymentAttempt.ACTIVE).first()
+    hold_expired = booking.hold_until <= timezone.now() and not active
+    ready = item.state == 'held' and not hold_expired
+    return render(request, 'scheduling/appointments/payment.html', {
+        'business': booking.series.profile.school, 'booking': booking, 'item': item,
+        'amounts': amounts, 'due': amounts['outstanding'], 'ready': ready, 'error': error,
+        'hold_expired': hold_expired, 'confirmed': item.state == 'scheduled',
+        'payment_form_url': reverse('scheduling:trial_payment', args=[school_slug, public_id]),
+        **_public_trial_context(booking.series.profile)}, status=400 if error else 200)
 
 
 @private_page

@@ -612,9 +612,9 @@ body.dash-mint .dash-trial-banner { background:#d1fae5; color:#065f46; }
 
 .dash-table-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
 }
 
 .dash-table tr:hover td {
@@ -1131,8 +1131,7 @@ body.dash-midnight .dash-select {
     grid-template-columns: 1fr 1fr;
   }
 }
-/* Shared team panel: keep the enrollment controls independent of host-page styles. */
-.dash-body .school-team { box-sizing: content-box; }
+/* Team tables scroll independently; controls use the shared settings styles. */
 .dash-body .school-team .dash-table-scroll { overflow-x: auto; }
 .dash-body .school-team .dash-table { table-layout: auto; width: 100%; }
 .booking-team .school-team .dash-table { min-width: 980px; }
@@ -1140,13 +1139,6 @@ body.dash-midnight .dash-select {
 .dash-body .school-team .dash-table thead { background: transparent; }
 .dash-body .school-team .dash-table th { height: auto; padding: 0 10px 8px; border-bottom: 1px solid var(--dash-border); }
 .dash-body .school-team .dash-table td { color: var(--dash-text); vertical-align: middle; border-color: #f3f4f6; }
-.dash-body .school-team :is(input, select, button) { min-height: 0; line-height: normal; font-family: Arial, sans-serif; }
-.dash-body .school-team :is(input[type=text], input[type=email]) { box-sizing: content-box; }
-.dash-body .school-team .team-create-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
-.dash-body .school-team .team-create-form input { min-width: 0; }
-@media (max-width: 800px) { .dash-body .school-team .team-create-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 400px) { .dash-body .school-team .team-create-form { grid-template-columns: minmax(0, 1fr); } }
-.dash-body .school-team button { border: 2px outset ButtonBorder; background: ButtonFace; color: ButtonText; border-radius: 7px; white-space: nowrap; }
 .dash-body .school-team .dash-action-btn--primary { background: var(--dash-primary); color: white; }
 .dash-body .school-team .dash-action-btn--danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
 .dash-body .school-team .team-locations-cell { width: 150px; }

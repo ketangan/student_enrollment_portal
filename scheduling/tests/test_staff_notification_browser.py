@@ -1,5 +1,7 @@
 import os
 import re
+from datetime import timedelta
+from zoneinfo import ZoneInfo
 from io import BytesIO
 from pathlib import Path
 
@@ -134,10 +136,19 @@ def test_reservation_edit_reuses_composer_and_previews_unsaved_contact(intake, l
 @pytest.mark.parametrize('action', ['session_edit', 'session_cancel', 'reservation_edit', 'reservation_cancel'])
 def test_calendar_dialog_mounts_same_composer(notifications, live_server, browser_page, width, action):
     s, page = notifications, browser_page
-    item = db_call(lambda: booked(s))
+    def prepare():
+        # Saturday evening locally is Sunday UTC: exercise the week boundary.
+        start = s.session.starts_at.astimezone(ZoneInfo(s.location.timezone_name))
+        start = (start + timedelta(days=(5-start.weekday()) % 7)).replace(hour=17, minute=0, second=0, microsecond=0)
+        s.session.starts_at, s.session.ends_at = start, start + timedelta(hours=1)
+        s.session.save(update_fields=['starts_at', 'ends_at'])
+        s.session.refresh_from_db()
+        return booked(s)
+    item = db_call(prepare)
     sign_in(page, live_server, s.user)
     page.set_viewport_size({'width': width, 'height': 1024})
-    page.goto(live_server.url + url(s, 'workspace') + '?view=calendar&date=' + s.session.starts_at.date().isoformat())
+    local_date = s.session.starts_at.astimezone(ZoneInfo(s.location.timezone_name)).date()
+    page.goto(live_server.url + url(s, 'workspace') + '?view=calendar&date=' + local_date.isoformat())
     page.locator('.ec-event').first.click()
     detail = page.locator('#calendar-detail')
     expect(detail).to_be_visible()

@@ -231,12 +231,17 @@ class Session(models.Model):
     is_published = models.BooleanField(default=False)
     canceled_at = models.DateTimeField(null=True, blank=True)
     series_id = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
+    teacher = models.ForeignKey("LessonTeacher", null=True, blank=True, on_delete=models.PROTECT, related_name="class_sessions")
+    lesson_service = models.ForeignKey("LessonService", null=True, blank=True, on_delete=models.PROTECT)
+    teacher_snapshot = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta:
         ordering = ["starts_at", "pk"]
         constraints = [
             models.CheckConstraint(condition=models.Q(ends_at__gt=models.F("starts_at")), name="scheduling_session_time_valid"),
             models.CheckConstraint(condition=models.Q(capacity__gte=1, capacity__lte=10000), name="scheduling_session_capacity_valid"),
+            models.CheckConstraint(condition=(models.Q(teacher__isnull=True, lesson_service__isnull=True)
+                | models.Q(teacher__isnull=False, lesson_service__isnull=False)), name="session_teacher_service_pair"),
         ]
         indexes = [models.Index(fields=["room", "starts_at", "ends_at"], name="scheduling_room_times")]
 
@@ -278,6 +283,8 @@ class Session(models.Model):
                     errors["room"] = "This room already has a published session at that time."
         if errors:
             raise ValidationError(errors)
+        from .group_lessons import validate_class_session
+        validate_class_session(self)
 
 
 def validate_choice_image(value):
@@ -720,7 +727,7 @@ from .lesson_models import (LessonService, LessonTeacher, LessonAvailability, Le
                             LessonHousehold, LessonStudent, LessonSeries, LessonOccurrence)
 from .credit_models import LessonCreditPolicy, LessonCancellation, LessonCredit, LessonCreditEvent
 from .family_models import FamilyScheduleGrant
-from .appointment_models import LessonBookingOffer, LessonBooking, LessonBookingNotice
+from .appointment_models import LessonBookingOffer, LessonBooking, LessonBookingNotice, TrialIntake
 from .message_models import BookingMessage, BookingMessageAttempt
 from .integration_models import IntegrationConnection
 from .square_models import SquareConnection, SquareAuthorization, SquareLocationMapping, SquareTerminal

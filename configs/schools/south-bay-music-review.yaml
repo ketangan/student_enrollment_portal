@@ -1,0 +1,787 @@
+# Isolated SBMC review snapshot. Shared admin templates/services; never edit live SBMC from this preset.
+schema_version: '1.0'
+override_slots:
+  fees:
+    label: Registration Fees
+    description: Dollar amounts shown on enrollment and lead forms
+    fields:
+    - key: new_student_fee
+      label: New Student Fee
+      hint: Shown when applicant selects 'New student' on the enrollment form
+      default: $125
+      type: text
+    - key: ret_student_fee
+      label: Returning Student Fee
+      hint: Shown when applicant selects 'Returning student' on the enrollment form
+      default: $50
+      type: text
+    - key: trial_lesson_fee
+      label: Trial Lesson Fee
+      hint: Shown in the 'Book a Trial Lesson' form description
+      default: $30
+      type: text
+  booking_urls:
+    label: Booking URLs
+    description: Where leads are sent after submitting the trial lesson form
+    fields:
+    - key: booking_url_default
+      label: Default Booking URL
+      hint: Used when no instrument-specific URL matches
+      default: https://studio.makemusic.app/@southbaymusicconservatory/book/appointments
+      type: url
+    - key: booking_url_piano
+      label: Piano URL
+      hint: Leads selecting Piano are sent here
+      default: https://studio.makemusic.app/@southbaymusicconservatory/book/appointments/da4adf18-37fa-11f0-bba8-8b81bc8b90b7?staff=
+      type: url
+    - key: booking_url_violin
+      label: Violin URL
+      hint: Leads selecting Violin are sent here
+      default: https://studio.makemusic.app/@southbaymusicconservatory/book/appointments/a07707bc-3665-11f0-9e33-8f8cd70f9854?staff=
+      type: url
+    - key: booking_url_viola
+      label: Viola URL
+      hint: Leads selecting Viola are sent here
+      default: https://studio.makemusic.app/@southbaymusicconservatory/book/appointments/d553c0f2-4d84-11f0-b29b-ef5d2665792c?staff=
+      type: url
+    - key: booking_url_cello
+      label: Cello URL
+      hint: Leads selecting Cello are sent here
+      default: https://studio.makemusic.app/@southbaymusicconservatory/book/appointments/ea113b00-7c82-11f0-ac33-b7f9d14c4047?staff=
+      type: url
+  messages:
+    label: Messages & Labels
+    description: Text shown on your forms and confirmation screens
+    fields:
+    - key: enrollment_success_message
+      label: Enrollment success message
+      hint: Shown after the enrollment form is submitted
+      default: Thank you — we've received your registration for South Bay Music Conservatory.
+        We'll be in touch within 1–2 business days to confirm your lesson schedule
+        and next steps.
+      type: textarea
+school:
+  slug: south-bay-music-review
+  display_name: South Bay Music Conservatory
+  website_url: https://www.sbmusicconservatory.com/
+  source_url: https://www.sbmusicconservatory.com/
+branding:
+  custom_css: schools/south-bay-music.css
+  theme:
+    primary_color: '#15B0CC'
+    accent_color: '#15B0CC'
+    background: '#ffffff'
+    card: '#ffffff'
+    text: '#1A1A1A'
+    muted: '#666666'
+    border: '#e0e0e0'
+    radius: 6px
+    font_family: '''Lato'', Helvetica, Arial, sans-serif'
+    heading_font: '''Playfair Display'', Georgia, serif'
+program_field_key: instrument
+form:
+  title: Student Registration
+  submit_button_text: Submit Registration
+  notice:
+    text: If you do not have a confirmed lesson time or need to change a previous
+      time, please visit your
+    link_url: /schools/south-bay-music-review/status/
+    link_text: Application Status page
+    text_after: ' to update your scheduling preferences.'
+    body: This form can be updated as summer and fall scheduling becomes clear. We
+      appreciate everyone's cooperation and flexibility with finding preferred lesson
+      times. Thank you!
+  sections:
+  - title: Enrollment Type
+    fields:
+    - key: lesson_time_status
+      label: Are you a new or returning student?
+      type: radio
+      required: true
+      options:
+      - label: New student
+        value: new_student
+      - label: Returning student
+        value: returning_student
+  - title: Student Information
+    fields:
+    - key: student_last_name
+      label: Student Last Name
+      type: text
+      required: true
+    - key: student_first_name
+      label: Student First Name
+      type: text
+      required: true
+    - key: student_birthday
+      label: Student Birthday
+      type: date
+      required: true
+    - key: student_age
+      label: Student Age
+      type: text
+      required: false
+      hide_if_age_gte: 18
+    - key: instrument
+      label: Instrument
+      type: select
+      required: true
+      options:
+      - label: Piano Lessons
+        value: piano
+      - label: Violin Lessons
+        value: violin
+      - label: Viola Lessons
+        value: viola
+      - label: Cello Lessons
+        value: cello
+  - title: Main Contact
+    fields:
+    - key: preferred_communication
+      label: Preferred Communication Method
+      type: select
+      required: true
+      options:
+      - label: Text
+        value: text
+      - label: Email
+        value: email
+      - label: Call
+        value: call
+    - key: main_contact_relationship
+      label: Relationship to Student
+      type: select
+      required: true
+      options:
+      - label: Mother
+        value: mother
+      - label: Father
+        value: father
+      - label: Guardian
+        value: guardian
+      - label: Self (adult student)
+        value: self
+      - label: Other
+        value: other
+    - key: main_contact_last_name
+      label: Last Name
+      type: text
+      required: true
+    - key: main_contact_first_name
+      label: First Name
+      type: text
+      required: true
+    - key: guardian_email
+      label: Email
+      type: email
+      required: true
+    - key: guardian_phone
+      label: Phone Number
+      type: phone
+      required: true
+  - title: Secondary Contact
+    fields:
+    - key: secondary_contact_on_reminders
+      label: Add a secondary contact for reminders?
+      type: select
+      required: true
+      options:
+      - label: 'No'
+        value: 'no'
+      - label: 'Yes'
+        value: 'yes'
+      - label: Not applicable
+        value: not_applicable
+    - key: secondary_contact_name
+      label: Secondary Contact Name
+      type: text
+      required: false
+    - key: secondary_contact_relationship
+      label: Relationship to Student
+      type: select
+      required: false
+      options:
+      - label: Mother
+        value: mother
+      - label: Father
+        value: father
+      - label: Guardian
+        value: guardian
+      - label: Self
+        value: self
+      - label: Other
+        value: other
+    - key: secondary_contact_phone
+      label: Phone
+      type: phone
+      required: false
+    - key: secondary_contact_email
+      label: Email
+      type: email
+      required: false
+  - title: Address
+    fields:
+    - key: street_address
+      label: Street Address
+      type: text
+      required: true
+    - key: city
+      label: City
+      type: text
+      required: true
+    - key: zipcode
+      label: ZIP Code
+      type: text
+      required: true
+  - title: School & Grade
+    fields:
+    - key: student_school
+      label: Student's School Name
+      type: text
+      required: true
+    - key: grade_level
+      label: Grade Level
+      type: text
+      required: true
+  - title: Additional Information
+    fields:
+    - key: allergies
+      label: Allergies or Medical Conditions
+      type: textarea
+      required: false
+    - key: additional_info
+      label: Additional Information
+      type: textarea
+      required: false
+  - title: Lesson Scheduling Preferences
+    description: If you need a new time slot or are a new student, let us know your
+      scheduling preferences below. We'll do our best to match your request.
+    fields:
+    - key: sched_day_preference
+      label: Weekday or Weekend? (check all that apply)
+      type: multiselect
+      ui: checkboxes
+      required: false
+      options:
+      - label: Weekday
+        value: weekday
+      - label: Weekend
+        value: weekend
+    - key: sched_preferred_timing
+      label: Preferred time of day
+      type: text
+      required: false
+      placeholder: e.g. only after 5pm, mornings preferred
+    - key: sched_days_unavailable
+      label: Days that absolutely don't work
+      type: text
+      required: false
+      placeholder: e.g. Monday mornings, all day Friday
+    - key: sched_preferred_slot
+      label: Ideal day and time (if you have one)
+      type: text
+      required: false
+      placeholder: e.g. Tuesday 4pm
+    - key: sched_preferred_start_week
+      label: Preferred start week
+      type: date
+      required: false
+  - title: Studio Policies & Enrollment Acknowledgment
+    fields:
+    - key: studio_policies
+      label: Studio Policies
+      type: waiver
+      text: Please review the SBMC Studio Policies before completing your registration.
+      link_url: https://drive.google.com/file/d/148ZfUV16hg_vW7RfRfa2F5u7fmydR8Tx/view
+      link_text: View Studio Policies HERE
+      checkbox_label: I have reviewed the SBMC Studio Policies
+      required: true
+      full_width: true
+    - key: enrollment_fee_acknowledgment
+      label: Enrollment Fee Acknowledgment
+      type: auto_label
+      required: true
+      full_width: true
+      source_field: lesson_time_status
+      default_text: Select your enrollment type above to see the applicable fee.
+      options:
+      - label: 'A Conservatory Assessment & Placement Fee of {{slot:new_student_fee}}
+          will be charged by SBMC via Studio. For each additional student or instrument:
+          $50. This fee is non-refundable and non-transferable.'
+        value: new_student_fee
+        source_value: new_student
+        amount_display: '{{slot:new_student_fee}}'
+        amount_label: Conservatory Assessment & Placement Fee
+        type_label: New Student Fee
+      - label: 'An Annual Conservatory Registration Fee of {{slot:ret_student_fee}}
+          per student will be charged by SBMC via Studio. For each additional student
+          or instrument: $25. This fee is non-refundable and non-transferable.'
+        value: returning_student_fee
+        source_value: returning_student
+        amount_display: '{{slot:ret_student_fee}}'
+        amount_label: Annual Conservatory Registration Fee
+        type_label: Returning Student Fee
+    - key: fee_payment_acknowledgment
+      label: Payment Acknowledgment
+      type: checkbox
+      required: true
+      full_width: true
+      checkbox_label: I acknowledge that the registration fee shown above will be
+        collected by South Bay Music Conservatory via Studio, and is non-refundable
+        and non-transferable.
+    - key: monthly_tuition_policy
+      label: Monthly Tuition Policy
+      type: checkbox
+      required: true
+      full_width: true
+      checkbox_label: I understand that SBMC enrollment is ongoing and does not require
+        re-enrollment each semester. The monthly tuition subscription will continue
+        unless I notify SBMC to discontinue or pause lessons in accordance with studio
+        policies.
+    - key: makeups_cancellations
+      label: Makeups/Cancellations
+      type: checkbox
+      required: true
+      full_width: true
+      checkbox_label: I understand that tuition is billed monthly, reserves a weekly
+        lesson time, and is not reduced or refunded for missed lessons. With advance
+        notice (more than 24 hours), an asynchronous lesson will be provided via the
+        Practice Space app.
+    - key: media_release
+      label: Media Release and Use of Images
+      type: radio
+      required: true
+      full_width: true
+      description: SBMC may photograph or record students at lessons, recitals, and
+        studio events for use on our website, social media, and promotional materials.
+        Do you grant permission to use images or recordings of your child (or yourself,
+        if an adult student)?
+      options:
+      - label: Yes, I grant permission
+        value: grant
+      - label: No, I do not grant permission
+        value: deny
+    - key: final_agreement
+      label: Final Agreement
+      type: checkbox
+      required: true
+      full_width: true
+      checkbox_label: I have read and agree to abide by the SBMC Studio Policies and
+        understand that continued enrollment constitutes agreement with current policies.
+application_fee:
+  enabled: false
+success:
+  title: Registration Received!
+  message: '{{slot:enrollment_success_message}}'
+  response_time: 1–2 business days
+  next_steps:
+  - We'll review your registration and confirm your lesson schedule.
+  - Monthly tuition billing begins once enrollment is confirmed — no long-term commitment
+    required.
+  contact:
+    name: South Bay Music Conservatory
+    email: info@sbmusicconservatory.com
+    phone: 424-399-5816
+  hours: Text or call 424-399-5816 · info@sbmusicconservatory.com
+  hide_resubmit: true
+  notifications:
+    submission_email:
+      to: ''
+      cc: ''
+      bcc: ''
+      from_email: noreply@mypontora.com
+      subject: 'New registration: {{student_name}}'
+    applicant_confirmation:
+      enabled: false
+      from_email: noreply@mypontora.com
+      subject: We received your registration, {{student_name}}!
+      message: 'Thank you for registering with South Bay Music Conservatory. We''ll
+        be in touch within 1–2 business days to confirm your lesson schedule and next
+        steps.
+
+        '
+admin:
+  submission_statuses:
+  - New
+  - In Review
+  - Enrolled
+  - Waitlisted
+  - Needs Follow Up
+  - Declined
+  - Archived
+  default_submission_status: New
+  submission_workflow:
+    filters:
+      new_registrations:
+        label: New
+        statuses:
+        - New
+      in_review:
+        label: In Review
+        statuses:
+        - In Review
+        - Needs Follow Up
+      enrolled:
+        label: Enrolled
+        statuses:
+        - Enrolled
+      waitlisted:
+        label: Waitlisted
+        statuses:
+        - Waitlisted
+      closed:
+        label: Closed
+        statuses:
+        - Declined
+        - Archived
+  lead_workflow:
+    filters:
+      new_leads:
+        label: New
+        statuses:
+        - new
+      pipeline:
+        label: In Pipeline
+        statuses:
+        - contacted
+        - trial_scheduled
+        - trial_completed
+      won:
+        label: Enrolled
+        statuses:
+        - enrolled
+    transitions:
+      new:
+      - label: Mark Contacted
+        status: contacted
+      - label: Trial Scheduled
+        status: trial_scheduled
+      - label: Trial Completed
+        status: trial_completed
+      - label: Archive
+        status: lost
+      contacted:
+      - label: Trial Scheduled
+        status: trial_scheduled
+      - label: Trial Completed
+        status: trial_completed
+      - label: Archive
+        status: lost
+      trial_scheduled:
+      - label: Trial Completed
+        status: trial_completed
+      - label: Archive
+        status: lost
+      trial_completed:
+      - label: Archive
+        status: lost
+leads:
+  form_title: Book a Trial Lesson
+  form_description: Share your interest in a trial lesson.
+  cta_text: Choose a teacher
+  success_message: We've received your information — we look forward to meeting you
+    at your trial lesson!
+  confirmation_enabled: false
+  notify_to: ''
+  phone_required: true
+  hide_program_field: true
+  name_field_key: student_name
+  booking_instrument_field: instrument
+  booking_subjects: {piano: Piano, violin: Violin, viola: Viola, cello: Cello}
+  redirect_url: ''
+  redirect_url_field: instrument
+  redirect_url_map: {}
+  fields:
+  - key: student_name
+    label: Student Name
+    type: text
+    required: true
+    placeholder: First and last name
+  - key: student_age
+    label: Student Age
+    type: text
+    required: false
+    placeholder: e.g. 8
+  - key: instrument
+    label: Which instrument are you interested in?
+    type: select
+    required: true
+    options:
+    - label: Piano
+      value: piano
+    - label: Violin
+      value: violin
+    - label: Viola
+      value: viola
+    - label: Cello
+      value: cello
+  program_field_key: instrument
+capacity:
+  waitlist_message: This program currently has limited availability. You've been added
+    to our waitlist and we'll be in touch as soon as a spot opens.
+  excluded_statuses:
+  - Archived
+  - Declined
+  programs:
+    piano: 15
+    violin: 15
+    viola: 10
+    cello: 10
+scheduling:
+  calendar:
+    labels:
+      offerings: Lessons
+      session: Lesson
+      reservation: Booking
+  navigation:
+    layout: school
+    features: [lessons, workshops, reservations]
+    simplified: true
+    single_location: true
+    public_page_enabled: false
+  workflows:
+    lesson_self_booking: true
+    demo_trial_checkout: true
+    teacher_self_service: false
+    direct_enrollment: true
+    enrollment_linking: false
+    optional_features: [recurring_lessons]
+    lesson_changes: single
+    reschedule_reason_required: false
+    class_setup: schedule
+review_setup:
+  trial_fee_cents: 3000
+  trial_duration_minutes: 30
+  trials:
+    - {student: 'Nora Ellis', contact: 'Jamie Ellis', email: 'nora-trial@example.invalid', teacher: 'Emily Moore', instrument: Violin, time: '16:00', starts_in_days: 4}
+    - {student: 'Leo Bennett', contact: 'Alex Bennett', email: 'leo-trial@example.invalid', teacher: 'Milaena Martinez', instrument: Piano, time: '16:00', starts_in_days: 4}
+    - {student: 'Maya Chen', contact: 'Robin Chen', email: 'maya-trial@example.invalid', teacher: 'Sarah Wilkinson', instrument: Viola, time: '16:00', starts_in_days: 4}
+  # Website/faculty checked 2026-12-03. Content below is sample wording, not Emily's saved templates.
+  branding:
+    email_brand_name: South Bay Music Conservatory
+    email_brand_color: '#193d8f'
+    email_body_font: manrope
+    email_heading_font: playfair
+    email_background_color: '#fdf5e7'
+    email_text_color: '#17243e'
+    email_accent_color: '#f8a327'
+    email_logo_url: ''
+    email_signoff: The South Bay Music Conservatory Team
+  templates:
+    - name: 'Welcome to SBMC'
+      subject: 'Welcome to {{school_name}}'
+      body: '<p>Hi {{first_name}},</p><p>Thank you for your interest in {{program}}. We look forward to helping your student grow as a musician.</p><p>Please reply with any questions about getting started.</p>'
+    - name: 'Lesson follow-up'
+      subject: 'Your music lessons at {{school_name}}'
+      body: '<p>Hi {{first_name}},</p><p>We are following up about your interest in {{program}}. Please let us know your preferred days and times so we can discuss a suitable lesson schedule.</p>'
+    - name: 'Studio update'
+      subject: 'A note from {{school_name}}'
+      body: '<p>Hi {{first_name}},</p><p>Thank you for being part of our music community. We look forward to another week of learning and making music together.</p>'
+provisioning:
+  demo_only: true
+  feature_flags:
+    leads_enabled: true
+    custom_statuses_enabled: true
+    leads_conversion_enabled: true
+    broadcast_enabled: true
+    student_tags_enabled: true
+    email_notifications_enabled: false
+    ai_summary_enabled: false
+demo_seed:
+  include_scheduling: false
+  # Installed explicitly by prepare_school_review, not ordinary enrollment provisioning.
+  timezone: America/Los_Angeles
+  location: South Bay Music Conservatory
+  # Public faculty names/instruments; all rooms, availability and lessons are fictional.
+  teachers:
+    - name: Emily Moore
+      room: Studio 1
+      services: [{name: 'Violin lesson', subject: Violin, duration_minutes: 60}]
+      availability: [{weekday: 0, start: '14:00', end: '18:00'}]
+    - name: Milaena Martinez
+      room: Studio 2
+      services: [{name: 'Piano lesson', subject: Piano, duration_minutes: 60}]
+      availability: [{weekday: 1, start: '14:00', end: '18:00'}]
+    - name: Luke Santonastaso
+      room: Studio 3
+      services: [{name: 'Violin lesson', subject: Violin, duration_minutes: 60}]
+      availability: [{weekday: 2, start: '14:00', end: '18:00'}]
+    - name: Sarah Wilkinson
+      room: Studio 4
+      services:
+        - {name: 'Violin lesson', subject: Violin, duration_minutes: 60}
+        - {name: 'Viola lesson', subject: Viola, duration_minutes: 60}
+      availability: [{weekday: 3, start: '14:00', end: '18:00'}]
+    - name: Jennifer Wu
+      room: Studio 5
+      services:
+        - {name: 'Viola lesson', subject: Viola, duration_minutes: 60}
+        - {name: 'Violin lesson', subject: Violin, duration_minutes: 60}
+      availability: [{weekday: 4, start: '14:00', end: '18:00'}]
+    - name: Benton Preciado
+      room: Studio 6
+      services: [{name: 'Cello lesson', subject: Cello, duration_minutes: 60}]
+      availability: [{weekday: 5, start: '10:00', end: '14:00'}]
+  admin_username: sbmc_review_admin
+  registration_email_field: guardian_email
+  registration_phone_field: guardian_phone
+  registration_data:
+    lesson_time_status: new_student
+    preferred_communication: email
+    main_contact_relationship: guardian
+    sched_preferred_timing: Weekday afternoons
+  programs:
+  - code: piano
+    capacity: 15
+  - code: violin
+    capacity: 15
+  - code: viola
+    capacity: 15
+  - code: cello
+    capacity: 15
+  students: &id001
+  - first: Avery
+    last: Morgan
+    registration_data:
+      guardian_name: Jordan Morgan
+      main_contact_first_name: Jordan
+      main_contact_last_name: Morgan
+  - first: Blake
+    last: Rivera
+    registration_data:
+      guardian_name: Alex Rivera
+      main_contact_first_name: Alex
+      main_contact_last_name: Rivera
+  - first: Cameron
+    last: Chen
+    registration_data:
+      guardian_name: Jamie Chen
+      main_contact_first_name: Jamie
+      main_contact_last_name: Chen
+  - first: Dylan
+    last: Patel
+    registration_data:
+      guardian_name: Sam Patel
+      main_contact_first_name: Sam
+      main_contact_last_name: Patel
+  - first: Emery
+    last: Brooks
+    registration_data:
+      guardian_name: Taylor Brooks
+      main_contact_first_name: Taylor
+      main_contact_last_name: Brooks
+  - first: Finley
+    last: Nguyen
+    registration_data:
+      guardian_name: Casey Nguyen
+      main_contact_first_name: Casey
+      main_contact_last_name: Nguyen
+  - first: Harper
+    last: Reed
+    registration_data:
+      guardian_name: Robin Reed
+      main_contact_first_name: Robin
+      main_contact_last_name: Reed
+  - first: Isabel
+    last: Torres
+    registration_data:
+      guardian_name: Drew Torres
+      main_contact_first_name: Drew
+      main_contact_last_name: Torres
+  - first: Julian
+    last: Park
+    registration_data:
+      guardian_name: Kelly Park
+      main_contact_first_name: Kelly
+      main_contact_last_name: Park
+  - first: Kai
+    last: Bennett
+    registration_data:
+      guardian_name: Riley Bennett
+      main_contact_first_name: Riley
+      main_contact_last_name: Bennett
+  - first: Lena
+    last: Ortiz
+    registration_data:
+      guardian_name: Dana Ortiz
+      main_contact_first_name: Dana
+      main_contact_last_name: Ortiz
+  - first: Miles
+    last: Shah
+    registration_data:
+      guardian_name: Jesse Shah
+      main_contact_first_name: Jesse
+      main_contact_last_name: Shah
+  - first: Nora
+    last: Clarke
+    registration_data:
+      guardian_name: Rowan Clarke
+      main_contact_first_name: Rowan
+      main_contact_last_name: Clarke
+  - first: Owen
+    last: Santos
+    registration_data:
+      guardian_name: Morgan Santos
+      main_contact_first_name: Morgan
+      main_contact_last_name: Santos
+  - first: Parker
+    last: Wilson
+    registration_data:
+      guardian_name: Sydney Wilson
+      main_contact_first_name: Sydney
+      main_contact_last_name: Wilson
+  - first: Quinn
+    last: Flores
+    registration_data:
+      guardian_name: Cameron Flores
+      main_contact_first_name: Cameron
+      main_contact_last_name: Flores
+  - first: Reese
+    last: Anderson
+    registration_data:
+      guardian_name: Adrian Anderson
+      main_contact_first_name: Adrian
+      main_contact_last_name: Anderson
+  - first: Sofia
+    last: Williams
+    registration_data:
+      guardian_name: Leslie Williams
+      main_contact_first_name: Leslie
+      main_contact_last_name: Williams
+  - first: Theo
+    last: Kim
+    registration_data:
+      guardian_name: Chris Kim
+      main_contact_first_name: Chris
+      main_contact_last_name: Kim
+  - first: Uma
+    last: Martin
+    registration_data:
+      guardian_name: Lee Martin
+      main_contact_first_name: Lee
+      main_contact_last_name: Martin
+  - first: Vivian
+    last: Laurent
+    registration_data:
+      guardian_name: Jules Laurent
+      main_contact_first_name: Jules
+      main_contact_last_name: Laurent
+  - first: Wesley
+    last: Rossi
+    registration_data:
+      guardian_name: Skyler Rossi
+      main_contact_first_name: Skyler
+      main_contact_last_name: Rossi
+  - first: Yara
+    last: Lee
+    registration_data:
+      guardian_name: Frankie Lee
+      main_contact_first_name: Frankie
+      main_contact_last_name: Lee
+  - first: Zoe
+    last: Garcia
+    registration_data:
+      guardian_name: Kendall Garcia
+      main_contact_first_name: Kendall
+      main_contact_last_name: Garcia
+  hosted_students: *id001

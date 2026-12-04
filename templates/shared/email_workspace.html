@@ -18,7 +18,12 @@
       <button type="button" data-email-color="#ff8a92" style="--swatch:#ff8a92" aria-label="Pink" title="Pink" aria-pressed="{% if field.value == '#ff8a92' %}true{% else %}false{% endif %}"></button>
       <button type="button" data-email-color="#2563eb" style="--swatch:#2563eb" aria-label="Blue" title="Blue" aria-pressed="{% if field.value == '#2563eb' %}true{% else %}false{% endif %}"></button>
       {% if field.value != '#ff8a92' and field.value != '#2563eb' %}<button type="button" data-email-color="{{ field.value }}" style="--swatch:{{ field.value }}" aria-label="Current color" title="Current color" aria-pressed="true"></button>{% endif %}
-    </div></div>{% else %}{% include 'shared/settings/field.html' %}{% endif %}{% endfor %}
+    </div></div>{% elif field.name == 'email_background_enabled' %}
+    <fieldset class="form-field settings-field email-background-options"><legend>{{ field.label }}</legend>
+      {% for option in field %}<label class="email-background-option">{{ option.tag }}<span class="email-background-swatch" style="--swatch:{% if option.data.value %}{{ school.email_background_color }}{% else %}#ffffff{% endif %}" aria-hidden="true"></span><span>{{ option.choice_label }}</span></label>{% endfor %}
+      {{ field.errors }}
+    </fieldset>
+    {% else %}{% include 'shared/settings/field.html' %}{% endif %}{% endfor %}
     <button type="submit" class="primary" name="action" value="save_brand">Save branding</button>
   </form>
   {% include 'scheduling/email_preview.html' with preview=brand_preview %}

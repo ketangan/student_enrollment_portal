@@ -74,6 +74,11 @@
         validity();
       }
       function changed() {
+        if (form.dataset.schedulingOnly === 'true') {
+          quoteValid = true;
+          validity();
+          return;
+        }
         // Blur fires change after input. Do not disable Save again for the
         // identical value just as the user clicks it.
         const quoteKey = `${quantity.value}:${adjustment?.value || ''}`;

@@ -10,10 +10,12 @@ import re
 import uuid
 import base64
 import secrets
+import unicodedata
 from django.contrib.auth.models import User
 from core.services.form_utils import resolve_label
 from core.services import feature_flags as ff
 from core.services.admin_themes import THEME_CHOICES, DEFAULT_THEME_KEY
+from core.email_style import EMAIL_FONT_CHOICES
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 
@@ -118,6 +120,10 @@ class SchoolFeatures:
         return bool(self._flags().get("broadcast_enabled", False))
 
     @property
+    def student_tags_enabled(self) -> bool:
+        return bool(self._flags().get("student_tags_enabled", False))
+
+    @property
     def enable_email_branding(self) -> bool:
         return bool(self._flags().get("enable_email_branding", False))
 
@@ -195,6 +201,16 @@ class School(models.Model):
     email_brand_color = models.CharField(max_length=7, default="#2563eb",
         validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$", "Choose a six-digit hex color.")])
     email_signoff = models.TextField(max_length=1000, blank=True)
+    email_background_enabled = models.BooleanField(default=True, db_default=True)
+    email_body_font = models.CharField(max_length=24, default='arial', db_default='arial', choices=EMAIL_FONT_CHOICES)
+    email_heading_font = models.CharField(max_length=24, default='arial', db_default='arial', choices=EMAIL_FONT_CHOICES)
+    email_background_color = models.CharField(max_length=7, default='#f3f4f6', db_default='#f3f4f6',
+        validators=[RegexValidator(r'^#[0-9a-fA-F]{6}$', 'Choose a six-digit hex color.')])
+    email_text_color = models.CharField(max_length=7, default='#17202e', db_default='#17202e',
+        validators=[RegexValidator(r'^#[0-9a-fA-F]{6}$', 'Choose a six-digit hex color.')])
+    email_accent_color = models.CharField(max_length=7, blank=True, default='', db_default='',
+        validators=[RegexValidator(r'^#[0-9a-fA-F]{6}$', 'Choose a six-digit hex color.')])
+    email_logo_url = models.URLField(max_length=500, blank=True, default='', db_default='')
 
     # School-managed overrides for YAML slot values (fees, URLs, messages).
     # Keys match slot keys declared in override_slots: section of the school's YAML.
@@ -589,12 +605,45 @@ def generate_public_id() -> str:
 
 
 
+class StudentTag(models.Model):
+    """Internal school-owned labels, assigned explicitly to application records."""
+
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name="student_tags")
+    name = models.CharField(max_length=64)
+    normalized_name = models.CharField(max_length=192, editable=False)
+    is_archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["normalized_name", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["school", "normalized_name"], name="student_tag_school_name_unique"),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        self.name = " ".join(unicodedata.normalize("NFKC", self.name).split())
+        if not self.name or len(self.name) > 64 or any(unicodedata.category(c).startswith("C") for c in self.name):
+            raise ValidationError({"name": "Use a tag name between 1 and 64 characters, without control characters."})
+        self.normalized_name = self.name.casefold()
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"name", "normalized_name"}
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
 class Submission(models.Model):
     """
     Stores a single application submission for a given school.
     The payload is dynamic and will match the YAML-configured fields later (Phase 2+).
     """
     school = models.ForeignKey(School, on_delete=models.CASCADE, related_name="submissions")
+    tags = models.ManyToManyField(StudentTag, blank=True, related_name="submissions")
 
     # Public-facing identifier (safe to share; does not reveal sequential DB ids)
     public_id = models.CharField(
@@ -1584,8 +1633,8 @@ class AdminPreference(models.Model):
 
 class BroadcastMessage(models.Model):
     """
-    A sent broadcast email. One record per send action; recipients stored
-    in BroadcastRecipient. No draft state — compose is stateless.
+    One broadcast send action and its recipient snapshot. Tagged sends reserve
+    this record before delivery; compose drafts remain in the session.
     """
     school = models.ForeignKey(
         "School", on_delete=models.CASCADE, related_name="broadcasts"
@@ -1614,6 +1663,10 @@ class BroadcastMessage(models.Model):
     sent_count = models.IntegerField(default=0)
     skipped_count = models.IntegerField(default=0)
     failed_count = models.IntegerField(default=0)
+    send_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+    delivery_state = models.CharField(max_length=20, default="complete", choices=[
+        ("complete", "Complete"), ("started", "Delivery started"), ("review", "Needs review"),
+    ])
 
     class Meta:
         ordering = ["-sent_at"]
@@ -1631,6 +1684,9 @@ class BroadcastMessage(models.Model):
             sf = self.submissions_filter or {}
             tokens = list(sf.get("programs", []))
             parts.append("Submissions" + (f" ({', '.join(tokens[:3])})" if tokens else ""))
+            if sf.get("tag_labels"):
+                label = "Tags (all)" if sf.get("tag_match") == "all" else "Tags"
+                parts.append(f"{label}: {', '.join(sf['tag_labels'])}")
         return " + ".join(parts) or "—"
 
 
@@ -1640,15 +1696,20 @@ class BroadcastRecipient(models.Model):
     SOURCE_CHOICES = [
         (SOURCE_LEAD, "Lead"),
         (SOURCE_SUBMISSION, "Submission"),
+        ("manual", "Email address"),
     ]
 
     STATUS_SENT = "sent"
     STATUS_SKIPPED = "skipped"
     STATUS_FAILED = "failed"
+    STATUS_PENDING = "pending"
+    STATUS_UNCONFIRMED = "unconfirmed"
     STATUS_CHOICES = [
         (STATUS_SENT, "Sent"),
         (STATUS_SKIPPED, "Skipped"),
         (STATUS_FAILED, "Failed"),
+        (STATUS_PENDING, "Not attempted"),
+        (STATUS_UNCONFIRMED, "Delivery unconfirmed"),
     ]
 
     broadcast = models.ForeignKey(

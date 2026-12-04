@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import logging
+import unicodedata
 import zipfile
 from collections import Counter
 from datetime import date, datetime, timedelta
@@ -20,6 +21,7 @@ from django.http import Http404, HttpResponse, FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render, redirect
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.contrib import messages
@@ -29,6 +31,7 @@ from django.views.decorators.http import require_http_methods
 from django_ratelimit.decorators import ratelimit
 from django_ratelimit.exceptions import Ratelimited
 from django.core.validators import validate_email as _validate_email
+from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError as _ValidationError
 from .team_forms import TeamEmailForm
 
@@ -542,6 +545,31 @@ def _settings_url(school_slug: str, tab: str = "general") -> str:
     return reverse("school_settings", kwargs={"school_slug": school_slug}) + f"?tab={tab}"
 
 
+def _tag_management_context(school, query="", page=None):
+    from core.forms_tags import TagManagementForm, tag_management_version
+
+    query = query.strip()[:64]
+    term = " ".join(unicodedata.normalize("NFKC", query).split()).casefold()
+    tags = school.student_tags.all()
+    if term:
+        tags = tags.filter(normalized_name__contains=term)
+    can_create = bool(term) and TagManagementForm({"operation": "create", "name": query}).is_valid()
+    if can_create:
+        can_create = not tags.filter(normalized_name=term).exists()
+    tag_page = Paginator(tags.annotate(
+        assignment_count=Count("submissions", filter=Q(submissions__school=school)),
+    ).order_by("is_archived", "normalized_name", "pk"), 25).get_page(page)
+    tags = list(tag_page.object_list)
+    for tag in tags:
+        tag.management_version = tag_management_version(tag)
+    return dict(
+        school=school, active_tags=[tag for tag in tags if not tag.is_archived],
+        archived_tags=[tag for tag in tags if tag.is_archived], tag_page=tag_page,
+        tag_query=query, tag_can_create=can_create,
+        tag_page_url=_settings_url(school.slug, "general") + "&" + urlencode({"tag_q": query}),
+    )
+
+
 @login_required
 def school_settings_view(request, school_slug: str):
     """
@@ -551,6 +579,39 @@ def school_settings_view(request, school_slug: str):
     """
     school = _get_accessible_school_for_admin(request, school_slug)
     require_school_role(request, school, "editor")
+
+    if request.method == "GET" and request.GET.get("tags_only") == "1":
+        if not school.features.student_tags_enabled:
+            raise Http404
+        ctx = _tag_management_context(school, request.GET.get("tag_q", ""), request.GET.get("tag_page"))
+        return JsonResponse({
+            "html": render_to_string("school_admin/partials/tag_settings_results.html", ctx, request=request),
+            "can_create": ctx["tag_can_create"], "has_matches": bool(ctx["tag_page"].paginator.count),
+        })
+
+    tag_error = ""
+    tag_notice = False
+    tag_form = None
+    if request.method == "POST" and request.POST.get("action") == "manage_tag":
+        if not school.features.student_tags_enabled:
+            raise Http404
+        from core.forms_tags import TagManagementForm
+        from core.services.student_tags import manage_tag
+        tag_form = TagManagementForm(request.POST)
+        if tag_form.is_valid():
+            try:
+                managed_tag = manage_tag(request=request, school=school, operation=tag_form.cleaned_data["operation"],
+                                         name=tag_form.cleaned_data.get("name", ""), expected=tag_form.cleaned_data.get("expected"))
+                messages.success(request, "Tag saved.")
+            except _ValidationError as exc:
+                tag_error = "Archived tag. Restore it below." if getattr(exc, "code", "") == "archived_tag" else " ".join(exc.messages)
+                tag_notice = getattr(exc, "code", "") in {"duplicate_tag", "archived_tag"}
+        else:
+            tag_error = " ".join(error for errors in tag_form.errors.values() for error in errors)
+        if not tag_error:
+            if tag_form.cleaned_data["operation"] == "create":
+                return redirect(_settings_url(school_slug, "general") + "&" + urlencode({"tag_q": managed_tag.name}) + "#tags")
+            return redirect(_settings_url(school_slug, "general") + "#tags")
 
     if school.features.enable_email_branding and request.GET.get("tab") == "email":
         if request.method == "GET" or request.POST.get("action") in {
@@ -921,11 +982,26 @@ def school_settings_view(request, school_slug: str):
     custom_tokens = list(SchoolCustomToken.objects.filter(school=school))
 
     ctx = _school_admin_base_context(request, school, "settings")
-    _VALID_TABS = {"general", "email", "team", "billing", "forms"}
+    if school.features.student_tags_enabled:
+        tag_query = request.GET.get("tag_q", "").strip()[:64]
+        if tag_error and tag_form.cleaned_data.get("name"):
+            tag_query = tag_form.cleaned_data["name"]
+        ctx.update(_tag_management_context(school, tag_query, request.GET.get("tag_page")))
+        if tag_error:
+            ctx.update(tag_management_error=tag_error,
+                       tag_management_notice=tag_notice,
+                       tag_error_id=(tag_form.cleaned_data.get("expected") or {}).get("id"),
+                       tag_error_operation=request.POST.get("operation"),
+                       tag_error_name=request.POST.get("name", ""))
+    _VALID_TABS = {"general", "email", "team", "billing"}
+    if ctx["has_forms_settings"]:
+        _VALID_TABS.add("forms")
     if ctx["scheduling_entry"]:
         _VALID_TABS.add("scheduling")
     _OWNER_ONLY_TABS = {"team", "billing"}
     active_tab = request.GET.get("tab", "general")
+    if tag_error:
+        active_tab = "general"
     if active_tab not in _VALID_TABS:
         active_tab = "general"
     if active_tab in _OWNER_ONLY_TABS and not ctx.get("is_owner"):
@@ -955,7 +1031,7 @@ def school_settings_view(request, school_slug: str):
         "notification_bcc_emails": school.notification_bcc_emails,
         "leads_notify_to_emails": school.leads_notify_to_emails,
     })
-    return render(request, "school_admin/settings.html", ctx)
+    return render(request, "school_admin/settings.html", ctx, status=400 if tag_error else 200)
 
 
 @login_required

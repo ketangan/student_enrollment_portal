@@ -16,12 +16,12 @@
       <table class="dash-table">
         <thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
-        {% timezone series.snapshot.timezone %}
         {% for lesson in items %}
+        {% timezone lesson.series.snapshot.timezone %}
           <tr id="lesson-{{ lesson.pk }}">
             <td><strong>{{ lesson.starts_at|date:'D, M j, Y' }}</strong></td>
             <td>{{ lesson.starts_at|time:'g:i A' }} &ndash; {{ lesson.ends_at|time:'g:i A' }}</td>
-            <td>{{ series.snapshot.room|default:'-' }}</td>
+            <td>{{ lesson.series.snapshot.room|default:'-' }}{% if lesson.series.teacher_id != series.teacher_id %}<p class="muted">{{ lesson.series.snapshot.teacher }}</p>{% endif %}{% if lesson.series.location_id != series.location_id %}<p class="muted">{{ lesson.series.snapshot.location }} &middot; {{ lesson.series.snapshot.timezone }}</p>{% endif %}</td>
             <td><span class="status {% if lesson.state != 'scheduled' %}inactive{% endif %}">{{ lesson.get_state_display }}</span>
               {% if lesson.reason %}<p class="muted">{{ lesson.reason }}</p>{% endif %}
               {% if lesson.replacement_id %}<p><a href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=lesson.replacement.series.public_id %}#lesson-{{ lesson.replacement_id }}">View new time</a></p>{% endif %}
@@ -39,8 +39,8 @@
               {% endif %}
             </div></td>
           </tr>
-        {% endfor %}
         {% endtimezone %}
+        {% endfor %}
         </tbody>
       </table>
     </div>

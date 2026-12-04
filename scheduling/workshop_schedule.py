@@ -89,6 +89,9 @@ class ScheduleForm(staff_notifications.NotificationFormMixin, forms.Form):
         else:
             keep.update(["current_time", "resolution", "email_customers", "customer_message"])
         self.fields = {name: field for name, field in self.fields.items() if name in keep}
+        if action == "create" and offering.location_id:
+            from .group_lessons import configure_teacher_fields
+            configure_teacher_fields(self, offering.location.profile)
         if seed and action != "create":
             for name in ("first_date", "last_date", "weekday", "current_time"):
                 self.fields.pop(name, None)
@@ -166,6 +169,8 @@ class WorkshopScheduleForm(ScheduleForm):
         self.fields["room"].queryset = Room.objects.filter(location__in=staff_locations(profile))
         for field in self.fields.values():
             field.required = False
+        from .group_lessons import configure_teacher_fields
+        configure_teacher_fields(self, profile)
         add_weekday_times(self)
 
     def clean(self):
@@ -212,9 +217,10 @@ class NewSessionForm(ScheduleForm):
         choices=WEEKDAYS, label="Repeat on", widget=forms.CheckboxSelectMultiple)
     repeat_date = forms.DateField(required=False, label="Starts on", widget=forms.DateInput(attrs={"type": "date"}))
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, split_start=False, **kwargs):
         from copy import deepcopy
         super().__init__(*args, **kwargs)
+        self.split_start = split_start
         for name in ("mode", "visibility", "creation_token", "starts_at", "weekdays", "repeat_date", "shared_start_time"):
             self.fields[name] = deepcopy(self.base_fields[name])
         self.fields.pop("weekday")
@@ -243,7 +249,18 @@ class NewSessionForm(ScheduleForm):
             self.initial.setdefault("weekdays", [self.initial["first_date"].weekday()])
         self.order_fields(["starts_at", "duration_minutes", "capacity", "mode", "weekdays", "interval",
             "last_date", "room", "visibility", "preview_token"])
+        from .group_lessons import configure_teacher_fields
+        configure_teacher_fields(self, self.offering.location.profile)
         add_weekday_times(self)
+
+        if split_start:
+            self.fields['starts_at'].widget = forms.HiddenInput()
+            self.fields['shared_start_time'].label = 'Time'
+            self.fields['duration_minutes'].label = 'Duration'
+            self.fields['capacity'].label = 'Max students'
+            self.fields['mode'].choices = [('once', 'Does not repeat'), ('repeat', 'Weekly')]
+            self.fields['interval'].widget = forms.Select(choices=[
+                (n, f'{n} week' if n == 1 else f'{n} weeks') for n in range(1, 27)])
 
     def full_clean(self):
         with timezone.override(ZoneInfo(self.offering.location.timezone_name)):
@@ -251,6 +268,14 @@ class NewSessionForm(ScheduleForm):
 
     def clean(self):
         values = forms.Form.clean(self)
+        if self.split_start and values.get('mode') == 'once' and (values.get('repeat_date') or values.get('shared_start_time')):
+            if not values.get('repeat_date'):
+                self.add_error('repeat_date', 'Choose a start date.')
+            if not values.get('shared_start_time'):
+                self.add_error('shared_start_time', 'Choose a start time.')
+            if values.get('repeat_date') and values.get('shared_start_time'):
+                values['starts_at'] = local_datetime(values['repeat_date'], values['shared_start_time'],
+                    ZoneInfo(self.offering.location.timezone_name))
         if values.get("starts_at"):
             local = timezone.localtime(values["starts_at"], ZoneInfo(self.offering.location.timezone_name))
             values.update(first_date=local.date(), start_time=local.time())
@@ -311,9 +336,12 @@ def creation_plan(offering, values):
         # A 24-hour session can overlap the next local day at a DST transition.
         if rows and rows[-1].ends_at > start.astimezone(ZoneInfo("UTC")):
             raise ValidationError(f"{wall:%b %d, %Y}: This session overlaps the previous session in this schedule. Shorten the duration or change the selected days.")
+        if rows and values.get("teacher") and rows[-1].ends_at + timedelta(minutes=values["teacher"].buffer_minutes) > start:
+            raise ValidationError("These classes do not leave the teacher's required gap between sessions.")
         session = Session(offering=offering, starts_at=start,
             ends_at=start.astimezone(ZoneInfo("UTC")) + timedelta(minutes=values["duration_minutes"]),
             room=values["room"], capacity=values["capacity"], is_published=True,
+            teacher=values.get("teacher"), lesson_service=values.get("lesson_service"),
             series_id=series_id if values.get("mode") != "once" else None)
         try:
             validate_new_session(session)

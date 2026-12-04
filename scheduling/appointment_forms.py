@@ -56,6 +56,11 @@ class TrialContactForm(forms.Form):
     student_name = forms.CharField(max_length=100, label="Student name")
     authority = forms.BooleanField(label="I am booking for myself or a child I am authorized to book for.")
 
+    def __init__(self, *args, require_authority=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not require_authority:
+            del self.fields['authority']
+
 
 class OfflineLessonPaymentForm(forms.Form):
     key = forms.UUIDField(widget=forms.HiddenInput)

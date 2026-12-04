@@ -1,0 +1,18 @@
+{{ form.non_field_errors }}
+{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+<div class="booking-fields">
+<div class="form-field">{{ form.teacher.label_tag }}{{ form.teacher }}{{ form.teacher.errors }}</div>
+<div class="form-field">{{ form.location.label_tag }}{{ form.location }}{{ form.location.errors }}</div>
+<div class="form-field">{{ form.effective_date.label_tag }}{{ form.effective_date }}{{ form.effective_date.errors }}</div>
+<div class="form-field">{{ form.effective_until.label_tag }}{{ form.effective_until }}{{ form.effective_until.errors }}</div>
+</div>
+<section class="session-schedule-section availability-hours">
+{% include 'scheduling/weekday_choices.html' with field=form.weekdays %}{{ form.weekdays.errors }}
+<div class="weekday-times" data-weekday-times data-availability-hours>
+{% for row in form.hour_rows %}<div class="weekday-time-row" data-time-day="{{ row.day }}">
+<strong>{{ row.label }}</strong>
+<div><label class="sr-only" for="{{ row.start.id_for_label }}">{{ row.start.label }}</label>{{ row.start }}{{ row.start.errors }}</div>
+<span aria-hidden="true">to</span>
+<div><label class="sr-only" for="{{ row.end.id_for_label }}">{{ row.end.label }}</label>{{ row.end }}{{ row.end.errors }}</div>
+</div>{% endfor %}
+</div></section>

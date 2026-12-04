@@ -67,6 +67,12 @@ def catalogs_for(offerings):
         for pk, item in offerings.items()}
 
 
+def participant_choices_required(offering):
+    return bool(offering.inventory_catalog_id
+        or not has_capability(offering.location.profile, "group_lessons")
+        or offering.choice_groups.filter(is_active=True).exists())
+
+
 def session_for_request(slug, pk):
     session = get_object_or_404(Session.objects.select_related("offering__location__profile__school", "room"),
                              pk=pk, offering__visit_program__isnull=True, offering__location__profile__school__slug=slug, offering__location__profile__enabled=True)

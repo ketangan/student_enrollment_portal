@@ -1,10 +1,10 @@
 {% extends 'scheduling/base.html' %}
 {% block content %}<section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 <h2>{% if form.new %}New session{% else %}Add Reservation{% endif %}</h2>
-{% if calendar_editor and not form.new %}<div class="form-field"><label for="session-workshop">Workshop</label><select id="session-workshop" disabled><option selected>{{ offering.name }} &middot; {{ offering.location.name }}</option></select></div>{% else %}<p class="muted">{{ offering.name }} &middot; {{ offering.location.name }}</p>{% endif %}
+{% if calendar_editor and not form.new %}<div class="form-field"><label for="session-workshop">{{ offering_label }}</label><select id="session-workshop" disabled><option selected>{{ offering.name }} &middot; {{ offering.location.name }}</option></select></div>{% else %}<p class="muted">{{ offering.name }} &middot; {{ offering.location.name }}</p>{% endif %}
 {% if not form.can_book and not form.new %}<p role="status">Customer bookings are not enabled for this workshop.</p>
 {% else %}
-<form method="post" class="setup-form booking-editor" data-workshop-booking{% if not form.new %} data-reservation-fields{% endif %}>{% csrf_token %}
+<form method="post" class="setup-form booking-editor" data-workshop-booking{% if not form.new %} data-reservation-fields{% endif %}{% if form.scheduling_only %} data-scheduling-only="true"{% endif %}>{% csrf_token %}
 {{ form.non_field_errors }}{{ form.request_token }}{{ form.request_token.errors }}
 {% if form.new %}
 {{ form.session_form.non_field_errors }}
@@ -20,6 +20,6 @@
 <div class="form-field"><label for="{{ form.quantity.id_for_label }}">Seats</label>{{ form.quantity }}{{ form.quantity.errors }}</div>
 </div>
 {% endif %}
-{% if not form.new %}{% include 'scheduling/reservation_price_summary.html' %}{% endif %}
+{% if not form.new and not form.scheduling_only %}{% include 'scheduling/reservation_price_summary.html' %}{% endif %}
 <div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{% url 'scheduling:workspace' school_slug=business.slug %}">Cancel</a>{% endif %}{% if form.remaining == 0 %}<a class="button primary" data-calendar-load href="{% url 'scheduling:staff_workshop_create' school_slug=business.slug offering_pk=offering.pk %}">Choose another time</a>{% else %}<button class="primary" type="submit">Save</button>{% endif %}</div>
 </form>{% endif %}</section>{% endblock %}

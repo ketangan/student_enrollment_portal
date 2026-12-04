@@ -1,0 +1,37 @@
+{% load static %}
+<section class="dash-card student-tags no-print" aria-labelledby="student-tags-heading">
+  <div class="student-tags__heading">
+    <h2 id="student-tags-heading">Tags</h2>
+  </div>
+  <div class="student-tags__assigned">
+    {% for tag in student_tags %}
+      <span class="student-tags__chip">
+        <span>{{ tag.name }}{% if tag.is_archived %} (archived){% endif %}</span>
+        {% if can_mutate %}
+        <form method="post" action="{% url 'school_submission_tags' school_slug=school_slug submission_id=submission.pk %}" class="student-tags__remove">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove">
+          <input type="hidden" name="tag_id" value="{{ tag.pk }}">
+          <button type="submit" aria-label="Remove tag {{ tag.name }}" title="Remove tag {{ tag.name }}">&times;</button>
+        </form>
+        {% endif %}
+      </span>
+    {% empty %}
+      <span class="student-tags__empty">No tags</span>
+    {% endfor %}
+  </div>
+  {% if can_mutate %}
+  <div class="student-tags__picker">
+    <button type="button" class="dash-action-btn dash-action-btn--secondary student-tags__toggle" aria-expanded="false" aria-controls="student-tags-picker">+ Add tag</button>
+    <form method="post" action="{% url 'school_submission_tags' school_slug=school_slug submission_id=submission.pk %}" class="student-tags__form" id="student-tags-picker" hidden>
+      {% csrf_token %}
+      {{ student_tags_form.version }}
+      {% include "school_admin/partials/student_tag_choices.html" with tag_form=student_tags_form allow_new=True only %}
+      <div class="student-tags__footer">
+        <button type="submit" class="dash-action-btn dash-action-btn--primary">Apply</button>
+      </div>
+    </form>
+  </div>
+  <script defer src="{% static 'admin/student_tags.js' %}?v=3"></script>
+  {% endif %}
+</section>

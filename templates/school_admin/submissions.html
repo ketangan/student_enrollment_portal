@@ -4,6 +4,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
+{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=4">{% endif %}
 <style>
 /* ── Column filter panel ─────────────────────────────── */
 .col-filterable {
@@ -47,9 +48,12 @@
 .col-toggle-panel label {
   display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; cursor: pointer;
 }
+{% if student_tags_enabled %}.col-toggle-panel label { min-height: 44px; box-sizing: border-box; }{% endif %}
 
 /* ── Hidden columns ──────────────────────────────────── */
 .col-hidden { display: none !important; }
+.submission-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 240px; min-width: 120px; }
+.submission-tag { padding: 3px 8px; border-radius: 4px; background: #eff6ff; color: #1d4ed8; font-size: 12px; overflow-wrap: anywhere; }
 
 /* ── Sort headers ────────────────────────────────────── */
 .col-sortable { white-space: nowrap; }
@@ -74,7 +78,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
       {% if display_cap_hit %}Showing first 200 of {{ result_count }} results
       {% elif total_count == 1 %}1 submission
       {% else %}{{ total_count }} submission{{ total_count|pluralize }}{% endif %}
-      {% if active_filter or status_filter or search_q or program_filter %} matching current filters{% endif %}
+      {% if active_filter or status_filter or search_q or program_filter or selected_tags %} matching current filters{% endif %}
     </p>
   </div>
 
@@ -91,12 +95,18 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
   </div>
 
   <!-- Filter bar -->
-  <div class="dash-card" style="padding: 14px 18px; margin-bottom: 16px;">
-    <form method="get" action="{{ submissions_url }}" style="display: flex; flex-direction: column; gap: 10px;">
+  {% if tag_filter_error %}
+  <p role="alert">{{ tag_filter_error }} <a href="{{ clear_tags_url }}">Clear tag filter</a></p>
+  {% endif %}
+  <div class="dash-card submission-search-bar" style="padding: 14px 18px; margin-bottom: 16px;">
+    <form method="get" action="{{ submissions_url }}" style="display: flex; flex:1; min-width:0; flex-direction: column; gap: 10px;">
       <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
         {% if active_filter %}<input type="hidden" name="filter" value="{{ active_filter }}">{% endif %}
         {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
         {% if program_filter %}<input type="hidden" name="program" value="{{ program_filter }}">{% endif %}
+        {% for tag in selected_tags %}<input type="hidden" name="tags" value="{{ tag.pk }}">{% endfor %}
+        <input type="hidden" name="sort" value="{{ sort_key }}">
+        <input type="hidden" name="dir" value="{{ sort_dir }}">
         <input
           type="text"
           name="q"
@@ -108,7 +118,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
                 style="padding: 7px 16px; background: var(--dash-primary); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
           Search
         </button>
-        {% if active_filter or status_filter or search_q or program_filter %}
+        {% if active_filter or status_filter or search_q or program_filter or selected_tags %}
           <a href="{{ submissions_url }}"
              style="font-size: 13px; color: var(--dash-muted); text-decoration: none; padding: 7px 4px;">
             Clear all
@@ -116,10 +126,25 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
         {% endif %}
       </div>
     </form>
+    {% if student_tags_enabled %}
+    <div class="student-tags__picker student-tags__filter">
+      <button type="button" class="dash-action-btn dash-action-btn--secondary student-tags__toggle" aria-expanded="false" aria-controls="tag-filter-picker">Tags{% if selected_tags %} ({{ selected_tags|length }}){% endif %}</button>
+      <form method="get" action="{{ submissions_url }}" class="student-tags__form" id="tag-filter-picker" hidden>
+        <input type="hidden" name="q" value="{{ search_q }}">
+        <input type="hidden" name="filter" value="{{ active_filter }}">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <input type="hidden" name="program" value="{{ program_filter }}">
+        <input type="hidden" name="sort" value="{{ sort_key }}">
+        <input type="hidden" name="dir" value="{{ sort_dir }}">
+        {% include "school_admin/partials/student_tag_choices.html" with tag_form=tag_filter_form only %}
+        <div class="student-tags__footer"><button type="submit" class="dash-action-btn dash-action-btn--primary">Apply</button></div>
+      </form>
+    </div>
+    {% endif %}
   </div>
 
   <!-- Action bar: create + export + columns -->
-  <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;">
     {% if can_mutate %}
     <a href="{% url 'school_submission_create' school_slug=school.slug %}"
        class="dash-action-btn dash-action-btn--primary"
@@ -150,12 +175,13 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
         <label><input type="checkbox" data-col-cb="last_activity"> Last activity</label>
         <label><input type="checkbox" data-col-cb="parent_contact"> Parent contact</label>
         <label><input type="checkbox" data-col-cb="parent_name"> Parent name</label>
+        {% if student_tags_enabled %}<label><input type="checkbox" data-col-cb="tags"> Tags</label>{% endif %}
       </div>
     </div>
   </div>
 
   <!-- Active filter chips -->
-  {% if active_filter or status_filter or program_filter %}
+  {% if active_filter or status_filter or program_filter or selected_tags %}
   <div class="filter-chip-bar">
     {% if active_filter %}
     <span class="filter-chip">{{ active_filter_label }} <a href="{{ clear_filter_url }}" title="Remove filter">×</a></span>
@@ -165,6 +191,9 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
     {% endif %}
     {% if program_filter %}
     <span class="filter-chip">Program: {{ program_filter }} <a href="{{ clear_program_url }}" title="Remove filter">×</a></span>
+    {% endif %}
+    {% if selected_tags %}
+    <span class="filter-chip filter-chip--tags"><span>Tags: {% for tag in selected_tags %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span><a href="{{ clear_tags_url }}" aria-label="Remove tag filter">&times;</a></span>
     {% endif %}
   </div>
   {% endif %}
@@ -176,7 +205,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
       <table class="dash-table">
         <thead>
           <tr>
-            {% if workflow_actions_enabled and can_mutate %}<th style="width:32px;padding-right:0;"><input type="checkbox" id="select-all-checkbox" style="cursor:pointer;"></th>{% endif %}
+            {% if workflow_actions_enabled and can_mutate %}<th style="width:32px;padding-right:0;"><label class="submission-select"><input type="checkbox" id="select-all-checkbox" aria-label="Select all visible submissions" style="cursor:pointer;"></label></th>{% endif %}
             <th>Student</th>
             <!-- Program column: entire header is clickable for filter -->
             <th class="col-filterable{% if program_filter %} col-filtered{% endif %}"
@@ -220,13 +249,14 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
             </th>
             <th class="dash-col-contact" data-col="parent_contact">Parent contact</th>
             <th data-col="parent_name">Parent name</th>
+            {% if student_tags_enabled %}<th data-col="tags" class="col-hidden">Tags</th>{% endif %}
             <th></th>
           </tr>
         </thead>
         <tbody>
           {% for s in submissions %}
           <tr{% if s.is_new %} class="dash-table-row--new"{% endif %}>
-            {% if workflow_actions_enabled and can_mutate %}<td style="padding-right:0;"><input type="checkbox" class="submission-checkbox" value="{{ s.id }}" style="cursor:pointer;"></td>{% endif %}
+            {% if workflow_actions_enabled and can_mutate %}<td style="padding-right:0;"><label class="submission-select"><input type="checkbox" class="submission-checkbox" value="{{ s.id }}" aria-label="Select {{ s.student }}" style="cursor:pointer;"></label></td>{% endif %}
             <td>
               <div class="dash-student-cell">
                 <div class="dash-initials">{{ s.initials }}</div>
@@ -273,6 +303,21 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
               {% if not s.parent_email and not s.parent_phone %}—{% endif %}
             </td>
             <td data-col="parent_name" style="font-size: 12px; color: var(--dash-muted);">{{ s.parent_name|default:"—" }}</td>
+            {% if student_tags_enabled %}
+            <td data-col="tags" class="col-hidden">
+              <div class="submission-tags">
+                {% for tag in s.tags|slice:':2' %}<span class="submission-tag">{{ tag.name }}{% if tag.is_archived %} (archived){% endif %}</span>{% empty %}<span aria-label="No tags">&mdash;</span>{% endfor %}
+                {% if s.tags|length > 2 %}
+                <button type="button" class="submission-tags-more" onclick="document.getElementById('row-tags-{{ s.id }}').showModal()" aria-label="Show {{ s.tags|length|add:'-2' }} more tags">+{{ s.tags|length|add:'-2' }} more</button>
+                <dialog id="row-tags-{{ s.id }}" class="student-tags__dialog" aria-label="Assigned tags">
+                  <h2>Tags</h2>
+                  <div class="submission-tags-expanded">{% for tag in s.tags %}<span class="submission-tag">{{ tag.name }}{% if tag.is_archived %} (archived){% endif %}</span>{% endfor %}</div>
+                  <form method="dialog" class="student-tags__footer"><button class="dash-action-btn dash-action-btn--secondary">Close</button></form>
+                </dialog>
+                {% endif %}
+              </div>
+            </td>
+            {% endif %}
             <td style="white-space:nowrap;">
               <a href="{{ s.school_admin_url }}"
                  class="dash-action-btn {% if s.is_new %}dash-action-btn--primary{% else %}dash-action-btn--secondary{% endif %}"
@@ -300,7 +345,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
         {% if active_filter %}
           {% for fk, fcfg in workflow_filters.items %}{% if fk == active_filter %}No submissions need {{ fcfg.label }} right now.{% endif %}{% endfor %}
           <a href="{{ submissions_url }}" style="color: var(--dash-primary);">Clear</a>
-        {% elif status_filter or search_q or program_filter %}
+        {% elif status_filter or search_q or program_filter or selected_tags %}
           No submissions match the current filters.
           <a href="{{ submissions_url }}" style="color: var(--dash-primary);">Clear filters</a>
         {% else %}
@@ -351,6 +396,10 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
                      border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
         Print
       </button>
+      {% if student_tags_enabled %}
+      <button type="button" onclick="bulkTags('add')" class="dash-action-btn dash-action-btn--secondary">Add tags</button>
+      <button type="button" onclick="bulkTags('remove')" class="dash-action-btn dash-action-btn--secondary">Remove tags</button>
+      {% endif %}
       <button type="button" onclick="bulkClear()"
               style="padding:6px 12px;background:transparent;color:#94a3b8;
                      border:1px solid #475569;border-radius:6px;font-size:13px;cursor:pointer;">
@@ -376,6 +425,23 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
         style="display:none;">
     {% csrf_token %}
   </form>
+
+  {% if student_tags_enabled %}
+  <dialog id="bulk-tags-dialog" class="student-tags__dialog" aria-labelledby="bulk-tags-title">
+    <div class="student-tags__picker">
+      <h2 id="bulk-tags-title"></h2>
+      <form method="post" class="student-tags__form" id="bulk-tags-form" action="{% url 'school_submission_bulk_tags' school_slug=school.slug %}">
+        {% csrf_token %}
+        <input type="hidden" name="operation" value="">
+        {% include "school_admin/partials/student_tag_choices.html" with tag_form=bulk_tags_form only %}
+        <div class="student-tags__footer">
+          <button type="button" class="dash-action-btn dash-action-btn--secondary" onclick="document.getElementById('bulk-tags-dialog').close()">Cancel</button>
+          <button type="submit" class="dash-action-btn dash-action-btn--primary">Apply</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  {% endif %}
 
   <script>
   (function () {
@@ -446,6 +512,27 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
       if (selAll) { selAll.checked = false; selAll.indeterminate = false; }
       refresh();
     };
+
+    {% if student_tags_enabled %}
+    window.bulkTags = function(operation) {
+      var tagForm = document.getElementById('bulk-tags-form');
+      var dialog = document.getElementById('bulk-tags-dialog');
+      if (!tagForm || !document.querySelector('.submission-checkbox:checked')) return;
+      tagForm.reset();
+      tagForm.querySelector('[role="alert"]').hidden = true;
+      tagForm.querySelector('button[type="submit"]').disabled = false;
+      tagForm.querySelector('[name="operation"]').value = operation;
+      collectIds(tagForm, 'submission_ids');
+      var count = tagForm.querySelectorAll('[name="submission_ids"]').length;
+      var label = operation === 'add' ? 'Add tags' : 'Remove tags';
+      document.getElementById('bulk-tags-title').textContent = label + (operation === 'add' ? ' to ' : ' from ') + count + (count === 1 ? ' submission' : ' submissions');
+      tagForm.querySelector('button[type="submit"]').textContent = label;
+      var search = tagForm.querySelector('input[type="search"]');
+      search.dispatchEvent(new Event('input'));
+      dialog.showModal();
+      search.focus();
+    };
+    {% endif %}
   }());
   </script>
   {% endif %}
@@ -454,6 +541,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
 {% endblock %}
 
 {% block extra_js %}
+{% if student_tags_enabled %}<script src="{% static 'admin/student_tags.js' %}?v=3"></script>{% endif %}
 <script src="{% static 'school_admin/column-filters.js' %}"></script>
 <script>
 (function () {
@@ -485,6 +573,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
     last_activity:  true,
     parent_contact: true,
     parent_name:    false,
+    {% if student_tags_enabled %}tags: false,{% endif %}
   };
 
   var cols = {};

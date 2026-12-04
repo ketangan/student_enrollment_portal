@@ -130,8 +130,11 @@ def test_child_pages_have_top_back_arrow_and_valid_destination(integrated, clien
 
     profile, user = integrated
     client.force_login(user)
-    pages = [(path("school_programs"), reverse("school_settings", kwargs={"school_slug": profile.school.slug})),
-        (path("lesson_setup"), path("school_schedule")),
+    programs = client.get(path("school_programs"))
+    assert programs.status_code == 200
+    assert programs.context["active_tab"] == "programs"
+    assert "shared/settings_base.html" in [template.name for template in programs.templates]
+    pages = [(path("lesson_setup"), path("school_schedule")),
         (path("lesson_setup_new", kind="teachers"), path("lesson_setup") + "?view=list"),
         (path("lesson_booking_offer_new"), path("school_programs")),
         (path("room_new"), path("locations")),
