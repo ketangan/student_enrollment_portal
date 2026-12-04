@@ -20,6 +20,7 @@ pytestmark = pytest.mark.django_db
 def demo(settings):
     school = seed()
     settings.PORTAL_DEPLOYMENT_ENV = 'demo'
+    settings.APP_BASE_URL = settings.DEMO_BASE_URL = 'https://demo.example.invalid'
     call_command('prepare_school_review', school=SLUG, admin_username='sbmc_review_admin', stdout=StringIO())
     return school
 

@@ -37,6 +37,14 @@
   with that environment variable explicitly absent, recorded in
   `test-results/trial-email-ci-browser-fix-20261204/`. A new exact-revision CI run
   must pass before demo deployment.
+- CI's application partition additionally found two pre-existing hosted-demo
+  fixtures that still used localhost URLs/in-memory delivery. Updated those
+  fixtures to public HTTPS bases and a controlled SMTP connection with captured
+  sends, retaining the real hosted-connection guard. Verified all 57 targeted
+  provisioning, trial-intake, delivery and browser checks in
+  `test-results/hosted-demo-email-fixtures-20261204/`. The remaining changes are
+  test setup only; hosted guards are not bypassed and no application behavior was
+  changed to accommodate tests.
 
 ### December 4: Confirmation/Email Demo Deployment Verified
 

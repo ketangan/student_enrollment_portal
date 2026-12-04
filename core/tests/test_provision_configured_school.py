@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.core.mail.backends.smtp import EmailBackend
 from django.test import override_settings
 
 from core.models import Lead, School, SchoolAdminMembership, SchoolProgram, Submission
@@ -116,7 +117,14 @@ class ImmediateThread:
 @pytest.mark.parametrize("email_enabled", [False, True])
 def test_hosted_forms_persist_and_deliver_actual_confirmations(client, mailoutbox, email_enabled):
     school = provision(enable_email=email_enabled, notification_email="staff@example.com")
-    with override_settings(PORTAL_DEPLOYMENT_ENV="demo"), \
+    connection = EmailBackend(host="smtp.example.invalid")
+    def capture(messages):
+        mailoutbox.extend(messages)
+        return len(messages)
+    with override_settings(PORTAL_DEPLOYMENT_ENV="demo",
+            APP_BASE_URL="https://demo.example.invalid", DEMO_BASE_URL="https://demo.example.invalid"), \
+            patch("core.services.notifications.get_connection", return_value=connection), \
+            patch.object(connection, "send_messages", side_effect=capture), \
             patch("core.views_public.threading.Thread", ImmediateThread), \
             patch("core.views_public.close_old_connections"):
         inquiry = client.post(f"/schools/{SLUG}/lead/", {
@@ -137,3 +145,5 @@ def test_hosted_forms_persist_and_deliver_actual_confirmations(client, mailoutbo
         assert "not confirmed yet" in confirmation.body
         assert confirmation.alternatives
         assert "/status/" in confirmation.body
+        assert "https://demo.example.invalid" in confirmation.body
+        assert all("localhost" not in message.body for message in mailoutbox)
