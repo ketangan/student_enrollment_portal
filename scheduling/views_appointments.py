@@ -257,6 +257,8 @@ def trial_payment(request, school_slug, public_id):
         'business': booking.series.profile.school, 'booking': booking, 'item': item,
         'amounts': amounts, 'due': amounts['outstanding'], 'ready': ready, 'error': error,
         'hold_expired': hold_expired, 'confirmed': item.state == 'scheduled',
+        'paid_in_full': amounts['total'] > 0 and amounts['net'] == amounts['total'],
+        'duration_minutes': int((item.ends_at - item.starts_at).total_seconds() // 60),
         'payment_form_url': reverse('scheduling:trial_payment', args=[school_slug, public_id]),
         **_public_trial_context(booking.series.profile)}, status=400 if error else 200)
 

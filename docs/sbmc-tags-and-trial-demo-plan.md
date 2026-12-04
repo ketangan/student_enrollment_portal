@@ -222,8 +222,13 @@ on hosted environments. These hosted steps completed December 3: 24 applications
 examples and eight trial offers. The public entry is
 `https://demo.mypontora.com/schools/south-bay-music-review/lead/`.
 The existing shared Stripe test account is explicitly enabled; automatic email
-delivery remains off. Hosted testing found a form-redirect CSP issue; its narrow
-correction and verification are tracked in `docs/release-tracker.md`.
+delivery remains off. Hosted testing found a form-redirect CSP issue, corrected
+in deployed revision `957941a`. All five CI jobs passed. A fictional Morgan Ellis
+trial then completed Stripe test checkout and returned to the branded confirmed
+booking with $30 paid and $0 balance. Desktop and 390x844 phone layouts were
+checked; production stays pinned and unchanged. This check adds one inquiry and
+one confirmed trial to the initial sample counts. Detailed evidence is tracked
+in `docs/release-tracker.md`.
 
 Recipient exclusion, school-scoped student/contact suggestions, additional email
 addresses and Sent email detail are implemented locally. Resend reopens the saved

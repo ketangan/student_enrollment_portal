@@ -2,6 +2,7 @@
   <div class="section-heading"><h3>Preview</h3></div>
   <p class="email-preview-subject" data-preview-subject>{{ preview.subject }}</p>
   <p class="email-preview-status" role="status" data-preview-status></p>
+  <p class="notice" role="status" data-preview-warning{% if not preview.warning %} hidden{% endif %}>{{ preview.warning }}</p>
   <iframe title="{{ preview_title|default:'Booking email preview' }}" sandbox="" srcdoc="{{ preview.html|force_escape }}" data-preview-frame{% if fit_content %} data-preview-fit{% endif %}></iframe>
   {% if test_control %}<div class="email-preview-test">
     <label class="sr-only" for="test-recipient">Email address</label>

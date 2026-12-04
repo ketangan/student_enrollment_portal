@@ -375,6 +375,8 @@ def test_payment_page_no_forged_success_and_other_browser_denied(trial, client, 
     assert b'class="trial-receipt-summary"' in response.content
     assert b'<dt>Student</dt>' in response.content
     assert b'Trial lesson confirmed' not in response.content
+    assert b'Complete payment to confirm your trial lesson.' in response.content
+    assert b'held until' not in response.content
     assert booking.series.occurrences.get().state == 'held'
     monkeypatch.setattr(billing_stripe, 'create_order_checkout', lambda a: snapshot(a, 'open'))
     response = client.post(url, {'amount':1, 'mode':'live', 'account':'acct_other'})
@@ -386,6 +388,51 @@ def test_payment_page_no_forged_success_and_other_browser_denied(trial, client, 
     denied = client.get(url)
     assert denied.status_code == 404
     assert denied['Content-Security-Policy'].endswith("form-action 'self'")
+
+
+@pytest.mark.parametrize('state', ['scheduled', 'review', 'expired'])
+def test_trial_receipt_states_keep_booking_and_payment_status_separate(trial, client, monkeypatch, state):
+    booking = reserve(trial)
+    attempt = attempt_for(booking)
+    if state == 'review':
+        item = booking.series.occurrences.get()
+        LessonClosure.objects.create(location=trial.m['location'],
+            first_date=item.starts_at.date(), last_date=item.starts_at.date(), reason='Closed')
+    payment.settle_snapshot(attempt, snapshot(attempt, 'expired' if state == 'expired' else 'complete'))
+    session = client.session
+    session.update(dict(trial.session.items()))
+    session.save()
+    provider = Mock(side_effect=AssertionError('Settled payment must not delay the receipt with a provider call'))
+    monkeypatch.setattr(billing_stripe, 'retrieve_order_checkout', provider)
+    response = client.get(reverse('scheduling:trial_payment', args=[trial.school.slug, booking.public_id]))
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert ('Trial lesson confirmed' in html) is (state == 'scheduled')
+    assert ('Paid in full' in html) is (state != 'expired')
+    assert ('<dt>Balance</dt>' in html) is (state == 'expired')
+    assert 'trial-receipt-date' in html
+    assert 'emailed' not in html and 'Add to calendar' not in html
+    if state == 'review':
+        assert 'this time could not be confirmed' in html
+    if state == 'expired':
+        assert 'This time is no longer held.' in html
+    provider.assert_not_called()
+
+
+def test_confirmed_receipt_does_not_claim_full_payment_after_refund(trial, client):
+    import uuid
+    booking = reserve(trial)
+    attempt = attempt_for(booking)
+    payment.settle_snapshot(attempt, snapshot(attempt))
+    LedgerEntry.objects.create(order=booking.order, school=trial.school, environment='test',
+        key=uuid.uuid4(), kind='refund', amount_cents=1000, channel='stripe', reference='controlled refund')
+    session = client.session
+    session.update(dict(trial.session.items()))
+    session.save()
+    response = client.get(reverse('scheduling:trial_payment', args=[trial.school.slug, booking.public_id]))
+    assert response.status_code == 200
+    assert b'Paid in full' not in response.content
+    assert b'$20.00' in response.content and b'$10.00' in response.content
 
 
 @pytest.mark.django_db(transaction=True)

@@ -10,22 +10,36 @@
 .booking-slots label { min-height: 44px; box-sizing: border-box; }
 .school-public .booking-slots label:has(input:checked) { border-color: var(--journey-accent); background: #eff6ff; }
 .school-public input[type=radio] { accent-color: var(--journey-accent); }
-.school-public .trial-payment { max-width: 700px; margin: 0 auto; }
+.school-public .trial-payment { max-width: 800px; margin: 0 auto; }
 .trial-payment .details { margin: 24px 0; }
 .trial-payment .details > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--journey-line); }
 .trial-payment .details dd { margin: 0; font-weight: 600; text-align: right; }
 .trial-payment button { min-height: 44px; }
-.school-public .trial-payment { box-sizing:border-box; padding:28px; background:white; border:1px solid var(--journey-line); border-radius:8px; }
-.trial-payment h1 { font-size:24px; line-height:1.3; margin:0 0 12px; }
-.trial-payment > p { font-size:14px; line-height:1.5; }
-.trial-receipt-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin:24px 0; padding:24px 0; border-top:1px solid var(--journey-line); border-bottom:1px solid var(--journey-line); font-size:14px; }
-.trial-receipt-summary dt { color:var(--journey-muted); font-size:13px; margin-bottom:4px; }
+.school-public .trial-payment { box-sizing:border-box; padding:32px; background:white; }
+.trial-receipt-heading { display:flex; align-items:center; gap:16px; }
+.trial-payment h1 { font-size:28px; line-height:1.3; margin:0; overflow-wrap:anywhere; }
+.trial-success-mark { display:grid; place-items:center; width:48px; height:48px; flex:0 0 48px; border-radius:50%; color:#15803d; background:#ecfdf3; font-size:28px; }
+.trial-payment > p { font-size:16px; line-height:1.5; margin:16px 0 28px; }
+.trial-receipt-date { display:flex; align-items:center; gap:20px; padding:20px; background:color-mix(in srgb, var(--journey-accent) 8%, white); border-radius:8px; }
+.trial-date-tile { flex:0 0 64px; text-align:center; background:white; border:1px solid var(--journey-line); border-radius:8px; overflow:hidden; color:var(--journey-accent); }
+.trial-date-tile span { display:block; padding:4px; background:var(--journey-accent); color:white; font-size:14px; font-weight:700; text-transform:uppercase; }
+.trial-date-tile strong { display:block; padding:6px; font-size:28px; line-height:1.3; }
+.trial-receipt-date h2 { font-size:20px; line-height:1.4; margin:0 0 4px; color:inherit; }
+.trial-receipt-date p { font-size:15px; line-height:1.5; margin:0; }
+.trial-receipt-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; margin:0; padding:32px 0; font-size:16px; }
+.trial-receipt-summary dt { color:var(--journey-muted); font-size:14px; margin-bottom:6px; }
 .trial-receipt-summary dd { margin:0; font-weight:700; overflow-wrap:anywhere; }
-.trial-receipt-when { grid-column:1/-1; }
+.trial-receipt-payment { display:flex; align-items:center; justify-content:space-between; gap:16px; border-block:1px solid var(--journey-line); padding:20px 0; margin:0; font-size:16px; }
+.trial-receipt-payment dd { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:12px; margin:0; }
+.trial-paid { color:#15803d; background:#ecfdf3; border-radius:20px; padding:5px 12px; font-size:13px; font-weight:700; }
 .trial-payment .details { font-size:14px; }
 @media(max-width:580px) {
   .school-public .trial-payment { padding:20px 16px; }
   .trial-receipt-summary { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .trial-payment h1 { font-size:23px; }
+  .trial-receipt-date { padding:16px 12px; gap:12px; }
+  .trial-receipt-date h2 { font-size:17px; }
+  .trial-receipt-date p { font-size:14px; }
 }
 .trial-journey { --journey-accent: var(--primary); --journey-line: var(--border); --journey-muted: var(--muted); }
 .trial-journey main { background: white; }

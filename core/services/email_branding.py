@@ -3,7 +3,7 @@ import re
 from html import unescape
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
-from core.services.email_content import clean_html, transport_html
+from core.services.email_content import clean_html, preview_html, transport_html
 from core.email_style import EMAIL_FONTS
 
 
@@ -55,7 +55,7 @@ def presentation(body, layout, *, preview=False):
         if a.get("url", "").startswith(("https://", "http://"))]
     safe_body = transport_html(body)
     if preview:
-        safe_body = clean_html(body, links=False)
+        safe_body = preview_html(body)
     branded = layout.get('branded', True)
     html = render_to_string("scheduling/email/branded.html" if branded else "scheduling/email/rich_text.html",
         {"email": layout, "body": safe_body, "preview": preview})

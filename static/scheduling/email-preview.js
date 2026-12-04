@@ -98,6 +98,11 @@
           }
           frame.srcdoc = result.html;
           root.querySelector('[data-preview-subject]').textContent = result.subject;
+          const warning = root.querySelector('[data-preview-warning]');
+          if (warning) {
+            warning.textContent = result.warning || '';
+            warning.hidden = !result.warning;
+          }
           status.textContent = '';
         } catch (error) {
           if (error.name !== 'AbortError' && current === revision) status.textContent = 'Could not update preview. Your changes have not been saved.';

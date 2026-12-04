@@ -684,7 +684,7 @@ def _resolve_from_email(config_raw: dict) -> str:
 
 def admin_message_bodies(*, message, school_name, school=None, is_html=False, preview=False):
     from core.services.email_branding import brand, enabled, presentation
-    from core.services.email_content import clean_html
+    from core.services.email_content import preview_html
     from django.utils.html import strip_tags as _strip_tags
 
     if enabled(school):
@@ -693,7 +693,7 @@ def admin_message_bodies(*, message, school_name, school=None, is_html=False, pr
     safe_school = escape(school_name)
     if is_html:
         text_body = f"{_strip_tags(message)}\n\n\u2014 {school_name}"
-        content = clean_html(message, links=False) if preview else message
+        content = preview_html(message) if preview else message
         content = f'<div style="font-size:15px;line-height:1.6;">{content}</div>'
     else:
         text_body = f"{message}\n\n\u2014 {school_name}"

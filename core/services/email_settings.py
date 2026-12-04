@@ -83,7 +83,9 @@ def send_template_test(request, school, form, preview, *, audit_object=None):
     if not cache.add(f'email-template-test:{school.pk}:{request.user.pk}', True, timeout=30):
         return JsonResponse({'error': 'Please wait 30 seconds before sending another test.'}, status=429)
     data = preview(form.instance)
-    note = 'Test email with sample details. Links are inactive; use a demo reservation to test booking actions.'
+    note = ('Test email with sample details. Website and contact links use the destinations saved in your template.'
+        if data.get('links_active') else
+        'Test email with sample details. Links are inactive; use a demo reservation to test booking actions.')
     try:
         email = EmailMultiAlternatives(subject='[Test] ' + data['subject'],
             body=note + '\n\n' + strip_tags(data['html']),

@@ -1,5 +1,113 @@
 # Release Tracker
 
+### December 4: Requested Confirmation/Email Regression
+
+- Owner requested a detached full regression of the current working tree after
+  the confirmation/email targeted checks. Run evidence:
+  `test-results/regression-20261204-confirmation-email/` (status, per-stage logs,
+  revision and working-tree fingerprint). This includes all current local changes,
+  including the separate audit/Square work; it is not a narrowly selected release.
+- No active runner found before launch; coordinated with the audit/Square chat.
+  Existing regression runner and fixed test partitions reused, with bounded
+  idle-sleep prevention. Checked on owner's status request: PASSED in 11m59s,
+  exit 0, source unchanged throughout. Python: 7,439 passed (7,338 application,
+  36 migration, 65 browser); JavaScript, migration drift, inventory completeness
+  and coverage gates also passed. Revision `957941a4f19911a89d88d543b9c79b887b80a996`,
+  working-tree fingerprint `58d1f47a26e1ea45d842d2fd9435cb91b1218c57d4dcd17ce88d71cbb62d36d5`.
+  No commit, push or production change authorized or performed.
+
+### December 4: Confirmation and Email Link Fixes (Local Review)
+
+- Owner approved the confirmation proposal. Reused the existing trial payment
+  view, ledger totals and shared public branding: success indicator, date/time
+  band, student/instrument/teacher/location and one paid-in-full row when net
+  payment equals the positive order total. Refund, partial-payment, expired and
+  manual-review states retain accurate messaging/totals. Removed the hold clock
+  from copy, not the hold protection. No invented address, calendar action or
+  claim that a confirmation email was sent.
+- Extended the shared sanitized email renderer to retain recognizable inactive
+  preview links and allow safe phone links. Enrollment test messages now retain
+  saved website/contact destinations; booking action tests remain inactive because
+  generated reservation actions must not be executable from sample data. Normal
+  delivery, preview and test delivery reuse existing rendering services. Unknown
+  legacy placeholders such as `{Name}` produce an editor warning, not a guessed
+  parent/student substitution or silent template rewrite. Supported fields still
+  show sample values. Saved template content/settings are unchanged.
+- Payment investigation found no deliberate wait or inline SMTP delivery in
+  the trial webhook. Settled bookings avoid another provider lookup (covered by
+  a targeted test). No checkout verification or timing behavior was changed;
+  hosted Stripe latency attribution remains pending.
+- Targeted checks: 353 passed in
+  `test-results/sbmc-confirmation-email-final-20261204/`; final UI/asset-version
+  recheck: 85 passed in
+  `test-results/sbmc-confirmation-email-ui-final-20261204/`. Both include durable
+  status, log, revision and unchanged working-tree fingerprints. Two assertions
+  from the initial run were corrected before these clean runs. No full regression.
+- Manual checks: Chrome desktop 1440x900 and phone emulation 390x844 for actual
+  rendered trial states; in-app browser 390x844 for the real email editor warning
+  and its disappearance after selecting a supported field. Shared email rendering
+  checked for SBMC/Plushie on phone and Plushie at 768x1024 and 1024x768. No clipping
+  observed. Confirmation fixtures used fictional values and did not create paid
+  bookings; temporary static fixtures were removed from deployable assets after
+  inspection. Unsaved editor checks were discarded. Physical devices, actual
+  email clients and hosted checkout timing remain unverified for this change.
+- No migrations, feature activation, saved-template writes, customer email,
+  production change, commit or deployment. Separate audit/Square changes and
+  their release entry remain untouched. Ready for local review, not yet hosted.
+
+### December 4: SBMC Demo Tags and Confirmation/Email Review
+
+- Owner requested five useful tag examples. Applied only to hosted
+  `south-bay-music-review` after an outer-transaction rollback dry run, using
+  existing `manage_tag` and `bulk_update_submission_tags` services/audits.
+  Added Piano students (Avery Morgan, Emery Brooks), Violin students (Blake
+  Rivera, Finley Nguyen), Emily's studio and Monday lessons (Avery, Blake),
+  and Recital interest (Avery, Emery, Blake). Assignments are additive and target
+  only fictional `.invalid` records. Other-school tag/assignment fingerprints
+  and this school's saved templates are unchanged. No default seed or migration
+  was added; production untouched. Evidence:
+  `test-results/sbmc-demo-tags-{dry-run,applied}-20261204.json`.
+- Hosted Chrome confirmed Avery's assigned tags and all five Broadcast filters.
+  Emily's studio plus Monday lessons returned two unique recipient addresses,
+  with corresponding contact/student names; no broadcast or test email was sent.
+- Owner requested a confirmation proposal before application changes. Prepared
+  a standalone conversation mock: success indicator, highlighted date/time,
+  student/instrument/teacher/location and one verified paid-in-full amount.
+  No calendar button, invented address or unsupported email-delivery claim.
+  No application template or payment behavior changed in this review.
+- Read-only email rendering diagnosis: preview intentionally calls
+  `clean_html(..., links=False)`, removing anchors and their visible link styles;
+  template test delivery reuses this inactive preview. Normal delivery retains
+  all stored HTTP(S)/mailto links, but drops two existing `tel:` anchors across
+  the Second Trial Follow Up and Update payment method templates. `{Name}` and
+  `[Student Name]` are manual legacy wording, not supported `{{token}}` fields.
+  Follow-up must preserve template data, retain safe link appearance in preview,
+  distinguish test/action-link safety from normal links, support safe phone links,
+  and resolve greeting semantics rather than silently guessing parent/student.
+- Hold logic is real: 15 minutes initially, extended to the checkout attempt
+  expiry (35 minutes from attempt creation). Proposed wording can omit the clock
+  without changing slot protection or expired/review states. Stripe documents
+  up to a 10-second wait for Checkout webhook acknowledgement; exact hosted
+  latency attribution remains unmeasured. Do not remove payment verification
+  or claim a speed improvement without timing evidence. Application changes,
+  targeted tests and any deployment remain pending after design agreement.
+
+### December 3: Emily's Hosted Demo Review Access
+
+- Owner requested a ready-to-send feature-summary email and passwordless access
+  for Emily. The isolated hosted `south-bay-music-review` school had no existing
+  demo token. Reused `generate_demo_link` for its existing school-only
+  `sbmc_review_admin`, with an audit event; expires December 17, 2026 at 11:28 PM
+  Pacific. No new account, permission expansion, production change or email send.
+  The bearer URL is intentionally excluded from source control.
+- Verified a separate HTTP session signs in without a password and reaches the
+  correct dashboard. Submissions, Broadcast, Schedule and Settings return 200;
+  another school's dashboard returns 404 and Ops redirects to login. Evidence:
+  `test-results/sbmc-emily-demo-access-verified-20261203.json`. No application
+  code changed or regression was started. The email distinguishes included
+  tags/Broadcast/branding updates from the optional paid scheduling module and
+  identifies teacher availability, student records and payments as demo data.
+
 ### December 3: Hosted SBMC Setup and Trial Checkout Correction
 
 - Owner authorized installing `south-bay-music-review` on hosted demo and copying
@@ -25,7 +133,7 @@
   Chrome desktop (1633x885) and phone emulation (390x844 CSS pixels) verified
   instrument filtering, teacher choice, preserved intake on change instrument,
   calendar/time selection, and the $30 test-payment summary without overflow.
-  One additional fictional Morgan Ellis inquiry/held trial was created by this
+  One additional fictional Morgan Ellis inquiry/trial was created by this
   hosted check; no real charge or customer message was sent. Admin template
   previews and calendar show the copied content and distinct trial examples.
 - **Hosted defect found before declaring checkout verified:** Stripe created
@@ -42,8 +150,27 @@
   redirects, shared workshop/party checkout and default private-page policies.
   An earlier rerun stopped at database setup because another chat owned the test
   database; it is not counted as verification. Coordinated the clean rerun after
-  that run finished. Unrelated Square/audit changes stay uncommitted; CI must
-  verify the exact checkout release. CI, deployment and hosted retest pending.
+  that run finished. Unrelated Square/audit changes were excluded from the push.
+- Released `957941a4f19911a89d88d543b9c79b887b80a996`.
+  [CI run 47286147649](https://github.com/ketangan/student_enrollment_portal/actions/runs/47286147649)
+  passed all five jobs on this exact revision: 7,373 Python and 298 JavaScript
+  tests, migration checks and coverage gates; combined coverage was 91.19%.
+  Demo web `dep-dc96id3rjlhs73fkpdng` and maintenance
+  `dep-dc96idbrjlhs73fkpepg` are live on that revision. Maintenance subsequently
+  succeeded at December 3, 11:21 PM PST. Production deployment IDs and revision
+  remain unchanged, with both automatic-deployment policies off.
+- Hosted retest completed Stripe sandbox checkout using its synthetic test card
+  and the existing checkout attempt. Returned to the branded confirmation for
+  Morgan Ellis, piano with Milaena Martinez, December 15 at 4:00-4:30 PM PST:
+  $30 total, $30 paid, $0 balance. Refresh retained confirmation and removed the
+  payment action. A read-only demo check confirmed one paid attempt, one ledger
+  entry and a scheduled booking (`sbmc-demo-checkout-confirmed-20261203.json`).
+  Inspected desktop and 390x844 phone confirmation; no horizontal
+  overflow. These are Chrome responsive checks, not physical-device certification.
+  Automatic messages remain disabled. No production write or real payment occurred.
+  Evidence: `test-results/sbmc-checkout-release-20261203.json`, CI log, and
+  `test-results/sbmc-checkout-final-deployments-20261203.json`.
+  This completion record is a local documentation follow-up, not another release.
 - Private, ignored setup evidence: `test-results/sbmc-template-export-20261203.json`,
   `sbmc-demo-setup-dry-run-20261203.json`, `sbmc-demo-setup-applied-20261203.json`.
   Template snapshot SHA-256:

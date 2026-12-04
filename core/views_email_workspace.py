@@ -9,7 +9,7 @@ from core.admin.audit import log_admin_audit
 from core.forms_email import EmailBrandForm, SchoolEmailSettingsForm
 from core.models import SchoolCustomToken, SchoolEmailTemplate
 from core.services.email_branding import brand_preview
-from core.services.email_content import ENROLLMENT_TOKENS, render_tokens, validate_body
+from core.services.email_content import ENROLLMENT_TOKENS, render_tokens, unresolved_fields, validate_body
 from core.services.email_settings import update_branding, send_template_test
 from core.services.school_permissions import require_school_role
 from core.views_school_common import _school_admin_base_context
@@ -38,15 +38,18 @@ class EnrollmentTemplateForm(forms.ModelForm):
         return value
 
 
-def preview(school, template):
+def preview(school, template, *, test_delivery=False):
     from core.services.notifications import admin_message_bodies
     values = dict(full_name='Maya Chen', first_name='Maya', email='maya@example.invalid',
         program='Music lessons', status='New', school_name=school.display_name or school.slug)
     values.update({t.key: f'[{t.label}]' for t in SchoolCustomToken.objects.filter(school=school)})
     body = render_tokens(template.body, values, html=True)
+    unresolved = unresolved_fields(template.subject + '\n' + template.body, values)
     return {'subject': render_tokens(template.subject, values),
+        'links_active': test_delivery,
+        'warning': ('Unrecognized fields: ' + ', '.join(unresolved) + '. Replace them using Insert Fields before sending.') if unresolved else '',
         'html': admin_message_bodies(message=body, school_name=school.display_name,
-            school=school, is_html=True, preview=True)[1]}
+            school=school, is_html=True, preview=not test_delivery)[1]}
 
 
 def workspace(request, school, *, template_id=None, create=False):
@@ -88,7 +91,7 @@ def workspace(request, school, *, template_id=None, create=False):
         elif action in {'save', 'preview', 'send_test'}:
             form = EnrollmentTemplateForm(request.POST, instance=template, preview=action == 'preview')
             if action == 'send_test':
-                return send_template_test(request, school, form, lambda t: preview(school, t))
+                return send_template_test(request, school, form, lambda t: preview(school, t, test_delivery=True))
             if form.is_valid():
                 if action == 'preview':
                     return JsonResponse(preview(school, form.instance))
