@@ -367,6 +367,9 @@ def test_payment_page_no_forged_success_and_other_browser_denied(trial, client, 
     url = reverse('scheduling:trial_payment', args=[trial.school.slug, booking.public_id])
     response = client.get(url+'?success=true&paid=true')
     assert response.status_code == 200
+    assert response['Content-Security-Policy'] == (
+        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+        "form-action 'self' https://checkout.stripe.com")
     assert b'Pay total: $30.00' in response.content and b'Test payment only' in response.content
     assert b'aria-labelledby="trial-payment-heading"' in response.content
     assert b'class="trial-receipt-summary"' in response.content
@@ -377,8 +380,12 @@ def test_payment_page_no_forged_success_and_other_browser_denied(trial, client, 
     response = client.post(url, {'amount':1, 'mode':'live', 'account':'acct_other'})
     assert response.status_code == 302
     assert PaymentAttempt.objects.get().amount_cents == 3000
+    assert response['Location'].startswith('https://checkout.stripe.com/')
+    assert response['Content-Security-Policy'].endswith("form-action 'self' https://checkout.stripe.com")
     client.cookies.clear()
-    assert client.get(url).status_code == 404
+    denied = client.get(url)
+    assert denied.status_code == 404
+    assert denied['Content-Security-Policy'].endswith("form-action 'self'")
 
 
 @pytest.mark.django_db(transaction=True)

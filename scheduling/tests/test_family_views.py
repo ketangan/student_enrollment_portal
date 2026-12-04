@@ -28,6 +28,7 @@ def private(response):
     assert response["Referrer-Policy"]=="same-origin"
     assert response["X-Robots-Tag"]=="noindex, nofollow, noarchive"
     assert "frame-ancestors 'none'" in response["Content-Security-Policy"]
+    assert response["Content-Security-Policy"].endswith("form-action 'self'")
 
 
 def test_owner_create_preview_replay_and_revoke_ui(music):

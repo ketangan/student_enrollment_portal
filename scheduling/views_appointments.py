@@ -224,7 +224,7 @@ def receipt(request, school_slug, public_id):
         **_public_trial_context(booking.offer.profile, bool(booking.grant_id))})
 
 
-@private_page
+@private_page(stripe_checkout=True)
 @require_http_methods(['GET', 'POST'])
 @ratelimit(key='ip', rate='20/m', block=True)
 def trial_payment(request, school_slug, public_id):

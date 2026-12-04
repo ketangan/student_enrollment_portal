@@ -1,5 +1,92 @@
 # Release Tracker
 
+### December 3: Hosted SBMC Setup and Trial Checkout Correction
+
+- Owner authorized installing `south-bay-music-review` on hosted demo and copying
+  Emily's existing templates instead of the earlier sample-template choice.
+  Production export used a repeatable-read, READ ONLY transaction: ten saved
+  templates (name, subject, HTML body, active state) and eight custom-field
+  definitions (key/label). No students, history, SMTP credentials, billing
+  credentials or production settings were copied or modified.
+- Reused deployed `provision_configured_school`, `seed_hosted_enrollment_demo`
+  and `prepare_school_review`. The operator supplied an empty review-template
+  seed list for this run, then imported the approved template snapshot exactly;
+  no existing template was overwritten or deleted. A full outer-transaction
+  dry run rolled back before applying the same plan to demo.
+- Installed 24 fictional applications, 24 inquiries, six teachers, twelve
+  regular lesson series / 48 one-hour occurrences, three 30-minute trial
+  bookings and eight published trial offers. Teacher names/instruments are
+  public faculty information; availability and students are fictional.
+  Enabled the existing shared Stripe sandbox through PaymentAccountForm;
+  automatic customer/staff email stays disabled. Other demo schools' settings,
+  templates and scheduling-profile configuration matched their before hashes.
+- Public trial entry:
+  `https://demo.mypontora.com/schools/south-bay-music-review/lead/`.
+  Chrome desktop (1633x885) and phone emulation (390x844 CSS pixels) verified
+  instrument filtering, teacher choice, preserved intake on change instrument,
+  calendar/time selection, and the $30 test-payment summary without overflow.
+  One additional fictional Morgan Ellis inquiry/held trial was created by this
+  hosted check; no real charge or customer message was sent. Admin template
+  previews and calendar show the copied content and distinct trial examples.
+- **Hosted defect found before declaring checkout verified:** Stripe created
+  one open `cs_test_` session, but the private-page CSP's same-origin-only
+  `form-action` blocked its redirect in Chrome. Owner approved a narrow fix and
+  another demo-only main deployment. Added an opt-in Stripe checkout origin to
+  the existing privacy decorator, used only by trial payment. Default pages
+  and unavailable/unauthorized trial pages retain same-origin-only form actions;
+  no wildcard, script, frame, CSRF or payment-validation relaxation.
+- Initial provisioning/trial targeted checks: **87 passed**, evidence
+  `test-results/trial-checkout-20261203-224755.*`. Checkout-correction targeted
+  checks: **165 passed**, clean rerun at
+  `test-results/trial-checkout-20261203-230137.*`. Includes unchanged MakeMusic
+  redirects, shared workshop/party checkout and default private-page policies.
+  An earlier rerun stopped at database setup because another chat owned the test
+  database; it is not counted as verification. Coordinated the clean rerun after
+  that run finished. Unrelated Square/audit changes stay uncommitted; CI must
+  verify the exact checkout release. CI, deployment and hosted retest pending.
+- Private, ignored setup evidence: `test-results/sbmc-template-export-20261203.json`,
+  `sbmc-demo-setup-dry-run-20261203.json`, `sbmc-demo-setup-applied-20261203.json`.
+  Template snapshot SHA-256:
+  `f6b4c9a4dc67bffadd026c46c69aaf8cf78d50bec6ef17af175f4e69979bbd43`.
+  Production web/maintenance remain pinned to `6ebf7fe`; no production promotion.
+- Copied content intentionally retains Emily's existing live links and manual
+  placeholders. Template presence does not enable automated trial emails.
+  Review links/placeholders before any demo send or later live activation.
+
+### December 3: Demo Release Verified (Production Unchanged)
+
+- Pushed `612b449f40f0f770fd276de9ad5bc0bed2e0bc2b` to main.
+  [CI run 47279312839](https://github.com/ketangan/student_enrollment_portal/actions/runs/47279312839)
+  passed all five jobs on this exact revision: 7,373 Python tests, 298 JavaScript
+  tests, migration drift, complete inventory and all coverage gates. Combined
+  Python coverage: 91.19%. No tests failed.
+- Demo web deployment `dep-dc95s960tbcc73d6u59g` is live on this revision
+  (December 3, 10:33 PM PST); maintenance deployment
+  `dep-dc95s9e0tbcc73d6u6f0` is also live on the same revision. Both retain
+  automatic deployment after passing CI. Demo health endpoint returns 200.
+- First scheduled maintenance execution after deployment succeeded at
+  December 3, 10:35:51 PM PST. Production's routine maintenance also remains
+  healthy on its unchanged, older revision.
+- Read-only hosted Chrome smoke checks: Enrollment Request Demo submissions,
+  General/Email Settings, Broadcast compose and existing Sent history; Plushie
+  calendar loaded five existing events and its reservation detail roster/payment
+  totals. Calendar menu and day-view interactions worked at verified CSS sizes
+  768x1024, 1024x768 and 390x844, with no page-level horizontal overflow. Desktop
+  was 1633x885 CSS pixels. Emulation only, not physical-device certification.
+  No booking, message, payment, school settings or sample data were saved.
+- Production web and maintenance retain their original deployment IDs and
+  `6ebf7fe08bb3e0ba9c459c3a34380d7e5bcc547c`; both auto-deploy policies are off.
+  Production health, SBMC inquiry and trial pages return 200. No production
+  deployment, migration, configuration change or data-copy operation was run.
+- Runtime school activation remains separate: the local SBMC review school,
+  its fictional schedules and demo flags have not been installed on hosted demo.
+  Enrollment Request Demo retains its existing hosted feature settings/data;
+  deploying code does not silently enable Tags or Scheduling. Real sandbox
+  trial payment verification still requires that separate demo setup.
+- Evidence: `test-results/release-20261203-{before,after,ci}.json`, CI log and
+  watch log. This completion entry is a local documentation-only follow-up to
+  the deployed commit; it is not a second code deployment.
+
 ### December 3: Main Release Authorized (Demo Only; Verification Pending)
 
 - Owner authorized pushing the reviewed batch to main and verifying the demo

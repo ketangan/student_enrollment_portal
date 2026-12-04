@@ -101,11 +101,14 @@ data, not migration data. Group bookings use reservation contacts/participants;
 linked student attendance, student-level clashes and whole-term cohort enrollment
 are outside this first capacity increment. See release tracker for verification.
 
-The owner selected sample templates, not a production template copy. Three named
-sample templates use the existing enrollment editor and rendering service. No
-production templates, custom merge fields, contacts, history or SMTP credentials
-were read/copied. Existing local template records and other school settings were
-checked unchanged after setup.
+The initial local review used three sample templates. On December 3 the owner
+changed the hosted-demo choice to Emily's existing production templates. Hosted
+`south-bay-music-review` now has ten exact template copies and eight custom-field
+definitions, exported using a production READ ONLY transaction. No live students,
+history, SMTP credentials or production settings were copied. The operator
+suppressed the review command's sample-template list for this import; do not
+rerun that list into the copied library. Existing live links/manual placeholders
+remain unchanged in these exact copies and need review before sending.
 
 Website review on December 3: `https://www.sbmusicconservatory.com/` uses Manrope,
 Playfair Display, blue `#193d8f`, cream `#fdf5e7`, gold `#f8a327`, text `#17243e`.
@@ -126,7 +129,9 @@ Also apply `core.0085_email_background_enabled`, which preserves the existing
 base background by default. Deploying code does not copy local branding/data.
 The command preserves existing templates, branding preferences and schedules;
 it does not refresh dates or replace an existing scheduling profile. Sample
-dates are relative to the first setup run. These hosted steps are not yet run.
+dates are relative to the first setup run. Hosted setup completed December 3,
+with the sample-template list suppressed as described above. See the release
+tracker for the dry-run, exact-copy verification and checkout follow-up.
 
 `--with-trials` explicitly adds the configured fictional trial contacts through
 the existing booking service. It is repeatable and does not send email, collect
@@ -212,7 +217,13 @@ After an approved demo deployment, use `provision_configured_school` with school
 initial password supplied through `PONTORA_INITIAL_ADMIN_PASSWORD`. Then run
 `seed_hosted_enrollment_demo --school south-bay-music-review --dry-run`, inspect
 the result and repeat without `--dry-run`. Never reuse the local review password
-on hosted environments. These hosted steps have not been executed.
+on hosted environments. These hosted steps completed December 3: 24 applications,
+24 inquiries, six teachers, 48 regular one-hour lessons, three 30-minute trial
+examples and eight trial offers. The public entry is
+`https://demo.mypontora.com/schools/south-bay-music-review/lead/`.
+The existing shared Stripe test account is explicitly enabled; automatic email
+delivery remains off. Hosted testing found a form-redirect CSP issue; its narrow
+correction and verification are tracked in `docs/release-tracker.md`.
 
 Recipient exclusion, school-scoped student/contact suggestions, additional email
 addresses and Sent email detail are implemented locally. Resend reopens the saved

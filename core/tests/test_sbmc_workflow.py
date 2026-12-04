@@ -235,6 +235,9 @@ def test_trial_makemusic_redirect_is_independent_of_scheduling(client, schedulin
     from scheduling.models import SchedulingProfile
     from scheduling.appointment_models import TrialIntake
     school = _sbmc_school()
+    # This matrix checks routing, not background notification delivery.
+    school.feature_flags = {**school.feature_flags, 'email_notifications_enabled': False}
+    school.save(update_fields=['feature_flags'])
     if scheduling_enabled is not None:
         SchedulingProfile.objects.create(school=school, enabled=scheduling_enabled)
     defaults = {field['key']: field['default'] for field in _load_yaml()['override_slots']['booking_urls']['fields']}

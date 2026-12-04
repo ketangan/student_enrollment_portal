@@ -23,9 +23,9 @@ from .views import _context
 from .school_navigation import require_optional_feature
 
 
-def private_page(view=None, *, email_preview=False):
+def private_page(view=None, *, email_preview=False, stripe_checkout=False):
     if view is None:
-        return lambda view: private_page(view, email_preview=email_preview)
+        return lambda view: private_page(view, email_preview=email_preview, stripe_checkout=stripe_checkout)
     @wraps(view)
     @never_cache
     def wrapped(request, *args, **kwargs):
@@ -38,6 +38,9 @@ def private_page(view=None, *, email_preview=False):
         response["Referrer-Policy"] = "same-origin"
         response["X-Robots-Tag"] = "noindex, nofollow, noarchive"
         response["Content-Security-Policy"] = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        if stripe_checkout and response.status_code != 404:
+            # Browsers also apply form-action to the server's checkout redirect.
+            response["Content-Security-Policy"] += " https://checkout.stripe.com"
         if email_preview:
             # Email layout uses inline styles inside a script-disabled sandboxed frame.
             response["Content-Security-Policy"] += "; style-src-attr 'unsafe-inline'"
