@@ -542,6 +542,7 @@ scheduling:
   workflows:
     lesson_self_booking: true
     demo_trial_checkout: true
+    demo_trial_emails: true
     teacher_self_service: false
     direct_enrollment: true
     enrollment_linking: false

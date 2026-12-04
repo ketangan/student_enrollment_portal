@@ -15,6 +15,7 @@ class Command(BaseCommand):
             raise CommandError("Limit must be between 1 and 20.")
         jobs = [
             ("process_party_notifications", {"all_schools": True}),
+            ("process_trial_notifications", {}),
             ("refresh_square_connections", {}),
             ("reconcile_booking_payments", {"environment": "test", "provider": "square"}),
         ]

@@ -28,7 +28,7 @@ def get_school_email_connection(school=None):
     timeout = getattr(settings, "EMAIL_TIMEOUT", 10)
     if school and getattr(school, "smtp_host", ""):
         from django.core.mail.backends.smtp import EmailBackend
-        return EmailBackend(
+        connection = EmailBackend(
             host=school.smtp_host,
             port=school.smtp_port or 587,
             username=school.smtp_username or "",
@@ -37,7 +37,13 @@ def get_school_email_connection(school=None):
             timeout=timeout,
             fail_silently=False,
         )
-    return get_connection(timeout=timeout)
+    else:
+        connection = get_connection(timeout=timeout)
+    from core.services.portal_environment import deployment_environment
+    if deployment_environment() == 'demo':
+        from core.services.hosted_email import validate_connection
+        validate_connection(connection)
+    return connection
 
 
 def _alert_smtp_failure(school) -> None:

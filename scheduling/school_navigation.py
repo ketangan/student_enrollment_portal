@@ -56,7 +56,7 @@ def school_policy(school):
     workflows = scheduling.get("workflows", {})
     if not isinstance(workflows, dict):
         raise ValidationError("Scheduling workflows must be a mapping.")
-    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking", "demo_trial_checkout"}
+    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking", "demo_trial_checkout", "demo_trial_emails"}
     if set(workflows) - allowed:
         raise ValidationError("Choose supported scheduling workflow settings.")
     if "workflows" in scheduling and allowed.intersection(raw):
@@ -71,6 +71,10 @@ def school_policy(school):
     if not isinstance(trial_checkout, bool):
         raise ValidationError("Scheduling workflow demo_trial_checkout must be true or false.")
     workflow["demo_trial_checkout"] = trial_checkout
+    trial_emails = workflows.get("demo_trial_emails", False)
+    if type(trial_emails) is not bool or trial_emails and not trial_checkout:
+        raise ValidationError("Demo trial emails require enabled demo trial checkout and a boolean preference.")
+    workflow["demo_trial_emails"] = trial_emails
     reason_required = workflows.get("reschedule_reason_required", True)
     if not isinstance(reason_required, bool):
         raise ValidationError("Scheduling workflow reschedule_reason_required must be true or false.")

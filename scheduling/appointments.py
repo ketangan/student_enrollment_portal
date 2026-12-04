@@ -269,10 +269,15 @@ def save_notice(booking, event_key, subject):
 @transaction.atomic
 def capture_notice(notice):
     from .messaging import capture
+    from . import trial_notifications
     group = f"lesson:{notice.booking.public_id}"
+    payload = trial_notifications.payload(notice)
     notice.delivery = capture(notice.booking.series.profile, event_key=f"{group}:{notice.event_key}",
-        group_key=group, recipient=notice.recipient, subject=notice.subject, body=notice.body)
+        group_key=group, recipient=notice.recipient, **payload)
     notice.save(update_fields=["delivery"])
+    if notice.delivery.state == 'draft' and trial_notifications.deliverable(notice.delivery):
+        notice.delivery.state = 'queued'
+        notice.delivery.save(update_fields=['state'])
     return notice.delivery
 
 

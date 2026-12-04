@@ -274,6 +274,16 @@ through teacher/time/payment screens. Require an isolated demo school and a
 configured Stripe platform sandbox account. Enabling staff scheduling alone must
 not enable this flow. Production is refused by the trial adapter.
 
+Trial confirmation delivery is a separate explicit preference:
+`scheduling.workflows.demo_trial_emails: true` requires `demo_trial_checkout` and
+only operates on active demo schools in the hosted demo environment. Verified
+test payment queues the existing booking outbox; `process_trial_notifications`
+runs through `process_booking_maintenance` and shares reservation delivery,
+branding, leases and retry protection. It does not release historical drafts or
+change saved templates. Demo mail connections reject simulated/loopback delivery;
+configured absolute-link bases must be public HTTPS URLs. Verify a new paid trial
+and its actual outbox delivery, not merely the presence of a lead or template.
+
 Apply `scheduling.0068_demo_trial_checkout` before setup. Never create fake success
 responses in the demo app when credentials are missing: verify controlled provider
 responses in tests, report actual checkout as pending, then exercise the real

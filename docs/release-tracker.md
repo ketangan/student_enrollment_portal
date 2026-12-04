@@ -1,5 +1,58 @@
 # Release Tracker
 
+### December 4: Hosted Demo Trial Confirmation Delivery
+
+- Diagnosis: paid demo trials created confirmation notices but their outbox rows
+  remained draft with zero attempts because capture used the local-only preview
+  transport. All nine active hosted demo schools already use external Resend;
+  APP/DEMO/BASE URLs are `https://demo.mypontora.com`, not localhost.
+  Read-only evidence: `test-results/demo-email-runtime-20261204.json`.
+- Reused the existing outbox, per-profile locking, lease/attempt fencing, uncertain
+  send protection, shared email connection and immutable branded rendering.
+  Added only a scoped trial selector/receipt payload and bounded maintenance job.
+  `demo_trial_emails` is an explicit operator preference requiring demo checkout;
+  enabled only in the review-school YAML. Production is denied independently of
+  configuration. Regular lesson notices and Plushie reservation defaults remain
+  unchanged. No schema migrations or saved-template modifications.
+- Hosted demo connection guard rejects console/locmem/dummy/file delivery and
+  loopback SMTP. Absolute URL construction rejects local/non-HTTPS demo bases.
+  No credential changes. Maintenance runs every five minutes on hosted demo.
+- Owner approved push/deploy after targeted checks and specifically chose new
+  bookings only. The two existing missed confirmations must remain untouched;
+  no backfill or resend. Production web/maintenance must stay pinned.
+- Targeted verification: 591 passed, unchanged source throughout, evidence in
+  `test-results/trial-email-release-final-20261204/`. New trial delivery, command
+  and hosted-email guard each have 100% statement/branch coverage. Covered paid
+  settlement, duplicate webhooks/concurrent workers, gates, stale messages,
+  uncertain/failed sends, historical drafts, late-payment review and existing
+  SBMC/Plushie email callers. Earlier runs corrected test assertions and a missing
+  browser-plugin invocation; final run passed. No full local regression started.
+- Chromium receipt rendering inspected at 1280x800 and 390x844, with no overflow.
+  Existing shared branding template reused unchanged; physical email clients not
+  verified. Hosted deployment and a fresh paid-trial delivery remain pending.
+
+### December 4: Confirmation/Email Demo Deployment Verified
+
+- Owner approved push and repeat verification. Released `203d13888cb49e7dafa89d6b8f81f3622e79987a`
+  to main; excluded the separate local audit/Square implementation and its notes.
+  All five GitHub CI jobs passed on that exact commit (run `47300564939`). Demo
+  web and maintenance both reached live on it. Evidence:
+  `test-results/sbmc-email-release-20261204.json` and
+  `test-results/sbmc-email-release-{before,after}-20261204.json`.
+- Hosted SBMC email editor verified at desktop 1280x720 and phone 390x844:
+  original saved template links retain blue underlined preview styling, including
+  phone links; sample first name renders as Maya and legacy `{Name}` raises the
+  intended warning. Preview links deliberately do not navigate. No template was
+  saved or test email sent. Phone page width matched its viewport.
+- Earlier paid-trial URLs now return the protected family-access-unavailable
+  screen because the browser no longer has the matching family session. No access
+  control was bypassed. Fresh hosted Stripe checkout/confirmation and redirect
+  timing were NOT reverified in this deployment; local rendered-state UI checks
+  and exact-commit CI passed. This limitation remains explicit.
+- Production web and maintenance remained on `6ebf7fe08bb3e0ba9c459c3a34380d7e5bcc547c`,
+  with automatic deployment disabled before and after the push. No production
+  data/settings changes or new demo payment records were made.
+
 ### December 4: Requested Confirmation/Email Regression
 
 - Owner requested a detached full regression of the current working tree after

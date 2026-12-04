@@ -129,7 +129,6 @@ def claim(profile_id, *, party_delivery=False):
         demo = demo_delivery_enabled(profile)
         if not live and not demo:
             return None
-    blocked = unresolved_messages(profile, OuterRef("group_key"))
     candidates = BookingMessage.objects.filter(profile=profile, state__in=["queued", "retry"],
         next_attempt_at__lte=timezone.now(), attempts__lt=5)
     if party_delivery:
@@ -142,6 +141,12 @@ def claim(profile_id, *, party_delivery=False):
             from .financial_notifications import EVENTS as FINANCIAL_KINDS
             candidates = candidates.filter(Q(notice_kind__in=MANUAL_KINDS, created_by__isnull=False)
                 | Q(notice_kind__in={"confirmation", KIND, CANCELLATION_KIND, REMINDER_KIND, *KINDS, *FINANCIAL_KINDS}, reservation__created_at__gte=profile.demo_notifications_since))
+    return claim_candidate(profile, candidates)
+
+
+def claim_candidate(profile, candidates):
+    """Caller holds the profile lock; every delivery path uses the same lease."""
+    blocked = unresolved_messages(profile, OuterRef("group_key"))
     message = candidates.annotate(blocked=Exists(blocked)).filter(blocked=False).order_by("pk").first()
     if not message:
         return None

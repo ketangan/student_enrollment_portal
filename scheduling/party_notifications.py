@@ -193,21 +193,24 @@ def delivery_allowed(message):
 
 
 def process(profile_id, limit=20):
+    return process_external(profile_id, limit, claim_message=lambda pk: messaging.claim(pk, party_delivery=True),
+        eligible=lambda message: deliverable(message) and delivery_allowed(message))
+
+
+def process_external(profile_id, limit, *, claim_message, eligible):
+    """Shared hosted transport and fenced completion for booking notifications."""
     if type(limit) is not int or not 1 <= limit <= 20:
         raise ValueError("Limit must be between 1 and 20.")
     count = 0
     for _ in range(limit):
-        message = messaging.claim(profile_id, party_delivery=True)
+        message = claim_message(profile_id)
         if message is None:
             break
         try:
-            if not deliverable(message):
+            if not eligible(message):
                 count += messaging.finish(message, "suppressed")
                 continue
             profile = SchedulingProfile.objects.select_related("school").get(pk=profile_id)
-            if not delivery_allowed(message):
-                count += messaging.finish(message, "suppressed")
-                continue
             connection = get_school_email_connection(profile.school)
             if connection.__class__.__module__ in {"django.core.mail.backends.console", "django.core.mail.backends.locmem",
                                                    "django.core.mail.backends.dummy", "django.core.mail.backends.filebased"}:

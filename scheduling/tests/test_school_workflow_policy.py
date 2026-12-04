@@ -48,6 +48,7 @@ def test_explicit_workflow_defaults_are_independent_of_layout(configure, navigat
         "teacher_self_service": False, "direct_enrollment": False, "enrollment_linking": False,
         "lesson_self_booking": True,
         "demo_trial_checkout": False,
+        "demo_trial_emails": False,
         "reschedule_reason_required": True,
         "optional_features": list(OPTIONAL_FEATURES), "lesson_changes": "series", "class_setup": "checkout"}
     assert not set(policy()["workflows"]).intersection(policy()["navigation"])

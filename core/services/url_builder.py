@@ -28,6 +28,13 @@ from django.urls import reverse as _reverse
 
 def _base(attr: str) -> str:
     val = getattr(settings, attr, None) or getattr(settings, "BASE_URL", "http://localhost:8000")
+    from core.services.portal_environment import deployment_environment
+    if deployment_environment() == 'demo':
+        from core.services.hosted_email import local_host
+        from django.core.exceptions import ValidationError
+        target = urlsplit(val)
+        if target.scheme != 'https' or not target.hostname or local_host(target.hostname):
+            raise ValidationError('Hosted demo links require a public HTTPS base URL.')
     return val.rstrip("/")
 
 
