@@ -89,12 +89,12 @@ class GroupSessionForm(SessionEditorForm):
             if session.requests.exists() or session.reservations.exists():
                 data["service"] = str(session.lesson_service_id)
             args = (data, *args[1:])
-        super().__init__(*args, profile=profile, session_format="group", **kwargs)
+        super().__init__(*args, profile=profile, session_format="group",
+            current_service=session.lesson_service if session else None, **kwargs)
         self.fields["student"].required = self.fields["enrollment"].required = False
         if session:
-            from .program_catalog import services
-            self.fields["service"].queryset = services(profile, active=False).filter(
-                Q(pk=session.lesson_service_id) | Q(is_active=True, program__is_active=True))
+            from .program_catalog import choices
+            self.fields["service"].queryset = choices(profile, session.lesson_service)
             self.fields["service"].widget.choices = self.fields["service"].choices
             self.fields["service"].disabled = session.requests.exists() or session.reservations.exists()
             self.fields["location"].disabled = True

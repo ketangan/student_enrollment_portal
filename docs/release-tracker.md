@@ -1,5 +1,77 @@
 # Release Tracker
 
+### December 7: Approved Shared Program Compatibility Push
+
+- Full regression `regression-20261207-shared-program-review` passed in 15m32s:
+  7,881 Python tests (7,760 application, 83 browser, 38 migration), JavaScript,
+  migration drift, inventory and all coverage gates passed. Targeted tests: 313
+  passed. Source remained unchanged throughout the full run.
+- Before this release-record addition, the current tree exactly matched the run
+  fingerprint `d2843470972a211eb41ec180923b267fc7cdc90058a6ed40952fa8d34886858e`.
+  Owner approved push to main on success. CI and automatic demo deployment are
+  pending; production remains pinned. This push does not apply hosted program
+  mappings or activate SBMC's catalog. Hosted migration and acceptance remain
+  separate pending steps. Unrelated nested-worktree changes are excluded.
+
+### December 7: Shared Program Regression Requested
+
+- Owner requested full regression after the critical self-review and 313 passing
+  targeted tests. Launching the existing detached runner into
+  `test-results/regression-20261207-shared-program-review/`, with revision,
+  working-tree fingerprint, per-stage logs/status and bounded sleep prevention.
+- Results pending owner-requested status check. No push, deployment or hosted
+  migration authorized by this run. Preserve this source snapshot until completion.
+
+### December 7: Shared Program Compatibility References (Local Only)
+
+- Critical self-review found and reproduced two additional edge cases: an
+  unchanged instructor edit added a redundant compatibility assignment, and an
+  inactive internal reference could trigger a duplicate-name error. Fixed both:
+  unchanged selections preserve exact links; retired references are reused without
+  reactivation. Both regression tests failed before the fixes.
+- Post-review targeted verification: **313 passed in 3m02s**, including eight
+  browser journeys and repeated scheduling on/off checks. Evidence:
+  `test-results/shared-program-self-review.xml`. Second code-review pass found no
+  further blocking issue in the changed paths; `git diff --check` passed. No UI
+  presentation changed in this pass; earlier manual viewport checks remain the
+  manual evidence, not a new hosted verification. Ready for full regression,
+  which has not been started. Hosted migration/acceptance remains pending.
+- Read-only hosted inspection confirmed eight SBMC lesson services (regular/trial
+  pairs) targeting four Forms programs; all program references were null and
+  catalog activation was off. The prior one-service-per-program rejection prevented
+  this explicitly requested shape. No hosted data was changed.
+- Mapping now accepts explicitly reviewed many-to-one entries and reports grouped
+  references in its dry run. Existing services, instructor links, series, snapshots,
+  offers, bookings and payment records are not rewritten by the command. Stale,
+  foreign, missing, duplicate-ID and conflicting mappings remain rejected;
+  production/non-demo restrictions and local-only activation guard remain intact.
+- Shared selectors show each program once; existing editors retain their original
+  compatibility reference. Instructor validation/filtering and trial grouping use
+  program identity only for activated catalogs. Teacher edits retain existing
+  references for selected/archived programs. Legacy schools retain exact-service
+  behavior. No new editable catalog, customer-name branching or schema migration.
+- Final targeted run: **312 passed in 3m04s**, including eight browser journeys
+  covering single/multiple references, customer checkout (controlled Stripe/SMTP),
+  confirmation/calendar evidence, competing claims and expiry/late payment.
+  Tests also cover repeatable dry run/apply, preserved history, private/group
+  editors, school isolation, permissions, deactivation and bounded instructor
+  picker queries. Evidence: `test-results/shared-program-migration-final.xml`.
+- Repeated automated scheduling on/off checks cover both catalog configurations,
+  blocked scheduling/editor routes, intact records, Forms programs and external
+  booking handoff. Manual local SBMC off/on check confirmed Schedule navigation
+  disappears, Forms/Add Program remains available, and Instructors returns on
+  re-enable. Local scheduling was restored ON; no sample bookings were saved.
+- Chrome manual checks: local SBMC trial program/instructor selection on desktop
+  and 390x844 phone; Plushie calendar/filter/session details on desktop, phone and
+  approximately 768x1024 / 1024x768 tablet emulation (zoom rounds one axis to 767).
+  Physical-device checks remain pending. Viewport overrides were reset.
+- Existing catalog documentation and visual inventory updated. No push, deployment
+  or full regression started for this change. Hosted dry-run/apply/activation still
+  requires review and approval. Do not reuse local service IDs on hosted demo.
+  Rollback before activation is source-only; after activation, turn the catalog
+  gate off before reverting these compatibility-aware callers, without deleting
+  links/history. Production and Plushie configuration remain unchanged.
+
 ### December 7: Approved Push of Compact Actions and Editor Gate Fix
 
 - Owner approved pushing these fixes to main. Regression

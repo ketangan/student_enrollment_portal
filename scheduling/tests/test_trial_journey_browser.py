@@ -29,8 +29,8 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
               pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser release stage')]
 
 
-@pytest.fixture
-def journey(music, catalog, offer, settings, monkeypatch):
+@pytest.fixture(params=[False, True], ids=['single-reference', 'migrated-references'])
+def journey(music, catalog, offer, settings, monkeypatch, request):
     school = music['profile'].school
     # Use the reviewed configuration and production URL routing, not a substitute
     # view/configuration pipeline. All records remain in the disposable test DB.
@@ -44,6 +44,11 @@ def journey(music, catalog, offer, settings, monkeypatch):
     music['profile'].save()
     music['teacher'].allows_trial = True
     music['teacher'].save()
+    if request.param:
+        from scheduling.lesson_models import LessonService
+        legacy = LessonService.objects.create(profile=music['profile'], program=catalog,
+            name='Legacy piano trial', subject='Piano', duration_minutes=30)
+        music['teacher'].services.set([legacy])
     offer.fee_cents = 3000
     offer.duration_minutes = 30
     offer.delete()  # New session journeys must work without legacy offer records.

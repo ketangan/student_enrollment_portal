@@ -2,6 +2,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F, Min, Q
 
 from core.models import SchoolProgram
 from .lesson_models import LessonService
@@ -33,10 +34,54 @@ def validate_service(profile, service):
 
 def configure_choice(field, profile):
     if enabled(profile):
-        field.queryset = services(profile)
+        field.queryset = choices(profile)
         field.label = "Program"
         field.label_from_instance = name
         field.widget.attrs["data-choice-label"] = "program"
+
+
+def choices(profile, current=None):
+    """One UI choice per program; retain an edited record's compatibility reference."""
+    qs = services(profile)
+    if not enabled(profile):
+        return qs
+    ids = qs.order_by().values('program_id').annotate(pk=Min('pk')).values('pk')
+    result = qs.filter(pk__in=ids)
+    if current and current.profile_id == profile.pk:
+        result = services(profile, active=False).filter(
+            Q(pk__in=result.exclude(program_id=current.program_id).values('pk')) | Q(pk=current.pk))
+    return result
+
+
+def teacher_services(profile, service):
+    """Compatibility IDs share eligibility only in the activated program catalog."""
+    qs = LessonService.objects.filter(profile=profile)
+    if enabled(profile) and service.program_id:
+        return qs.filter(program_id=service.program_id)
+    return qs.filter(pk=service.pk)
+
+
+def teachers_for(queryset, profile, service):
+    return queryset.filter(profile=profile, services__in=teacher_services(profile, service)).distinct()
+
+
+def teacher_offers(teacher, service):
+    if teacher.profile_id != service.profile_id:
+        return False
+    return teacher.services.filter(pk__in=teacher_services(teacher.profile, service)).exists()
+
+
+def teacher_assignment_filter(profile):
+    if enabled(profile):
+        return {'teacher__services__program_id': F('service__program_id')}
+    return {'teacher__services': F('service_id')}
+
+
+def configure_teacher_choices(form, profile):
+    if enabled(profile) and 'teacher' in form.fields:
+        # QuerySets cache iteration: fetch once when rendered, never for an unused
+        # widget during availability validation, and leave the shared JS intact.
+        form.fields['teacher'].widget.program_services = services(profile, active=False).values_list('pk', 'program_id')
 
 
 @transaction.atomic
@@ -46,10 +91,11 @@ def adapter(profile, program):
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
     if program.school_id != profile.school_id or program.is_deleted or not program.is_active:
         raise ValidationError("Choose an active program in this school.")
-    matches = list(LessonService.objects.filter(profile=profile, program=program)[:2])
-    if len(matches) > 1:
-        raise ValidationError("This program has conflicting scheduling references. Review its mapping first.")
-    existing = matches[0] if matches else None
+    # The oldest mapped reference is only an internal ID; format/duration live on
+    # the session. Other references remain intact for existing history and offers.
+    # Prefer an active reference, but never recreate or reactivate retired ones
+    # merely because an instructor's program assignments are being saved.
+    existing = LessonService.objects.filter(profile=profile, program=program).order_by('-is_active', 'pk').first()
     if existing:
         return existing
     return LessonService.objects.create(profile=profile, program=program,
@@ -65,4 +111,4 @@ def teacher_programs(form, profile):
         widget=forms.CheckboxSelectMultiple(), label="Programs")
     form.fields["programs"].label_from_instance = lambda program: program.name
     if form.instance.pk:
-        form.initial["programs"] = list(form.instance.services.exclude(program=None).values_list("program_id", flat=True))
+        form.initial["programs"] = sorted(set(form.instance.services.exclude(program=None).values_list("program_id", flat=True)))

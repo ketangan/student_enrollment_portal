@@ -44,7 +44,7 @@ class Command(BaseCommand):
         services = {s.pk: s for s in LessonService.objects.select_for_update().filter(profile=profile)}
         programs = {p.code: p for p in SchoolProgram.objects.select_for_update().filter(
             school=school, is_deleted=False)}
-        seen, program_codes, changes, rows = set(), set(), [], []
+        seen, changes, rows = set(), [], []
         for entry in manifest["services"]:
             required = {"service_id", "expected_name", "expected_subject", "expected_duration_minutes", "program_code"}
             if not isinstance(entry, dict) or set(entry) != required:
@@ -53,9 +53,6 @@ class Command(BaseCommand):
             if type(pk) is not int or not isinstance(code, str) or pk in seen or pk not in services:
                 raise CommandError("Service IDs must be unique and belong to this school.")
             seen.add(pk)
-            if code in program_codes:
-                raise CommandError("Multiple services map to one program. Review their formats and durations before migration.")
-            program_codes.add(code)
             service, program = services[pk], programs.get(code)
             if program is None:
                 raise CommandError(f"Unknown or deleted program code: {code}.")
@@ -77,5 +74,10 @@ class Command(BaseCommand):
             if options["activate_local"]:
                 school.unified_program_catalog = True
                 school.save(update_fields=["unified_program_catalog"])
+        groups = {}
+        for row in rows:
+            groups.setdefault(row['program_code'], []).append(row['service_id'])
         self.stdout.write(json.dumps({"school": school.slug, "applied": options["apply"],
-            "changed" if options["apply"] else "would_change": len(changes), "mappings": rows}, indent=2))
+            "changed" if options["apply"] else "would_change": len(changes), "mappings": rows,
+            "shared_references": {code: sorted(ids) for code, ids in groups.items() if len(ids) > 1},
+            "preserved": "Existing services, teacher assignments, schedules, offers and payment references are not rewritten."}, indent=2))

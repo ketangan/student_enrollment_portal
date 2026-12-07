@@ -39,9 +39,10 @@ class RescheduleForm(forms.Form):
             self.fields["scope"].initial = "one"
         self.fields["teacher"].queryset = LessonTeacher.objects.filter(profile=profile, is_active=True)
         if profile.school.unified_program_catalog:
+            from .program_catalog import teachers_for
             from .teacher_formats import eligible_teachers, series_format
             self.fields['teacher'].queryset = eligible_teachers(
-                self.fields['teacher'].queryset.filter(services=occurrence.series.service), profile,
+                teachers_for(self.fields['teacher'].queryset, profile, occurrence.series.service), profile,
                 series_format(occurrence.series), current_id=occurrence.series.teacher_id)
         self.fields["location"].queryset = Location.objects.filter(profile=profile)
         self.fields["room"].queryset = Room.objects.filter(location__profile=profile).select_related("location")
@@ -57,7 +58,8 @@ class RescheduleForm(forms.Form):
             return data
         if data["room"] and data["room"].location_id != data["location"].pk:
             raise forms.ValidationError("Choose a room at the selected location.")
-        if not data["teacher"].services.filter(pk=self.occurrence.series.service_id).exists():
+        from .program_catalog import teacher_offers
+        if not teacher_offers(data["teacher"], self.occurrence.series.service):
             from .terminology import staff_message
             raise forms.ValidationError(staff_message(self.occurrence.series.profile.school, "This teacher is not assigned to the lesson service."))
         return data

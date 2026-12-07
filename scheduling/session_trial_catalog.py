@@ -5,12 +5,12 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ValidationError
-from django.db.models import Exists, F, Max, OuterRef
+from django.db.models import Exists, Max, OuterRef
 from django.http import Http404
 from django.utils import timezone
 
 from .lesson_models import LessonOccurrence, LessonSeries
-from .program_catalog import services
+from .program_catalog import services, teacher_assignment_filter
 from .session_claim_models import TrialSessionClaim
 
 
@@ -26,7 +26,8 @@ class SessionTrial:
 
     @property
     def choice_key(self):
-        return (self.series.service_id, self.series.teacher_id, self.series.location_id, self.lesson_duration)
+        identity = self.service.program_id if self.profile.school.unified_program_catalog else None
+        return (identity or self.series.service_id, self.series.teacher_id, self.series.location_id, self.lesson_duration)
 
     @property
     def profile(self):
@@ -90,9 +91,10 @@ class SessionTrial:
 
 
 def series_queryset(profile):
+    assignment = teacher_assignment_filter(profile)
     return LessonSeries.objects.filter(profile=profile, session_format='trial',
         service__in=services(profile), teacher__is_active=True, teacher__allows_trial=True,
-        teacher__services=F('service_id')).select_related(
+        **assignment).select_related(
             'profile__school', 'service__program', 'teacher', 'location', 'room').distinct()
 
 

@@ -46,6 +46,10 @@ def configure_teacher_fields(form, profile, *, required=False):
         current_id=getattr(instance, 'teacher_id', None) if getattr(instance, 'pk', None) else None)
     from .room_policy import configure_rooms
     configure_rooms(form, profile, 'lesson_service')
+    from .program_catalog import choices, configure_teacher_choices, enabled
+    if enabled(profile) and getattr(instance, 'lesson_service_id', None):
+        form.fields['lesson_service'].queryset = choices(profile, instance.lesson_service)
+    configure_teacher_choices(form, profile)
 
 
 def class_conflict(teacher, location, start, end, classes):
@@ -80,7 +84,8 @@ def validate_class_session(session, *, booking=False, allow_teacher_change=False
         raise ValidationError("Group lessons are not enabled for this workspace.")
     if teacher.profile_id != profile.pk or service.profile_id != profile.pk:
         raise ValidationError(staff_message(school, "Choose a teacher and lesson type in this workspace."))
-    if not teacher.is_active or not service.is_active or not teacher.services.filter(pk=service.pk).exists():
+    from .program_catalog import teacher_offers
+    if not teacher.is_active or not service.is_active or not teacher_offers(teacher, service):
         raise ValidationError(staff_message(school, "Choose an active teacher who offers this lesson type."))
     previous = Session.objects.filter(pk=session.pk).first() if session.pk else None
     if session.room_id and session.starts_at and session.ends_at and (not previous or

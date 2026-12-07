@@ -98,10 +98,19 @@ def test_disabled_scheduling_preserves_independent_school_workspace(demo, client
     assert client.get(schedule_url).status_code == 200
 
 
-def test_repeated_toggle_preserves_data_and_uses_booking_url_overrides(demo, client, mailoutbox):
+@pytest.mark.parametrize('mapped_catalog', [False, True])
+def test_repeated_toggle_preserves_data_and_uses_booking_url_overrides(demo, client, mailoutbox, mapped_catalog):
     from django.contrib.auth import get_user_model
     from scheduling.models import SchedulingProfile, LessonSeries, LessonOccurrence
     profile = SchedulingProfile.objects.get(school=demo)
+    if mapped_catalog:
+        from core.models import SchoolProgram
+        from scheduling.lesson_models import LessonService
+        demo.unified_program_catalog = True
+        demo.save(update_fields=['unified_program_catalog'])
+        for service in LessonService.objects.filter(profile=profile):
+            service.program = SchoolProgram.objects.get(school=demo, code=service.subject.lower())
+            service.save(update_fields=['program'])
     demo.config_overrides = {**demo.config_overrides, 'booking_url_piano':
         'https://booking.example.invalid/piano'}
     demo.save(update_fields=['config_overrides'])

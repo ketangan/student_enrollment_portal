@@ -132,7 +132,7 @@
       "title": "Instructors",
       "path": "/bookings/{sbmc}/lessons/setup/?section=teachers",
       "role": "operator",
-      "state": "activated catalog: instructor list/detail and dedicated Add/Edit; inactive catalog: legacy overview (configuration difference, not a match)",
+      "state": "activated catalog: instructor list/detail and dedicated Add/Edit with each program once, including mapped regular/trial references; inactive catalog: legacy overview (configuration difference, not a match)",
       "requiresScheduling": true,
       "dataDependent": true
     },
@@ -141,7 +141,7 @@
       "title": "Customer trial booking",
       "path": "/bookings/{sbmc}/trials/",
       "role": "public",
-      "state": "trial entry",
+      "state": "trial entry; activated catalog groups matching instructor/program/duration choices across legacy references; scheduling off retains configured external handoff",
       "requiresScheduling": true,
       "dataDependent": true
     },

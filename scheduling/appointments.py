@@ -8,7 +8,6 @@ from django.conf import settings
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -45,11 +44,12 @@ def booking_profile(slug, locked=False):
 
 
 def offers(profile, family=False):
-    from .program_catalog import services
+    from .program_catalog import services, teacher_assignment_filter
     eligibility = {'teacher__allows_trial': True} if profile.school.unified_program_catalog else {}
+    assignment = teacher_assignment_filter(profile)
     return LessonBookingOffer.objects.filter(profile=profile, service__in=services(profile), published=True, service__is_active=True,
-        teacher__is_active=True, teacher__services=F("service_id"), **eligibility, **{"family_booking" if family else "public_trials": True}).select_related(
-        "service__program", "teacher", "location", "room", "profile__school")
+        teacher__is_active=True, **assignment, **eligibility, **{"family_booking" if family else "public_trials": True}).select_related(
+        "service__program", "teacher", "location", "room", "profile__school").distinct()
 
 
 def get_offer(profile, public_id, family=False):

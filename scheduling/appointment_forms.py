@@ -45,6 +45,10 @@ class OfferForm(forms.ModelForm):
                 initial=self.instance.lesson_duration if self.instance.pk else 30, label="Duration (minutes)")
         from .room_policy import configure_rooms
         configure_rooms(self, profile)
+        from .program_catalog import choices, configure_teacher_choices
+        if enabled(profile) and self.instance.pk:
+            self.fields['service'].queryset = choices(profile, self.instance.service)
+        configure_teacher_choices(self, profile)
         protect_edit(self, profile)
 
     def clean(self):

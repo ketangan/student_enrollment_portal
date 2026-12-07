@@ -86,9 +86,29 @@ links references transactionally and can be rerun. Its explicit JSON format is:
 
 Every existing service must be listed. Invalid school ownership, missing/deleted
 programs, stale identity/duration, duplicate IDs and conflicting prior mappings
-are rejected. Multiple services targeting one program are reported as ambiguous
-and rejected rather than silently picking a duration. Production and non-demo
+are rejected. Multiple services can target one program when every mapping is
+explicitly supplied with its expected identity and duration. The report lists
+these under `shared_references`; it never infers a mapping from similar names.
+Production and non-demo
 schools are rejected. No programs or scheduling records are deleted or merged.
+
+For activated catalogs, new selectors show each program once using its oldest
+active compatibility reference. That ID does not supply a session's format or
+duration. Existing editors retain their current reference, including non-primary
+references, and snapshots/bookings/offers keep their original links. Instructor
+eligibility uses the shared program; existing instructor-service assignments are
+retained when saving the same program selection. Unactivated schools still use
+exact legacy service eligibility. Scheduling off blocks scheduling routes but
+does not clear these references or disable Forms program management.
+
+Hosted SBMC read-only inspection found eight services (9-16), two per program
+(51-54). All references were null and catalog activation was false. The reviewed
+candidate pairs are Violin 9/13 -> violin, Piano 10/14 -> piano, Viola 11/15 ->
+viola, Cello 12/16 -> cello. These are inspection evidence, not authorization to
+apply. Hosted activation and mapping still require separate approval; production
+is excluded. Rollback of application code must not clear mappings or delete old
+services. Keep catalog activation off until the exact hosted dry run and booking
+acceptance checks are reviewed.
 
 ## Local Implementation and Verification
 

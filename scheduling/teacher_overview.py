@@ -53,7 +53,8 @@ def weekly_overview(request, profile, context):
     teachers = context["teachers"].select_related("login_user")
     service, teacher = form.cleaned_data["service"], form.cleaned_data["staff"]
     if service:
-        teachers = teachers.filter(services=service)
+        from .program_catalog import teachers_for
+        teachers = teachers_for(teachers, profile, service)
     if teacher:
         teachers = teachers.filter(pk=teacher.pk)
     teachers = list(teachers)

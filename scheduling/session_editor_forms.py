@@ -36,7 +36,7 @@ class SessionEditorForm(SeriesForm):
         widget=forms.CheckboxSelectMultiple)
     revision = forms.CharField(widget=forms.HiddenInput)
 
-    def __init__(self, *args, profile, session_format, occurrence=None, **kwargs):
+    def __init__(self, *args, profile, session_format, occurrence=None, current_service=None, **kwargs):
         self.profile, self.session_format, self.occurrence = profile, session_format, occurrence
         kwargs.setdefault("auto_id", "session_%s")
         if args and args[0] is not None:
@@ -52,11 +52,9 @@ class SessionEditorForm(SeriesForm):
         super().__init__(*args, profile=profile, **kwargs)
         if not self.is_bound and not occurrence and not self.initial.get("service"):
             self.initial["service"] = self.fields["service"].queryset.values_list("pk", flat=True).first()
-        if occurrence:
-            from .lesson_models import LessonService
-            self.fields["service"].queryset = LessonService.objects.filter(
-                Q(pk__in=self.fields["service"].queryset.values("pk")) | Q(pk=occurrence.series.service_id),
-                profile=profile).select_related("program")
+        if occurrence or current_service:
+            from .program_catalog import choices
+            self.fields["service"].queryset = choices(profile, occurrence.series.service if occurrence else current_service)
         self.fields["student"].required = False
         self.fields["student"].widget = forms.HiddenInput()
         self.fields["teacher"].widget = forms.Select()
@@ -72,7 +70,8 @@ class SessionEditorForm(SeriesForm):
         ) if service and service.program_id else Submission.objects.none()
         self.fields["student"].queryset = enrolled_students(profile, service.program) if service and service.program_id else self.fields["student"].queryset.none()
         if service:
-            self.fields["teacher"].queryset = self.fields["teacher"].queryset.filter(services=service)
+            from .program_catalog import teachers_for
+            self.fields["teacher"].queryset = teachers_for(self.fields["teacher"].queryset, profile, service)
         if occurrence and occurrence.assigned_student_id and service and service.pk == occurrence.series.service_id:
             # Keep an existing assignment even when enrollment has since ended.
             from .lesson_models import LessonStudent

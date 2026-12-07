@@ -98,15 +98,23 @@ def test_model_rejects_cross_school_program(mapping):
         service.clean()
 
 
-def test_ambiguous_mapping_is_not_applied(mapping):
+def test_explicit_many_to_one_mapping_preserves_compatibility_records(mapping):
     school, program, service, teacher, path, manifest = mapping
     other = LessonService.objects.create(profile=service.profile, name="Piano regular", subject="Piano", duration_minutes=60)
     manifest['services'].append(dict(service_id=other.pk, expected_name=other.name,
         expected_subject=other.subject, expected_duration_minutes=60, program_code=program.code))
     path.write_text(json.dumps(manifest))
-    with pytest.raises(CommandError, match="Multiple services"):
-        run(path, True)
+    teacher.services.add(other)
+    before = list(teacher.services.values_list('pk', flat=True))
+    report = run(path)
+    assert report['would_change'] == 2
+    assert report['shared_references'] == {program.code: [service.pk, other.pk]}
     assert not LessonService.objects.filter(profile=service.profile, program__isnull=False).exists()
+    assert run(path, True)['changed'] == 2
+    assert run(path, True)['changed'] == 0
+    assert list(teacher.services.values_list('pk', flat=True)) == before
+    assert list(LessonService.objects.filter(profile=service.profile).order_by('pk').values_list(
+        'duration_minutes', 'program_id')) == [(30, program.pk), (60, program.pk)]
 
 
 def test_activation_requires_explicit_local_apply(mapping, settings):

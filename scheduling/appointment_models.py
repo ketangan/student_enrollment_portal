@@ -55,7 +55,8 @@ class LessonBookingOffer(models.Model):
                 raise ValidationError({name: "Choose a value in this workspace."})
         if self.room_id and self.room.location_id != self.location_id:
             raise ValidationError({"room": "Choose a room at this location."})
-        if self.teacher_id and self.service_id and not self.teacher.services.filter(pk=self.service_id).exists():
+        from .program_catalog import teacher_offers
+        if self.teacher_id and self.service_id and not teacher_offers(self.teacher, self.service):
             from .terminology import staff_message
             raise ValidationError({"teacher": staff_message(self.profile.school, "This teacher does not offer this service.")})
         if self.published and not (self.public_trials or self.family_booking):

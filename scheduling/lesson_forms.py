@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from django import forms
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 from zoneinfo import ZoneInfo
 
@@ -88,8 +89,12 @@ class TeacherForm(forms.ModelForm):
         if "programs" in self.cleaned_data:
             from .program_catalog import adapter
             # Archiving a program must not erase its existing teacher assignments.
-            archived = list(self.instance.services.filter(program__is_active=False))
-            self.instance.services.set(archived + [adapter(self.instance.profile, p) for p in self.cleaned_data["programs"]])
+            retained = list(self.instance.services.filter(
+                Q(program__is_active=False) | Q(program__in=self.cleaned_data["programs"])))
+            assigned_programs = {service.program_id for service in retained}
+            added = [adapter(self.instance.profile, p) for p in self.cleaned_data["programs"]
+                     if p.pk not in assigned_programs]
+            self.instance.services.set(retained + added)
 
 
 class AvailabilityForm(forms.ModelForm):
@@ -135,7 +140,11 @@ class ServiceTeacherSelect(forms.Select):
     def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
         option = super().create_option(name, value, label, selected, index, subindex, attrs)
         if value and hasattr(value, "instance"):
-            option["attrs"]["data-services"] = " ".join(str(service.pk) for service in value.instance.services.all())
+            assigned = list(value.instance.services.all())
+            ids = {service.pk for service in assigned}
+            programs = {service.program_id for service in assigned if service.program_id}
+            ids.update(pk for pk, program in getattr(self, 'program_services', ()) if program in programs)
+            option["attrs"]["data-services"] = " ".join(str(pk) for pk in sorted(ids))
         return option
 
 
@@ -168,6 +177,8 @@ class SeriesForm(forms.Form):
         self.fields["room"].queryset = Room.objects.filter(location__profile=profile).select_related("location")
         from .program_catalog import enabled, configure_choice
         configure_choice(self.fields["service"], profile)
+        from .program_catalog import configure_teacher_choices
+        configure_teacher_choices(self, profile)
         from .room_policy import configure_rooms
         configure_rooms(self, profile)
         if not enabled(profile):
@@ -205,7 +216,8 @@ class SeriesForm(forms.Form):
             raise forms.ValidationError("Choose a future schedule ending within 180 days. The last date must not precede the first.")
         if data["room"] and data["room"].location_id != data["location"].pk:
             raise forms.ValidationError("Choose a room at the selected location.")
-        if not data["teacher"].services.filter(pk=data["service"].pk).exists():
+        from .program_catalog import teacher_offers
+        if not teacher_offers(data["teacher"], data["service"]):
             from .terminology import staff_message
             self.add_error("teacher", staff_message(self.profile.school, "Choose a teacher who offers this lesson type."))
         return data
