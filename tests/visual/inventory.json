@@ -191,6 +191,14 @@
       "dataDependent": true
     },
     {
+      "id": "booking-email-history",
+      "title": "Booking email history / Resend",
+      "role": "operator",
+      "state": "failed message opened before deferred script initialization; loaded preview and Resend; normal asynchronous filtering",
+      "plushie": true,
+      "pending": "Paired capture requires equivalent failed messages and authorized read-only expansion in each environment. Deterministic local browser tests cover desktop, phone and both tablet orientations in test_notification_settings_browser.py; never resend hosted messages during comparison."
+    },
+    {
       "id": "reservation",
       "title": "Reservation details",
       "role": "operator",

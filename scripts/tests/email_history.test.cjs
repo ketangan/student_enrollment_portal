@@ -21,15 +21,15 @@ class Element {
   }
 }
 
-function setup(count = 1) {
+function setup(count = 1, initiallyOpen = false) {
   const rows = Array.from({length:count}, (_, index) => {
     const row = new Element();
     row.dataset = {messageId:String(index), messageUrl:`/protected/messages/${index}/`};
-    row.open = false;
+    row.open = initiallyOpen;
     for (const key of ['target', 'load-status', 'reload', 'status']) row[`[data-message-${key}]`] = new Element();
     return row;
   });
-  const requests = [], responses = [];
+  const requests = [], responses = initiallyOpen ? [response().value] : [];
   vm.runInNewContext(source, {
     window:{},
     document:{querySelectorAll:selector => selector === '[data-message-url]' ? rows : []},
@@ -73,6 +73,15 @@ test('native disclosures load only the opened email and retain it when collapsed
   assert.equal(p.requests.length, 2);
   assert.equal(p.requests[1].url, '/protected/messages/1/');
   assert.equal(p.target.children[0], first.root);
+});
+
+test('a disclosure opened before script initialization loads without another tap', async () => {
+  const p = setup(1, true);
+  await tick();
+  assert.equal(p.requests.length, 1);
+  assert.equal(p.target.children.length, 1);
+  p.toggle(); await tick();
+  assert.equal(p.requests.length, 1);
 });
 
 test('inline history does not attach legacy delivery actions', async () => {

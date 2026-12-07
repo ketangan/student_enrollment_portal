@@ -66,6 +66,8 @@
         reload.hidden = false;
       } finally { busy = false; }
     });
+    // Native details can be opened before this deferred script has initialized.
+    if (disclosure.open) load();
   });
   }
   initialize(document);

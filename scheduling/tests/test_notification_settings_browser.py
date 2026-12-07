@@ -26,6 +26,32 @@ def snapshot(page, name):
 
 
 @pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_open_email_before_history_script_loads(notifications, live_server, browser_page, width, height):
+    s, page = notifications, browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    message = db_call(lambda: failed(s))
+    sign_in(page, live_server, s.user)
+    pending_scripts = []
+    page.route('**/email-history.js*', lambda route: pending_scripts.append(route))
+    page.goto(live_server.url + url(s, 'guest_communication') + '?email_status=failed',
+              wait_until='commit')
+    row = page.locator(f'details[data-message-id="{message.public_id}"]')
+    expect(row.locator('summary')).to_be_visible()
+    row.evaluate("el => el.addEventListener('toggle', () => {el.dataset.toggled = 'true';})")
+    row.locator('summary').tap()
+    expect(row).to_have_attribute('data-toggled', 'true')
+    expect(row).to_have_attribute('open', '')
+    assert pending_scripts, 'History script must remain blocked until after the native toggle'
+    pending_scripts.pop().continue_()
+    resend = row.get_by_role('button', name='Resend', exact=True)
+    expect(resend).to_be_visible()
+    assert_fits(page)
+    resend.tap()
+    expect(row.locator('[data-message-load-status]')).to_have_text('Email queued.')
+    assert db_call(lambda: BookingMessage.objects.get(pk=message.pk).state) == 'queued'
+
+
+@pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
 def test_notifications_saved_messages_delete_and_resend(notifications, live_server, browser_page, width, height):
     s, page = notifications, browser_page
     page.set_viewport_size({'width': width, 'height': height})
@@ -79,6 +105,7 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     page.get_by_role('button', name='Delete', exact=True).tap()
     confirmation.get_by_role('button', name='Delete', exact=True).tap()
     expect(page).to_have_url(path + '?notification_tab=saved')
+    page.wait_for_load_state('load')
     assert not db_call(lambda: SchoolEmailTemplate.objects.filter(pk=saved.pk).exists())
     def delayed_filter(route):
         response = route.fetch()
@@ -86,7 +113,8 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
         route.fulfill(response=response)
     page.route('**/*email_history=1*', delayed_filter)
     failed_filter = page.get_by_role('link', name='Failed', exact=True)
-    failed_filter.tap()
+    with page.expect_response(lambda response: 'email_history=1' in response.url):
+        failed_filter.tap()
     # The old list contains this same message until the filter response arrives.
     expect(failed_filter).to_have_attribute('aria-current', 'true')
     expect(page.locator('[data-email-list]')).not_to_have_attribute('aria-busy', 'true')

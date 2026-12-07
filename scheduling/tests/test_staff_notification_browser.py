@@ -103,7 +103,10 @@ def test_shared_composer_modes_recipient_and_touch_layout(notifications, live_se
     original_message = message.input_value()
     page.locator('[name=email_customers]').uncheck()
     expect(message).to_be_disabled()
-    page.locator('[name=email_customers]').check()
+    with page.expect_response(lambda response: response.request.headers.get('x-notification-preview') == '1') as refreshed:
+        page.locator('[name=email_customers]').check()
+    refreshed.value.finished()
+    expect(composer.locator('[data-notification-status]')).to_be_empty()
     expect(message).to_have_value(original_message)
     if width == 1440:
         assert_accessible(page, '[data-staff-notification]')

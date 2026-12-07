@@ -1,5 +1,71 @@
 # Release Tracker
 
+### December 7: Approved Email History and Browser Cleanup Push
+
+- `regression-20261207-browser-cleanup` passed in 15m51s: 7,888 Python tests
+  (7,763 application, 87 browser, 38 migration), JavaScript, migration drift,
+  inventory and all coverage gates. Source remained unchanged; current tree
+  matched `b0b8f7cbb86798514a159e2812204a590a64df8405f52b59cbca80326b2b63bc`
+  before this release-record addition. Focused/repeated verification is below.
+- Owner approved push on success and requested CI/demo deployment verification.
+  CI and demo verification pending. Production remains pinned; hosted catalog
+  mapping/activation is not part of this release. Unrelated worktree excluded.
+
+### December 7: Browser Request Cleanup Fix and Fresh Regression
+
+- `regression-20261207-email-history-startup` finished failed in 15m11s with
+  unchanged source. Email-history scenarios passed. A staff-composer test's final
+  checkbox change scheduled a debounced preview request; database flushing raced
+  its server handler and deadlocked. Failed cleanup then caused a duplicate-school
+  setup error in the next case; inventory correctly rejected the incomplete run.
+  Application, migration, JavaScript and coverage stages passed. No push occurred.
+- The composer test now waits for the final preview response and cleared status.
+  The shared browser fixture tracks this live server's Django request lifecycle,
+  closes the browser, and waits up to 15 seconds for active handlers before test
+  database cleanup. Timeout reports pending request paths; signal handlers are
+  disconnected even on failure. No blanket sleeps, retries or suppressed failures.
+- Added unit coverage for waiting, bounded failure, listener cleanup, other-server
+  isolation and preservation of original test errors. 34 focused lifecycle/composer/
+  notification browser tests passed; 11 lifecycle/composer tests passed again under
+  coverage. Evidence: `test-results/browser-cleanup-targeted.xml` and
+  `test-results/browser-cleanup-repeat.xml`. No production application code changes
+  beyond the separately recorded email-history fix; no new UI states in this step.
+- Owner requested another full regression. Launching detached into
+  `test-results/regression-20261207-browser-cleanup/` with revision/fingerprint,
+  durable stage logs/status and bounded sleep prevention. Results pending the
+  owner's next status check. No push/deployment; keep this source snapshot stable.
+
+### December 7: Email History Fix Regression Requested
+
+- Owner requested a fresh full regression for the email-history startup fix.
+  Launching the established detached runner into
+  `test-results/regression-20261207-email-history-startup/`, recording revision,
+  source fingerprint, stage logs/status and bounded sleep prevention.
+- No competing local test runner was active. Results remain pending until the
+  owner requests a status check. No push or deployment; preserve tested source
+  until the run completes.
+
+### December 7: Email History Startup Race (Local Fix)
+
+- CI for `19e65f4` failed the 768x1024 notification browser scenario: a native
+  email disclosure opened before the deferred history script initialized, so its
+  toggle event was missed and details/Resend never loaded. CI trace confirmed a
+  full-page filter fallback before script startup, not the intended AJAX path.
+- Shared initialization now loads already-open disclosures, retaining existing
+  loading/deduplication and authorization behavior. Updated the asset version.
+  No notification policy, delivery service, payment or business-record changes.
+- Added deterministic delayed-script browser coverage at 1440x900, 390x844,
+  768x1024 and 1024x768, plus a JavaScript regression test. Both reproduced the
+  failure before the fix. Existing filtering test now explicitly waits for loaded
+  scripts and verifies the asynchronous response instead of accepting navigation.
+- Verification: 89 targeted application/browser tests and 12 JavaScript tests
+  passed; phone/tablet captures inspected for loaded preview and Resend. Browser
+  tests verify actual queued state. Physical devices and hosted acceptance remain
+  unverified. Evidence: `test-results/email-history-startup-fix.xml` and browser
+  captures/traces. No full regression rerun, push or deployment for this fix yet.
+  Earlier full-regression success does not cover this follow-up. Rollback is the
+  scoped script/template reversal; no data migration is involved.
+
 ### December 7: Approved Shared Program Compatibility Push
 
 - Full regression `regression-20261207-shared-program-review` passed in 15m32s:

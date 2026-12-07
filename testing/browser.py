@@ -3,6 +3,8 @@ import os
 import json
 import selectors
 import subprocess
+from contextlib import contextmanager
+from threading import Condition, get_ident
 from importlib.metadata import version
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -10,6 +12,37 @@ from urllib.parse import urlsplit
 
 import pytest
 from django.test import Client
+from django.core.signals import request_started, request_finished
+
+
+@contextmanager
+def drain_server_requests(server_url, timeout=15):
+    """Finish live-server work before pytest flushes its transactional database."""
+    port = str(urlsplit(server_url).port)
+    condition, active = Condition(), {}
+
+    def started(sender, environ, **kwargs):
+        if str(environ.get('SERVER_PORT')) == port:
+            with condition:
+                active[get_ident()] = environ.get('PATH_INFO', 'unknown request')
+
+    def finished(sender, **kwargs):
+        with condition:
+            active.pop(get_ident(), None)
+            condition.notify_all()
+
+    request_started.connect(started, weak=False)
+    request_finished.connect(finished, weak=False)
+    try:
+        yield
+    finally:
+        try:
+            with condition:
+                if not condition.wait_for(lambda: not active, timeout=timeout):
+                    raise RuntimeError(f'Live-server requests did not finish before cleanup: {list(active.values())}')
+        finally:
+            request_started.disconnect(started)
+            request_finished.disconnect(finished)
 
 
 @pytest.fixture(scope="session")
@@ -47,7 +80,8 @@ def browser_page(live_server, settings, request, browser_endpoint):
     output.mkdir(parents=True, exist_ok=True)
     name = request.node.name.replace("/", "_")
     errors = []
-    with sync_playwright() as playwright:
+    # Closing a browser cancels its requests, not Django's in-flight handlers.
+    with drain_server_requests(live_server.url), sync_playwright() as playwright:
         browser = playwright.chromium.connect(browser_endpoint)
         context = browser.new_context(viewport={"width": 1440, "height": 900},
                                       has_touch=getattr(request, 'param', True),
@@ -68,8 +102,10 @@ def browser_page(live_server, settings, request, browser_endpoint):
                 page.screenshot(path=str(output / (name + ".png")), full_page=True)
                 context.tracing.stop(path=str(output / (name + ".zip")))
             finally:
-                context.close()
-                browser.close()
+                try:
+                    context.close()
+                finally:
+                    browser.close()
 
 
 def sign_in(page, live_server, user):
