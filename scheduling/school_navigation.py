@@ -46,7 +46,7 @@ def school_policy(school):
     raw = scheduling.get("navigation", {})
     if not isinstance(raw, dict) or raw.get("layout", "bookings") not in ("bookings", "school"):
         raise ValidationError("Scheduling navigation layout must be bookings or school.")
-    if set(raw) - {"layout", "features", "simplified", "single_location", "compact_schedule", "schedule_sections", "public_page_enabled", "optional_features", *WORKFLOW_FLAGS}:
+    if set(raw) - {"layout", "features", "simplified", "single_location", "compact_schedule", "schedule_sections", "programs_in_forms", "public_page_enabled", "optional_features", *WORKFLOW_FLAGS}:
         raise ValidationError("Choose supported scheduling navigation settings.")
     public_page_enabled = raw.get("public_page_enabled", True)
     if not isinstance(public_page_enabled, bool):
@@ -55,7 +55,7 @@ def school_policy(school):
     if not isinstance(features, list) or any(not isinstance(key, str) or key not in CAPABILITIES for key in features):
         raise ValidationError("Scheduling navigation features must be a list of supported capabilities.")
     flags = {}
-    for key in ("simplified", "single_location", "compact_schedule", "schedule_sections", *WORKFLOW_FLAGS):
+    for key in ("simplified", "single_location", "compact_schedule", "schedule_sections", "programs_in_forms", *WORKFLOW_FLAGS):
         value = raw.get(key, False)
         if not isinstance(value, bool):
             raise ValidationError(f"Scheduling navigation {key} must be true or false.")
@@ -124,12 +124,17 @@ def school_policy(school):
         workflow[key] = value
     return {"navigation": {"layout": raw.get("layout", "bookings"), "features": features,
                            "public_page_enabled": public_page_enabled,
-                           **{key: flags[key] for key in ("simplified", "single_location", "compact_schedule", "schedule_sections")}},
+                           **{key: flags[key] for key in ("simplified", "single_location", "compact_schedule", "schedule_sections", "programs_in_forms")}},
             "workflows": workflow}
 
 
 def navigation_policy(school):
     return school_policy(school)["navigation"]
+
+
+def programs_in_forms(school):
+    """Catalog navigation can be restored before scheduling data is migrated."""
+    return bool(school.unified_program_catalog or navigation_policy(school)["programs_in_forms"])
 
 
 def workflow_policy(school):
@@ -157,7 +162,7 @@ def school_navigation(request, context):
             return {"sections": [section], "section": section}
         program_routes = {"school_programs", "workshops", "workshop_new", "camps", "camp_new", "lesson_booking_setup", "lesson_booking_offer_new", "lesson_booking_offer_edit"}
         programs = route in program_routes
-        if context["business"].unified_program_catalog:
+        if programs_in_forms(context["business"]):
             programs = False
         name = "school_programs" if programs else "school_schedule"
         section = {"label": "Programs" if programs else "Schedule", "key": "programs" if programs else "scheduling",

@@ -1,5 +1,181 @@
 # Release Tracker
 
+### December 6: Approved Main Push - SBMC Repairs and Local Baselines
+
+- Owner approved pushing the accumulated repair and visual-baseline tooling changes.
+  Regression `regression-20261206-navigation-scope` passed in 15m09s: 7,854 Python
+  tests (including 71 browser journeys), 336 JavaScript tests, migrations, inventory
+  and coverage gates. The pre-commit tree matched its recorded fingerprint
+  `16ebab145e09b01792d0e4a188bc02ee3c03142fbe9447ed36d5670144e30e94` exactly.
+  Only this release-record addition followed that verification.
+- Main push triggers CI and then demo deployment. CI/deployment and hosted smoke
+  verification remain pending; this is not approval to share the demo with Emily.
+  Production web/maintenance remain pinned and unchanged.
+- UI Baselines remains restricted to local DEBUG/loopback superadmins. Captures,
+  authentication state and local account credentials are excluded from the commit.
+  Existing Plushie availability repair history and the separate nested worktree
+  are preserved. No catalog activation or hosted account changes are part of push.
+
+### December 6: Program Navigation Scope Correction (Local)
+
+- The prior regression finished in 15m10s with three Enrollment Request Demo
+  navigation failures (7,845 Python passes). Its inventory gate also failed because
+  a partition contained failures; migrations, browser, JavaScript and coverage gates
+  passed. Source remained unchanged during that run.
+- Fixed the over-broad program-field-based redirect rather than weakening those
+  three tests. Added validated operator navigation preference `programs_in_forms`,
+  default false, enabled only in SBMC review YAML. Catalog activation still implies
+  Forms placement; navigation preference alone never activates catalog migration,
+  trial booking, room management or payments. Existing Schools/Plushie/Enrollment
+  Request defaults stay unchanged. Program create/edit return links use the same
+  placement helper. No database changes or new editable catalog.
+- Focused run: 345 passed, including the three original failures unchanged, strict
+  configuration tests, activation boundaries and program-form return navigation.
+  Evidence: `test-results/sbmc-navigation-scope-targeted/`.
+- Chrome desktop 1280x900 and phone 390x844 checks confirmed Enrollment Request's
+  Programs page stays reachable and SBMC's old route goes to Forms with Programs
+  visible. Visual inventory now explicitly includes Enrollment Request navigation;
+  paired hosted capture for that new scenario is pending (not a visual match).
+- Fresh regression requested and launching detached into
+  `test-results/regression-20261206-navigation-scope/`. Results pending owner check.
+  No push or deployment. Rollback requires only scoped source/config reversal;
+  do not change catalog activation or remove historical records.
+
+### December 6: SBMC Baseline Repairs (Local, Awaiting Regression)
+
+- Restored the existing Forms -> Programs controls independently of scheduling
+  and catalog activation. The old Programs destination redirects to Forms when
+  the Forms placement is configured or catalog activation is complete; it no longer
+  supplies a duplicate tab for that configuration (see scope correction above).
+- Room policy now follows the existing open-trial activation gate: valid YAML can
+  arrive before catalog activation without crashing shared scheduling context.
+  Until activation, legacy room behavior remains; new room-management controls
+  stay unavailable. Invalid configuration still fails validation. No catalog
+  migration, mappings, availability, publication or payment records were changed.
+- Enrollment admin no longer loads the scheduling journey stylesheet. Scheduling
+  keeps its existing styles, while Leads/Submissions/Forms use the shared admin
+  styles. Reused existing permission checks, program forms, room policy and routes;
+  no new catalog, school-name branch or alternative scheduling service.
+- Owner requested local `admin` Ops access. Configured and authenticated only in
+  the verified existing preview database; verified the Ops baseline returns 200.
+  Hosted credentials and permissions are unchanged; credentials are not stored here.
+- Focused verification: 151 passed, evidence in
+  `test-results/sbmc-baseline-repairs-targeted-final/` (revision, matching before/after
+  fingerprints, log and JUnit). First attempt had an outdated navigation assertion,
+  corrected to assert the existing Forms buttons and then rerun successfully.
+- Chrome checks: six affected SBMC screens at 1280x900 and 390x844; Programs visible,
+  old route redirects, scheduling/instructors load, compact desktop Leads controls.
+  Plushie booking/calendar/Studio Prep also loaded without document overflow at
+  desktop/phone and 767x1024 / 1024x767 tablet CSS sizes. Physical touch-device and
+  full booking/payment journeys were not repeated in this repair pass.
+- Retained new local-versus-demo evidence at
+  `local-artifacts/ui-baselines/20261206-sbmc-repairs/`, accessible from local Ops.
+  Hosted reference failures and different record/configuration states remain
+  explicitly flagged. The earlier production/demo baseline is unchanged.
+- Full regression requested: launching detached with the established runner into
+  `test-results/regression-20261206-baseline-repairs/`; results pending owner check.
+  No push/deploy authorized. Hosted demo still needs these code repairs and reviewed
+  catalog activation before it can be declared ready. Production remains pinned.
+- Rollback: revert these scoped source changes if needed; no schema or business-data
+  rollback required. Do not deactivate an already migrated catalog or delete history.
+
+### December 6: Local UI Baseline Audit (Not a Demo Release)
+
+- Scope: read-only production/demo audit and local comparison tooling. No push,
+  deployment, migrations, seeds, hosted settings changes or business-record writes.
+  Baseline: production `6ebf7fe` versus demo `9d81ae2`; both web/maintenance revisions
+  checked through Render. Existing port 8002 preview restarted with the same settings,
+  database and Stripe-test flag to load the local Ops routes.
+- Local Ops: `/ops/ui-baselines/` (superadmin, DEBUG, loopback host and client only).
+  Saved runs live in ignored `local-artifacts/ui-baselines/`, separate from disposable
+  test output; reference captures are
+  retained, with redacted PNGs and diffs served through an allowlist. Reports contain
+  private application information and must not be published or committed. No auth
+  tokens or credentials are included. Raw captures are not exposed by the Ops route.
+- First baseline: `20261206-sbmc-audit/index.html`, 64 screenshots: 11 equivalent
+  SBMC screen pairs at desktop 1280x900 and phone 390x844, four demo scheduling
+  entry points at both sizes, and three Plushie reference screens at those sizes
+  plus tablet 768x1024/1024x768. Initial viewport only, not full-page visual coverage.
+- Confirmed blockers: Schedule, Programs and Instructors each raise the same
+  `Room management requires the shared program catalog` exception. Render tracebacks
+  at December 7 04:12:38-39 UTC correlate all three routes to `_context`/`room_policy`.
+  Forms hides Programs under simplified scheduling without catalog activation.
+  `school-journeys.css` also enlarges unrelated admin controls: desktop Leads Search
+  30px -> 44px and Columns 26px -> 44px. These are not ordinary record differences.
+- Approved tags, Broadcast and email-branding additions are classified separately
+  from regressions. Team/Email workspace restructuring needs explicit review;
+  a different navigation layout is not proof that the underlying action disappeared.
+  Production has no scheduling equivalent; Plushie has no SBMC production counterpart.
+  Missing details/dialogs, exact school-role permissions, local scheduling-off and
+  physical-device checks remain pending, not matches. This is not demo-readiness approval.
+- Targeted verification: Ops permission/host/path tests and comparison tests only;
+  test artifacts under `test-results/visual-baseline-*`. Anonymous public local/demo
+  Playwright run produced four unchanged and four changed viewport comparisons;
+  other inventory entries remained pending. No full regression started.
+- Final focused run: 11 Python tests and 6 JavaScript tests passed, with revision,
+  working-tree fingerprints, logs and exit codes in
+  `test-results/visual-baseline-final/`. Verified local Ops access and report images
+  in Chrome at 1280x900 and 390x844 CSS pixels; no horizontal document overflow.
+  The report records 10 changed, 26 non-comparable, 6 failed and 10 pending
+  screen/viewport cases. The six failures are three broken routes at two sizes,
+  not six separate defects. No business-regression fixes were made by this audit.
+- Commands (repository root; existing servers only):
+  - Full visual inventory: `node scripts/visual_compare.cjs`
+  - Selected scenarios: `node scripts/visual_compare.cjs --screens enrollment,submissions,calendar`
+  - Rebuild the retained audit report: `node scripts/visual_compare.cjs --report local-artifacts/ui-baselines/20261206-sbmc-audit`
+  - Default reference is deployed demo, candidate is local. Set `VISUAL_DEMO_REVISION`
+    to the checked deployment revision, otherwise it is explicitly unverified.
+    Staff capture needs existing authenticated Playwright storage-state paths in
+    `VISUAL_DEMO_STORAGE_STATE` and `VISUAL_LOCAL_STORAGE_STATE`, outside source/report
+    folders. Without them staff scenarios are pending, not silently skipped as passes.
+    Production is excluded by default; only an authorized audit uses
+    `--reference production --candidate demo --allow-production-readonly`.
+  - Reports print their output path and appear in local Ops. Exit 1 means changes,
+    failures or pending comparisons require review; exit 2 is a tooling failure.
+- The separate runner does not reuse the seeded E2E global setup, start servers,
+  create databases or change records. Its request guard blocks business POSTs and
+  destructive GET destinations. Existing auth helper is Django-admin-specific,
+  so this runner consumes explicit operator storage state rather than changing roles.
+- Deployment/rollback: local only. No production promotion authorized. Removing the
+  local routes/nav/tool files disables access without changing school data; archived
+  screenshots can remain locally. Step 5 release enforcement is not wired into CI.
+- Owner approved a separate `local_ops_review` superadmin account after the supplied
+  local login failed. Created only in the existing preview database; no existing
+  account or hosted permissions changed. Credentials are not in source or reports.
+
+### December 6: Plushumi Hosted Demo Availability Restored
+
+- Read-only hosted diagnosis found booking enabled but zero future workshop
+  sessions. Pasadena's last session started December 4 at 10 AM local; the
+  other four studios' last sessions were November 1. The public studio picker
+  derives its options from bookable sessions, so expired sample dates produced
+  an empty picker. This was reproduced on prior revision `344aa2f`; it was not
+  introduced by the SBMC release. The exact first empty-page request is unknown.
+- Restored 20 demo-only sessions using the existing `workshop_schedule.save`
+  preview/apply service, normal permissions, validation and audit logging:
+  four Saturdays, December 12 through January 2, at 10 AM in each location's
+  timezone. Reused existing offering prices, rooms, capacities and durations.
+  No application behavior, payment settings or production records changed.
+- Dry-run job `job-dcb1smh7lnhs73d97s20` and repair job
+  `job-dcb1t57lk1mc73c0qjn0` succeeded. Created session IDs 74-93; transaction
+  checks preserved all 73 pre-existing sessions and 56 reservation rows and
+  confirmed 20 bookable sessions. To roll back availability, review these IDs
+  through normal cancellation/impact handling; never delete subsequent bookings.
+- GitHub CI run `47735045239` passed; demo web and maintenance both deployed
+  `9d81ae2`. Targeted workshop schedule, experience and hosted-isolation tests:
+  134 passed in 110.33s on that revision, with no application source edits.
+  Result: `test-results/plushie-availability-20261206.xml`.
+- Hosted browser verification: all five studio selectors show times; Pasadena
+  date/time selection opens participant/design choices; age and design/color
+  selection work. Desktop 1280px, phone 390x844 and tablet 768x1024/1024x768
+  responsive checks performed; no document horizontal overflow. Physical
+  tablet/touch and a new hosted Stripe payment were not performed in this check.
+- Readiness checks must include future **bookable** session counts per intended
+  studio, not just green tests or successful page loads. This finite sample
+  schedule ends January 2, 2027 and must be replenished before it expires.
+  No automatic publishing/refresh policy was introduced. Existing seed preserves
+  old dates intentionally; rerunning it alone does not refresh an expired schedule.
+
 ### December 6: Approved Main Release With Trial Activation Gate
 
 - Owner authorized pushing the accumulated SBMC/shared scheduling changes and

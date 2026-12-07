@@ -350,7 +350,8 @@ def _parse_sort(request, allowed: set, default: str, default_dir: str = "desc"):
 
 
 def _settings_forms_available(school, scheduling_entry):
-    if school.program_field_key and (school.unified_program_catalog or not (scheduling_entry or {}).get("simplified")):
+    entry = scheduling_entry or {}
+    if school.program_field_key and (school.unified_program_catalog or entry.get("programs_in_forms") or not entry.get("simplified")):
         return True
     config = _safe_load_school_config(school.slug)
     groups = getattr(config, "override_slots", {}) or {}

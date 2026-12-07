@@ -13,6 +13,7 @@ def test_existing_schools_do_not_opt_in(slug):
     policy = navigation_policy(SimpleNamespace(slug=slug))
     assert policy["layout"] == "bookings"
     assert not policy["simplified"] and not policy["single_location"]
+    assert not policy['programs_in_forms']
     workflow = workflow_policy(SimpleNamespace(slug=slug))
     assert not any(workflow[key] for key in ("teacher_self_service", "direct_enrollment", "enrollment_linking"))
     assert set(workflow["optional_features"]) == {"recurring_lessons", "makeup_credits", "family_booking", "operator_tools", "participant_choices", "inventory", "attendance", "family_management"}
@@ -26,6 +27,15 @@ def test_approved_demo_scope_uses_existing_configuration():
     assert policy["features"] == ["lessons", "workshops", "camps", "reservations"]
     assert workflow["optional_features"] == []
     assert not workflow["enrollment_linking"]
+    assert not policy['programs_in_forms']
+
+
+def test_forms_program_placement_is_explicit_and_does_not_activate_catalog():
+    from scheduling.school_navigation import programs_in_forms
+    school = SimpleNamespace(slug='south-bay-music-review', unified_program_catalog=False)
+    assert programs_in_forms(school)
+    assert not workflow_policy(school)['open_trial_booking']
+    assert not school.unified_program_catalog
 
 
 @pytest.mark.django_db
@@ -47,7 +57,7 @@ def test_class_request_setting_follows_school_workflow_configuration(integrated,
 
 
 @pytest.mark.parametrize("value", [None, "no", 1, [], {}])
-@pytest.mark.parametrize("field", ["simplified", "teacher_self_service", "direct_enrollment", "enrollment_linking", "single_location"])
+@pytest.mark.parametrize("field", ["simplified", "teacher_self_service", "direct_enrollment", "enrollment_linking", "single_location", "programs_in_forms"])
 def test_journey_options_are_strict_booleans(monkeypatch, value, field):
     monkeypatch.setattr("scheduling.school_navigation.load_school_config", lambda slug:
         SimpleNamespace(raw={"scheduling": {"navigation": {"layout": "school", field: value}}}))

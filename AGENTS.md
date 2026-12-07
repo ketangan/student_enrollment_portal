@@ -58,6 +58,16 @@ These are the project owner's standing requirements for all work in this reposit
 
 ## Iterative Test Workflow
 
+- For UI changes, review `tests/visual/inventory.json` in the same change. Add,
+  update or remove affected screens, shared-component callers and reachable states.
+  Exercise representative school configurations, not only the requesting school.
+  Run affected visual comparisons; report inaccessible, unmatched or unverified
+  states explicitly. A new local-only screen gets a local capture and a pending
+  demo comparison, never an invented match. Do not auto-approve differences,
+  broadly mask application UI, or loosen thresholds to make comparisons pass.
+  Retain reference revisions and keep credentials/authentication state outside
+  source and reports. Production capture requires explicit read-only authorization.
+
 - UI verification must cover desktop browsers and phones for every school/demo.
   Tablet testing is additionally required for Plushie and other schools with an
   established tablet workflow, not automatically for every prospect demo.

@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "viewports": {
+    "desktop": { "width": 1280, "height": 900 },
+    "phone": { "width": 390, "height": 844 },
+    "tablet-portrait": { "width": 768, "height": 1024 },
+    "tablet-landscape": { "width": 1024, "height": 768 }
+  },
+  "environments": {
+    "production": {
+      "origin": "https://app.mypontora.com",
+      "sbmc": "south-bay-music",
+      "configuration": "production enrollment; scheduling off"
+    },
+    "demo": {
+      "origin": "https://demo.mypontora.com",
+      "sbmc": "south-bay-music-review",
+      "configuration": "review scheduling on; hosted catalog activation pending"
+    },
+    "local": {
+      "origin": "http://127.0.0.1:8002",
+      "sbmc": "south-bay-music-review",
+      "configuration": "inspect current local flags; do not toggle during capture"
+    }
+  },
+  "screens": [
+    {
+      "id": "enrollment",
+      "title": "Public enrollment",
+      "path": "/schools/{sbmc}/apply/",
+      "role": "public",
+      "state": "unsubmitted form"
+    },
+    {
+      "id": "trial-form",
+      "title": "Public trial inquiry",
+      "path": "/schools/{sbmc}/lead/",
+      "role": "public",
+      "state": "unsubmitted form"
+    },
+    {
+      "id": "dashboard",
+      "title": "Dashboard",
+      "path": "/schools/{sbmc}/admin/",
+      "role": "operator",
+      "state": "populated dashboard",
+      "redactTableRecords": true,
+      "dataDependent": true
+    },
+    {
+      "id": "submissions",
+      "redactTableRecords": true,
+      "title": "Submissions",
+      "path": "/schools/{sbmc}/admin/submissions/",
+      "role": "operator",
+      "state": "default list",
+      "dataDependent": true
+    },
+    {
+      "id": "leads",
+      "redactTableRecords": true,
+      "title": "Leads",
+      "path": "/schools/{sbmc}/admin/leads/",
+      "role": "operator",
+      "state": "default list",
+      "dataDependent": true
+    },
+    {
+      "id": "forms",
+      "title": "Settings / Forms / Programs",
+      "path": "/schools/{sbmc}/admin/settings/?tab=forms",
+      "role": "operator",
+      "state": "Forms tab; Programs remains present before and after catalog activation"
+    },
+    {
+      "id": "general",
+      "title": "Settings / General",
+      "path": "/schools/{sbmc}/admin/settings/?tab=general",
+      "role": "operator",
+      "state": "General tab"
+    },
+    {
+      "id": "team",
+      "title": "Settings / Team",
+      "path": "/schools/{sbmc}/admin/settings/?tab=team",
+      "role": "operator",
+      "state": "Team tab",
+      "dataDependent": true
+    },
+    {
+      "id": "email",
+      "title": "Settings / Email",
+      "path": "/schools/{sbmc}/admin/settings/?tab=email",
+      "role": "operator",
+      "state": "Email tab",
+      "dataDependent": true
+    },
+    {
+      "id": "broadcast",
+      "title": "Broadcast",
+      "path": "/schools/{sbmc}/admin/broadcast/",
+      "role": "operator",
+      "state": "empty composer"
+    },
+    {
+      "id": "reports",
+      "title": "Reports",
+      "path": "/schools/{sbmc}/admin/reports/",
+      "role": "operator",
+      "state": "default reports",
+      "dataDependent": true
+    },
+    {
+      "id": "calendar",
+      "title": "SBMC Calendar",
+      "path": "/bookings/{sbmc}/school/schedule/",
+      "role": "operator",
+      "state": "default calendar",
+      "requiresScheduling": true,
+      "dataDependent": true
+    },
+    {
+      "id": "programs-route",
+      "title": "Separate Programs route",
+      "path": "/bookings/{sbmc}/school/programs/",
+      "role": "operator",
+      "state": "legacy navigation destination redirects to Forms when programs_in_forms is configured or catalog is activated",
+      "requiresScheduling": true
+    },
+    {
+      "id": "instructors",
+      "title": "Instructors",
+      "path": "/bookings/{sbmc}/lessons/setup/?section=teachers",
+      "role": "operator",
+      "state": "instructor list",
+      "requiresScheduling": true,
+      "dataDependent": true
+    },
+    {
+      "id": "trial-booking",
+      "title": "Customer trial booking",
+      "path": "/bookings/{sbmc}/trials/",
+      "role": "public",
+      "state": "trial entry",
+      "requiresScheduling": true,
+      "dataDependent": true
+    },
+    {
+      "id": "plushie-booking",
+      "title": "Plushie customer booking",
+      "path": "/bookings/plushumi-demo/experience/",
+      "role": "public",
+      "state": "studio/date selection",
+      "plushie": true,
+      "dataDependent": true
+    },
+    {
+      "id": "plushie-calendar",
+      "title": "Plushie calendar",
+      "path": "/bookings/plushumi-demo/",
+      "role": "operator",
+      "state": "default calendar",
+      "plushie": true,
+      "dataDependent": true
+    },
+    {
+      "id": "studio-prep",
+      "title": "Plushie Studio Prep",
+      "path": "/bookings/plushumi-demo/preparation/",
+      "role": "operator",
+      "state": "default preparation",
+      "plushie": true,
+      "dataDependent": true
+    },
+    {
+      "id": "enrollment-request-programs",
+      "title": "Enrollment Request Demo / Programs compatibility",
+      "path": "/bookings/enrollment-request-demo/school/programs/",
+      "role": "operator",
+      "state": "existing Programs navigation retained without Forms-placement opt-in",
+      "requiresScheduling": true,
+      "dataDependent": true
+    },
+    {
+      "id": "reservation",
+      "title": "Reservation details",
+      "role": "operator",
+      "state": "equivalent confirmed reservation",
+      "plushie": true,
+      "pending": "Requires explicitly selected equivalent reservation URLs in each environment; never select a random customer record."
+    },
+    {
+      "id": "submission-detail",
+      "title": "Submission details",
+      "role": "operator",
+      "state": "equivalent enrolled submission",
+      "pending": "Equivalent record and redaction selectors require review before capture."
+    },
+    {
+      "id": "dialogs",
+      "title": "Columns, filters and bulk-action dialogs",
+      "role": "operator",
+      "state": "opened read-only dialogs",
+      "pending": "Explicit dialog-opening scenarios not yet verified; no mutation actions allowed."
+    },
+    {
+      "id": "scheduling-off",
+      "title": "SBMC scheduling off compatibility",
+      "role": "operator",
+      "state": "scheduling disabled",
+      "pending": "Hosted scheduling must not be toggled. Separate local configuration verification remains pending."
+    }
+  ]
+}

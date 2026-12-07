@@ -461,7 +461,8 @@ def _enrollment_permissions(request, school):
 @require_GET
 def school_programs(request, school_slug):
     profile, role, features = _staff_access(request, school_slug)
-    if profile.school.unified_program_catalog:
+    from .school_navigation import programs_in_forms
+    if programs_in_forms(profile.school):
         return redirect(reverse("school_settings", args=[school_slug]) + "?tab=forms")
     features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
     context = _context(request, profile, role, "programs")

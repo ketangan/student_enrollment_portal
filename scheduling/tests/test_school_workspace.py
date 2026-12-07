@@ -291,28 +291,51 @@ def test_viewer_has_no_setup_or_enrollment_edit_actions(school_workspace):
 
 
 @pytest.mark.parametrize("role", ["owner", "editor"])
-def test_programs_reuse_settings_navigation_without_empty_forms(school_workspace, role):
+def test_programs_redirect_to_existing_forms_controls(school_workspace, role):
     s = school_workspace
+    s.policy['programs_in_forms'] = True
     school = s.profile.school
     school.program_field_key = "program"
     school.feature_flags["enable_email_branding"] = True
     school.save(update_fields=["program_field_key", "feature_flags"])
     SchoolAdminMembership.objects.filter(user=s.user).update(role=role)
     response = s.client.get(url(s, "school_programs"))
-    assert response.status_code == 200
-    names = {template.name for template in response.templates}
-    assert {"shared/settings_base.html", "school_admin/settings_navigation.html", "scheduling/school/programs_content.html"} <= names
-    content = response.content.decode()
-    assert content.count('data-settings-layout') == 1
-    assert '<h1>Settings</h1>' in content
-    assert response.context["active_tab"] == "programs"
-    assert response.context["school_shell"]["active_nav"] == "settings"
-    assert not response.context["has_forms_settings"]
-    assert '?tab=forms' not in content
-    assert ('?tab=team' in content) == (role == "owner")
-    assert ('?tab=billing' in content) == (role == "owner")
-    assert 'class="settings-tab active" href="' + url(s, "school_programs") + '"' in content
+    assert response.status_code == 302
+    assert response.url == reverse('school_settings', args=[s.slug]) + '?tab=forms'
+    page = s.client.get(response.url)
+    assert page.status_code == 200
+    content = page.content.decode()
+    assert page.context['has_forms_settings']
+    assert '<h2 style="font-size:15px;font-weight:700;margin:0;">Programs</h2>' in content
+    assert 'scheduling/school-journeys.css' not in content
+    assert ('data-tab="team"' in content) == (role == "owner")
+    assert ('data-tab="billing"' in content) == (role == "owner")
+    assert url(s, 'school_programs') not in content
     assert 'class="settings-tab active" href="' + reverse("school_settings", args=[s.slug]) + '?tab=email"' not in content
+    create = s.client.get(reverse('school_program_create', args=[s.slug]))
+    assert create.status_code == 200
+    assert create.context['back_url'] == response.url
+
+
+@pytest.mark.parametrize('scheduling_enabled', [False, True])
+@pytest.mark.parametrize('catalog_enabled', [False, True])
+def test_forms_programs_and_admin_styles_independent_of_scheduling(school_workspace, scheduling_enabled, catalog_enabled):
+    s = school_workspace
+    s.policy['programs_in_forms'] = True
+    school = s.profile.school
+    school.program_field_key = 'program'
+    school.unified_program_catalog = catalog_enabled
+    school.save(update_fields=['program_field_key', 'unified_program_catalog'])
+    s.profile.enabled = scheduling_enabled
+    s.profile.save(update_fields=['enabled'])
+    for route in ('school_settings', 'school_submissions', 'school_leads'):
+        response = s.client.get(reverse(route, args=[s.slug]) + '?tab=forms')
+        assert response.status_code == 200
+        assert b'scheduling/school-journeys.css' not in response.content
+        if route == 'school_settings':
+            assert response.context['has_forms_settings']
+            assert b'>Programs</h2>' in response.content
+            assert url(s, 'school_programs').encode() not in response.content
 
 
 def test_public_has_three_choices_and_preserves_preview_gate(school_workspace, settings):

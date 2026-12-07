@@ -10,7 +10,6 @@
   {% include 'partials/pwa_head.html' %}
   <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261203-settings-controls">
   {% if scheduling_entry.school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261129-school-scheduling">{% endif %}
-  {% if scheduling_entry.simplified %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261129-school-scheduling">{% endif %}
   {% block extra_css %}{% endblock %}
 </head>
 <body class="dash-body{% if scheduling_entry.school_layout %} school-enrollment{% endif %}{% if scheduling_entry.simplified %} school-shell{% endif %}">

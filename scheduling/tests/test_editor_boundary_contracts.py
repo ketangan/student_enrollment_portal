@@ -146,8 +146,7 @@ def test_room_selector_metadata_uses_shared_program_catalog(editor):
     room_policy.configure_rooms(form, s.profile)
     assert s.room.name in str(form['room'])
     s.profile.school.unified_program_catalog = False
-    with pytest.raises(ValidationError, match='shared program catalog'):
-        room_policy.policy(s.profile)
+    assert room_policy.policy(s.profile) is None
 
 
 def test_trial_claim_validates_payment_and_student_school(editor):

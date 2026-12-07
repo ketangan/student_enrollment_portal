@@ -547,7 +547,7 @@
   <div class="settings-panel" data-tab="forms">
 
     <!-- ── Programs ──────────────────────────────────────────────────────── -->
-    {% if program_field_key and not scheduling_entry.simplified or program_field_key and school.unified_program_catalog %}
+    {% if program_field_key and not scheduling_entry.simplified or program_field_key and school.unified_program_catalog or program_field_key and scheduling_entry.programs_in_forms %}
     <div class="settings-surface" id="programs">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
         <h2 style="font-size:15px;font-weight:700;margin:0;">Programs</h2>

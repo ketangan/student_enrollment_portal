@@ -15,8 +15,6 @@ def policy(profile):
     enabled = raw.get('enabled', False)
     if type(enabled) is not bool:
         raise ValidationError('Room management enabled must be true or false.')
-    if enabled and not profile.school.unified_program_catalog:
-        raise ValidationError('Room management requires the shared program catalog.')
     if not enabled:
         return None
     try:
@@ -25,6 +23,10 @@ def policy(profile):
         raise ValidationError('Configure room opening and closing times.') from None
     if opens >= closes or opens.second or closes.second:
         raise ValidationError('Room closing time must follow opening time on the same day.')
+    # Configuration may ship before the reviewed catalog migration is activated.
+    # Keep the legacy room workflow until then, as with open trial booking.
+    if not profile.school.unified_program_catalog:
+        return None
     return dict(opens=opens, closes=closes)
 
 

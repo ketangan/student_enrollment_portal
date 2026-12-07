@@ -36,6 +36,7 @@ htmlcov/
 node_modules/
 playwright-report/
 test-results/
+local-artifacts/ui-baselines/
 .npm/
 .pnpm-store/
 .pnpm-debug.log

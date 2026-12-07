@@ -247,3 +247,31 @@ def test_invalid_configuration(rooms, changes):
     rooms.config.raw['scheduling']['rooms'].update(changes)
     with pytest.raises(ValidationError):
         policy(rooms.profile)
+
+
+@pytest.mark.parametrize('catalog_enabled', [False, True])
+def test_room_activation_does_not_break_shared_pages(rooms, catalog_enabled):
+    s = rooms
+    s.policy['programs_in_forms'] = True
+    school = s.profile.school
+    school.unified_program_catalog = catalog_enabled
+    school.program_field_key = 'program'
+    school.save(update_fields=['unified_program_catalog', 'program_field_key'])
+    before = list(s.teacher.services.values_list('pk', flat=True))
+    for route in ('school_schedule', 'lesson_setup'):
+        page = s.client.get(url(s, route))
+        assert page.status_code == 200
+        assert page.context['room_management'] is catalog_enabled
+    page = s.client.get(url(s, 'school_programs'), follow=True)
+    assert page.status_code == 200 and page.context['active_tab'] == 'forms'
+    assert s.client.get(url(s, 'school_rooms')).status_code == (200 if catalog_enabled else 404)
+    assert list(s.teacher.services.values_list('pk', flat=True)) == before
+    school.refresh_from_db()
+    assert school.unified_program_catalog is catalog_enabled
+
+
+def test_pending_room_activation_still_validates_configuration(rooms):
+    rooms.profile.school.unified_program_catalog = False
+    rooms.config.raw['scheduling']['rooms']['opens'] = 'invalid'
+    with pytest.raises(ValidationError, match='opening and closing'):
+        policy(rooms.profile)

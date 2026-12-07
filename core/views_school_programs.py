@@ -39,7 +39,8 @@ def _next_display_order(school) -> int:
 
 
 def _settings_url(school) -> str:
-    if school.unified_program_catalog:
+    from scheduling.school_navigation import programs_in_forms
+    if programs_in_forms(school):
         return reverse("school_settings", kwargs={"school_slug": school.slug}) + "?tab=forms"
     from scheduling.school_navigation import navigation_policy
     from scheduling.models import SchedulingProfile

@@ -1,4 +1,4 @@
-{% load static %}
+{% load static visual_baselines %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -60,6 +60,10 @@
          class="dash-nav-link{% if active_nav == 'diagnostics' %} dash-nav-link--active{% endif %}">
         Diagnostics
       </a>
+      {% local_visual_baselines as show_visual_baselines %}
+      {% if show_visual_baselines %}
+      <a href="{% url 'ops_visual_baselines' %}" class="dash-nav-link{% if active_nav == 'visual_baselines' %} dash-nav-link--active{% endif %}">UI Baselines</a>
+      {% endif %}
     </nav>
 
     <div class="dash-header-right">
