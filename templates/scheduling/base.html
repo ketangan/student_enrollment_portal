@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261203-shared-settings-2">
   <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
 <link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261006-color-settings">
-{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261203-availability">{% endif %}
+{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261204-schedule-tabs">{% endif %}
 {% if simplified_school %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261129-school-scheduling">{% endif %}
 {% include 'scheduling/date_picker_assets.html' %}
 {% block extra_css %}{% endblock %}
@@ -80,7 +80,7 @@
   <script defer src="{% static 'school_admin/column-filters.js' %}"></script>
   <script defer src="{% static 'scheduling/session-preflight.js' %}?v=20261130-staff-composer"></script>
   <script defer src="{% static 'scheduling/session-fields.js' %}?v=20261203-class-layout-2"></script>
-  <script defer src="{% static 'scheduling/lesson-fields.js' %}?v=20261203-groups"></script>
+  <script defer src="{% static 'scheduling/lesson-fields.js' %}?v=20261204-rooms"></script>
   <script defer src="{% static 'scheduling/reservation-fields.js' %}?v=20261203-scheduling-only"></script>
   {% if simplified_school %}<script defer src="{% static 'scheduling/inline-editor.js' %}?v=20261203-availability"></script>{% endif %}
   {% block scripts %}{% endblock %}

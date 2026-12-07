@@ -5,25 +5,189 @@ const vm = require('node:vm');
 const filename = require('node:path').resolve('static/scheduling/calendar.js');
 const source = fs.readFileSync(filename, 'utf8');
 
+test('session deep link highlights and focuses only the requested occurrence', () => {
+  const p = page({search:'?view=calendar&focus=lesson-7'});
+  const el = element();
+  const classes = new Set();
+  el.classList = {add:value=>classes.add(value)};
+  let scrolled = 0, focused = 0;
+  el.scrollIntoView = () => scrolled++;
+  el.focus = () => focused++;
+  p.options.eventDidMount({el, event:{id:'lesson-7',title:'Piano',extendedProps:{editorUrl:'/edit/'}}});
+  assert.ok(classes.has('calendar-session-highlight'));
+  assert.equal(scrolled, 1);
+  assert.equal(focused, 1);
+  const other = element();
+  p.options.eventDidMount({el:other,event:{id:'lesson-8',title:'Piano',extendedProps:{}}});
+  assert.equal(other.classList, undefined);
+});
+
+test('school editor opens directly from month events as well as week events', () => {
+  const p = page({search:'?view=calendar&range=month'});
+  p.options.eventClick({event:{id:'lesson-7',extendedProps:{editorUrl:'/edit/7/'}}});
+  assert.equal(p.editors[0].url, '/edit/7/');
+});
+
+test('agenda details use the same modal without navigation', () => {
+  const p = page({agenda:true, config:{listView:true}});
+  const link = element('button');
+  link.getAttribute = () => null;
+  link.closest = () => ({dataset:{calendarEventId:'lesson-7'}});
+  p.nodes['calendar-agenda-rows'].querySelectorAll = () => [link];
+  const event = {id:'lesson-7',extendedProps:{editorUrl:'/edit/7/',agendaHtml:'<tr></tr>'}};
+  p.options.eventSources[0].events({startStr:'2030-01-01',endStr:'2030-01-08'}, () => {});
+  p.requests.at(-1).resolve({ok:true,json:async()=>({events:[event]})});
+  return new Promise(resolve=>setImmediate(resolve)).then(() => {
+    let prevented = false;
+    link.listeners.click({preventDefault(){prevented=true;}});
+    assert.ok(prevented);
+    assert.equal(p.editors[0].url, '/edit/7/');
+    assert.equal(link.href, undefined);
+  });
+});
+
+test('opt-in calendar scrolls only for visible sessions outside display hours', async () => {
+  const config = {scrollOutsideHoursOnly:true, slotMinTime:'09:00:00', slotMaxTime:'18:00:00', compactDensity:true, resourceDay:false};
+  const p = page({config});
+  const load = async events => {
+    p.options.eventSources[0].events({startStr:'2030-01-01',endStr:'2030-01-08'}, () => {});
+    p.requests.at(-1).resolve({ok:true,json:async()=>({events})});
+    await new Promise(resolve=>setImmediate(resolve));
+  };
+  const event = (start,end) => ({start:`2030-01-01T${start}`,end:`2030-01-01T${end}`,extendedProps:{}});
+  assert.equal(p.options.height,'auto');
+  await load([event('09:00:00','18:00:00')]);
+  assert.equal(p.options.height,'auto');
+  await load([event('08:30:00','09:30:00')]);
+  assert.equal(p.options.height,'612px');
+  await load([event('17:30:00','18:00:01')]);
+  assert.equal(p.options.height,'612px');
+  await load([]);
+  assert.equal(p.options.height,'auto');
+  p.ranges[2].listeners.click();
+  assert.equal(p.options.height,'612px');
+  p.ranges[0].listeners.click();
+  assert.equal(p.options.height,'auto');
+  assert.equal(page().options.height,'680px');
+});
+
+test('configured calendar hours and larger slots preserve phone targets and outside-hour events', () => {
+  const config = {compactSlots:true, compactDensity:true, slotMinTime:'09:00:00', slotMaxTime:'18:00:00', slotHeight:36};
+  const p = page({config});
+  assert.equal(p.options.slotMinTime, '09:00:00');
+  assert.equal(p.options.slotMaxTime, '18:00:00');
+  assert.equal(p.options.slotHeight, 36);
+  assert.equal(p.options.flexibleSlotTimeLimits, true);
+  assert.equal(page({touch:true,config}).options.slotHeight, 48);
+});
+
+test('compact school presentation preserves shared defaults and labels formats without HTML', () => {
+  const normal = page();
+  const compact = page({config:{compactCalendar:true, slotMaxTime:'22:00:00', compactSlots:true}});
+  assert.equal(compact.options.slotHeight,24);
+  assert.equal(compact.options.slotMaxTime,'22:00:00');
+  assert.equal(compact.options.height,normal.options.height);
+  const dense = page({config:{compactCalendar:true,compactSlots:true,compactDensity:true}});
+  assert.equal(dense.options.slotHeight,22);
+  assert.equal(dense.options.height,'612px');
+  const phone = page({touch:true,config:{compactCalendar:true,compactSlots:true,compactDensity:true}});
+  assert.equal(phone.options.slotHeight,48);
+  assert.equal(phone.options.height,'612px');
+  assert.equal(normal.options.slotMaxTime,'19:00:00');
+  for (const [kind, css, label] of [['Lesson','session-private','Private'],['Trial lesson','session-trial','Trial'],['Class','session-group','Group']]) {
+    const event={title:'<not markup>',extendedProps:{url:'/session/',kind,program:'Piano',person:'Student',room:'Room',teacher:'Teacher',occupancy:'2/4 seats'}};
+    assert.deepEqual(Array.from(compact.options.eventClassNames({event})),[css]);
+    const nodes=compact.options.eventContent({event,timeText:'3–4 pm'}).domNodes;
+    assert.equal(nodes[0].children[1].textContent,`Piano · ${label}`);
+    assert.equal(nodes[1].textContent,'Student');
+    assert.equal(nodes[2].textContent,'Teacher · Room · 2/4 seats');
+  }
+});
+
+test('compact school format and program filters combine on event load', async () => {
+  const event=(programId,kind)=>({extendedProps:{programId,kind},start:'2030-01-01',end:'2030-01-02'});
+  const events=[event('2','Lesson'),event('2','Trial lesson'),event('3','Lesson')];
+  const p=page({search:'?program=2&formats=Lesson',config:{compactCalendar:true,groupSimultaneous:false,events,initialWindow:['2030-01-01','2030-01-08']}});
+  let result;
+  p.options.eventSources[0].events({startStr:'2030-01-01',endStr:'2030-01-08'}, data=>result=data);
+  assert.equal(result.length,1);
+  assert.equal(result[0].extendedProps.programId,'2');
+  assert.equal(result[0].extendedProps.kind,'Lesson');
+});
+
+test('open slots include catalog program names without changing assigned or group titles', () => {
+  for (const touch of [false,true]) {
+    const p = page({touch,config:{compactCalendar:true}});
+    for (const [kind,format] of [['Trial lesson','Trial'],['Lesson','Private']]) {
+      const event = {title:'Original',extendedProps:{url:'/session/',kind,program:'Piano Lessons',occupancyState:'empty',occupancyLabel:'Open'}};
+      const title = () => p.options.eventContent({event,timeText:'3 pm'}).domNodes[0].children[1].textContent;
+      assert.equal(title(),`${format} Piano Lessons slot`);
+      event.extendedProps.program = '<Cello & strings>';
+      assert.equal(title(),`${format} <Cello & strings> slot`);
+      event.extendedProps.program = '';
+      assert.equal(title(),`${format} slot`);
+      event.extendedProps.occupancyState = 'full'; event.extendedProps.person = 'Maya';
+      assert.equal(title(),'Maya');
+      event.extendedProps.kind = 'Class'; event.extendedProps.occupancyState = 'empty'; event.extendedProps.person = '';
+      assert.equal(title(),'Original');
+    }
+  }
+});
+
+test('occupancy styling stays separate from format and preserves shared defaults', () => {
+  const compact = page({config:{compactCalendar:true}});
+  const normal = page();
+  for (const [kind, css] of [['Lesson','session-private'],['Trial lesson','session-trial'],['Class','session-group']]) {
+    for (const state of ['empty','partial','full']) {
+      const event = {title:'<class>', extendedProps:{url:'/session/', kind, occupancyState:state,
+        occupancyLabel:state === 'empty' ? 'Open' : state === 'partial' ? '6/8' : 'Full',
+        occupancyPercent:75, openSpots:state !== 'full'}};
+      const classes = Array.from(compact.options.eventClassNames({event}));
+      assert.ok(classes.includes(css)); assert.ok(classes.includes(`occupancy-${state}`));
+      assert.ok(classes.includes(state === 'full' ? 'no-open-spots' : 'has-open-spots'));
+      const nodes = compact.options.eventContent({event,timeText:'3 pm'}).domNodes;
+      assert.equal(nodes[0].children[2].textContent,event.extendedProps.occupancyLabel);
+      assert.equal(nodes.length, kind === 'Class' && state === 'partial' ? 3 : 2);
+      assert.ok(!Array.from(normal.options.eventClassNames({event})).includes(css));
+    }
+  }
+  const event = {title:'Held trial',extendedProps:{url:'/session/',kind:'Trial lesson',
+    occupancyState:'full',occupancyLabel:'Awaiting payment',openSpots:false}};
+  assert.ok(Array.from(compact.options.eventClassNames({event})).includes('no-open-spots'));
+  event.extendedProps.status = 'Draft'; event.extendedProps.occupancyLabel = 'Cancelled';
+  assert.ok(Array.from(compact.options.eventClassNames({event})).includes('session-cancelled'));
+  event.start = new Date('2030-01-01T15:00:00Z'); event.end = new Date('2030-01-01T15:30:00Z');
+  assert.equal(compact.options.eventContent({event,timeText:'3 pm'}).domNodes.length,1);
+});
+
 function element(tag = 'div') {
   return {tag, children: [], listeners: {}, attrs: {}, dataset: {}, style: {}, textContent: '', clientWidth: 1200,
-    getBoundingClientRect() {return {right:1000,bottom:100};},
+    getBoundingClientRect() {return {left:20,top:60,right:1000,bottom:100,width:200,height:40};},
+    contains(other) {return other === this || this.children.includes(other);},
     showPopover() {this.open=true;}, hidePopover() {this.open=false;},
     addEventListener(name, fn) {this.listeners[name] = fn;},
     append(...children) {this.children.push(...children);},
     replaceChildren(...children) {this.children = children;},
     setAttribute(name, value) {this.attrs[name] = value;},
+    removeAttribute(name) {delete this.attrs[name];},
     querySelector() {return this.children[0] || null;},
+    querySelectorAll() {return [];},
     showModal() {this.open = true;}, close() {this.open = false; this.listeners.close?.();},
   };
 }
 
-function page({focused=false, form=false, editable=false, search='?view=calendar', config={}, omit=[], library=true, touch=false} = {}) {
+function page({focused=false, form=false, editable=false, agenda=false, tooltip=false, search='?view=calendar', config={}, omit=[], library=true, touch=false, clock=()=>Date.now()} = {}) {
   const ids = ['booking-calendar', 'calendar-config', 'calendar-error', 'calendar-count',
     'calendar-hide-empty', 'calendar-detail', 'calendar-detail-body', 'calendar-detail-title',
     'calendar-detail-close', 'calendar-range', 'calendar-offerings', 'calendar-retry',
     'calendar-unpaid', 'calendar-balances', 'calendar-empty', 'calendar-detail-badges', 'calendar-detail-print', 'calendar-save-status', 'calendar-new-menu'];
   const nodes = Object.fromEntries(ids.map(id => [id, element()]));
+  if (tooltip) nodes['calendar-session-tooltip'] = Object.assign(element(), {id:'calendar-session-tooltip',hidden:true});
+  if (agenda) {
+    for (const id of ['calendar-agenda','calendar-agenda-rows','calendar-agenda-pages','calendar-agenda-page-label']) nodes[id]=element();
+    nodes['booking-calendar'].parentElement=element();
+    nodes['calendar-agenda'].querySelector=()=>({focus(){}});
+  }
   if (editable) {
     nodes['calendar-add-session'] = element('button');
   }
@@ -36,6 +200,8 @@ function page({focused=false, form=false, editable=false, search='?view=calendar
     eventsUrl:'/calendar/events/',resources:[{id:'2',title:'East',zone:'America/New_York'}],offerings:[{id:'1',locationId:'1',title:'<script>not markup</script>'},{id:'2',locationId:'2',title:'Workshop',createUrl: editable ? '/sessions/new/' : ''}], ...config});
   for (const id of omit) delete nodes[id];
   const ranges = ['day','week','month'].map(value => Object.assign(element('button'),{dataset:{calendarRange:value}}));
+  const views = ['calendar','list'].map(value => Object.assign(element('a'),{dataset:{calendarView:value}}));
+  const agendaPages = ['previous','next'].map(value=>Object.assign(element('a'),{dataset:{agendaPage:value}}));
   const actions = ['prev','next','today'].map(value => Object.assign(element('button'),{dataset:{calendarAction:value}}));
   const filters = ['all','none'].map(value => Object.assign(element('button'),{dataset:{calendarFilter:value}}));
   const newChoices = ['session','reservation'].map(value => Object.assign(element('button'),{dataset:{calendarNew:value}}));
@@ -48,9 +214,11 @@ function page({focused=false, form=false, editable=false, search='?view=calendar
   const calendar = {setOption(key,value) {options[key]=value;},getOption(key) {return key==='date'?new Date(options.date):options[key];},
     addEvent(event) {this.selection=event;}, removeEventById() {this.selection=null;},
     refetchEvents() {refetches++;},next() {this.nextCalled=true;},prev() {this.prevCalled=true;}};
-  const document = {getElementById:id=>nodes[id] || null,createElement:element,
+  const document = {...element(),getElementById:id=>nodes[id] || null,createElement:element,
     querySelectorAll(selector) {
       if(selector==='[data-calendar-range]')return ranges;
+      if(selector==='[data-calendar-view]')return views;
+      if(selector==='[data-agenda-page]')return agendaPages;
       if(selector==='[data-calendar-action]')return actions;
       if(selector==='[data-calendar-filter]')return filters;
       if(selector==='[data-calendar-new]')return newChoices;
@@ -58,12 +226,36 @@ function page({focused=false, form=false, editable=false, search='?view=calendar
       if(selector==='#calendar-offerings input')return nodes['calendar-offerings'].children.map(label=>label.children[0]);
       return [];
     }};
-  vm.runInNewContext(source,{document,location,URL,URLSearchParams,AbortController,Intl,window:{matchMedia:()=>media,BookingCalendarEditor:{open(options){editors.push(options);}},print(){prints++;},open(...args){opened.push(args);}},
-    history:{replaceState(_a,_b,url){location.href=String(url);}},queueMicrotask,setTimeout:fn=>timers.push(fn),
+  const window = {...element(),innerWidth:1200,innerHeight:800,matchMedia:()=>media,BookingCalendarEditor:{open(options){editors.push(options);}},print(){prints++;},open(...args){opened.push(args);}};
+  vm.runInNewContext(source,{document,location,URL,URLSearchParams,AbortController,Intl,window,
+    history:{replaceState(_a,_b,url){location.href=String(url);}},Date:class extends Date {static now(){return clock();}},queueMicrotask,requestAnimationFrame:fn=>fn(),setTimeout:fn=>timers.push(fn),
     fetch:(url,opts)=>new Promise((resolve,reject)=>requests.push({url,opts,resolve,reject})),
     ...(library ? {EventCalendar:{create(_root,opts){options=opts;return calendar;}}} : {})}, {filename});
-  return {nodes,ranges,actions,filters,newChoices,popup,requests,timers,calendar,location,opened,editors,media,get prints(){return prints;},get options(){return options;},get refetches(){return refetches;}};
+  return {nodes,document,window,ranges,views,agendaPages,actions,filters,newChoices,popup,requests,timers,calendar,location,opened,editors,media,get prints(){return prints;},get options(){return options;},get refetches(){return refetches;}};
 }
+
+test('compact tooltip uses server-local times, safe roster text, focus and dismissal without fetching', () => {
+  const p = page({tooltip:true,config:{compactCalendar:true}}), el = element();
+  const event = {title:'Piano',extendedProps:{url:'/session/',kind:'Class',occupancyState:'partial',
+    sessionTooltip:'Group · 4–5 pm\nMaya Chen, <Noah Smith>',editorUrl:'/edit/'}};
+  p.options.eventDidMount({el,event});
+  const tip = p.nodes['calendar-session-tooltip'];
+  el.listeners.mouseenter();
+  assert.equal(tip.textContent,event.extendedProps.sessionTooltip);
+  assert.equal(tip.children.length,0);
+  assert.equal(el.attrs['aria-describedby'],tip.id);
+  el.listeners.mouseleave({relatedTarget:tip}); assert.equal(tip.hidden,false);
+  tip.listeners.mouseleave(); assert.equal(tip.hidden,true);
+  el.listeners.focus(); assert.equal(tip.hidden,false);
+  p.document.activeElement = el;
+  p.window.listeners.scroll({target:p.nodes['booking-calendar']}); assert.equal(tip.hidden,false);
+  p.document.listeners.keydown({key:'Escape'}); assert.equal(tip.hidden,true);
+  el.listeners.focus(); p.options.eventWillUnmount({el}); assert.equal(tip.hidden,true);
+  assert.equal(el.attrs['aria-describedby'],undefined);
+  assert.equal(p.requests.length,0);
+  const normal = page({tooltip:true}); const other = element();
+  normal.options.eventDidMount({el:other,event}); assert.equal(other.listeners.mouseenter,undefined);
+});
 
 test('configured class action opens the existing calendar editor without navigation', () => {
   const p=page(); let prevented=false;
@@ -73,6 +265,17 @@ test('configured class action opens the existing calendar editor without navigat
   assert.equal(p.nodes['calendar-new-menu'].open,false);
   assert.equal(p.editors[0].url,'/classes/new/');
   assert.equal(p.editors[0].title,'Group class');
+});
+
+test('configured lesson events open the shared editor and refresh after save', async () => {
+  const p = page();
+  const event = {title: 'Piano', extendedProps: {kind:'Lesson', url:'/old-record/', editorUrl:'/sessions/private/1/edit/'}};
+  await p.options.eventClick({event});
+  assert.equal(p.editors[0].url, '/sessions/private/1/edit/');
+  const el = element(); p.options.eventDidMount({el, event});
+  assert.equal(el.attrs.role, 'button');
+  assert.equal(p.requests.length, 0);
+  p.editors[0].onSaved({saved:true});
 });
 
 test('scheduling-only class rosters name the teacher and omit every payment field', async () => {
@@ -105,6 +308,33 @@ test('compact half-hours match hourly calendar density and expand for touch with
   assert.ok(!p.options.eventClassNames({event}).includes('event-compact'));
   assert.equal(page().options.slotHeight,48);
   assert.equal(page({touch:true,config:{compactSlots:true}}).options.slotHeight,48);
+});
+
+test('compact density is opt-in and preserves touch slot targets', () => {
+  const compact = page({config:{compactSlots:true, compactCalendar:true}});
+  const shortEvent = {start:new Date('2026-12-07T10:00:00Z'),end:new Date('2026-12-07T10:30:00Z'),title:'Piano',extendedProps:{url:'/lesson/',kind:'Trial lesson',person:'Alex'}};
+  const content = compact.options.eventContent({event:shortEvent,timeText:'10 AM'}).domNodes;
+  assert.equal(content.length,1);
+  assert.equal(content[0].textContent,'10 AM · Alex');
+  const p = page({config:{compactSlots:true, compactDensity:true}});
+  assert.equal(p.options.slotHeight,22);
+  assert.equal(p.options.height,'612px');
+  p.media.matches=true; p.media.listener();
+  assert.equal(p.options.slotHeight,48);
+  p.media.matches=false; p.media.listener();
+  assert.equal(p.options.slotHeight,22);
+  assert.equal(page().options.height,'680px');
+});
+
+test('compact month events use one line so automatic overflow leaves visible sessions', () => {
+  const p = page({search:'?range=month', config:{compactCalendar:true}});
+  for (const kind of ['Lesson', 'Trial lesson', 'Class']) {
+    const event = {title:'Piano group', extendedProps:{url:'/session/',kind,person:'Alex',teacher:'Instructor',room:'Studio'}};
+    const nodes = p.options.eventContent({event,timeText:'3 PM'}).domNodes;
+    assert.equal(nodes.length,1);
+    assert.equal(nodes[0].textContent,'3 PM · Alex');
+    assert.equal(p.options.dayMaxEvents,true);
+  }
 });
 
 test('calendar writes use permission-filtered endpoints and preserve calendar context', async () => {
@@ -524,4 +754,87 @@ test('configured labels and missing-library fallback are shared', async () => {
   const missing = page({library: false});
   assert.equal(missing.nodes['calendar-error'].hidden, false);
   assert.match(missing.nodes['calendar-error'].children[0].textContent, /Could not display/);
+});
+
+test('school Calendar/List switches reuse a containing initial window without fetching', async () => {
+  const events = [{id:'one', title:'Piano', start:'2026-10-20T14:00:00', end:'2026-10-20T15:00:00', extendedProps:{url:'/lesson/',person:'Alex'}},
+    {id:'outside', start:'2026-11-02T14:00:00',end:'2026-11-02T15:00:00',extendedProps:{}},
+    {id:'boundary', start:'2026-10-17T23:00:00',end:'2026-10-18T00:00:00',extendedProps:{}}];
+  const p=page({config:{listView:true,groupSimultaneous:false,events,initialWindow:['2026-10-01','2026-11-12']}});
+  for (const view of [1,0,1,0]) {
+    p.views[view].listeners.click({preventDefault(){}});
+    let result; await loadEvents(p, value=>result=value);
+    assert.deepEqual(Array.from(result, item=>item.id), ['one']);
+    assert.equal(p.options.view,'timeGridWeek');
+    assert.equal(new URL(p.location.href).searchParams.get('view'),view ? 'list' : 'calendar');
+  }
+  assert.equal(p.requests.length,0);
+  p.views[1].listeners.click({ctrlKey:true,preventDefault(){assert.fail('modified link click must navigate normally');}});
+});
+
+test('school event cache expires and coalesces identical in-flight loads', async () => {
+  let now=0;
+  const p=page({clock:()=>now,config:{listView:true,events:[],initialWindow:['2026-10-01','2026-11-12']}});
+  await loadEvents(p,()=>{}); assert.equal(p.requests.length,0);
+  now=30001;
+  let old=false, latest=false;
+  const first=loadEvents(p,()=>old=true), second=loadEvents(p,()=>latest=true);
+  assert.equal(p.requests.length,1);
+  p.requests[0].resolve({ok:true,json:async()=>({events:[]})});
+  await first; await second;
+  assert.equal(old,false); assert.equal(latest,true);
+  await loadEvents(p,()=>{}); assert.equal(p.requests.length,1);
+});
+
+test('school save and retry invalidate cached events; failures remain retryable', async () => {
+  const p=page({config:{listView:true,events:[],initialWindow:['2026-10-01','2026-11-12']}});
+  await loadEvents(p,()=>{});
+  p.popup.listeners.click({preventDefault(){}});
+  p.editors[0].onSaved();
+  let first=loadEvents(p,()=>{});
+  assert.equal(p.requests.length,1);
+  p.requests[0].resolve({ok:false,json:async()=>({error:'Unavailable'})}); await first;
+  assert.equal(p.nodes['calendar-error'].hidden,false);
+  p.nodes['calendar-retry'].listeners.click();
+  first=loadEvents(p,()=>{});
+  assert.equal(p.requests.length,2);
+  p.requests[1].resolve({ok:true,json:async()=>({events:[]})}); await first;
+  assert.equal(p.nodes['calendar-error'].hidden,true);
+});
+
+test('list deep links keep the original table, not the vendor list renderer', () => {
+  const p=page({agenda:true,search:'?view=list&range=month',config:{listView:true}});
+  assert.equal(p.options.view,'dayGridMonth');
+  assert.equal(p.nodes['calendar-agenda'].hidden,false);
+  assert.equal(p.nodes['booking-calendar'].parentElement.hidden,true);
+  const workshop=page();
+  assert.equal(workshop.views[0].listeners.click,undefined);
+});
+
+test('original table rows paginate in memory and switching does not discard the page', async () => {
+  const events=Array.from({length:51},(_,id)=>({id,start:'2026-10-20T14:00:00',end:'2026-10-20T15:00:00',extendedProps:{agendaHtml:`<tr><td>${id}</td></tr>`}}));
+  const p=page({agenda:true,config:{listView:true,groupSimultaneous:false,events,initialWindow:['2026-10-01','2026-11-12']}});
+  await loadEvents(p,()=>{});
+  assert.equal(p.nodes['calendar-agenda-page-label'].textContent,'Page 1 of 2');
+  assert.equal(p.nodes['calendar-agenda-rows'].innerHTML,events.slice(0,50).map(e=>e.extendedProps.agendaHtml).join(''));
+  p.agendaPages[1].listeners.click({preventDefault(){}});
+  p.views[1].listeners.click({preventDefault(){}});
+  await loadEvents(p,()=>{});
+  assert.equal(p.nodes['calendar-agenda-page-label'].textContent,'Page 2 of 2');
+  assert.equal(new URL(p.location.href).searchParams.get('page'),'2');
+  assert.equal(p.nodes['calendar-agenda-rows'].innerHTML,events[50].extendedProps.agendaHtml);
+  assert.equal(p.requests.length,0);
+  p.views[0].listeners.click({preventDefault(){}});
+  assert.equal(p.nodes['calendar-agenda'].hidden,true);
+  assert.equal(p.nodes['booking-calendar'].parentElement.hidden,false);
+  const reloaded=page({agenda:true,search:'?view=list&page=2',config:{listView:true,groupSimultaneous:false,events,initialWindow:['2026-10-01','2026-11-12']}});
+  await loadEvents(reloaded,()=>{});
+  assert.equal(reloaded.nodes['calendar-agenda-page-label'].textContent,'Page 2 of 2');
+});
+
+test('school cache does not serve a date window it has not loaded', async () => {
+  const p=page({config:{listView:true,events:[],initialWindow:['2026-10-01','2026-10-08']}});
+  const loading=loadEvents(p,()=>{});
+  assert.equal(p.requests.length,1);
+  p.requests[0].resolve({ok:true,json:async()=>({events:[]})}); await loading;
 });

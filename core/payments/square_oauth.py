@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from urllib.parse import urlencode, urlsplit
+from urllib.error import HTTPError
 from urllib.request import Request, build_opener
 
 from django.core.exceptions import ValidationError
@@ -16,6 +17,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.debug import sensitive_variables
 
 from .square import API_VERSION, NoRedirect, identifier
+from . import square_diagnostics
 
 SCOPES = ("MERCHANT_PROFILE_READ", "PAYMENTS_READ", "PAYMENTS_WRITE")
 # Existing card-only grants remain valid during renewal; reconnect adds pairing.
@@ -72,6 +74,11 @@ class Application:
 
     @sensitive_variables()
     def _request(self, path, payload, authorization=None):
+        with square_diagnostics.trace("POST", path, environment=self.environment) as diagnostic:
+            return self._send(path, payload, authorization, diagnostic)
+
+    @sensitive_variables()
+    def _send(self, path, payload, authorization, diagnostic):
         headers = {"Square-Version": API_VERSION, "Content-Type": "application/json"}
         if authorization:
             headers["Authorization"] = authorization
@@ -79,13 +86,23 @@ class Application:
                           data=json.dumps(payload).encode(), headers=headers)
         try:
             with build_opener(NoRedirect).open(request, timeout=10) as response:
+                diagnostic["http_status"] = getattr(response, "status", None)
                 raw = response.read(65537)
             if len(raw) > 65536:
                 raise ValueError
             result = json.loads(raw)
             if not isinstance(result, dict) or result.get("errors"):
+                diagnostic["error_codes"] = square_diagnostics.error_codes(result)
                 raise ValueError
-        except (OSError, ValueError, ValidationError):
+        except HTTPError as exc:
+            diagnostic["http_status"] = exc.code
+            try:
+                diagnostic["error_codes"] = square_diagnostics.error_codes(json.loads(exc.read(65537)))
+            except (OSError, ValueError):
+                pass
+            raise ValidationError(ERROR) from None
+        except (OSError, ValueError, ValidationError) as exc:
+            diagnostic["failure_kind"] = "network" if isinstance(exc, OSError) else "invalid_response"
             # Provider errors and request objects can contain credentials.
             raise ValidationError(ERROR) from None
         return result

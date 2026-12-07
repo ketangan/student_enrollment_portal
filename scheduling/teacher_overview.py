@@ -20,8 +20,15 @@ class OverviewFilter(forms.Form):
 
     def __init__(self, data, *, profile):
         super().__init__(data)
+        from .terminology import staff_terms
+        self.fields['staff'].label = staff_terms(profile.school)['singular']
+        self.fields['staff'].empty_label = staff_terms(profile.school)['all']
         self.fields["service"].queryset = LessonService.objects.filter(profile=profile)
         self.fields["staff"].queryset = LessonTeacher.objects.filter(profile=profile)
+        from .program_catalog import configure_choice, enabled
+        configure_choice(self.fields["service"], profile)
+        if enabled(profile):
+            self.fields["service"].empty_label = "All programs"
 
     def clean_week(self):
         day = self.cleaned_data["week"]

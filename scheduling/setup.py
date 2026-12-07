@@ -33,7 +33,9 @@ def records(profile, kind):
     if kind == "locations":
         return staff_locations(profile)
     if kind == "rooms":
-        return Room.objects.filter(location__in=staff_locations(profile)).select_related("location")
+        from .room_policy import policy
+        rooms = Room.objects.filter(location__in=staff_locations(profile)).select_related("location")
+        return rooms.filter(is_active=True) if policy(profile) else rooms
     if kind == "workshops":
         items = Offering.objects.filter(location__in=staff_locations(profile), visit_program__isnull=True).select_related("location")
         return items if has_capability(profile, "camps") else items.filter(camps__isnull=True)
@@ -57,7 +59,13 @@ def build_form(profile, kind, data=None, pk=None, offering_pk=None):
         with timezone.override(ZoneInfo(offering.location.timezone_name)):
             form = WorkshopSessionForm(data, instance=instance, offering=offering)
     else:
-        form = FORMS[kind](data, instance=instance, profile=profile)
+        form_class = FORMS[kind]
+        if kind == 'rooms':
+            from .room_policy import policy
+            if policy(profile):
+                from .room_management import ManagedRoomForm
+                form_class = ManagedRoomForm
+        form = form_class(data, instance=instance, profile=profile)
     form = protect_edit(form, profile)
     if kind == "workshops" and not pk and profile.native_reservations_enabled:
         from .capabilities import has_capability
@@ -84,8 +92,15 @@ def build_form(profile, kind, data=None, pk=None, offering_pk=None):
     return form
 
 
+def setup_snapshot(instance):
+    state = model_to_dict(instance)
+    for field in instance._meta.many_to_many:
+        state[field.name] = sorted(value.pk for value in state.get(field.name, []))
+    return state
+
+
 def _audit(user, profile, instance, before, action):
-    after = json.loads(json.dumps(model_to_dict(instance), cls=DjangoJSONEncoder))
+    after = json.loads(json.dumps(setup_snapshot(instance), cls=DjangoJSONEncoder))
     before = json.loads(json.dumps(before, cls=DjangoJSONEncoder))
     AdminAuditLog.objects.create(
         actor=user, action=action, model_label=instance._meta.label_lower,
@@ -102,7 +117,7 @@ def save_setup(user, school_slug, kind, data, pk=None, offering_pk=None):
     # Re-check access after waiting for another setup writer.
     profile, _ = require_location_access(user, school_slug, edit_permission(kind))
     form = build_form(profile, kind, data, pk, offering_pk)
-    before = model_to_dict(form.instance) if pk else {}
+    before = setup_snapshot(form.instance) if pk else {}
     zone = form.instance.offering.location.timezone_name if kind == "sessions" else "UTC"
     with timezone.override(ZoneInfo(zone)):
         if form.is_valid():

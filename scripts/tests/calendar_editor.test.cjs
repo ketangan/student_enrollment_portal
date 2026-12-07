@@ -29,8 +29,10 @@ function page() {
   const ids = ['calendar-editor', 'calendar-editor-body', 'calendar-editor-status', 'calendar-editor-close', 'calendar-editor-title'];
   const nodes = Object.fromEntries(ids.map(id => [id, new Element('div')]));
   const requests = [], replies = [], window = {lucide: {createIcons() {}}};
-  let saves = 0;
-  vm.runInNewContext(source, {window, document: {getElementById: id => nodes[id], createElement: tag => new Element(tag)},
+  let saves = 0, reloads = 0;
+  const document = new Element('document');
+  document.getElementById = id => nodes[id]; document.createElement = tag => new Element(tag);
+  vm.runInNewContext(source, {window, document, location: {reload() {reloads++;}},
     DOMParser: class {parseFromString(doc) {return doc;}},
     FormData: class {constructor(form) {this.form = form; this.values = [];} append(...values) {this.values.push(values);}},
     async fetch(url, options) {requests.push({url, ...options}); const reply = replies.shift(); if (reply instanceof Error) throw reply; return await reply;}
@@ -45,8 +47,26 @@ function page() {
   }
   function json(data, status = 200) {return {ok: status === 200, status, headers: {get: () => 'application/json'}, async json() {return data;}};}
   return {nodes, requests, replies, html, json, open(options = {}) {window.BookingCalendarEditor.open({url: '/edit/', title: 'Edit session', onSaved() {saves++;}, ...options});},
-    get saves() {return saves;}, get dialog() {return nodes['calendar-editor'];}, get status() {return nodes['calendar-editor-status'];}};
+    document, get reloads() {return reloads;}, get saves() {return saves;}, get dialog() {return nodes['calendar-editor'];}, get status() {return nodes['calendar-editor-status'];}};
 }
+
+test('dashboard buttons reuse the dialog and refresh only after confirmed save', async () => {
+  const p = page(), initial = p.html(); p.replies.push(initial.reply);
+  const button = {dataset: {sessionEditorUrl: '/sessions/private/7/edit/'}, closest() {return null;}};
+  p.document.fire('click', {target: {closest() {return button;}}}); await tick();
+  assert.equal(p.dialog.open, true);
+  assert.equal(p.requests[0].url, button.dataset.sessionEditorUrl);
+  assert.equal(p.reloads, 0);
+  p.replies.push(p.json({saved:true})); initial.form.fire('submit'); await tick();
+  assert.equal(p.reloads, 1);
+});
+
+test('calendar buttons remain owned by the calendar and unrelated clicks do nothing', () => {
+  const p = page();
+  p.document.fire('click', {target: {closest() {return null;}}});
+  p.document.fire('click', {target: {closest() {return {closest() {return {};}};}}});
+  assert.equal(p.requests.length, 0);
+});
 
 test('calendar editor reuses protected form, prevents double submit, and refreshes only after confirmed save', async () => {
   const p = page(), initial = p.html(); p.replies.push(initial.reply); p.open(); await tick();

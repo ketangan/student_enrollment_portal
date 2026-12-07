@@ -156,7 +156,7 @@ def calendar_detail(profile, kind, pk):
             session = Session.objects.select_related("offering__location", "room", "teacher").get(pk=int(pk), offering__in=offerings(profile), canceled_at__isnull=True)
         except (ValueError, Session.DoesNotExist):
             raise Http404
-        title, start, end, location = session.offering.name, session.starts_at, session.ends_at, session.offering.location
+        title, start, end, location = session.display_name, session.starts_at, session.ends_at, session.offering.location
         predicate = Q(session=session)
         if has_capability(profile, "camps"):
             predicate |= Q(occurrences__session=session)

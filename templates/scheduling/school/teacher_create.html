@@ -1,0 +1,62 @@
+{% extends 'scheduling/school/base.html' %}
+{% load static %}
+{% block title %}{% if editing_teacher %}Edit{% else %}Add{% endif %} {{ staff_terms.singular_lower }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261204-compact">{% endblock %}
+{% block content %}
+{% include 'scheduling/school/schedule_navigation.html' with section='teachers' %}
+<div class="teacher-create-page">
+  {% if not school_policy.schedule_sections %}{% include 'scheduling/school/back_link.html' with back_url=return_url back_label=staff_terms.availability %}{% endif %}
+  <h1>{% if editing_teacher %}Edit{% else %}Add{% endif %} {{ staff_terms.singular_lower }}</h1>
+  {% if hours.periods|length > 1 %}<nav class="teacher-periods" aria-label="Availability periods">{% for period in hours.periods %}<a href="?period={{ period.id }}"{% if period.id == hours.period %} aria-current="page"{% endif %}>{{ period.label }}</a>{% endfor %}</nav>{% endif %}
+  <form method="post" class="teacher-create-form" novalidate data-teacher-create>
+    {% csrf_token %}
+    {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+    <div class="teacher-create-body">
+      {{ form.non_field_errors }}{{ hours.non_field_errors }}
+      <div class="teacher-contact-grid">
+        <div><label for="{{ form.name.id_for_label }}">Full name</label>{{ form.name }}{{ form.name.errors }}</div>
+        <div><label for="{{ form.email.id_for_label }}">Email</label>{{ form.email }}{{ form.email.errors }}</div>
+      </div>
+      <fieldset class="teacher-programs"><legend>Lessons they teach</legend>
+        <p>Only these show as options when booking this {{ staff_terms.singular_lower }}.</p>
+        <div class="teacher-program-options">{% for choice in form.programs %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div>
+        {{ form.programs.errors }}
+      </fieldset>
+      <fieldset class="teacher-formats"><legend>Formats</legend>
+        <div>{% for choice in form.formats %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div>
+        {{ form.formats.errors }}
+      </fieldset>
+      <fieldset class="teacher-weekly"><legend>Weekly availability</legend>
+        {{ hours.weekdays.errors }}
+        <div class="teacher-time-scale" aria-hidden="true"><span>8 am</span><span>3 pm</span><span>10 pm</span></div>
+        {% for row in hours.hour_rows %}
+        <div class="teacher-day" data-weekday="{{ row.day }}">
+          <label><input type="checkbox" name="weekdays" value="{{ row.day }}"{% if row.day in hours.weekdays.value or row.day|stringformat:'s' in hours.weekdays.value %} checked{% endif %}><span>{{ row.label|slice:':3' }}</span></label>
+          <div class="teacher-range" hidden>
+            <div class="teacher-range-track"><span></span></div>
+            <input type="range" min="480" max="1320" step="1" value="540" data-time-handle="start" aria-label="{{ row.label }} start time">
+            <input type="range" min="480" max="1320" step="1" value="1020" data-time-handle="end" aria-label="{{ row.label }} end time">
+          </div>
+          <button type="button" class="teacher-time-label" data-time-label aria-label="Edit {{ row.label }} hours" aria-expanded="false" aria-controls="teacher-times-{{ row.day }}" hidden>Set hours</button>
+          <div class="teacher-exact-times" id="teacher-times-{{ row.day }}">
+            <div><label for="{{ row.start.id_for_label }}">Start</label>{{ row.start }}{{ row.start.errors }}</div>
+            <div><label for="{{ row.end.id_for_label }}">End</label>{{ row.end }}{{ row.end.errors }}</div>
+          </div>
+        </div>{% endfor %}
+        <button type="button" class="button teacher-copy" data-copy-monday>Copy Monday's hours to Tue&ndash;Fri</button>
+      </fieldset>
+      <div class="teacher-date-grid">
+        <div><label for="{{ hours.effective_date.id_for_label }}">{{ hours.effective_date.label }}</label>{{ hours.effective_date }}{{ hours.effective_date.errors }}</div>
+        <div><label for="{{ hours.effective_until.id_for_label }}">{{ hours.effective_until.label }}</label>{{ hours.effective_until }}{{ hours.effective_until.errors }}</div>
+      </div>
+      <div class="teacher-location">
+        {% if hours.location.is_hidden %}{{ hours.location }}
+        {% else %}<label for="{{ hours.location.id_for_label }}">Location</label>{{ hours.location }}{% endif %}
+        {{ hours.location.errors }}
+      </div>
+    </div>
+    <footer class="teacher-create-footer"><a class="button" href="{{ return_url }}">Cancel</a><button type="submit" class="button primary">{% if editing_teacher %}Save changes{% else %}Add {{ staff_terms.singular_lower }}{% endif %}</button></footer>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'scheduling/teacher-create.js' %}?v=20261204-daytime" defer></script>{% endblock %}

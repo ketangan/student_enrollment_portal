@@ -1,0 +1,7 @@
+{% if school_policy.schedule_sections %}
+<nav class="settings-tabs schedule-sections" aria-label="Schedule sections">
+  <a class="settings-tab" href="{% url 'scheduling:school_schedule' school_slug=business.slug %}?view=calendar"{% if section == 'calendar' %} aria-current="page"{% endif %}>Calendar</a>
+  {% if features.lessons %}<a class="settings-tab" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=teachers"{% if section == 'teachers' %} aria-current="page"{% endif %}>{{ staff_terms.plural }}</a>{% endif %}
+  {% if room_management %}<a class="settings-tab" href="{% url 'scheduling:school_rooms' school_slug=business.slug %}"{% if section == 'rooms' %} aria-current="page"{% endif %}>Rooms</a>{% else %}<span class="settings-tab" aria-disabled="true">Rooms</span>{% endif %}
+</nav>
+{% endif %}

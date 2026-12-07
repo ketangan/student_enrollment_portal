@@ -57,6 +57,8 @@ def credit_record(user, credit, kind, occurrence, reason, key=None):
 
 
 def cancellation_outcome(item, policy, origin):
+    if item.series.session_format and not item.assigned_student_id:
+        return "none", "No credit: this session has no assigned student.", None
     credit = LessonCredit.objects.filter(used_occurrence=item).first()
     if credit:
         saved = credit.snapshot["policy"]
@@ -65,6 +67,11 @@ def cancellation_outcome(item, policy, origin):
             return "restored", "Original credit restored; its expiry does not change.", credit
         return "forfeited", "Make-up credit forfeited: insufficient family notice.", credit
     snapshot = item.series.snapshot
+    if item.is_trial_session:
+        from .trial_sessions import booking_for_occurrence
+        booking = booking_for_occurrence(item)
+        if booking:
+            snapshot = booking.booked_snapshot
     if "booking_offer" in snapshot and not snapshot.get("makeup_eligible", False):
         return "none", "No credit: this booking does not include make-up credits.", None
     if not policy.enabled:
@@ -118,7 +125,7 @@ def apply_cancellation(user, row, origin, reason, policy):
     if outcome == "issued":
         credit = LessonCredit.objects.create(source=item, profile=item.series.profile,
             expires_at=item.ends_at + timedelta(days=policy.expiry_days),
-            snapshot={**item.series.snapshot, "policy": saved})
+            snapshot={**item.series.snapshot, "student": item.student_display_name, "policy": saved})
     elif credit:
         credit.state = "available" if outcome == "restored" else "forfeited"
         credit.used_occurrence = None
@@ -145,7 +152,7 @@ def redemption_plan(credit, cleaned):
     today = timezone.localdate(timezone=ZoneInfo(cleaned["location"].timezone_name))
     if not today <= cleaned["first_date"] <= today + timedelta(days=180):
         raise ValidationError("Choose a future make-up date within 180 days.")
-    data = {**cleaned, "service": credit.source.series.service, "student": credit.source.series.student}
+    data = {**cleaned, "service": credit.source.series.service, "student": credit.source.assigned_student}
     rows = plan_dates(data, [datetime.combine(cleaned["first_date"], cleaned["start_time"])],
                       duration_minutes=credit.snapshot["duration_minutes"])
     if rows[0]["ends_at"] > credit.expires_at:
@@ -194,7 +201,7 @@ def redeem(user, slug, public_id, data, token):
     cleaned = form.cleaned_data
     teacher, location, room = (cleaned[k] for k in ["teacher", "location", "room"])
     series = LessonSeries.objects.create(profile=profile, service=credit.source.series.service,
-        student=credit.source.series.student, teacher=teacher, location=location, room=room,
+        student=credit.source.assigned_student, teacher=teacher, location=location, room=room,
         first_date=cleaned["first_date"], last_date=cleaned["first_date"], start_time=cleaned["start_time"],
         submission_key=key, submission_digest=action_payload(data, "redeem"),
         snapshot={**credit.snapshot, "makeup_credit": str(credit.public_id),

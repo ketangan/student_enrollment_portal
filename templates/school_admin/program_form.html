@@ -31,6 +31,12 @@
       </div>
 
       <!-- Capacity -->
+      {% if school.unified_program_catalog %}
+      <label style="display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:18px;">
+        <input type="checkbox" name="public_forms_enabled" value="1" {% if values.public_forms_enabled %}checked{% endif %}>
+        Show on inquiry and enrollment forms
+      </label>
+      {% endif %}
       <div style="margin-bottom:18px;">
         <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
                for="id_capacity">Capacity</label>

@@ -300,7 +300,8 @@ def test_preferences_migration_preserves_existing_flags():
     target = [('scheduling', '0066_schedulingprofile_payment_confirmations_enabled_and_more')]
     try:
         executor.migrate(target)
-        apps = executor.loader.project_state(target).apps
+        executor = MigrationExecutor(connection)
+        apps = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         school = apps.get_model('core', 'School').objects.create(slug='migration-preferences')
         old = apps.get_model('scheduling', 'SchedulingProfile').objects.create(school_id=school.pk,
             enabled=True, party_notifications_enabled=True, workshop_notifications_enabled=False)

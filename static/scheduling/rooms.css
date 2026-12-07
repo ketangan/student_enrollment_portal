@@ -1,0 +1,16 @@
+.rooms-page .teacher-avatar { border-radius:8px; }
+.rooms-page .teacher-timeline-row { grid-template-columns:34px minmax(0,1fr); }
+.rooms-page .teacher-week-scale { margin-right:0; }
+.room-form-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid var(--dash-border); }
+.room-form-heading h1 { margin:0; }
+.room-form-heading .button { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:10px; }
+.room-form-page .teacher-contact-grid { grid-template-columns:2fr 1fr; }
+.room-equipment { margin-top:20px; }
+.room-form-page .teacher-program-options input:checked + span { background:#18181b; border-color:#18181b; color:white; }
+.room-impact-link { display:inline-block; padding:14px 0; margin-top:8px; }
+.rooms-page .teacher-profile { border:0; border-radius:0; }
+.room-impact-list { padding:0; list-style:none; }
+.room-impact-list li { display:flex; flex-wrap:wrap; gap:12px; padding:14px 0; border-bottom:1px solid var(--dash-border); }
+.room-impact-list a { margin-left:auto; min-height:44px; display:flex; align-items:center; }
+.room-empty { padding:20px; }
+@media(max-width:480px) { .room-form-page .teacher-contact-grid { grid-template-columns:minmax(0,1fr); } .room-form-heading { padding:14px 12px; } }

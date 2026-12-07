@@ -2,7 +2,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block page_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
-{% if simplified_school %}{% include 'scheduling/school/lesson_form_back.html' %}{% elif school_layout %}<a class="back-link" href="{% url 'scheduling:lessons' school_slug=business.slug %}">Lessons</a>{% else %}<a class="back-link" href="{% url 'scheduling:workspace' school_slug=business.slug %}">Workspace</a>{% endif %}
+{% if simplified_school %}{% include 'scheduling/school/lesson_form_back.html' %}{% elif school_layout %}<a class="back-link" href="{% url 'scheduling:lessons' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Lessons</a>{% else %}<a class="back-link" href="{% url 'scheduling:workspace' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Workspace</a>{% endif %}
 <section data-inline-editor{% if simplified_school %} class="school-lesson-editor"{% endif %}>
 <h2>{{ title }}</h2>
 {% if credit %}<p>{{ credit.snapshot.student }} &middot; {{ credit.snapshot.service }} &middot; {{ credit.snapshot.duration_minutes }} minutes</p>{% endif %}
@@ -11,12 +11,12 @@
 {% if form.hour_rows %}{% include 'scheduling/availability_fields.html' %}{% elif setup_kind == 'teachers' and simplified_school %}{% include 'scheduling/school/teacher_fields.html' %}{% else %}{% include 'scheduling/lesson_fields.html' %}{% endif %}
 <div class="actions"><button class="primary" type="submit">{{ submit_label }}</button>
 {% if simplified_school %}{% include 'scheduling/school/lesson_form_back.html' with cancel=True %}
-{% elif occurrence %}<a href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}">Back to lessons</a>
+{% elif occurrence %}<a href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}"><span aria-hidden="true">&larr;</span> Back to lessons</a>
 {% elif school_layout and credit %}<a class="button" href="{% url 'scheduling:lesson_credit' school_slug=business.slug public_id=credit.public_id %}">Cancel</a>
 {% elif school_layout and request.resolver_match.url_name == 'lesson_booking_offer_new' or school_layout and request.resolver_match.url_name == 'lesson_booking_offer_edit' %}<a class="button" href="{% url 'scheduling:lesson_booking_setup' school_slug=business.slug %}">Cancel</a>
 {% elif school_layout and request.resolver_match.url_name == 'lesson_credit_policy' %}<a class="button" href="{% url 'scheduling:lesson_credits' school_slug=business.slug %}">Cancel</a>
 {% elif school_layout and request.resolver_match.url_name == 'lesson_settings' %}<a class="button" href="{% url 'scheduling:lessons' school_slug=business.slug %}">Cancel</a>
-{% elif profile.lessons_enabled %}<a class="button" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}{% if school_layout %}?section={{ setup_section|default:'teachers' }}{% endif %}">{% if school_layout %}Cancel{% else %}Back to setup{% endif %}</a>{% endif %}</div>
+{% elif profile.lessons_enabled %}<a class="button" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}{% if school_layout %}?section={{ setup_section|default:'teachers' }}{% endif %}">{% if school_layout %}Cancel{% else %}<span aria-hidden="true">&larr;</span> Back to setup{% endif %}</a>{% endif %}</div>
 </form>
 </section>
 {% endblock %}

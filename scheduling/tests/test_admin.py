@@ -34,18 +34,23 @@ def test_staff_with_django_permissions_cannot_provision(client, booking_member, 
     assert client.post(reverse(f"admin:scheduling_{model_name}_add"), {}).status_code == 403
 
 
-def test_operator_can_enable_and_grant_access_with_audit(client, booking_profile, booking_user):
+@pytest.mark.parametrize("trial_fee_cents", [3000, 4500])
+def test_operator_can_enable_and_grant_access_with_audit(client, booking_profile, booking_user, trial_fee_cents):
     operator = get_user_model().objects.create_superuser("operator", "op@example.test", "secret")
     booking_profile.enabled = False
+    booking_profile.trial_fee_cents = trial_fee_cents
     booking_profile.save()
     client.force_login(operator)
     url = reverse("admin:scheduling_schedulingprofile_change", args=[booking_profile.pk])
-    assert client.get(url).status_code == 200
+    page = client.get(url)
+    assert page.status_code == 200
+    assert page.context["adminform"].form["trial_fee_cents"].value() == trial_fee_cents
     response = client.post(url, {"school": booking_profile.school_id, "enabled": "on",
-        "_save": "Save"})
+        "trial_fee_cents": trial_fee_cents, "_save": "Save"})
     assert response.status_code == 302, response.context["adminform"].form.errors
     booking_profile.refresh_from_db()
     assert booking_profile.enabled is True
+    assert booking_profile.trial_fee_cents == trial_fee_cents
     response = client.post(reverse("admin:scheduling_schedulingmembership_add"), {
         "profile": booking_profile.pk, "user": booking_user.pk,
         "role": "owner", "is_active": "on", "_save": "Save",
@@ -55,3 +60,21 @@ def test_operator_can_enable_and_grant_access_with_audit(client, booking_profile
     assert membership.role == "owner" and membership.is_active
     assert LogEntry.objects.filter(user=operator, content_type__app_label="scheduling").count() == 2
     assert not booking_user.is_staff
+
+
+@pytest.mark.parametrize("trial_fee_cents", ["", 49, 100001])
+def test_operator_invalid_trial_fee_does_not_save(client, booking_profile, trial_fee_cents):
+    operator = get_user_model().objects.create_superuser("operator", "op@example.test", "secret")
+    booking_profile.enabled = False
+    booking_profile.trial_fee_cents = 4500
+    booking_profile.save()
+    client.force_login(operator)
+    url = reverse("admin:scheduling_schedulingprofile_change", args=[booking_profile.pk])
+    response = client.post(url, {"school": booking_profile.school_id, "enabled": "on",
+        "trial_fee_cents": trial_fee_cents, "_save": "Save"})
+    assert response.status_code == 200
+    assert "trial_fee_cents" in response.context["adminform"].form.errors
+    booking_profile.refresh_from_db()
+    assert booking_profile.enabled is False
+    assert booking_profile.trial_fee_cents == 4500
+    assert not LogEntry.objects.filter(user=operator).exists()

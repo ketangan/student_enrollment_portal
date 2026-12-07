@@ -10,6 +10,8 @@ from django.db.models.functions import Lower
 
 class LessonService(models.Model):
     profile = models.ForeignKey("scheduling.SchedulingProfile", on_delete=models.CASCADE)
+    program = models.ForeignKey("core.SchoolProgram", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="lesson_services")
     name = models.CharField(max_length=100)
     subject = models.CharField(max_length=80, verbose_name="Instrument / subject")
     duration_minutes = models.PositiveSmallIntegerField(validators=[MinValueValidator(10), MaxValueValidator(180)])
@@ -23,12 +25,24 @@ class LessonService(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.name} ({self.duration_minutes} min)"
+        return self.program.name if self.program_id else f"{self.name} ({self.duration_minutes} min)"
+
+    @property
+    def display_name(self):
+        return self.program.name if self.program_id else self.name
+
+    def clean(self):
+        if self.program_id and self.profile_id and self.program.school_id != self.profile.school_id:
+            raise ValidationError({"program": "Choose a program in this school."})
 
 
 class LessonTeacher(models.Model):
     profile = models.ForeignKey("scheduling.SchedulingProfile", on_delete=models.CASCADE)
     name = models.CharField(max_length=100)
+    email = models.EmailField(blank=True)
+    allows_private = models.BooleanField(default=True)
+    allows_trial = models.BooleanField(default=True)
+    allows_group = models.BooleanField(default=True)
     services = models.ManyToManyField(LessonService)
     buffer_minutes = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(120)])
     travel_minutes = models.PositiveSmallIntegerField(default=30, validators=[MaxValueValidator(240)])
@@ -77,7 +91,8 @@ class LessonAvailability(models.Model):
 
     def clean(self):
         if self.teacher_id and self.location_id and self.teacher.profile_id != self.location.profile_id:
-            raise ValidationError("Teacher and location must belong to the same workspace.")
+            from .terminology import staff_message
+            raise ValidationError(staff_message(self.location.profile.school, "Teacher and location must belong to the same workspace."))
 
 
 class LessonClosure(models.Model):
@@ -93,7 +108,8 @@ class LessonClosure(models.Model):
 
     def clean(self):
         if self.teacher_id and self.location_id and self.teacher.profile_id != self.location.profile_id:
-            raise ValidationError("Teacher and location must belong to the same workspace.")
+            from .terminology import staff_message
+            raise ValidationError(staff_message(self.location.profile.school, "Teacher and location must belong to the same workspace."))
 
 
 class LessonHousehold(models.Model):
@@ -128,7 +144,9 @@ class LessonSeries(models.Model):
     profile = models.ForeignKey("scheduling.SchedulingProfile", on_delete=models.PROTECT)
     service = models.ForeignKey(LessonService, on_delete=models.PROTECT)
     teacher = models.ForeignKey(LessonTeacher, on_delete=models.PROTECT)
-    student = models.ForeignKey(LessonStudent, on_delete=models.PROTECT)
+    student = models.ForeignKey(LessonStudent, null=True, blank=True, on_delete=models.PROTECT)
+    session_format = models.CharField(max_length=7, blank=True, default="",
+        choices=[("", "Legacy"), ("private", "Private"), ("trial", "Trial")])
     location = models.ForeignKey("scheduling.Location", on_delete=models.PROTECT)
     room = models.ForeignKey("scheduling.Room", null=True, blank=True, on_delete=models.PROTECT)
     first_date = models.DateField()
@@ -140,9 +158,17 @@ class LessonSeries(models.Model):
     submission_digest = models.CharField(max_length=64, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def self_booking(self):
+        return next((booking for booking in self.self_bookings.all() if not booking.claim_id), None)
+
     class Meta:
         ordering = ["-created_at", "pk"]
         constraints = [
+            models.CheckConstraint(condition=models.Q(session_format__in=["", "private", "trial"]),
+                name="lesson_series_format_valid"),
+            models.CheckConstraint(condition=~models.Q(session_format="trial") | models.Q(student__isnull=True),
+                name="trial_series_no_student"),
             models.CheckConstraint(condition=models.Q(last_date__gte=models.F("first_date")), name="lesson_series_dates_valid"),
             models.CheckConstraint(condition=models.Q(interval_weeks__in=[1, 2]), name="lesson_series_interval_valid"),
         ]
@@ -151,6 +177,8 @@ class LessonSeries(models.Model):
 class LessonOccurrence(models.Model):
     ATTENDANCE_CHOICES = [("unmarked", "Unmarked"), ("present", "Present"), ("absent", "Absent"), ("no_show", "No-show")]
     series = models.ForeignKey(LessonSeries, on_delete=models.PROTECT, related_name="occurrences")
+    student = models.ForeignKey(LessonStudent, null=True, blank=True, on_delete=models.PROTECT,
+        related_name="assigned_occurrences")
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     state = models.CharField(max_length=12, choices=[("scheduled", "Scheduled"), ("held", "Awaiting payment"), ("expired", "Checkout expired"), ("review", "Payment review"), ("skipped", "Closed"), ("canceled", "Canceled"), ("rescheduled", "Rescheduled")])
@@ -159,6 +187,33 @@ class LessonOccurrence(models.Model):
     attendance = models.CharField(max_length=10, choices=ATTENDANCE_CHOICES, default="unmarked")
     attendance_note = models.CharField(max_length=200, blank=True)
     version = models.PositiveIntegerField(default=0)
+
+    @property
+    def assigned_student(self):
+        return self.student if self.series.session_format == "trial" else self.series.student
+
+    @property
+    def assigned_student_id(self):
+        return self.student_id if self.series.session_format == "trial" else self.series.student_id
+
+    @property
+    def student_display_name(self):
+        student = self.assigned_student
+        return student.name if student else "Open session"
+
+    @property
+    def is_trial_session(self):
+        if self.series.session_format:
+            return self.series.session_format == "trial"
+        booking = getattr(self.series, "self_booking", None)
+        return booking is not None and booking.grant_id is None
+
+    def clean(self):
+        if self.student_id and self.series_id:
+            if self.series.session_format != "trial":
+                raise ValidationError({"student": "Private lessons assign the student to the series."})
+            if self.student.household.profile_id != self.series.profile_id:
+                raise ValidationError({"student": "Choose a student in this workspace."})
 
     class Meta:
         ordering = ["starts_at", "pk"]

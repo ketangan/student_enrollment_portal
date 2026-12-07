@@ -6,7 +6,7 @@
 </div>
 <section class="workshop-materials workshop-payment-summary" aria-label="Lesson details">
   <dl><dt>Student</dt><dd>{{ series.snapshot.student }}</dd></dl>
-  <dl><dt>Teacher</dt><dd>{{ series.snapshot.teacher }}</dd></dl>
+  <dl><dt>{{ staff_terms.singular }}</dt><dd>{{ series.snapshot.teacher }}</dd></dl>
   {% if booking %}<dl><dt>Contact</dt><dd>{{ booking.contact_name }}<br><a href="mailto:{{ booking.contact_email }}">{{ booking.contact_email }}</a></dd></dl>{% endif %}
 </section>
 <section class="workshop-sessions" aria-labelledby="sessions-heading">

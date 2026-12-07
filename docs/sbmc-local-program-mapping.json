@@ -1,0 +1,9 @@
+{
+  "school": "south-bay-music-review",
+  "services": [
+    {"service_id": 5, "expected_name": "Violin lesson", "expected_subject": "Violin", "expected_duration_minutes": 30, "program_code": "violin"},
+    {"service_id": 6, "expected_name": "Piano lesson", "expected_subject": "Piano", "expected_duration_minutes": 30, "program_code": "piano"},
+    {"service_id": 7, "expected_name": "Viola lesson", "expected_subject": "Viola", "expected_duration_minutes": 30, "program_code": "viola"},
+    {"service_id": 8, "expected_name": "Cello lesson", "expected_subject": "Cello", "expected_duration_minutes": 30, "program_code": "cello"}
+  ]
+}

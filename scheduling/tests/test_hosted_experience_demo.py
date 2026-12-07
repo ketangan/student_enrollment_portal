@@ -109,7 +109,10 @@ def test_booking_option_navigates_to_real_page_with_one_header(demo, hosted):
     assert response.status_code == 200
     assert response.content.count(b'<header class="brandbar">') == 1
     assert b"<iframe" not in response.content
-    assert f'href="{url("start")}" target="_top">Back to workshops</a>'.encode() in response.content
+    from django.test import SimpleTestCase
+    SimpleTestCase().assertInHTML(
+        f'<a href="{url("start")}" target="_top"><span aria-hidden="true">&larr;</span> Back to workshops</a>',
+        response.content.decode(), count=1)
     assert b'href="/demo/plushumi/integrations/"' not in response.content
     assert b"Parties &amp; camps" not in response.content and b"Studio team" not in response.content
     for page in (hub, response):

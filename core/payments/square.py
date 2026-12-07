@@ -17,6 +17,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
+from . import square_diagnostics
 
 API_ROOT = "https://connect.squareupsandbox.com/v2"
 API_VERSION = "2026-09-16"
@@ -62,6 +63,14 @@ def webhook_configured(environment="test"):
 
 @sensitive_variables()
 def request(method, path, payload=None, *, connection=None):
+    with square_diagnostics.trace(method, path,
+            environment=connection.environment if connection is not None else "test",
+            profile_id=getattr(connection, "profile_id", None)) as diagnostic:
+        return _request(method, path, payload, connection=connection, diagnostic=diagnostic)
+
+
+@sensitive_variables()
+def _request(method, path, payload=None, *, connection=None, diagnostic):
     if not path.startswith("/") or ".." in path or (connection is None and not configured()):
         raise ValidationError("Square sandbox is not configured.")
     token, root = settings.PAYMENTS_SQUARE_TEST_ACCESS_TOKEN, API_ROOT
@@ -80,10 +89,14 @@ def request(method, path, payload=None, *, connection=None):
                  "Square-Version": API_VERSION, "Content-Type": "application/json"})
     try:
         with build_opener(NoRedirect).open(req, timeout=10) as response:
+            diagnostic["http_status"] = getattr(response, "status", None)
             result = json.loads(response.read(524289))
     except HTTPError as exc:
+        diagnostic["http_status"] = exc.code
         try:
-            errors = json.loads(exc.read(524289)).get("errors", [])
+            error_result = json.loads(exc.read(524289))
+            diagnostic["error_codes"] = square_diagnostics.error_codes(error_result)
+            errors = error_result.get("errors", [])
             codes = {error.get("code") for error in errors}
         except (ValueError, TypeError, AttributeError):
             codes = set()
@@ -91,9 +104,14 @@ def request(method, path, payload=None, *, connection=None):
             raise Declined("The card was declined. Try another card.") from None
         raise ValidationError("Square could not verify this request. Check payment status before trying again.") from None
     except (OSError, ValueError) as exc:
+        diagnostic["failure_kind"] = "network" if isinstance(exc, OSError) else "invalid_json"
         raise ValidationError("Square could not be reached. Check payment status before trying again.") from None
     if not isinstance(result, dict) or result.get("errors"):
+        diagnostic["error_codes"] = square_diagnostics.error_codes(result)
         raise ValidationError("Square returned an unexpected response.")
+    checkout = result.get("checkout")
+    if isinstance(checkout, dict) and isinstance(checkout.get("status"), str):
+        diagnostic["state"] = checkout["status"]
     return result
 
 

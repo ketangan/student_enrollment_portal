@@ -33,6 +33,23 @@ def test_public_school_page_defaults_to_enabled(configure):
     assert policy()["navigation"]["public_page_enabled"] is False
 
 
+@pytest.mark.parametrize("configured", [False, True])
+@pytest.mark.parametrize("activated", [False, True])
+def test_open_trials_require_configuration_and_catalog_activation(configure, configured, activated):
+    configure(workflows={"open_trial_booking": configured})
+    school = SimpleNamespace(slug="any-school", unified_program_catalog=activated)
+    assert workflow_policy(school)["open_trial_booking"] is (configured and activated)
+    other = SimpleNamespace(slug="other-school", unified_program_catalog=False)
+    assert workflow_policy(other)["open_trial_booking"] is False
+
+
+@pytest.mark.parametrize("value", [None, 1, "true", [], {}])
+def test_open_trial_configuration_is_validated_before_activation(configure, value):
+    configure(workflows={"open_trial_booking": value})
+    with pytest.raises(ValidationError, match="Open trial booking"):
+        policy()
+
+
 @pytest.mark.parametrize("value", [None, "false", 0, []])
 def test_public_school_page_requires_boolean(configure, value):
     configure({"public_page_enabled": value})
@@ -49,6 +66,7 @@ def test_explicit_workflow_defaults_are_independent_of_layout(configure, navigat
         "lesson_self_booking": True,
         "demo_trial_checkout": False,
         "demo_trial_emails": False,
+        "session_editor": False, "open_trial_booking": False,
         "reschedule_reason_required": True,
         "optional_features": list(OPTIONAL_FEATURES), "lesson_changes": "series", "class_setup": "checkout"}
     assert not set(policy()["workflows"]).intersection(policy()["navigation"])

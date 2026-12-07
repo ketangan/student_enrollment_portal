@@ -21,7 +21,8 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def simplified(monkeypatch):
-    policy = {"layout": "school", "simplified": True, "features": ["lessons"], "optional_features": []}
+    policy = {"layout": "school", "simplified": True, "features": ["lessons"],
+              "optional_features": [], "open_trial_booking": False}
     monkeypatch.setattr("scheduling.views_appointments.navigation_policy", lambda school: policy)
     monkeypatch.setattr("scheduling.views_appointments.workflow_policy", lambda school: policy)
     return policy

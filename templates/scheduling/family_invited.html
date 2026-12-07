@@ -1,7 +1,7 @@
 {% extends 'scheduling/base.html' %}
 {% block title %}Access link created{% endblock %}
 {% block content %}
-<a class="back-link" href="{% url 'scheduling:family_access' school_slug=business.slug %}">Family access</a>
+<a class="back-link" href="{% url 'scheduling:family_access' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Family access</a>
 <h2>Access for {{ grant.recipient_name }}</h2>
 <p>{{ grant.recipient_email }}</p>
 <p>Permission: {{ grant.allow_booking|yesno:'View schedules and book single lessons,Read-only schedules' }}</p>

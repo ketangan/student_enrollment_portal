@@ -28,10 +28,13 @@ def change_payload(data):
 
 def plan_change(item, cleaned):
     from .credits import validate_makeup_change
+    from .terminology import staff_message
     validate_change_scope(item.series.profile, cleaned["scope"])
     if item.state != "scheduled" or item.starts_at <= timezone.now():
         raise ValidationError("Only future scheduled lessons can be moved. Refresh the schedule.")
     source = item.series
+    if source.occurrences.filter(trial_claims__state__in=['held', 'confirmed', 'review']).exists():
+        raise ValidationError('Resolve the trial booking before changing its schedule.')
     old_zone = ZoneInfo(source.snapshot["timezone"])
     new_zone = ZoneInfo(cleaned["location"].timezone_name)
     today = timezone.localdate(timezone=new_zone)
@@ -53,9 +56,9 @@ def plan_change(item, cleaned):
     gap = timedelta(minutes=cleaned["teacher"].buffer_minutes)
     for previous, row in zip(rows, rows[1:]):
         if row["starts_at"] < previous["ends_at"] + gap:
-            row.update(state="conflict", reason="Replacement lessons overlap or leave too little teacher gap.")
+            row.update(state="conflict", reason=staff_message(source.profile.school, "Replacement lessons overlap or leave too little teacher gap."))
     if source.teacher_id == cleaned["teacher"].pk and source.location_id == cleaned["location"].pk and source.room_id == (cleaned["room"].pk if cleaned["room"] else None) and all(old.starts_at == row["starts_at"] for old, row in zip(items, rows)):
-        raise ValidationError("Choose a different date, time, teacher or room.")
+        raise ValidationError(staff_message(source.profile.school, "Choose a different date, time, teacher or room."))
     revision = digest({"source": source.pk, "snapshot": source.snapshot, "plan": preview_revision(data, rows)})
     return rows, revision
 

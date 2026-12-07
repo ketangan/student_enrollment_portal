@@ -1,0 +1,34 @@
+{% extends 'scheduling/school/base.html' %}
+{% load static %}
+{% block title %}Rooms{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teachers.css' %}"><link rel="stylesheet" href="{% static 'scheduling/rooms.css' %}">{% endblock %}
+{% block content %}
+{% include 'scheduling/school/schedule_navigation.html' with section='rooms' %}
+<div class="teachers-page rooms-page">
+<header class="teachers-heading"><h1>Rooms</h1>{% if can_edit_setup %}<a class="button primary" href="{% url 'scheduling:room_new' school_slug=business.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Add room</a>{% endif %}</header>
+<div class="teachers-filters"><form method="get" role="search"><input type="search" name="q" value="{{ room_search }}" aria-label="Search rooms" placeholder="Search rooms"><input type="hidden" name="week" value="{{ week|date:'Y-m-d' }}">{% if room_program %}<input type="hidden" name="program" value="{{ room_program }}">{% endif %}<button class="button" type="submit" aria-label="Search" title="Search"><i data-lucide="search" aria-hidden="true"></i></button></form><nav aria-label="Filter rooms by program">{% for item in program_filters %}<a href="{{ item.url }}"{% if item.active %} aria-current="true"{% endif %}>{{ item.label }} <span>{{ item.count }}</span></a>{% endfor %}</nav></div>
+<div class="teachers-layout"><nav class="teachers-list" aria-label="Rooms">{% for row in room_cards %}<a class="teacher-card" href="{{ row.url }}"{% if row.room.pk == selected.room.pk %} aria-current="page"{% endif %}><span class="teacher-avatar" aria-hidden="true">{{ row.initials }}</span><span class="teacher-card-name"><strong>{{ row.room.name }}</strong><span>{{ row.room.capacity }} students · {% for p in row.programs %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% empty %}All programs{% endfor %}</span></span><span class="teacher-card-hours">{{ row.percent }}%<span>scheduled</span></span></a>{% empty %}<p>No rooms match your search.</p>{% endfor %}</nav>
+{% if selected %}{% with row=selected room=selected.room %}<section class="teacher-profile" aria-label="{{ room.name }} details">
+<header class="teacher-profile-heading"><span class="teacher-avatar" aria-hidden="true">{{ row.initials }}</span><div><h2>{{ room.name }}</h2><span>Up to {{ room.capacity }} students</span></div>{% if can_edit_setup %}<a class="button" href="{% url 'scheduling:room_edit' school_slug=business.slug pk=room.pk %}">Edit</a><a class="button teacher-delete" href="{% url 'scheduling:room_delete' school_slug=business.slug pk=room.pk %}" aria-label="Delete {{ room.name }}" title="Delete room"><i data-lucide="trash-2" aria-hidden="true"></i></a>{% endif %}</header>
+<dl class="teacher-facts"><div><dt>Set up for</dt><dd>{% for p in row.programs %}<span class="teacher-program">{{ p.name }}</span>{% empty %}All programs{% endfor %}</dd></div><div><dt>Equipment</dt><dd>{{ room.equipment|default:'Not specified' }}</dd></div><div><dt>Open</dt><dd>Every day {{ hours.opens|time:'g A' }}–{{ hours.closes|time:'g A' }}</dd></div></dl>
+<div class="teacher-next"><div><strong>Next room opening</strong><p>{% if row.next_open %}{{ row.next_open|date:'l, M j' }} at {{ row.next_open|time:'g:i A' }}{% else %}No room openings this week{% endif %}</p></div><a class="button" href="{{ row.schedule_url }}">View on schedule</a></div>
+<div class="teacher-week-heading"><div><h3>{{ week|date:'M j' }} – {{ week_end|date:'M j, Y' }}</h3><p class="muted">{{ row.events|length }} sessions · {{ row.booked_hours|floatformat:'-1' }} of {{ row.open_hours|floatformat:'-1' }} h scheduled ({{ row.percent }}%)</p></div><div><a class="button" href="{{ previous }}" aria-label="Previous week" title="Previous week"><i data-lucide="chevron-left" aria-hidden="true"></i></a><a class="button" href="{{ following }}" aria-label="Next week" title="Next week"><i data-lucide="chevron-right" aria-hidden="true"></i></a></div></div>
+<div class="teacher-week-layout">
+  <section aria-label="Room schedule">
+    <div class="teacher-week-scale"><span>{{ hours.opens|time:'g A' }}</span><span>{{ hours.closes|time:'g A' }}</span></div>
+    {% for cell in row.cells %}
+    <div class="teacher-timeline-row">
+      <strong>{{ cell.day|date:'D' }}</strong>
+      <div class="teacher-timeline" aria-label="{{ cell.day|date:'l' }}">
+        {% if not cell.closed %}<span class="teacher-block teacher-block-hours" style="--left:0%;--width:100%"></span>{% endif %}
+        {% for block in cell.blocks %}
+        <a class="teacher-block teacher-block-{{ block.kind }}" href="{{ block.event.url }}" style="--left:{{ block.left }}%;--width:{{ block.width }}%" title="{{ block.event.label }} {{ block.event.local_start|time:'g:i A' }}–{{ block.event.local_end|time:'g:i A' }}" aria-label="{{ block.event.label }} {{ block.event.local_start|date:'l' }} {{ block.event.local_start|time:'g:i A' }}"><span class="sr-only">{{ block.event.label }}</span></a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    <div class="teacher-legend"><span>Open</span><span>Closed</span></div>
+  </section>
+<section class="teacher-sessions"><h3>Sessions</h3>{% for event in row.events %}<a class="teacher-session teacher-session-{{ event.kind }}" href="{{ event.url }}"><time>{{ event.local_start|date:'D' }} {{ event.local_start|time:'g:i A' }}</time><span><strong>{{ event.label }} · {{ event.kind|title }}</strong><span>{{ event.teacher }}{% if event.person %} · {{ event.person }}{% endif %}</span></span></a>{% empty %}<p class="muted">No sessions this week.</p>{% endfor %}</section></div>
+</section>{% endwith %}{% endif %}</div></div>
+{% endblock %}

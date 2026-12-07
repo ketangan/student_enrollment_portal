@@ -47,7 +47,10 @@ def commands(output, workers=2):
             '--source=scheduling,core,testing', '-m', 'pytest', '-p', 'testing.browser',
             '--regression-group=' + group, '--regression-shards=' + str(workers if group == 'application' else 1),
             '--regression-shard=' + str(shard), '--regression-manifest=' + str(output / (name + '.json')),
-            '--junitxml=' + str(output / (name + '.xml')), '--reuse-db', '--maxfail=0']))
+            '--junitxml=' + str(output / (name + '.xml')), '--reuse-db',
+            # Repeated rollback/upgrade tests accumulate PostgreSQL dropped-column
+            # slots. Rebuild only the fixed, disposable migration worker database.
+            *(['--create-db'] if group == 'migrations' else []), '--maxfail=0']))
     result += [
         ('javascript', [shutil.which('node') or 'node', '--test', '--experimental-test-coverage',
             '--test-coverage-lines=90', '--test-coverage-branches=90', '--test-coverage-functions=90',

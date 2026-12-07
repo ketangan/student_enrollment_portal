@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from core.models import School
 from scheduling.calendar_presentation import calendar_labels
+from scheduling.calendar_presentation import calendar_display
 from scheduling.models import LessonTeacher, Location, SchedulingProfile, Session
 from scheduling.tests.test_inventory import stock, url as booking_url
 from scheduling.tests.test_school_calendar import calendar
@@ -20,6 +21,30 @@ def test_default_labels_preserve_booking_vocabulary(monkeypatch):
     labels = calendar_labels(SimpleNamespace(slug='generic'))
     assert labels['offerings'] == 'Workshops'
     assert labels['party'] == 'Party'
+    assert calendar_display(SimpleNamespace(slug='generic')) == {}
+
+
+@pytest.mark.parametrize('display', [
+    {'start_hour': 18, 'end_hour': 9, 'slot_height': 36},
+    {'start_hour': 9, 'end_hour': 25, 'slot_height': 36},
+    {'start_hour': True, 'end_hour': 18, 'slot_height': 36},
+    {'start_hour': 9, 'end_hour': 18, 'slot_height': 0},
+    {'start_hour': 9, 'end_hour': 18, 'slot_height': 36, 'scroll_outside_hours_only': 'true'},
+    {'unknown': 1}, [],
+])
+def test_calendar_display_rejects_invalid_settings(monkeypatch, display):
+    monkeypatch.setattr('scheduling.calendar_presentation.load_school_config', lambda slug:
+        SimpleNamespace(raw={'scheduling': {'calendar': {'display': display}}}))
+    with pytest.raises(ValidationError):
+        calendar_display(SimpleNamespace(slug='generic'))
+
+
+def test_calendar_display_is_scoped_configuration(monkeypatch):
+    monkeypatch.setattr('scheduling.calendar_presentation.load_school_config', lambda slug:
+        SimpleNamespace(raw={'scheduling': {'calendar': {'display': {
+            'start_hour': 9, 'end_hour': 18, 'slot_height': 36}}}}))
+    assert calendar_display(SimpleNamespace(slug='generic')) == {
+        'slotMinTime': '09:00:00', 'slotMaxTime': '18:00:00', 'slotHeight': 36}
 
 
 @pytest.mark.parametrize('value', [[], {'unknown': 'x'}, {'labels': []},

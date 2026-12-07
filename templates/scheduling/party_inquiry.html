@@ -30,7 +30,7 @@
 @media(max-width:600px) {.party-time-picker {grid-template-columns:minmax(0,1fr);gap:16px}.party-time-picker .booking-calendar {max-width:100%}}
 </style>
 <div class="party-inquiry">
-{% if admin_preview %}<a class="back-link" href="{% url 'scheduling:party_setup' school_slug=business.slug %}">Back to party setup</a>{% endif %}
+{% if admin_preview %}<a class="back-link" href="{% url 'scheduling:party_setup' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to party setup</a>{% endif %}
 <div class="request-heading"><h1>Plan a party</h1><p>{{ business }}</p></div>
 {% include 'scheduling/design_guide_link.html' %}
 {% if form %}<p class="muted">* Required</p>{% endif %}

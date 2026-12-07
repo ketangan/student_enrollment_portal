@@ -17,6 +17,13 @@
 .school-scheduling .setup-form input:not([type=checkbox]):not([type=radio]),
 .school-scheduling .setup-form select, .school-scheduling button { min-height: 44px; }
 .school-scheduling .location-section { margin: 20px 0; padding: 20px 0; }
+.school-scheduling .schedule-trial-settings { margin: 16px 0 24px; scroll-margin-top: 80px; }
+.school-scheduling .schedule-trial-settings > summary { display: list-item; min-height: 44px; padding: 12px 0; box-sizing: border-box; font-weight: 600; cursor: pointer; }
+.school-scheduling .schedule-trial-settings > .actions { justify-content: flex-end; margin: 8px 0 16px; }
+.school-scheduling .schedule-trial-settings table { min-width: 720px; }
+.school-scheduling .schedule-trial-settings :is(th, td) { overflow-wrap: normal; }
+.school-scheduling .schedule-trial-settings :is(th, td:nth-child(3), td:nth-child(4), td:last-child) { white-space: nowrap; }
+.school-scheduling .schedule-trial-settings .button { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
 .school-scheduling .session-row { padding: 14px 0; }
 .school-scheduling .dash-table tbody th { text-transform: none; letter-spacing: 0; }
 .school-scheduling .school-agenda-table td:first-child { min-width: 160px; }
@@ -157,3 +164,6 @@
 .booking-admin .availability-editor .form-field {margin:0;min-width:0;}
 .booking-admin .availability-editor .actions {margin-top:20px;}
 @media(max-width:540px){.booking-admin .availability-editor .booking-fields{grid-template-columns:minmax(0,1fr);}}
+
+.schedule-sections .settings-tab[aria-disabled="true"] {opacity:.6;cursor:default;}
+.schedule-sections .settings-tab[aria-disabled="true"]:hover {color:var(--dash-muted);}

@@ -122,6 +122,14 @@ class Command(BaseCommand):
                 Lead.objects.filter(pk=lead.pk).update(status="enrolled", converted_submission=sub, converted_at=now)
 
     def seed_scheduling(self, school, admin, seed, password):
+        unified = seed.get('unified_program_catalog', False)
+        if type(unified) is not bool:
+            raise CommandError('demo_seed.unified_program_catalog must be true or false.')
+        if unified and not school.unified_program_catalog:
+            if LessonService.objects.filter(profile__school=school).exists():
+                raise CommandError('Map existing lesson services before enabling the shared program catalog.')
+            school.unified_program_catalog = True
+            school.save(update_fields=['unified_program_catalog'])
         profile, _ = SchedulingProfile.objects.get_or_create(school=school, defaults={
             "enabled": True, "capabilities": ["lessons"], "lessons_enabled": True,
             "message_preview_enabled": True, "calendar_enabled": True,
@@ -147,8 +155,16 @@ class Command(BaseCommand):
         room, _ = Room.objects.get_or_create(location=location, name=seed['room'], defaults={'capacity': 2})
         services = []
         for item in seed['services']:
+            program = None
+            if school.unified_program_catalog:
+                program = SchoolProgram.objects.filter(school=school, code=item.get('program_code'),
+                    is_active=True, is_deleted=False).first()
+                if program is None:
+                    raise CommandError(f"Configure an active program_code for {item['name']}.")
             service, _ = LessonService.objects.get_or_create(profile=profile, name=item['name'], defaults={
-                'subject': item['subject'], 'duration_minutes': item['duration_minutes']})
+                'subject': item['subject'], 'duration_minutes': item['duration_minutes'], 'program': program})
+            if school.unified_program_catalog and service.program_id != program.pk:
+                raise CommandError(f"Review the existing program mapping for {item['name']}.")
             services.append(service)
         service = services[0]
         teacher, _ = LessonTeacher.objects.get_or_create(profile=profile, name=seed["name"], defaults={
@@ -171,6 +187,8 @@ class Command(BaseCommand):
             data = {"student": student.pk, "teacher": teacher.pk, "service": service.pk,
                 "location": location.pk, "room": room.pk, "first_date": str(first),
                 "last_date": str(first + timedelta(days=21)), "start_time": starts.strftime("%H:%M"), "interval_weeks": "1"}
+            if school.unified_program_catalog:
+                data['duration_minutes'] = service.duration_minutes
             form = SeriesForm(data, profile=profile)
             if not form.is_valid():
                 raise CommandError(str(form.errors))

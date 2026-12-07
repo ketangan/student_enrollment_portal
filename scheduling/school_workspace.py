@@ -10,7 +10,8 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Exists, Max, OuterRef, Prefetch, Q, Sum, Value
 from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -19,13 +20,13 @@ from django.views.decorators.http import require_GET
 from core.models import SchoolProgram
 from core.services.portal_environment import request_environment, school_environment, scope_schools
 from core.services.school_permissions import get_school_membership
-from .access import location_restricted, require_access, require_location_access, staff_locations
+from .access import has_permission, location_restricted, require_access, require_location_access, staff_locations
 from .appointment_models import LessonBookingOffer
 from .appointments import preview_enabled, self_booking_enabled
 from .camps import check_registration, scoped_camps
 from .calendar import MAX_EVENTS, date_window, local_times
 from .capabilities import has_capability
-from .lesson_models import LessonTeacher
+from .lesson_models import LessonOccurrence, LessonTeacher
 from .lessons import scheduled_lessons
 from .location_filters import staff_location
 from .models import Camp, SchedulingProfile, Session
@@ -73,6 +74,15 @@ class ScheduleFilterForm(forms.Form):
 
     def __init__(self, data, *, profile, lessons):
         super().__init__(data)
+        from .terminology import staff_terms
+        terms = staff_terms(profile.school)
+        self.fields["teacher"].label = terms["singular"]
+        self.fields["teacher"].empty_label = terms["all"]
+        from .room_policy import policy as room_policy
+        if room_policy(profile):
+            self.fields['room'] = forms.ModelChoiceField(queryset=records(profile, 'rooms').filter(is_active=True),
+                required=False, empty_label='All rooms')
+            self.fields['room'].label_from_instance = lambda room: room.name
         if lessons:
             self.fields["teacher"].queryset = LessonTeacher.objects.filter(profile=profile)
         else:
@@ -102,15 +112,27 @@ def _on_local_date(items, profile, location_form, lookup, day, window=None):
     return items.filter(predicate)
 
 
-def _agenda_sources(profile, features, location_form, *, day=None, teacher=None, window=None):
+def _agenda_sources(profile, features, location_form, *, day=None, teacher=None, window=None, room=None, include_canceled=False):
     lessons = scheduled_lessons().filter(series__profile=profile)
+    if workflow_policy(profile.school)['open_trial_booking']:
+        from .lessons import capacity_lessons
+        lessons = LessonOccurrence.objects.filter(series__profile=profile).filter(
+            Q(pk__in=capacity_lessons().values('pk')) | Q(state='review'))
+    show_canceled = include_canceled and bool(day or window) and workflow_policy(profile.school)['session_editor']
+    if show_canceled:
+        lessons = LessonOccurrence.objects.filter(series__profile=profile).filter(
+            Q(pk__in=lessons.values('pk')) | Q(state='canceled'))
     if not day and not window:
         lessons = lessons.filter(ends_at__gt=timezone.now())
     lessons = location_form.filter(lessons, "series__location") if features["lessons"] else lessons.none()
     if teacher:
         lessons = lessons.filter(series__teacher=teacher)
+    if room:
+        lessons = lessons.filter(series__room=room)
     lessons = _on_local_date(lessons, profile, location_form, "series__location_id", day, window)
     sessions = records(profile, "sessions") if features["workshops"] or features["camps"] else Session.objects.none()
+    if show_canceled and (features['workshops'] or features['camps']):
+        sessions = Session.objects.filter(offering__in=records(profile, 'workshops'))
     if not day and not window:
         sessions = sessions.filter(ends_at__gt=timezone.now())
     sessions = location_form.filter(sessions, "offering__location")
@@ -121,11 +143,18 @@ def _agenda_sources(profile, features, location_form, *, day=None, teacher=None,
         sessions = sessions.filter(is_camp=True)
     if teacher:
         sessions = sessions.filter(teacher=teacher)
+    if room:
+        sessions = sessions.filter(room=room)
     sessions = _on_local_date(sessions, profile, location_form, "offering__location_id", day, window)
     return lessons, sessions
 
 
-def _agenda_page(sources, page=1, per_page=50):
+AGENDA_PAGE_SIZE = 50
+
+
+def _agenda_page(sources, page=1, per_page=AGENDA_PAGE_SIZE, *, editable=False):
+    from .calendar_presentation import session_occupancy
+    from .session_claim_models import TrialSessionClaim
     lessons, sessions = sources
     columns = ("pk", "starts_at", "event_kind")
     lesson_index = lessons.order_by().annotate(event_kind=Value("lesson")).values(*columns)
@@ -134,12 +163,25 @@ def _agenda_page(sources, page=1, per_page=50):
     result = Paginator(index, per_page).get_page(page)
     keys = list(result.object_list)
     lesson_rows = {item.pk: item for item in lessons.filter(pk__in=[key["pk"] for key in keys if key["event_kind"] == "lesson"])
-                   .select_related("series__student", "series__teacher", "series__service", "series__location__profile__school", "series__room", "series__self_booking")}
+                   .select_related("student", "series__student", "series__teacher", "series__service__program", "series__location__profile__school", "series__room").prefetch_related("series__self_bookings")}
     session_rows = {item.pk: item for item in sessions.filter(pk__in=[key["pk"] for key in keys if key["event_kind"] == "session"])
-                    .select_related("offering__location__profile__school", "room", "teacher")}
+                    .select_related("offering__location__profile__school", "room", "teacher", "lesson_service__program")}
     from .reservations import active_claims
     occupied = dict(active_claims().filter(session_id__in=session_rows)
         .values("session_id").annotate(total=Sum("quantity")).values_list("session_id", "total")) if session_rows else {}
+    trial_claims = dict(TrialSessionClaim.objects.filter(occurrence_id__in=lesson_rows,
+        state__in=TrialSessionClaim.ACTIVE_STATES).values_list("occurrence_id", "state")) if lesson_rows else {}
+    from .models import Reservation
+    review_sessions = set(Reservation.objects.filter(session_id__in=session_rows,
+        state='review').values_list('session_id', flat=True)) if session_rows else set()
+    from .models import RequestParticipant
+    participants = {}
+    if session_rows:
+        roster = RequestParticipant.objects.filter(request__reservation__in=active_claims()
+            .filter(session_id__in=session_rows).exclude(state='canceled')).order_by('position', 'pk')
+        for session_id, name, student_name in roster.values_list(
+                'request__reservation__session_id', 'name', 'student__name'):
+            participants.setdefault(session_id, []).append(student_name or name)
     rows = []
     for key in keys:
         if key["event_kind"] == "lesson":
@@ -148,27 +190,48 @@ def _agenda_page(sources, page=1, per_page=50):
                 continue  # A concurrent cancellation can remove an index entry.
             series = item.series
             location = series.location
-            booking = getattr(series, 'self_booking', None)
-            is_trial = booking is not None and booking.grant_id is None
+            is_trial = item.is_trial_session
             row = {"title": series.snapshot.get("service") or series.service.name,
-                   "person": series.student.name, "teacher": series.teacher.name,
+                   "participants": [item.assigned_student.name] if item.assigned_student_id else [],
+                   "program_id": series.service.program_id,
+                   "program_name": series.service.program.name if series.service.program_id else series.service.name,
+                   "person": item.student_display_name, "teacher": series.teacher.name,
                    "kind": "Trial lesson" if is_trial else "Lesson", "status": item.get_state_display(), "room": series.room,
                    "url": reverse("scheduling:lesson_series", kwargs={"school_slug": location.profile.school.slug,
                                                                             "public_id": series.public_id})}
+            claim_state = trial_claims.get(item.pk)
+            blocked = {"held": "Awaiting payment", "review": "Payment review"}.get(claim_state, "")
+            if item.state != "scheduled":
+                blocked = item.get_state_display()
+            row["calendar_occupancy"] = session_occupancy(
+                int(bool(item.assigned_student_id or claim_state)), 1, blocked=blocked,
+                available=item.starts_at > timezone.now())
+            if editable and workflow_policy(location.profile.school)["session_editor"]:
+                row["editor_url"] = reverse("scheduling:session_editor_edit", kwargs={
+                    "school_slug": location.profile.school.slug, "session_format": "trial" if is_trial else "private", "pk": item.pk})
         else:
             item = session_rows.get(key["pk"])
             if item is None:
                 continue
             location = item.offering.location
-            row = {"title": item.offering.name, "kind": "Program session" if item.is_camp else "Class",
+            row = {"title": item.display_name, "kind": "Program session" if item.is_camp else "Class",
+                   "participants": participants.get(item.pk, []),
+                   "program_id": item.lesson_service.program_id if item.lesson_service_id else None,
+                   "program_name": item.lesson_service.program.name if item.lesson_service_id and item.lesson_service.program_id else "",
                    "teacher": item.teacher.name if item.teacher_id else "",
                    "occupancy": f"{occupied.get(item.pk, 0)}/{item.capacity} seats" if item.teacher_id else "",
                    "status": "Published" if item.is_published else "Draft", "room": item.room,
                    "url": reverse("scheduling:workshop_detail", kwargs={"school_slug": location.profile.school.slug,
                                                                                "pk": item.offering_id}) + f"#session-{item.pk}"}
+            row["calendar_occupancy"] = session_occupancy(occupied.get(item.pk, 0), item.capacity,
+                blocked="Cancelled" if item.canceled_at else "Payment review" if item.pk in review_sessions else "",
+                available=not item.canceled_at and item.starts_at > timezone.now())
             if item.teacher_id:
                 row["detail_url"] = reverse("scheduling:calendar_detail", kwargs={
                     "school_slug": location.profile.school.slug, "kind": "session", "pk": item.pk})
+                if (editable and item.lesson_service_id and not item.is_camp
+                        and workflow_policy(location.profile.school)["session_editor"]):
+                    row["editor_url"] = reverse("scheduling:session_editor_edit", args=[location.profile.school.slug, "group", item.pk])
         row.update(id=f'{key["event_kind"]}-{item.pk}', starts_at=item.starts_at, ends_at=item.ends_at, location=location)
         rows.append(row)
     result.object_list = rows
@@ -208,6 +271,8 @@ def _schedule_views(request, profile, features, form, location):
     def link(**changes):
         query = request.GET.copy()
         query.pop("page", None)
+        if changes.get("view") == "calendar":
+            query.pop("static", None)
         for key, value in {"date": day.isoformat(), "range": range_name or "week", **changes}.items():
             query[key] = value
         return "?" + query.urlencode()
@@ -234,19 +299,28 @@ def _schedule_views(request, profile, features, form, location):
     return context, window
 
 
-def _calendar_event(row):
+def _calendar_event(row, *, show_location=False):
+    from .calendar_presentation import session_tooltip
     start, end = local_times(row["starts_at"], row["ends_at"], row["location"])
     return {"id": row["id"], "title": row["title"],
         "start": start.replace(tzinfo=None).isoformat(), "end": end.replace(tzinfo=None).isoformat(),
         "extendedProps": {"url": row["url"], "kind": row["kind"], "status": row["status"],
+            "agendaHtml": render_to_string("scheduling/school/agenda_row.html", {
+                "event": row, "show_location_filter": show_location}),
             "person": row.get("person", ""), "teacher": row.get("teacher", ""),
             "occupancy": row.get("occupancy", ""),
+            "sessionTooltip": session_tooltip(row.get('program_name') or row['title'], start, end, row.get('participants', [])),
+            **row.get("calendar_occupancy", {}),
+            "programId": str(row.get("program_id") or ""),
+            "program": row.get("program_name") or row["title"],
+            "room": row["room"].name if row.get("room") else "",
             "detailUrl": row.get("detail_url", ""),
+            "editorUrl": row.get("editor_url", ""),
             "location": row["location"].name, "zone": row["location"].timezone_name}}
 
 
 def _school_calendar_context(request, context, profile, features):
-    from .calendar_presentation import calendar_labels
+    from .calendar_presentation import calendar_display, calendar_labels
     labels = calendar_labels(profile.school)
     actions = []
 
@@ -258,28 +332,42 @@ def _school_calendar_context(request, context, profile, features):
         if context["can_edit_sessions"]:
             if "recurring_lessons" in context["school_workflows"]["optional_features"]:
                 action("lesson_series_new", labels["recurring"], "calendar-plus")
+                if context["school_workflows"]["session_editor"]:
+                    actions[-1].update(url=reverse("scheduling:session_editor_new", args=[profile.school.slug, "private"]), editor=True)
             if context["trial_booking_available"]:
                 action("staff_lesson_trials", labels["trial"], "user-plus")
+                if context["school_workflows"]["session_editor"]:
+                    actions[-1].update(url=reverse("scheduling:session_editor_new", args=[profile.school.slug, "trial"]), editor=True)
     if features["workshops"] and has_capability(profile, "group_lessons") and context["can_edit_setup"]:
         action("workshop_new", labels["group_class"], "users")
         from .group_lessons import scheduling_only
         actions[-1]["editor"] = scheduling_only(profile)
+        if scheduling_only(profile) and context["school_workflows"]["session_editor"]:
+            actions[-1]["url"] = reverse("scheduling:session_editor_new", args=[profile.school.slug, "group"])
     location = context["location_filter"].selected
     query = request.GET.copy()
     query.pop("page", None)
     events_url = reverse("scheduling:school_calendar_events", kwargs={"school_slug": profile.school.slug})
     config = context["schedule_calendar_config"]
-    config.update(eventsUrl=events_url + "?" + query.urlencode(), location=str(location.pk) if location else "",
+    compact = context['school_policy']['compact_schedule']
+    if compact:
+        context['calendar_programs'] = SchoolProgram.objects.filter(school=profile.school, is_deleted=False).order_by('name')
+        config.update(compactCalendar=True, slotMaxTime="22:00:00", timezone=context['schedule_timezone'])
+    config.update(listView=True, listPageSize=AGENDA_PAGE_SIZE, compactDensity=context['school_policy']['compact_schedule'],
+                  eventsUrl=events_url + "?" + query.urlencode(), location=str(location.pk) if location else "",
                   resources=[], offerings=[], filterOfferings=False, groupSimultaneous=False,
-                  resourceDay=False, slotCreation=False, firstDay=1, slotDuration="00:30:00", compactSlots=True, slotMinTime="08:00:00",
+                  resourceDay=False, slotCreation=compact and context['school_workflows']['session_editor'], firstDay=1, slotDuration="00:30:00", compactSlots=True, slotMinTime="08:00:00",
                   today=context["schedule_today_date"].isoformat(), labels=labels,
                   filterFormId="schedule-filter", returnParameter="schedule")
+    config.update(calendar_display(profile.school))
     context.update(calendar_config=config, calendar_labels=labels, calendar_ui={
+        "agenda_template": "scheduling/school/calendar_agenda.html",
+        "compact": compact,
         "reservation_details": features["workshops"] and has_capability(profile, "group_lessons"),
         "filters_template": "scheduling/school/schedule_filters.html",
         "filters_label": str(context["schedule_filter"].cleaned_data.get("teacher") or "Filters"),
         "actions": actions, "timezone": "Times shown in " + context["schedule_timezone"] if context["schedule_timezone"] else "",
-        "fallback_url": context["schedule_list_url"], "fallback_label": "List",
+        "fallback_url": context["schedule_list_url"] + "&static=1", "fallback_label": "List",
         "legend": [{"style": style, "label": labels[key]} for feature, key, style in
                    (("lessons", "lesson", "partial"), ("lessons", "trial", "trial"),
                     ("workshops", "class", "party"), ("camps", "program_session", "camp"))
@@ -291,7 +379,7 @@ def _school_calendar_context(request, context, profile, features):
 @login_required
 @require_GET
 def school_calendar_events(request, school_slug):
-    profile, _, features = _staff_access(request, school_slug)
+    profile, role, features = _staff_access(request, school_slug)
     if not profile.calendar_enabled or not any(features.values()):
         raise Http404
     location = staff_location(request, profile)["location_filter"]
@@ -300,11 +388,13 @@ def school_calendar_events(request, school_slug):
         return JsonResponse({"error": "Choose valid calendar filters."}, status=400)
     try:
         window = date_window(request.GET)
-        sources = _agenda_sources(profile, features, location, teacher=form.cleaned_data["teacher"], window=window)
-        page = _agenda_page(sources, per_page=MAX_EVENTS)
+        sources = _agenda_sources(profile, features, location, teacher=form.cleaned_data["teacher"], window=window,
+            room=form.cleaned_data.get('room'), include_canceled=True)
+        page = _agenda_page(sources, per_page=MAX_EVENTS, editable=has_permission(role, "sessions.edit"))
         if page.has_next():
-            raise ValidationError("Too many events. Choose a shorter date range or a teacher.")
-        return JsonResponse({"events": [_calendar_event(row) for row in page]})
+            from .terminology import staff_message
+            raise ValidationError(staff_message(profile.school, "Too many events. Choose a shorter date range or a teacher."))
+        return JsonResponse({"events": [_calendar_event(row, show_location=location.show_location_filter) for row in page]})
     except ValidationError as exc:
         return JsonResponse({"error": " ".join(exc.messages)}, status=400)
 
@@ -319,22 +409,30 @@ def school_schedule(request, school_slug):
     valid = form.is_valid() and context["location_filter"].is_valid()
     context.update(schedule_filter=form, journey_features=features, hide_setup_tabs=True,
                    trial_booking_available=features["lessons"] and self_booking_enabled(profile.school), dashboard_location_form=None)
+    if (profile.school.unified_program_catalog and features["lessons"] and context["can_edit_setup"]
+            and not workflow_policy(profile.school)["open_trial_booking"]):
+        context["schedule_trial_settings"] = True
+        context["trial_settings_open"] = request.GET.get("trials") == "1"
+        context["schedule_trial_offers"] = LessonBookingOffer.objects.filter(profile=profile).select_related(
+            "service__program", "teacher", "location", "room")
     if valid:
         view_context, window = _schedule_views(request, profile, features, form, context["location_filter"])
         context.update(view_context)
         sources = _agenda_sources(profile, features, context["location_filter"],
-            day=form.cleaned_data["date"], teacher=form.cleaned_data["teacher"], window=window)
-        if context["schedule_view"] == "calendar":
-            page = _agenda_page(sources, per_page=MAX_EVENTS)
+            day=form.cleaned_data["date"], teacher=form.cleaned_data["teacher"], window=window, room=form.cleaned_data.get('room'), include_canceled=True)
+        if context["calendar_available"] and window and request.GET.get("static") != "1":
+            page = _agenda_page(sources, per_page=MAX_EVENTS, editable=context["can_edit_sessions"])
             if page.has_next():
                 form.add_error(None, "Too many events. Choose a shorter date range or a teacher.")
                 valid = False
             else:
                 _agenda_return_links(request, page)
                 context["schedule_calendar_config"] = {"date": context["schedule_day"].isoformat(),
-                    "range": context["schedule_range"], "events": [_calendar_event(row) for row in page],
+                    "range": context["schedule_range"], "events": [_calendar_event(row, show_location=context["show_location_filter"]) for row in page],
                     "initialWindow": [day.isoformat() for day in window]}
                 _school_calendar_context(request, context, profile, features)
+                if context["schedule_view"] == "list":
+                    context["agenda"] = page
         else:
             page = _agenda_page(sources, request.GET.get("page"))
             _agenda_return_links(request, page)
@@ -363,6 +461,8 @@ def _enrollment_permissions(request, school):
 @require_GET
 def school_programs(request, school_slug):
     profile, role, features = _staff_access(request, school_slug)
+    if profile.school.unified_program_catalog:
+        return redirect(reverse("school_settings", args=[school_slug]) + "?tab=forms")
     features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
     context = _context(request, profile, role, "programs")
     location = context["location_filter"]
@@ -411,23 +511,27 @@ def school_dashboard_agenda(request, school, *, limit=6):
     """Safe optional context for an already-authorized school dashboard."""
     try:
         _policy(school)
-        profile, _, features = _staff_access(request, school.slug)
+        profile, role, features = _staff_access(request, school.slug)
     except Http404:
         return {}
     location = staff_location(request, profile)["location_filter"]
-    page = _agenda_page(_agenda_sources(profile, features, location), per_page=limit) if location.is_valid() else []
+    page = _agenda_page(_agenda_sources(profile, features, location), per_page=limit,
+                       editable=has_permission(role, "sessions.edit")) if location.is_valid() else []
     return {"school_agenda": page, "school_agenda_available": True,
+            "school_agenda_editor": any(row.get("editor_url") for row in page),
             "school_agenda_location_error": not location.is_valid(),
             "school_schedule_url": reverse("scheduling:school_schedule", kwargs={"school_slug": school.slug})}
 
 
 def _public_context(request, school_slug):
+    from .terminology import staff_terms
     profiles = scope_schools(SchedulingProfile.objects.select_related("school"), request, "school__")
     profile = get_object_or_404(profiles, school__slug=school_slug, enabled=True, school__is_active=True)
     features = _features(profile, _policy(profile.school))
     features["lessons"] &= profile.lessons_enabled
     features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
     return {"profile": profile, "business": profile.school, "journey_features": features,
+            "staff_terms": staff_terms(profile.school),
             "trial_booking_available": features["lessons"] and self_booking_enabled(profile.school)}
 
 

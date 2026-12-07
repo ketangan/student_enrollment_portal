@@ -1,0 +1,94 @@
+/* Opt-in density for the shared school schedule; mobile targets stay unchanged. */
+.schedule-compact #calendar-session-tooltip {position:fixed;z-index:1000;max-width:min(380px,calc(100vw - 16px));max-height:45vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;padding:8px 10px;border-radius:4px;background:#25272b;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 2px 8px #0003;}
+.schedule-compact #calendar-session-tooltip[hidden] {display:none;}
+.booking-admin:has(.schedule-compact) main {padding:24px 24px 48px;}
+.schedule-compact .calendar-compact-heading .actions > :not(.school-schedule-views) {display:none;}
+.booking-admin .schedule-compact .calendar-create-actions {margin-left:0;}
+.booking-admin .schedule-compact .calendar-toolbar {padding:14px 16px;gap:8px;}
+.booking-admin .schedule-compact .calendar-toolbar h2 {font-size:18px;font-weight:700;}
+.schedule-compact .calendar-inline-filters {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 16px;border-bottom:1px solid var(--dash-border);}
+.schedule-compact .calendar-inline-filters .lesson-toolbar {display:flex;align-items:center;gap:12px;margin:0;padding:0;flex-wrap:wrap;}
+.schedule-compact .calendar-inline-filters .form-field {margin:0;min-width:0;}
+.schedule-compact .calendar-inline-filters label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.schedule-compact .calendar-inline-filters select {width:auto;max-width:200px;min-height:40px;font-size:13px;background:white;}
+.schedule-compact .calendar-inline-filters [type=submit] {display:none;}
+.schedule-compact .calendar-inline-filters a[aria-label="Reset filters"] {display:none;}
+.schedule-compact .calendar-format-filters {display:flex;gap:8px;}
+.schedule-compact .calendar-format-filters button {display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 12px;border:1px solid #d5d9e0;border-radius:24px;background:white;color:#18191b;}
+.schedule-compact .calendar-format-filters button[aria-pressed="false"] {opacity:.5;}
+.schedule-compact .format-swatch {width:14px;height:14px;border-radius:4px;display:inline-block;flex-shrink:0;}
+.schedule-compact .format-swatch.private,.schedule-compact .ec-event.session-private {background:#ffdfbd;border:1px solid #ff963f;color:#633308;}
+.schedule-compact .format-swatch.trial,.schedule-compact .ec-event.session-trial {background:#e1d7ff;border:1px solid #7755e8;color:#432a9b;}
+.schedule-compact .format-swatch.group,.schedule-compact .ec-event.session-group {background:#dfe6ff;border:1px solid #8ea3ff;color:#182b70;}
+.schedule-compact .ec-event.session-cancelled {background:#f5f6f8;border:1px dashed #b5bbc5;color:#767d88;}
+.booking-admin .schedule-compact #booking-calendar {font-size:13px;}
+.schedule-compact .ec-event .ec-event-time {display:none;}
+.schedule-compact .session-event-heading {display:flex;gap:6px;align-items:center;min-width:0;font-size:11px;line-height:16px;}
+.schedule-compact .session-event-heading strong {flex-shrink:0;}
+.schedule-compact .session-event-heading span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;margin-left:auto;}
+.schedule-compact .calendar-event-title {font-size:13px;line-height:18px;}
+.schedule-compact .calendar-event-meta {font-size:12px;line-height:1.4;}
+.schedule-compact .session-day-heading {text-align:left;display:grid;gap:3px;padding:6px 8px;}
+.schedule-compact .session-day-heading.is-today {background:#eef1ff;color:#254bd4;}
+.schedule-compact .ec-day.ec-today {background:white;}
+.schedule-compact .session-occupancy-legend {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-left:auto;font-size:12px;color:var(--dash-muted);}
+.schedule-compact .session-occupancy-legend > span {display:flex;align-items:center;gap:6px;}
+.schedule-compact .calendar-inline-filters .session-occupancy-legend label {position:static;width:auto;height:auto;overflow:visible;clip-path:none;min-height:44px;display:flex;align-items:center;gap:8px;}
+.schedule-compact .occupancy-key {display:inline-block;width:24px;height:12px;border:1px solid #8ea3ff;border-left:4px solid #2563eb;border-radius:3px;}
+.schedule-compact .occupancy-key.empty {border-style:dashed;background:white;}
+.schedule-compact .occupancy-key.partial {background:#eaf0ff;}
+.schedule-compact .occupancy-key.full {background:#c7d8ff;}
+.schedule-compact .ec-event:is(.session-private,.session-trial,.session-group) {border-left-width:4px;}
+.schedule-compact .ec-event.occupancy-empty:not(.session-cancelled) {background:white;border-style:dashed;}
+.schedule-compact .ec-event.session-group.occupancy-partial {background:#eaf0ff;}
+.schedule-compact .ec-event.session-group.occupancy-full {background:#c7d8ff;}
+.schedule-compact .ec-event.session-private.occupancy-full {background:#f8d3a9;}
+.schedule-compact .session-card-heading {display:flex;align-items:center;gap:5px;min-width:0;}
+.schedule-compact .session-card-heading > :is(i,svg) {width:14px;height:14px;flex-shrink:0;}
+.schedule-compact .session-card-heading .calendar-event-title {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
+.schedule-compact .session-occupancy-badge {flex-shrink:0;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700;padding:0 4px;border:1px solid currentColor;border-radius:8px;line-height:14px;background:white;}
+.schedule-compact .occupancy-full .session-occupancy-badge {background:transparent;}
+.schedule-compact .session-capacity-track {position:absolute;bottom:0;left:0;right:0;height:3px;background:#d5dce8;}
+.schedule-compact .session-capacity-track > span {display:block;height:100%;background:#2563eb;}
+.schedule-compact .highlight-open-spots .no-open-spots:not(:focus):not(:hover) {opacity:.5;}
+.schedule-compact .highlight-open-spots .has-open-spots {outline:2px solid currentColor;outline-offset:-2px;}
+.schedule-compact .ec-event:focus-visible {outline:2px solid #18191b;outline-offset:2px;}
+@media(max-width:767px) {
+  .booking-admin .schedule-compact .calendar-toolbar h2 {font-size:18px;min-width:150px;}
+  .schedule-compact .calendar-inline-filters {gap:8px;}
+  .schedule-compact .calendar-inline-filters select {max-width:160px;min-height:44px;}
+  .schedule-compact .calendar-format-filters button,.schedule-compact .calendar-toolbar button {min-height:44px;}
+  .schedule-compact #booking-calendar[data-range="day"] {min-width:0;}
+}
+.booking-admin .schedule-compact .calendar-inline-filters .form-field {flex:0 0 auto;width:auto;}
+.booking-admin .schedule-compact .calendar-inline-filters .lesson-toolbar {gap:12px;}
+.booking-admin .schedule-compact .ec-event {padding:1px 5px;}
+.schedule-compact .session-event-heading {line-height:14px;}
+.schedule-compact .calendar-event-title {line-height:15px;}
+@media(max-width:767px) {
+  .booking-admin:has(.schedule-compact) main {padding:16px 12px 32px;}
+  .booking-admin .schedule-compact .calendar-toolbar h2 {font-size:18px;}
+}
+@media (min-width: 801px) and (pointer: fine) {
+  .booking-admin .schedule-compact {font-size:13px;}
+  .booking-admin .schedule-compact .booking-page-heading {margin-bottom:18px;gap:14px;}
+  .booking-admin .schedule-compact .booking-page-heading h1 {font-size:25px;}
+  .booking-admin .schedule-compact :is(.calendar-toolbar,.calendar-context,.calendar-legend) {padding:9px 14px;gap:7px;}
+  .booking-admin .schedule-compact .calendar-toolbar h2 {font-size:18px;min-width:160px;}
+  .booking-admin .schedule-compact :is(.booking-page-heading,.calendar-toolbar,.calendar-segment) :is(button,.button,a) {min-height:40px;min-width:40px;font-size:12px;padding:7px 11px;}
+  .booking-admin .schedule-compact #booking-calendar {font-size:12px;}
+  .booking-admin .schedule-compact .ec-event {padding:1px 5px;}
+  .booking-admin .schedule-compact .ec-event.event-compact {padding:1px 5px;}
+  .booking-admin .schedule-compact .event-compact .calendar-event-title {line-height:17px;}
+  .booking-admin .schedule-compact .calendar-new-menu :is(button,a) {min-height:58px;gap:14px;padding:10px;font-size:13px;}
+  .booking-admin .schedule-compact .calendar-new-menu svg {width:22px;height:22px;padding:8px;flex-basis:22px;}
+  .booking-admin .schedule-compact :is(#calendar-editor,#calendar-detail,#calendar-filters) {padding:18px;font-size:13px;}
+  .booking-admin .schedule-compact :is(#calendar-editor,#calendar-detail) h2 {font-size:18px;}
+  .booking-admin .schedule-compact #calendar-editor-body .form-field {margin-bottom:14px;}
+  .booking-admin .schedule-compact #calendar-editor-body :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select):not(.flatpickr-calendar *) {min-height:40px;font-size:13px;}
+  .booking-admin .schedule-compact :is(#calendar-editor,#calendar-detail) :is(button,.button,.dash-action-btn) {min-height:40px;}
+  .booking-admin .schedule-compact .calendar-detail-line {margin:10px 0;gap:9px;}
+  .booking-admin .schedule-compact .calendar-detail-metrics {margin:18px 0;gap:14px;}
+  .booking-admin .schedule-compact .calendar-detail-metric {padding:14px;}
+  .booking-admin .schedule-compact :is(th,td) {font-size:13px;padding:10px 7px;}
+}

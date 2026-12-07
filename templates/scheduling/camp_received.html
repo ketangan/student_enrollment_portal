@@ -8,5 +8,5 @@
 {% if payment_url %}<p><a class="button primary" href="{{ payment_url }}">View payment &amp; balance</a></p>{% elif item.state == 'held' %}<p>Contact the {% if simplified_school %}school{% else %}studio{% endif %} to arrange payment. No money was collected by this form.</p>{% endif %}
 {% include 'scheduling/occurrences.html' %}
 <h2 class="roster-heading">Participants</h2>{% for participant in registration.participants %}<p><strong>{{ participant.name }}</strong>{% for choice in participant.selections %}<br>{{ choice.group }}: {{ choice.option }}{% endfor %}</p>{% endfor %}
-<p>{% if simplified_school %}<a class="button" href="{% url 'scheduling:school_classes' school_slug=business.slug %}">Classes &amp; programs</a>{% else %}<a href="{% url 'scheduling:public_schedule' school_slug=business.slug %}">Back to schedule</a>{% endif %}</p>
+<p>{% if simplified_school %}<a class="button" href="{% url 'scheduling:school_classes' school_slug=business.slug %}">Classes &amp; programs</a>{% else %}<a href="{% url 'scheduling:public_schedule' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to schedule</a>{% endif %}</p>
 {% endblock %}

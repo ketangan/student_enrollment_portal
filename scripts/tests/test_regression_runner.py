@@ -17,6 +17,7 @@ def test_release_runner_includes_browser_and_all_coverage_partitions(tmp_path):
         assert str(tmp_path / ('coverage-' + name)) in steps['coverage-combine']
         assert '--source=scheduling,core,testing' in steps[name]
         assert str(tmp_path / (name + '.json')) in steps['test-inventory']
+        assert ('--create-db' in steps[name]) == (name == 'migrations')
     assert steps['module-floor'][-1] == str(tmp_path / 'coverage-established.json')
     assert '--test-coverage-branches=90' in steps['javascript']
 

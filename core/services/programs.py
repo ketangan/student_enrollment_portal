@@ -61,6 +61,8 @@ def get_program_options(school, form_key: str = "default") -> list[dict]:
     """
     from core.models import SchoolProgram
     qs = SchoolProgram.objects.filter(school=school, is_active=True, is_deleted=False).order_by("display_order", "name")
+    if school.unified_program_catalog:
+        qs = qs.filter(public_forms_enabled=True)
     result = []
     for p in qs:
         if p.form_keys and form_key not in p.form_keys:
@@ -82,6 +84,8 @@ def has_enrollment_options(school, form_key: str = "default") -> bool:
         school=school, is_active=True, is_deleted=False
     ).order_by("display_order", "name")
     for p in programs:
+        if school.unified_program_catalog and not p.public_forms_enabled:
+            continue
         if p.form_keys and form_key not in p.form_keys:
             continue
         has_any_sessions = p.sessions.filter(is_deleted=False).exists()
@@ -116,6 +120,8 @@ def _get_enrollment_option_groups(school, form_key: str = "default") -> list[dic
     ungrouped: list[dict] = [] # programs without sessions → flat options
 
     for p in programs:
+        if school.unified_program_catalog and not p.public_forms_enabled:
+            continue
         if p.form_keys and form_key not in p.form_keys:
             continue
 
@@ -197,7 +203,7 @@ def inject_db_opts_into_lead_fields(fields: list, school) -> list:
     if not field_key or not fields:
         return fields
     db_opts = get_program_options(school)
-    if not db_opts:
+    if not db_opts and not school.unified_program_catalog:
         return fields
     result = copy.deepcopy(fields)
     for field in result:
@@ -246,6 +252,10 @@ def resolve_submission_program_and_session(school, data: dict, strict: bool = Tr
         filters = {"pk": session_pk, "program__school": school, "is_deleted": False}
         if strict:
             filters["is_active"] = True
+            if school.unified_program_catalog:
+                filters["program__public_forms_enabled"] = True
+                filters["program__is_active"] = True
+                filters["program__is_deleted"] = False
         try:
             session = SchoolSession.objects.select_related("program").get(**filters)
             return session.program, session
@@ -261,6 +271,8 @@ def resolve_submission_program_and_session(school, data: dict, strict: bool = Tr
     if strict:
         filters["is_active"] = True
         filters["is_deleted"] = False
+        if school.unified_program_catalog:
+            filters["public_forms_enabled"] = True
     try:
         program = SchoolProgram.objects.get(**filters)
         return program, None

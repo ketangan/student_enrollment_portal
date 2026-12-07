@@ -327,7 +327,9 @@ def load_school_config(school_slug: str) -> Optional[SchoolConfig]:
         return None
 
     with path.open("r", encoding="utf-8") as f:
-        raw = yaml.safe_load(f) or {}
+        # Use the equivalent safe C parser when installed; do not cache mutable
+        # school settings or delay operator configuration changes.
+        raw = yaml.load(f, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
 
     return SchoolConfig(raw=raw)
 

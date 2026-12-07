@@ -3,6 +3,14 @@
 
 {% block page_title %}Dashboard{% endblock %}
 
+{% block extra_css %}
+{% if school_agenda_editor %}
+<link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261201-square-panels">
+<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261206-session-navigation">
+{% include 'scheduling/date_picker_assets.html' %}
+{% endif %}
+{% endblock %}
+
 {% block content %}
   <main class="dash-main">
 
@@ -120,6 +128,10 @@
 {% endblock %}
 
 {% block extra_js %}
+  {% if school_agenda_editor %}
+  <div class="booking-admin">{% include 'scheduling/calendar_editor_dialog.html' %}</div>
+  {% include 'scheduling/session_editor_assets.html' %}
+  {% endif %}
   <script>
     var APPLY_URL = "{{ apply_url|escapejs }}";
 

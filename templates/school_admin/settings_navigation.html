@@ -6,6 +6,6 @@
     {% include 'school_admin/settings_tab.html' with key='billing' label='Billing' %}
   {% endif %}
   {% if has_forms_settings %}{% include 'school_admin/settings_tab.html' with key='forms' label='Forms' %}{% endif %}
-  {% if scheduling_entry.simplified %}<a class="settings-tab{% if active_tab == 'programs' %} active{% endif %}" href="{{ scheduling_entry.programs_url }}" {% if active_tab == 'programs' %}aria-current="page"{% endif %}>Programs</a>{% endif %}
+  {% if scheduling_entry.simplified and not school.unified_program_catalog %}<a class="settings-tab{% if active_tab == 'programs' %} active{% endif %}" href="{{ scheduling_entry.programs_url }}" {% if active_tab == 'programs' %}aria-current="page"{% endif %}>Programs</a>{% endif %}
   {% if scheduling_entry %}{% include 'school_admin/settings_tab.html' with key='scheduling' label='Scheduling' %}{% endif %}
 </nav>

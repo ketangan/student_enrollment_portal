@@ -48,6 +48,9 @@ def password_change(request, school_slug):
 
 
 def _context(request, profile, role, active_nav):
+    from .terminology import staff_terms
+    if profile.school.activity_tracking_enabled:
+        request._booking_activity_profile = profile
     from core.services.billing_access import billing_role
     from .messaging import preview_enabled
     from .experience_demo.config import available, configuration, customer_demo_url
@@ -66,6 +69,7 @@ def _context(request, profile, role, active_nav):
         "can_edit_sessions": has_permission(role, "sessions.edit"),
         "active_nav": active_nav,
     }
+    context["staff_terms"] = staff_terms(profile.school)
     context["school_wide_access"] = not location_restricted(profile)
     context["can_view_access"] &= context["school_wide_access"]
     if location_restricted(profile):
@@ -82,6 +86,8 @@ def _context(request, profile, role, active_nav):
     policies = school_policy(profile.school)
     policy = policies["navigation"]
     context["school_policy"] = policy
+    from .room_policy import policy as room_policy
+    context['room_management'] = bool(room_policy(profile))
     context["school_workflows"] = policies["workflows"]
     context["attendance_enabled"] = "attendance" in policies["workflows"]["optional_features"]
     context["family_management_enabled"] = "family_management" in policies["workflows"]["optional_features"]
@@ -236,8 +242,9 @@ def access_list(request, school_slug):
 def locations(request, school_slug):
     profile, role = require_location_access(request.user, school_slug)
     context = _context(request, profile, role, "locations")
+    room_prefetch = Prefetch('rooms', queryset=records(profile, 'rooms').filter(is_active=True)) if context['room_management'] else 'rooms'
     context["locations"] = list(context["location_filter"].filter(
-        records(profile, "locations"), "pk").prefetch_related("rooms"))
+        records(profile, "locations"), "pk").prefetch_related(room_prefetch))
     context["room_count"] = sum(len(location.rooms.all()) for location in context["locations"])
     editors = [key for key in ("new_location", "edit_location", "edit_room", "new_room") if key in request.GET]
     if len(editors) > 1 or (request.method == "POST" and not editors):
@@ -259,6 +266,10 @@ def locations(request, school_slug):
         location_pk = new_room_location or (form.instance.location_id if kind == "rooms" else pk)
         if location_pk and location_pk not in {item.pk for item in context["locations"]}:
             raise Http404
+        if kind == 'rooms' and context['room_management'] and request.method == 'GET':
+            destination = reverse('scheduling:room_edit', args=[school_slug, pk]) if pk else (
+                reverse('scheduling:room_new', args=[school_slug]) + f'?room_location={new_room_location}')
+            return redirect(destination)
         if request.method == "POST":
             data = request.POST.copy()
             if new_room_location:
@@ -367,6 +378,9 @@ def setup_edit(request, school_slug, kind, pk=None, offering_pk=None):
             if kind in {"workshops", "sessions"}:
                 offering_id = form.instance.pk if kind == "workshops" else form.instance.offering_id
                 return redirect("scheduling:workshop_detail", school_slug=school_slug, pk=offering_id)
+            from .room_policy import policy as room_policy
+            if kind == 'rooms' and room_policy(profile):
+                return redirect(reverse('scheduling:school_rooms', args=[school_slug]) + f'?room={form.instance.pk}')
             return redirect("scheduling:locations", school_slug=school_slug)
     else:
         form = build_form(profile, kind, pk=pk, offering_pk=offering_pk)
@@ -383,6 +397,10 @@ def setup_edit(request, school_slug, kind, pk=None, offering_pk=None):
         context["parties_return_url"] = f"{parties_url}?location={form.instance.location_id}"
     context.update(form=form, kind=kind, editing=bool(pk), party_setup=kind == "party_packages", entity_label={"locations": "location", "rooms": "room", "workshops": "workshop", "sessions": "session", "party_packages": "party package"}[kind])
     context["calendar_editor"] = calendar_editor
+    if kind == 'rooms' and context['room_management']:
+        context['return_url'] = reverse('scheduling:school_rooms', args=[school_slug])
+        return render(request, 'scheduling/school/room_form.html', context,
+            status=400 if request.method == 'POST' else 200)
     if context["simplified_school"]:
         route, kwargs, label = "locations", {"school_slug": school_slug}, "Rooms"
         if kind == "workshops":

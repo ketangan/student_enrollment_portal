@@ -9,7 +9,8 @@
     <div class="dash-no-data">Your saved location is no longer available. <a href="{{ school_schedule_url }}?location=">Choose a location</a></div>
   {% else %}
     {% for event in school_agenda %}
-    <a class="dash-activity-item" href="{{ event.url }}" style="color:inherit;text-decoration:none;min-height:44px;" aria-label="Open {{ event.title }} details">
+    {% if event.editor_url %}<button type="button" class="dash-activity-item session-agenda-button" data-session-editor-url="{{ event.editor_url }}" aria-label="Open {{ event.title }} details">
+    {% else %}<a class="dash-activity-item" href="{{ event.url }}" style="color:inherit;text-decoration:none;min-height:44px;" aria-label="Open {{ event.title }} details">{% endif %}
       <div class="dash-activity-body">
         <div class="dash-activity-who" title="{{ event.title }}">{{ event.title }}</div>
         <div class="dash-activity-what">{{ event.kind }} &middot; {{ event.location.name }}{% if event.person %} &middot; {{ event.person }}{% endif %}</div>
@@ -17,7 +18,7 @@
         <div class="dash-activity-when"><time datetime="{{ start|date:'c' }}">{{ start|date:'D, M j, Y, g:i A' }}</time> to {% if start.date != end.date %}{{ end|date:'M j, Y' }} {% endif %}{{ end|date:'g:i A' }}</div>
         {% endwith %}{% endtimezone %}
       </div>
-    </a>
+    {% if event.editor_url %}</button>{% else %}</a>{% endif %}
     {% empty %}<div class="dash-no-data">No upcoming lessons or classes.</div>{% endfor %}
   {% endif %}
 </section>

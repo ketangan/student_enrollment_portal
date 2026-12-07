@@ -477,8 +477,8 @@ admin:
         status: lost
 leads:
   form_title: Book a Trial Lesson
-  form_description: Share your interest in a trial lesson.
-  cta_text: Choose a teacher
+  form_description: "Fill out this quick form and we'll redirect you to schedule your 30-minute trial lesson ({{slot:trial_lesson_fee}}) on our booking system. A spot is not confirmed until you complete scheduling."
+  cta_text: "Continue to Scheduling →"
   success_message: We've received your information — we look forward to meeting you
     at your trial lesson!
   confirmation_enabled: false
@@ -488,9 +488,13 @@ leads:
   name_field_key: student_name
   booking_instrument_field: instrument
   booking_subjects: {piano: Piano, violin: Violin, viola: Viola, cello: Cello}
-  redirect_url: ''
+  redirect_url: '{{slot:booking_url_default}}'
   redirect_url_field: instrument
-  redirect_url_map: {}
+  redirect_url_map:
+    piano: '{{slot:booking_url_piano}}'
+    violin: '{{slot:booking_url_violin}}'
+    viola: '{{slot:booking_url_viola}}'
+    cello: '{{slot:booking_url_cello}}'
   fields:
   - key: student_name
     label: Student Name
@@ -528,18 +532,35 @@ capacity:
     viola: 10
     cello: 10
 scheduling:
+  terminology:
+    instructor: Instructor
+    instructors: Instructors
+  rooms:
+    enabled: true
+    opens: '08:00'
+    closes: '22:00'
   calendar:
+    display:
+      start_hour: 9
+      end_hour: 18
+      slot_height: 36
+      scroll_outside_hours_only: true
     labels:
       offerings: Lessons
       session: Lesson
       reservation: Booking
+      recurring: Private lesson
   navigation:
     layout: school
+    compact_schedule: true
+    schedule_sections: true
     features: [lessons, workshops, reservations]
     simplified: true
     single_location: true
     public_page_enabled: false
   workflows:
+    session_editor: true
+    open_trial_booking: true
     lesson_self_booking: true
     demo_trial_checkout: true
     demo_trial_emails: true
@@ -551,7 +572,6 @@ scheduling:
     reschedule_reason_required: false
     class_setup: schedule
 review_setup:
-  trial_fee_cents: 3000
   trial_duration_minutes: 30
   trials:
     - {student: 'Nora Ellis', contact: 'Jamie Ellis', email: 'nora-trial@example.invalid', teacher: 'Emily Moore', instrument: Violin, time: '16:00', starts_in_days: 4}
@@ -590,6 +610,7 @@ provisioning:
     ai_summary_enabled: false
 demo_seed:
   include_scheduling: false
+  unified_program_catalog: true
   # Installed explicitly by prepare_school_review, not ordinary enrollment provisioning.
   timezone: America/Los_Angeles
   location: South Bay Music Conservatory
@@ -597,31 +618,31 @@ demo_seed:
   teachers:
     - name: Emily Moore
       room: Studio 1
-      services: [{name: 'Violin lesson', subject: Violin, duration_minutes: 60}]
+      services: [{name: 'Violin lesson', subject: Violin, program_code: violin, duration_minutes: 60}]
       availability: [{weekday: 0, start: '14:00', end: '18:00'}]
     - name: Milaena Martinez
       room: Studio 2
-      services: [{name: 'Piano lesson', subject: Piano, duration_minutes: 60}]
+      services: [{name: 'Piano lesson', subject: Piano, program_code: piano, duration_minutes: 60}]
       availability: [{weekday: 1, start: '14:00', end: '18:00'}]
     - name: Luke Santonastaso
       room: Studio 3
-      services: [{name: 'Violin lesson', subject: Violin, duration_minutes: 60}]
+      services: [{name: 'Violin lesson', subject: Violin, program_code: violin, duration_minutes: 60}]
       availability: [{weekday: 2, start: '14:00', end: '18:00'}]
     - name: Sarah Wilkinson
       room: Studio 4
       services:
-        - {name: 'Violin lesson', subject: Violin, duration_minutes: 60}
-        - {name: 'Viola lesson', subject: Viola, duration_minutes: 60}
+        - {name: 'Violin lesson', subject: Violin, program_code: violin, duration_minutes: 60}
+        - {name: 'Viola lesson', subject: Viola, program_code: viola, duration_minutes: 60}
       availability: [{weekday: 3, start: '14:00', end: '18:00'}]
     - name: Jennifer Wu
       room: Studio 5
       services:
-        - {name: 'Viola lesson', subject: Viola, duration_minutes: 60}
-        - {name: 'Violin lesson', subject: Violin, duration_minutes: 60}
+        - {name: 'Viola lesson', subject: Viola, program_code: viola, duration_minutes: 60}
+        - {name: 'Violin lesson', subject: Violin, program_code: violin, duration_minutes: 60}
       availability: [{weekday: 4, start: '14:00', end: '18:00'}]
     - name: Benton Preciado
       room: Studio 6
-      services: [{name: 'Cello lesson', subject: Cello, duration_minutes: 60}]
+      services: [{name: 'Cello lesson', subject: Cello, program_code: cello, duration_minutes: 60}]
       availability: [{weekday: 5, start: '10:00', end: '14:00'}]
   admin_username: sbmc_review_admin
   registration_email_field: guardian_email

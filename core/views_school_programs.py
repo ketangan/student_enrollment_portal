@@ -39,6 +39,8 @@ def _next_display_order(school) -> int:
 
 
 def _settings_url(school) -> str:
+    if school.unified_program_catalog:
+        return reverse("school_settings", kwargs={"school_slug": school.slug}) + "?tab=forms"
     from scheduling.school_navigation import navigation_policy
     from scheduling.models import SchedulingProfile
     if navigation_policy(school)["simplified"] and SchedulingProfile.objects.filter(school=school, enabled=True).exists():
@@ -62,7 +64,7 @@ def school_program_create_view(request, school_slug: str):
     settings_url = _settings_url(school)
 
     errors = {}
-    values = {"name": "", "capacity": "", "auto_enroll": False, "waitlist_enabled": False}
+    values = {"name": "", "capacity": "", "auto_enroll": False, "waitlist_enabled": False, "public_forms_enabled": False}
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
@@ -72,6 +74,7 @@ def school_program_create_view(request, school_slug: str):
 
         values = {
             "name": name,
+            "public_forms_enabled": request.POST.get("public_forms_enabled") == "1",
             "capacity": capacity_raw,
             "auto_enroll": auto_enroll,
             "waitlist_enabled": waitlist_enabled,
@@ -100,6 +103,7 @@ def school_program_create_view(request, school_slug: str):
                 auto_enroll=auto_enroll,
                 waitlist_enabled=waitlist_enabled,
                 display_order=display_order,
+                public_forms_enabled=values["public_forms_enabled"] if school.unified_program_catalog else True,
             )
             log_admin_audit(
                 request=request,
@@ -141,6 +145,7 @@ def school_program_edit_view(request, school_slug: str, program_id: int):
     errors = {}
     values = {
         "name": program.name,
+        "public_forms_enabled": program.public_forms_enabled,
         "capacity": str(program.capacity) if program.capacity is not None else "",
         "auto_enroll": program.auto_enroll,
         "waitlist_enabled": program.waitlist_enabled,
@@ -154,6 +159,7 @@ def school_program_edit_view(request, school_slug: str, program_id: int):
 
         values = {
             "name": name,
+            "public_forms_enabled": request.POST.get("public_forms_enabled") == "1",
             "capacity": capacity_raw,
             "auto_enroll": auto_enroll,
             "waitlist_enabled": waitlist_enabled,
@@ -186,6 +192,10 @@ def school_program_edit_view(request, school_slug: str, program_id: int):
                 changed_fields["waitlist_enabled"] = {"old": program.waitlist_enabled, "new": waitlist_enabled}
 
             program.name = name
+            if school.unified_program_catalog:
+                if program.public_forms_enabled != values["public_forms_enabled"]:
+                    changed_fields["public_forms_enabled"] = {"old": program.public_forms_enabled, "new": values["public_forms_enabled"]}
+                program.public_forms_enabled = values["public_forms_enabled"]
             program.capacity = capacity
             program.auto_enroll = auto_enroll
             program.waitlist_enabled = waitlist_enabled

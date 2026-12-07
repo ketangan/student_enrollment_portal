@@ -1,0 +1,78 @@
+{% extends 'scheduling/base.html' %}{% load static %}
+{% block title %}{{ editor_title }}{% endblock %}
+{% block content %}
+<section data-calendar-editor class="lesson-session-editor">
+  <h2>{{ editor_title }}</h2>
+  <form method="post" data-lesson-session-editor data-read-only="{{ read_only|yesno:'true,false' }}" data-teacher-placeholder="Choose {{ staff_terms.singular_lower }}..." data-editing="{{ editing|yesno:'true,false' }}" data-format="{{ session_format }}" novalidate>
+    {% csrf_token %}{{ form.revision }}{{ form.student }}{{ form.enrollment }}
+    {% if session_format == 'group' %}{{ form.roster }}{{ form.change_token }}{{ form.review_token }}{{ group_roster|json_script:'group-roster-data' }}{% endif %}
+    {{ form.date_limits|json_script:'session-date-limits' }}
+    <div class="session-form-error" role="alert" {% if not form.non_field_errors %}hidden{% endif %}>{{ form.non_field_errors|join:' ' }}</div>
+    {% if read_only %}<p role="status">This session is read-only.</p>{% endif %}
+    <fieldset class="session-editor-body" {% if read_only %}disabled{% endif %}>
+      <fieldset class="program-choices"><legend>Lesson type</legend>{{ form.service }}{% include 'scheduling/school/session_field_error.html' with field=form.service %}</fieldset>
+      {% if session_format == 'group' %}
+      <div><label for="{{ form.name.id_for_label }}">Class name</label>{{ form.name }}{% include 'scheduling/school/session_field_error.html' with field=form.name %}</div>
+      <section class="session-student">
+        <h3>Enrolled students <span data-group-count>{% if read_only %}{{ readonly_occupied }} of {{ form.capacity.value }}{% endif %}</span></h3>
+        {% include 'scheduling/school/session_field_error.html' with field=form.roster %}
+        <progress data-group-capacity value="{% if read_only %}{{ readonly_occupied }}{% else %}0{% endif %}" max="{% if read_only %}{{ form.capacity.value }}{% else %}1{% endif %}" aria-label="Occupied places"></progress>
+        <div data-group-roster aria-live="polite"></div>
+        {% if read_only %}{% for student in group_roster %}<p><strong>{{ student.name }}</strong> {{ student.email }}</p>{% empty %}<p>No students assigned.</p>{% endfor %}{% endif %}
+        <label for="session-student-query">Add students</label>
+        <input type="search" id="session-student-query" placeholder="Search name or email" autocomplete="off" aria-controls="session-student-results">
+        <button type="button" class="session-text-action" data-show-students>Show students</button>
+        <div id="session-student-results" data-student-results hidden aria-live="polite"></div>
+        <button type="button" data-more-students hidden>Load more</button>
+      </section>
+      {% else %}
+      <section class="session-student">
+        <h3>Student{% if not selected_student %} <span>Optional</span>{% endif %}</h3>
+        {% include 'scheduling/school/session_field_error.html' with field=form.student %}{% include 'scheduling/school/session_field_error.html' with field=form.enrollment %}
+        <div data-selected-student {% if not selected_student %}hidden{% endif %}>
+          <div><strong data-student-name>{{ selected_student.name }}</strong><span data-student-email>{{ selected_student.household.email }}</span></div>
+          <button type="button" data-change-student>Change</button>
+        </div>
+        <div data-student-search {% if selected_student %}hidden{% endif %}>
+          <label for="session-student-query">Student</label>
+          <input type="search" id="session-student-query" placeholder="Search name or email" autocomplete="off" aria-controls="session-student-results">
+          <button type="button" class="session-text-action" data-show-students>Show students</button>
+          <div id="session-student-results" data-student-results hidden aria-live="polite"></div>
+          <button type="button" data-more-students hidden>Load more</button>
+          <button type="button" class="session-text-action" data-cancel-student-change hidden>Cancel change</button>
+        </div>
+      </section>
+      {% endif %}
+      <div class="session-two-columns">
+        <div><label for="{{ form.teacher.id_for_label }}">{{ staff_terms.singular }}</label>{{ form.teacher }}{% include 'scheduling/school/session_field_error.html' with field=form.teacher %}</div>
+        <div><label for="{{ form.room.id_for_label }}">Room</label>{{ form.room }}{% include 'scheduling/school/session_field_error.html' with field=form.room %}</div>
+      </div>
+      {% if form.location.is_hidden %}{{ form.location }}{% else %}<div><label for="{{ form.location.id_for_label }}">Location</label>{{ form.location }}</div>{% endif %}{% include 'scheduling/school/session_field_error.html' with field=form.location %}
+      <section class="session-schedule">
+        <h3>Schedule</h3>
+        <div class="session-two-columns">
+          <div><label for="{{ form.first_date.id_for_label }}">Starts on</label>{{ form.first_date }}{% include 'scheduling/school/session_field_error.html' with field=form.first_date %}</div>
+          <div><label for="{{ form.start_time.id_for_label }}">Time</label>{{ form.start_time }}{% include 'scheduling/school/session_field_error.html' with field=form.start_time %}</div>
+          <div><label for="{{ form.duration_minutes.id_for_label }}">Duration (min)</label><div class="class-duration">{{ form.duration_minutes }}<span aria-hidden="true">min</span></div>{% include 'scheduling/school/session_field_error.html' with field=form.duration_minutes %}<span data-finish-time class="session-muted" aria-live="polite"></span></div>
+          {% if session_format == 'group' %}<div><label for="{{ form.capacity.id_for_label }}">Max students</label>{{ form.capacity }}{% include 'scheduling/school/session_field_error.html' with field=form.capacity %}</div>{% endif %}
+        </div>
+        <div class="session-two-columns" {% if editing %}hidden{% endif %}>
+          <div><label for="{{ form.repeats.id_for_label }}">Repeats</label>{{ form.repeats }}{% include 'scheduling/school/session_field_error.html' with field=form.repeats %}</div>
+          <div data-repeat-only hidden><label for="{{ form.last_date.id_for_label }}">End date</label>{{ form.last_date }}{% include 'scheduling/school/session_field_error.html' with field=form.last_date %}</div>
+        </div>
+        <div data-repeat-only hidden>
+          <fieldset class="session-weekdays"><legend>Repeat on</legend>{{ form.weekdays }}{% include 'scheduling/school/session_field_error.html' with field=form.weekdays %}</fieldset>
+          <details class="session-date-preview"><summary><strong data-session-count>Sessions</strong><span>See dates</span></summary><ol data-preview-dates></ol></details>
+        </div>
+        <p data-resource-status class="session-muted" role="status"></p>
+        {% if group_series %}<p class="session-muted">Part of a recurring series. Changes apply only to this session.</p>{% endif %}
+        {% if group_review %}<section role="alert"><h3>Review schedule change</h3><p>{{ group_review.count }} existing booking{{ group_review.count|pluralize }} will move to the selected time. No emails will be sent.</p><ul>{% for row in group_review.rows %}<li>{{ row.name }} ({{ row.quantity }} place{{ row.quantity|pluralize }})</li>{% endfor %}</ul><p>Save changes again to confirm.</p></section>{% endif %}
+      </section>
+    </fieldset>
+    <footer class="session-editor-footer">
+      {% if editing and not read_only %}<a class="button session-cancel" data-calendar-load href="{{ cancel_url }}">Cancel session</a>{% endif %}
+      <div><button type="button" data-calendar-close>{% if read_only %}Close{% else %}Cancel{% endif %}</button>{% if not read_only %}<button class="primary" type="submit" data-save-session>{% if editing %}Save changes{% else %}Create session{% endif %}</button>{% endif %}</div>
+    </footer>
+  </form>
+</section>
+{% endblock %}

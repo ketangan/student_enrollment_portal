@@ -290,7 +290,10 @@ def test_migration_upgrade_preserves_legacy_bindings_and_enrollment_school():
     from django.db.migrations.executor import MigrationExecutor
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
-    old = [("scheduling", "0051_workshop_price")]
+    # Live Square accounts were supported before multiple sellers. Rolling back
+    # scheduling alone can also roll payments back to its test-only schema.
+    old = [("scheduling", "0051_workshop_price"),
+           ("payments", "0010_remove_paymentaccount_payment_account_test_only_and_more")]
     try:
         executor.migrate(old)
         # Other apps remain migrated; use the state actually present in the DB.

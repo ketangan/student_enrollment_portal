@@ -90,7 +90,7 @@ def test_customer_footer_returns_to_workshops_not_prototypes_from_every_step(dem
     handoff = browser.get(checkout.url)
     assert browser.post(checkout.url, {"action": "complete"}).status_code == 302
     confirmation = browser.get(checkout.url)
-    link = f'<a href="{url("start")}" target="_top">Back to workshops</a>'
+    link = f'<a href="{url("start")}" target="_top"><span aria-hidden="true">&larr;</span> Back to workshops</a>'
     html = SimpleTestCase()
     for response in (start, choice, review, handoff, confirmation):
         assert response.status_code == 200

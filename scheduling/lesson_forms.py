@@ -30,6 +30,16 @@ class TeacherForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from .terminology import staff_message
+        for name in ('login_username', 'login_verified'):
+            self.fields[name].label = staff_message(self.instance.profile.school, self.fields[name].label)
+            self.fields[name].help_text = staff_message(self.instance.profile.school, self.fields[name].help_text)
+        if self.instance.profile.school.unified_program_catalog:
+            from .teacher_formats import CHOICES
+            self.fields['email'] = forms.EmailField(required=False, label='Email', initial=self.instance.email)
+            self.fields['formats'] = forms.MultipleChoiceField(choices=CHOICES,
+                widget=forms.CheckboxSelectMultiple(), label='Formats',
+                initial=[key for key, _ in CHOICES if getattr(self.instance, f'allows_{key}')])
         from .school_navigation import school_policy
         policy = school_policy(self.instance.profile.school)
         if policy["navigation"]["simplified"]:
@@ -49,6 +59,12 @@ class TeacherForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if 'formats' in data:
+            from .teacher_formats import CHOICES
+            for key, _ in CHOICES:
+                setattr(self.instance, f'allows_{key}', key in data['formats'])
+        if 'email' in data:
+            self.instance.email = data['email']
         if "login_username" not in self.fields:
             return data
         username = data.get("login_username", "")
@@ -57,13 +73,23 @@ class TeacherForm(forms.ModelForm):
             account = get_user_model().objects.filter(username=username, is_active=True).first()
             if account is None or LessonTeacher.objects.filter(profile=self.instance.profile,
                     login_user=account).exclude(pk=self.instance.pk).exists():
-                self.add_error("login_username", "Choose an active account not already assigned to another teacher in this school.")
+                from .terminology import staff_message
+                self.add_error("login_username", staff_message(self.instance.profile.school, "Choose an active account not already assigned to another teacher in this school."))
                 return data
             if account.pk != self.instance.login_user_id and not data.get("login_verified"):
-                self.add_error("login_verified", "Verify the account holder before granting teacher access.")
+                from .terminology import staff_message
+                self.add_error("login_verified", staff_message(self.instance.profile.school, "Verify the account holder before granting teacher access."))
                 return data
         self.instance.login_user = account
         return data
+
+    def _save_m2m(self):
+        super()._save_m2m()
+        if "programs" in self.cleaned_data:
+            from .program_catalog import adapter
+            # Archiving a program must not erase its existing teacher assignments.
+            archived = list(self.instance.services.filter(program__is_active=False))
+            self.instance.services.set(archived + [adapter(self.instance.profile, p) for p in self.cleaned_data["programs"]])
 
 
 class AvailabilityForm(forms.ModelForm):
@@ -114,6 +140,7 @@ class ServiceTeacherSelect(forms.Select):
 
 
 class SeriesForm(forms.Form):
+    date_errors_on_fields = False
     student = forms.ModelChoiceField(queryset=LessonStudent.objects.none())
     service = forms.ModelChoiceField(queryset=LessonService.objects.none(),
         widget=forms.Select(attrs={"data-lesson-service": ""}))
@@ -124,20 +151,32 @@ class SeriesForm(forms.Form):
     first_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     last_date = forms.DateField(label="Last date (inclusive)", widget=forms.DateInput(attrs={"type": "date"}))
     start_time = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}))
+    duration_minutes = forms.IntegerField(min_value=10, max_value=180, initial=60, label="Duration (minutes)")
     interval_weeks = forms.TypedChoiceField(label="Repeats", choices=[(1, "Every week"), (2, "Every two weeks")], coerce=int)
 
     def __init__(self, *args, profile, **kwargs):
         super().__init__(*args, **kwargs)
+        self.profile = profile
+        from .terminology import label_teacher_field
+        label_teacher_field(self, profile.school)
         self.fields["student"].queryset = LessonStudent.objects.filter(household__profile=profile).select_related("household")
         self.fields["service"].queryset = LessonService.objects.filter(profile=profile, is_active=True)
         self.fields["teacher"].queryset = LessonTeacher.objects.filter(profile=profile, is_active=True).prefetch_related("services")
+        from .teacher_formats import eligible_teachers
+        self.fields['teacher'].queryset = eligible_teachers(self.fields['teacher'].queryset, profile, 'private')
         self.fields["location"].queryset = Location.objects.filter(profile=profile)
         self.fields["room"].queryset = Room.objects.filter(location__profile=profile).select_related("location")
+        from .program_catalog import enabled, configure_choice
+        configure_choice(self.fields["service"], profile)
+        from .room_policy import configure_rooms
+        configure_rooms(self, profile)
+        if not enabled(profile):
+            self.fields.pop("duration_minutes")
 
         from .school_navigation import school_policy
         navigation = school_policy(profile.school)["navigation"]
         if navigation["simplified"]:
-            self.fields["service"].label = "Lesson type"
+            self.fields["service"].label = "Program" if enabled(profile) else "Lesson type"
             for name in ("service", "teacher", "location", "room"):
                 options = list(self.fields[name].queryset[:2])
                 if len(options) == 1:
@@ -151,12 +190,24 @@ class SeriesForm(forms.Form):
             return data
         first, last = data["first_date"], data["last_date"]
         today = timezone.localdate(timezone=ZoneInfo(data["location"].timezone_name))
-        if first < today or last < first or last > today + timedelta(days=180):
+        date_errors = []
+        if first < today:
+            date_errors.append(("first_date", f"Start date is in the past. Choose {today:%b %d, %Y} or later."))
+        if last < first:
+            date_errors.append(("last_date", "End date must be on or after the start date."))
+        if last > today + timedelta(days=180):
+            date_errors.append(("last_date", f"End date must be on or before {today + timedelta(days=180):%b %d, %Y} (180 days from today)."))
+        if date_errors and self.date_errors_on_fields:
+            for field, message in date_errors:
+                self.add_error(field, message)
+            return data
+        if date_errors:
             raise forms.ValidationError("Choose a future schedule ending within 180 days. The last date must not precede the first.")
         if data["room"] and data["room"].location_id != data["location"].pk:
             raise forms.ValidationError("Choose a room at the selected location.")
         if not data["teacher"].services.filter(pk=data["service"].pk).exists():
-            self.add_error("teacher", "Choose a teacher who offers this lesson type.")
+            from .terminology import staff_message
+            self.add_error("teacher", staff_message(self.profile.school, "Choose a teacher who offers this lesson type."))
         return data
 
 

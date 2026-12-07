@@ -5,7 +5,7 @@
 {% if simplified_school %}
 {% include 'scheduling/school/camp_detail.html' %}
 {% else %}
-<a class="back-link" href="{% url 'scheduling:camps' school_slug=business.slug %}">{% if simplified_school %}<i data-lucide="arrow-left" aria-hidden="true"></i>{% endif %}All camps</a>
+<a class="back-link" href="{% url 'scheduling:camps' school_slug=business.slug %}"><i data-lucide="arrow-left" aria-hidden="true"></i>All camps</a>
 <div class="section-heading"><div><h2>{{ camp.name }}</h2><p>{{ camp.offering.location.name }} &middot; {{ dates|length }} sessions</p></div><div class="actions"><span class="status{% if not camp.is_open %} inactive{% endif %}">{% if camp.is_open %}Registration open{% else %}Registration closed{% endif %}</span>{% if can_edit_setup %}<a class="button" href="{% url 'scheduling:camp_edit' school_slug=business.slug offering_pk=camp.offering_id pk=camp.pk %}">Edit camp</a>{% endif %}</div></div>
 <p>{{ camp.description|linebreaksbr }}</p>
 <dl class="details"><div><dt>Full camp / participant</dt><dd>${{ camp.price|floatformat:2 }} USD</dd></div><div><dt>Deposit / participant</dt><dd>{% if camp.deposit %}${{ camp.deposit|floatformat:2 }}{% else %}Full payment{% endif %}</dd></div><div><dt>Places left across all dates</dt><dd>{{ remaining }}</dd></div><div><dt>Payment method</dt><dd>{% if camp.online %}Online payment{% else %}Pay at the studio{% endif %}</dd></div></dl>

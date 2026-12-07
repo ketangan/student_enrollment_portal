@@ -33,7 +33,7 @@ def test_configured_trial_examples_are_repeatable_and_not_paid_or_sent(mailoutbo
     prepare(with_trials=True)
     rows = LessonBooking.objects.filter(series__profile__school=school).select_related('order')
     assert rows.count() == 3
-    assert {row.series.student.name for row in rows} == {'Nora Ellis', 'Leo Bennett', 'Maya Chen'}
+    assert {row.booked_student.name for row in rows} == {'Nora Ellis', 'Leo Bennett', 'Maya Chen'}
     assert all(row.order.total_cents == 3000 for row in rows)
     assert not mailoutbox
     prepare(with_trials=True)
@@ -62,7 +62,10 @@ def test_explicit_duration_refresh_is_scoped_repeatable_and_preserves_trials(mai
             row.save(update_fields=['ends_at'])
     LessonService.objects.filter(profile__school=school, name__in=['Piano lesson','Violin lesson','Viola lesson','Cello lesson']).update(duration_minutes=30)
     trials = list(LessonBooking.objects.filter(series__profile__school=school).values())
-    trial_dates = list(LessonOccurrence.objects.filter(series__self_booking__isnull=False).values())
+    trial_occurrences = LessonOccurrence.objects.filter(
+        series__profile__school=school, series__self_bookings__isnull=False).distinct()
+    trial_dates = list(trial_occurrences.values())
+    assert len(trial_dates) == 3
     prepare(refresh_lesson_durations=True, dry_run=True)
     assert regular.first().snapshot['duration_minutes'] == 30
     prepare(refresh_lesson_durations=True)
@@ -72,7 +75,7 @@ def test_explicit_duration_refresh_is_scoped_repeatable_and_preserves_trials(mai
     prepare(refresh_lesson_durations=True)
     assert list(LessonOccurrence.objects.filter(series__in=regular).values()) == before
     assert list(LessonBooking.objects.filter(series__profile__school=school).values()) == trials
-    assert list(LessonOccurrence.objects.filter(series__self_booking__isnull=False).values()) == trial_dates
+    assert list(trial_occurrences.values()) == trial_dates
     assert not mailoutbox
 
 
@@ -105,10 +108,19 @@ def test_review_setup_is_repeatable_and_preserves_existing_data(mailoutbox):
         subject='Preserve', body='<p>Existing wording</p>', is_active=False)
     prepare(dry_run=True)
     assert not SchedulingProfile.objects.filter(school=school).exists()
+    school.refresh_from_db()
+    assert not school.unified_program_catalog
     assert SchoolEmailTemplate.objects.filter(school=school).count() == 1
     prepare()
     school.refresh_from_db()
     assert school.use_email_branding and school.features.enable_email_branding
+    assert school.unified_program_catalog
+    from scheduling.models import LessonService
+    from scheduling.appointment_models import LessonBookingOffer
+    assert LessonService.objects.filter(profile__school=school).count() == 4
+    assert not LessonService.objects.filter(profile__school=school, program__isnull=True).exists()
+    assert not LessonBookingOffer.objects.filter(profile__school=school).exists()
+    assert SchedulingProfile.objects.get(school=school).trial_fee_cents == 3000
     assert school.email_body_font == 'manrope' and school.email_heading_font == 'playfair'
     assert LessonTeacher.objects.filter(profile__school=school).count() == 6
     assert not LessonTeacher.objects.filter(profile__school=school, login_user__isnull=False).exists()

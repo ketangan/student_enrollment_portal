@@ -78,6 +78,8 @@ class FutureAvailabilityForm(AvailabilityForm):
 
     def __init__(self, *args, profile, teacher=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from .terminology import label_teacher_field
+        label_teacher_field(self, profile.school)
         self.fields["teacher"].queryset = LessonTeacher.objects.filter(profile=profile, is_active=True)
         self.fields["location"].queryset = staff_locations(profile)
         if teacher:
@@ -227,6 +229,8 @@ def _save_availability_form(user, profile, form, pk):
 
 def time_off_form(profile, teacher, data=None):
     form = ClosureForm(data, instance=LessonClosure(teacher=teacher))
+    from .terminology import label_teacher_field
+    label_teacher_field(form, profile.school)
     form.fields["location"].queryset = staff_locations(profile)
     form.fields["teacher"].queryset = LessonTeacher.objects.filter(pk=teacher.pk, profile=profile)
     form.fields["teacher"].disabled = True

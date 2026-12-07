@@ -35,16 +35,18 @@ def payload(notice):
         return {'subject': notice.subject, 'body': notice.body}
     booking = notice.booking
     series = booking.series
-    item = series.occurrences.get()
-    stamp = item.starts_at.astimezone(ZoneInfo(series.snapshot['timezone']))
+    item = booking.booked_occurrence
+    snapshot = booking.booked_snapshot
+    from .terminology import staff_terms
+    stamp = item.starts_at.astimezone(ZoneInfo(snapshot['timezone']))
     end = item.ends_at.astimezone(stamp.tzinfo)
     text = ('Your trial lesson is booked.' if notice.event_key == 'confirmed' else
         'Your payment was received, but this time could not be confirmed. Please contact the school.')
     # No browser-bound receipt URL: it cannot be opened from another email client.
     return {'subject': notice.subject, 'body': str(format_html('<p>Hi {},</p><p>{}</p>', booking.contact_name, text)),
         'email_layout': {**brand(series.profile.school), 'heading': notice.subject,
-            'details': [('Student', series.snapshot['student']), ('Instrument', series.service.subject),
-                ('Teacher', series.snapshot['teacher']), ('Location', series.snapshot['location']),
+            'details': [('Student', snapshot['student']), ('Instrument', snapshot.get('subject', series.service.subject)),
+                (staff_terms(series.profile.school)['singular'], snapshot['teacher']), ('Location', snapshot['location']),
                 ('Date', stamp.strftime('%A, %B %d, %Y')),
                 ('Time', f'{stamp:%I:%M %p} - {end:%I:%M %p %Z}')],
             'paragraphs': [], 'actions': []}}
@@ -59,8 +61,8 @@ def deliverable(message):
     expected = 'scheduled' if notice.event_key == 'confirmed' else 'review'
     return (enabled(booking.series.profile) and message.profile_id == booking.series.profile_id
         and notice.recipient == message.recipient == booking.contact_email
-        and booking.series.occurrences.filter(state=expected).exists()
-        and (expected == 'review' or booking.series.occurrences.filter(starts_at__gt=timezone.now()).exists()))
+        and booking.booking_state == expected
+        and (expected == 'review' or booking.booked_occurrence.starts_at > timezone.now()))
 
 
 @transaction.atomic

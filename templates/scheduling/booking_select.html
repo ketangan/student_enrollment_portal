@@ -11,16 +11,16 @@
 {% if intake %}
 {% include 'scheduling/appointments/trial_calendar.html' %}
 {% else %}
-{% if staff_trial %}{% url 'scheduling:staff_lesson_trials' school_slug=business.slug as back_url %}{% include 'scheduling/school/back_link.html' with back_label='Trial lessons' %}{% else %}<a class="back-link" href="{% if family %}{% url 'scheduling:family_booking' school_slug=business.slug %}{% else %}{% url 'scheduling:lesson_trials' school_slug=business.slug %}{% endif %}">{% if simplified_trial %}All trials{% else %}All lessons{% endif %}</a>{% endif %}
+{% if staff_trial %}{% url 'scheduling:staff_lesson_trials' school_slug=business.slug as back_url %}{% include 'scheduling/school/back_link.html' with back_label='Trial lessons' %}{% else %}<a class="back-link" href="{% if family %}{% url 'scheduling:family_booking' school_slug=business.slug %}{% else %}{% url 'scheduling:lesson_trials' school_slug=business.slug %}{% endif %}"><span aria-hidden="true">&larr;</span> {% if simplified_trial %}All trials{% else %}All lessons{% endif %}</a>{% endif %}
 {% if staff_trial %}
 <div class="workshop-heading"><div><h1>{{ offer.title }}</h1></div></div>
 <section class="workshop-materials workshop-payment-summary" aria-label="Trial details">
-<dl><dt>Teacher</dt><dd>{{ offer.teacher }}</dd></dl>
-<dl><dt>Duration</dt><dd>{{ offer.service.duration_minutes }} minutes</dd></dl>
+<dl><dt>{{ staff_terms.singular }}</dt><dd>{{ offer.teacher }}</dd></dl>
+<dl><dt>Duration</dt><dd>{{ offer.lesson_duration }} minutes</dd></dl>
 {% if offer.room %}<dl><dt>Room</dt><dd>{{ offer.room.name }}</dd></dl>{% endif %}
 <dl><dt>Price</dt><dd>{% if offer.fee_cents %}${{ offer.price|floatformat:2 }} &middot; Pay at studio{% else %}Free{% endif %}</dd></dl>
 </section>
-{% else %}<h1>{{ offer.title }}</h1><p>{{ offer.teacher }} &middot; {{ offer.service.duration_minutes }} minutes &middot; {{ offer.location }}{% if offer.room %} &middot; {{ offer.room.name }}{% endif %}</p>
+{% else %}<h1>{{ offer.title }}</h1><p>{{ offer.teacher }} &middot; {{ offer.lesson_duration }} minutes &middot; {{ offer.location }}{% if offer.room %} &middot; {{ offer.room.name }}{% endif %}</p>
 <p>{% if offer.fee_cents %}<strong>${{ offer.price|floatformat:2 }}</strong>{% if not demo_trial %} &middot; Payment collected by the studio{% endif %}{% else %}Free lesson{% endif %}</p>
 {% endif %}
 {% if simplified_trial %}

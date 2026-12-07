@@ -183,6 +183,7 @@ class School(models.Model):
 
     # DB-driven programs: when set, this field key's options come from SchoolProgram records, not YAML.
     program_field_key = models.CharField(max_length=120, blank=True, default="")
+    unified_program_catalog = models.BooleanField(default=False)
 
     # Webhook token for external lead intake. Generate via ensure_lead_webhook_token(); never auto-set in save().
     lead_webhook_token = models.CharField(max_length=64, blank=True, default="")
@@ -478,6 +479,7 @@ class SchoolProgram(models.Model):
     """
     school = models.ForeignKey(School, on_delete=models.CASCADE, related_name="programs")
     name = models.CharField(max_length=255)
+    public_forms_enabled = models.BooleanField(default=True)
     # code matches Submission.data[program_field_key] — locked once any submission uses it
     code = models.CharField(max_length=120, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)

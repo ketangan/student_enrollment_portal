@@ -48,7 +48,7 @@ def revision(session, items):
     return digest({"session": {"start": str(session.starts_at), "end": str(session.ends_at),
         "room": session.room_id, "capacity": session.capacity, "published": session.is_published,
         "teacher": session.teacher_id, "lesson_service": session.lesson_service_id,
-        "canceled": str(session.canceled_at), "series": str(session.series_id)}, "bookings": [{"id": item.pk, "state": item.state,
+        "canceled": str(session.canceled_at), "series": str(session.series_id), "class_name": session.class_name}, "bookings": [{"id": item.pk, "state": item.state,
         "start": str(item.starts_at), "end": str(item.ends_at), "room": item.room_id,
         "quantity": item.quantity, "net": item.net_received, "total": item.effective_total,
         "payment_pending": item.payment_pending, "refund_pending": item.refund_pending,
@@ -109,7 +109,8 @@ def preview_rows(items):
 
 
 @transaction.atomic
-def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series=True, confirm_cancellation=False):
+def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series=True, confirm_cancellation=False,
+         group_fields=None):
     permission = "setup.edit" if action == "cancel" else "sessions.edit"
     profile, _ = require_location_access(user, slug, permission, capability="workshops")
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
@@ -145,6 +146,15 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
         return False, form, None
     values = form.cleaned_data
     candidate = form.instance if action == "edit" else session
+    if group_fields is not None:
+        from .session_editor import require_editor
+        from .group_lessons import scheduling_only
+        require_editor(profile)
+        if action != "edit" or not scheduling_only(profile):
+            raise ValidationError("Group editing is unavailable.")
+        candidate.teacher = group_fields["teacher"]
+        candidate.lesson_service = group_fields["service"]
+        candidate.class_name = group_fields["name"]
     time_changed = (session.starts_at, session.ends_at, session.room_id) != (candidate.starts_at, candidate.ends_at, candidate.room_id)
     if items and (time_changed or action == "cancel"):
         require_location_access(user, slug, "setup.edit", capability="reservations")
@@ -156,7 +166,7 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
         raise ValidationError("Review the pending workshop requests before changing this session.")
     if action == "edit":
         candidate.clean_fields()
-        candidate.clean(allow_booked_move=True)
+        candidate.clean(allow_booked_move=True, allow_teacher_change=group_fields is not None)
         candidate.validate_constraints()
         if time_changed:
             check_room(candidate)
@@ -187,7 +197,9 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
             "after": candidate, "cancel": action == "cancel", "refund": values.get("resolution") == "with_refund",
             "show_payments": action == "cancel" and any(i.net_received > 0 for i in items),
             "email_unavailable": len(recipients) - email_count if not preview_enabled() else 0}
-    before = {"start": session.starts_at.isoformat(), "end": session.ends_at.isoformat(), "room": session.room_id}
+    before = {"start": session.starts_at.isoformat(), "end": session.ends_at.isoformat(), "room": session.room_id,
+        "teacher": session.teacher_id, "teacher_name": session.teacher.name if session.teacher_id else "",
+        "program": session.lesson_service_id, "class_name": session.display_name}
     if action == "cancel":
         for item in items:
             choice = values["resolution"] if item.net_received > 0 else "without_refund"
@@ -205,7 +217,8 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
         candidate.ends_at = candidate.ends_at.astimezone(datetime_timezone.utc)
         if detach_from_series:
             candidate.series_id = None
-        candidate.save(update_fields=["starts_at", "ends_at", "room", "capacity", "series_id"])
+        candidate.save(update_fields=["starts_at", "ends_at", "room", "capacity", "series_id"] +
+            (["teacher", "teacher_snapshot", "lesson_service", "class_name"] if group_fields is not None else []))
         if time_changed:
             for item in items:
                 item.starts_at, item.ends_at, item.room = candidate.starts_at, candidate.ends_at, candidate.room
@@ -222,7 +235,8 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
                         notification_template=values.get('notification_template'))
     AdminAuditLog.objects.create(actor=user, action="change", model_label="scheduling.session", object_id=str(pk),
         object_repr=str(session), changes={"action": action, "before": before,
-            "after": {"start": str(candidate.starts_at), "end": str(candidate.ends_at), "room": candidate.room_id}},
+            "after": {"start": str(candidate.starts_at), "end": str(candidate.ends_at), "room": candidate.room_id,
+                "teacher": candidate.teacher_id, "class_name": candidate.display_name}},
         extra={"scheduling_profile_id": profile.pk, "session_change_key": str(key), "submission_digest": stamp,
             "reservations": [str(i.public_id) for i in items], "resolution": values.get("resolution", "")})
     # Approved refunds use the existing maintenance recovery worker after commit.

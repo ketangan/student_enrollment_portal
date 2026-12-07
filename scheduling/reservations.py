@@ -130,7 +130,13 @@ def ensure_session_capacity(item, session, starts_at, ends_at, room_id):
     ensure_studio_available(session.offering.location_id, starts_at, ends_at, item.pk)
     if session.canceled_at:
         raise ValidationError("This session was canceled. Choose another workshop time.")
-    if (not session.is_published and not item.snapshot.get("staff_workshop")) or not session.offering.is_published:
+    internal_group = False
+    if item.snapshot.get("group_roster"):
+        from .group_lessons import scheduling_only
+        from .school_navigation import workflow_policy
+        internal_group = (scheduling_only(item.profile) and item.profile.school.unified_program_catalog
+            and workflow_policy(item.profile.school)["session_editor"])
+    if not internal_group and ((not session.is_published and not item.snapshot.get("staff_workshop")) or not session.offering.is_published):
         raise ValidationError("This session is no longer published.")
     if (session.starts_at, session.ends_at, session.room_id) != (starts_at, ends_at, room_id):
         raise ValidationError("This session has changed since the quote was created.")

@@ -26,6 +26,8 @@ class SchedulingProfile(models.Model):
     native_reservations_enabled = models.BooleanField(default=False)
     payment_provider = models.CharField(max_length=8, default="stripe", choices=[("stripe", "Stripe"), ("square", "Square")])
     lessons_enabled = models.BooleanField(default=False)
+    trial_fee_cents = models.PositiveIntegerField(default=3000,
+        validators=[MinValueValidator(50), MaxValueValidator(100000)])
     message_preview_enabled = models.BooleanField(default=False)
     party_notifications_enabled = models.BooleanField(default=False)
     workshop_notifications_enabled = models.BooleanField(default=False)
@@ -147,6 +149,9 @@ class Room(models.Model):
     location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="rooms")
     name = models.CharField(max_length=100)
     capacity = models.PositiveIntegerField(validators=CAPACITY_VALIDATORS)
+    equipment = models.CharField(max_length=1000, blank=True)
+    is_active = models.BooleanField(default=True)
+    programs = models.ManyToManyField("core.SchoolProgram", blank=True, related_name="scheduling_rooms")
 
     class Meta:
         ordering = ["location__name", "name", "pk"]
@@ -223,6 +228,7 @@ class Offering(models.Model):
 
 
 class Session(models.Model):
+    class_name = models.CharField(max_length=100, blank=True)
     offering = models.ForeignKey(Offering, on_delete=models.PROTECT, related_name="sessions")
     room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name="sessions", blank=True, null=True)
     starts_at = models.DateTimeField()
@@ -248,7 +254,11 @@ class Session(models.Model):
     def __str__(self):
         return f"{self.offering.name}: {self.starts_at}"
 
-    def clean(self, *, allow_booked_move=False):
+    @property
+    def display_name(self):
+        return self.class_name or self.offering.name
+
+    def clean(self, *, allow_booked_move=False, allow_teacher_change=False):
         errors = {}
         from .reservations import validate_session_edit
         validate_session_edit(self, allow_booked_move=allow_booked_move)
@@ -284,7 +294,7 @@ class Session(models.Model):
         if errors:
             raise ValidationError(errors)
         from .group_lessons import validate_class_session
-        validate_class_session(self)
+        validate_class_session(self, allow_teacher_change=allow_teacher_change)
 
 
 def validate_choice_image(value):
@@ -374,6 +384,8 @@ class WorkshopRequest(models.Model):
 
 
 class RequestParticipant(models.Model):
+    student = models.ForeignKey("LessonStudent", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="group_participations")
     request = models.ForeignKey(WorkshopRequest, on_delete=models.CASCADE, related_name="participants")
     name = models.CharField(max_length=100)
     position = models.PositiveSmallIntegerField()
@@ -727,6 +739,8 @@ from .lesson_models import (LessonService, LessonTeacher, LessonAvailability, Le
                             LessonHousehold, LessonStudent, LessonSeries, LessonOccurrence)
 from .credit_models import LessonCreditPolicy, LessonCancellation, LessonCredit, LessonCreditEvent
 from .family_models import FamilyScheduleGrant
+from .student_enrollment_models import LessonStudentEnrollment
+from .session_claim_models import TrialSessionClaim
 from .appointment_models import LessonBookingOffer, LessonBooking, LessonBookingNotice, TrialIntake
 from .message_models import BookingMessage, BookingMessageAttempt
 from .integration_models import IntegrationConnection

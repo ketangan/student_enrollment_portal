@@ -74,7 +74,8 @@ class Command(BaseCommand):
             profile = SchedulingProfile.objects.get(school=school)
             location = Location.objects.get(profile=profile, name=seed['location'])
             # Existing offers may have been edited, renamed or unpublished by staff.
-            teacher_seeds = [] if LessonBookingOffer.objects.filter(profile=profile).exists() else seed.get('teachers', [])
+            from scheduling.trial_sessions import enabled
+            teacher_seeds = [] if enabled(profile) or LessonBookingOffer.objects.filter(profile=profile).exists() else seed.get('teachers', [])
             for teacher_seed in teacher_seeds:
                 teacher = LessonTeacher.objects.get(profile=profile, name=teacher_seed['name'])
                 room = Room.objects.get(location=location, name=teacher_seed['room'])
@@ -83,7 +84,8 @@ class Command(BaseCommand):
                     LessonBookingOffer.objects.get_or_create(profile=profile, teacher=teacher,
                         service=service, location=location, room=room, defaults={
                             'title': f'{service.subject} trial lesson', 'published': True,
-                            'public_trials': True, 'fee_cents': fee})
+                            'public_trials': True, 'fee_cents': fee,
+                            'duration_minutes': review.get('trial_duration_minutes')})
         if options.get('refresh_lesson_durations'):
             self.refresh_lesson_durations(school, seed, review)
         if options['with_trials']:
@@ -106,8 +108,11 @@ class Command(BaseCommand):
             return service
         if type(minutes) is not int or not 10 <= minutes <= 180:
             raise CommandError('Trial duration must be an integer between 10 and 180 minutes.')
+        if profile.school.unified_program_catalog:
+            return service
         trial, _ = LessonService.objects.get_or_create(profile=profile,
-            name=f'{service.subject} trial lesson', defaults={'subject': service.subject, 'duration_minutes': minutes})
+            name=f'{service.subject} trial lesson', defaults={'subject': service.subject,
+                'duration_minutes': minutes, 'program': service.program})
         if trial.duration_minutes != minutes or trial.subject != service.subject:
             raise CommandError('The existing trial lesson type differs from the configured example. Review it first.')
         teacher.services.add(trial)
@@ -128,10 +133,15 @@ class Command(BaseCommand):
             service.duration_minutes = spec['duration_minutes']
             service.full_clean()
             service.save(update_fields=['duration_minutes'])
-        for offer in LessonBookingOffer.objects.filter(profile=profile, public_trials=True, family_booking=False).select_related('service', 'teacher'):
+        from scheduling.trial_sessions import enabled
+        offers = LessonBookingOffer.objects.none() if enabled(profile) else LessonBookingOffer.objects.filter(
+            profile=profile, public_trials=True, family_booking=False).select_related('service', 'teacher')
+        for offer in offers:
             offer.service = self.trial_service(profile, offer.teacher, offer.service, review.get('trial_duration_minutes'))
+            if school.unified_program_catalog:
+                offer.duration_minutes = review.get('trial_duration_minutes')
             offer.full_clean()
-            offer.save(update_fields=['service'])
+            offer.save(update_fields=['service', 'duration_minutes'])
         emails = [f'lesson-{index + 1}@example.invalid' for index in range(len(seed.get('teachers', [])) * 2)]
         series_rows = list(LessonSeries.objects.filter(profile=profile, student__household__email__in=emails,
             service__name__in=specs).select_related('service', 'teacher', 'location', 'room', 'student'))
@@ -171,6 +181,9 @@ class Command(BaseCommand):
         from scheduling.appointment_models import LessonBooking
 
         profile = SchedulingProfile.objects.get(school=school)
+        from scheduling.trial_sessions import enabled
+        if enabled(profile):
+            return self.seed_session_trials(school, owner, examples, profile)
         for example in examples:
             email = example['email']
             if not email.endswith('@example.invalid'):
@@ -196,3 +209,50 @@ class Command(BaseCommand):
             appointments.confirm_booking(school.slug, session, token, {
                 'contact_name': example['contact'], 'contact_email': email,
                 'student_name': example['student'], 'authority': True}, actor=owner)
+
+    def seed_session_trials(self, school, owner, examples, profile):
+        from datetime import timedelta
+        from zoneinfo import ZoneInfo
+        from django.utils import timezone
+        from scheduling import appointments, session_editor
+        from scheduling.appointment_models import LessonBooking
+        from scheduling.lesson_models import LessonTeacher
+        from scheduling.models import Location, Room
+        from scheduling.session_editor_forms import SessionEditorForm
+        from scheduling.session_trial_catalog import get
+        config = load_school_config(school.slug).raw
+        seed = config['demo_seed']
+        location = Location.objects.get(profile=profile, name=seed['location'])
+        zone = ZoneInfo(location.timezone_name)
+        for example in examples:
+            if not example['email'].endswith('@example.invalid'):
+                raise CommandError('Trial examples require an example.invalid email address.')
+            if LessonBooking.objects.filter(series__profile=profile, contact_email=example['email']).exists():
+                continue
+            teacher = LessonTeacher.objects.get(profile=profile, name=example['teacher'])
+            service = teacher.services.get(subject=example['instrument'])
+            spec = next(t for t in seed['teachers'] if t['name'] == example['teacher'])
+            room = Room.objects.get(location=location, name=spec['room'])
+            first = timezone.localdate(timezone=zone) + timedelta(days=example.get('starts_in_days', 1))
+            for offset in range(14):
+                day = first + timedelta(days=offset)
+                data = dict(service=service.pk, teacher=teacher.pk, location=location.pk, room=room.pk,
+                    first_date=str(day), start_time=example['time'],
+                    duration_minutes=config['review_setup'].get('trial_duration_minutes', 30), repeats='once',
+                    revision=session_editor.revision_token(owner, profile, 'trial'))
+                form = SessionEditorForm(data, profile=profile, session_format='trial')
+                if not form.is_valid():
+                    raise CommandError(str(form.errors))
+                if any(row['state'] != 'scheduled' for row in session_editor.plan(form)):
+                    continue
+                series = session_editor.save(owner, school.slug, 'trial', data)
+                choice = get(profile, series.public_id)
+                row = appointments.day_slots(choice, day)[0]
+                session = {}
+                token = appointments.quote(choice, row, None, None, appointments.browser_secret(session))
+                appointments.confirm_booking(school.slug, session, token, {
+                    'contact_name': example['contact'], 'contact_email': example['email'],
+                    'student_name': example['student'], 'authority': True}, actor=owner)
+                break
+            else:
+                raise CommandError('No conflict-free time found for a configured trial example.')

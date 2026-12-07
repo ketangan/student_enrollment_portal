@@ -9,5 +9,5 @@
 <p class="muted">Reference: {{ booking.public_id }}</p></section>
 <p>Contact the studio to change or cancel this lesson.</p>
 {% if simplified_trial %}<p class="notice">Saved in this local booking preview. No confirmation email was sent and no online payment was taken.</p><a class="back-link" href="{% url 'apply' school_slug=business.slug %}">Continue to enrollment</a>{% endif %}
-{% if booking.grant_id %}<a class="button primary" href="{% url 'scheduling:family_schedule' school_slug=business.slug %}">Back to family schedule</a>{% else %}<a href="{% url 'scheduling:lesson_trials' school_slug=business.slug %}">Trial lessons</a>{% endif %}
+{% if booking.grant_id %}<a class="button primary" href="{% url 'scheduling:family_schedule' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to family schedule</a>{% else %}<a href="{% url 'scheduling:lesson_trials' school_slug=business.slug %}">Trial lessons</a>{% endif %}
 {% endtimezone %}{% endblock %}

@@ -1,5 +1,1322 @@
 # Release Tracker
 
+### December 6: Approved Main Release With Trial Activation Gate
+
+- Owner authorized pushing the accumulated SBMC/shared scheduling changes and
+  the separate booking-audit/Square diagnostics work to main after regression.
+- Final regression `test-results/regression-20261206-activation-gate` passed in
+  15m01s: all 7,830 Python and 336 JavaScript tests, migration drift, inventory
+  and coverage gates. Source stayed unchanged with fingerprint
+  `179d86805aef02df0807c64a9fc2c1668af71a4331c55e6fe8e83e2b9b983552`.
+  Pre-commit working tree matched that fingerprint; only this release note and
+  trailing-blank-line cleanup in two files followed. Prior focused verification passed 276 tests including the
+  desktop/mobile trial journeys. GitHub CI must check the committed revision.
+- Main triggers demo web/maintenance deployment only after CI passes. Production
+  promotion is not authorized and production remains pinned. Hosted catalog
+  activation, mappings, sample sessions and end-to-end acceptance remain pending
+  the explicit setup/verification steps in the activation-gate entry below.
+- Include core migration 0086 and scheduling migrations 0070-0078 in order;
+  retain historical booking/payment records. Do not reverse schema or delete
+  data as a rollback. Keep the activation gate and prefer forward corrections.
+  Square diagnostics remain disabled by default; no school preference is enabled
+  by this release. The unrelated nested worktree is excluded from the commit.
+
+### December 6: Trial Activation Gate Before Main Release
+
+- Owner approved including the separate booking-audit/Square diagnostics work in
+  the main release. Its December 3 entry remains separate; diagnostics stay off
+  by default. No push or hosted activation has yet been performed.
+- Pre-main regression `test-results/regression-20261206-pre-main` passed:
+  7,817 Python tests (including 71 browser and 38 migration tests), 336 JavaScript
+  tests, inventory, migration-drift and coverage gates. Duration 15m25s; unchanged
+  fingerprint `281516e0e6989d327b1962b394e8ed00e3f46df2ac191522a9856c3658c90922`.
+- Subsequent release inspection found YAML could switch an unmapped hosted
+  school to session-only trials. The shared workflow policy now requires both
+  `open_trial_booking` and the school's database `unified_program_catalog` flag.
+  All existing callers reuse that effective policy; no customer-specific branch,
+  extra settings source, availability-based fallback or data migration added.
+- Before activation, legacy catalog/selection/booking remain available. Existing
+  payment links and settlement survive activation changes. Activated schools with
+  no open sessions stay empty rather than falling back to legacy offers. Legacy
+  offer retirement also remains blocked until activation.
+- Final targeted run `test-results/trial-activation-gate-release-20261206`: 276
+  passed, including four browser trial journeys (desktop 1440px and phone 390px;
+  controlled Stripe/SMTP transport), unchanged fingerprint
+  `75d37fce647546ae9355ae4c53a2821d023f9ad72d0a338eced53e126ef378ab`.
+  Earlier failures were test setup/status assertion errors and remain logged.
+  Manual in-app browser checks on local port 8002 at 1280x720 and 390x844 verified
+  trial choices and selectable times, with no horizontal phone overflow or saves.
+  Hosted flows and physical devices were not checked. Full regression has not
+  been rerun after this gate; the earlier passing run is baseline evidence only.
+- Deploy code/schema to demo through main/CI, retaining hosted catalog activation
+  off. Before activating, back up and inspect hosted program mappings, dry-run
+  and apply reviewed mappings, prepare eligible open trial sessions, then explicitly
+  activate and verify hosted checkout/email/calendar. Do not reuse local record
+  IDs. Production stays pinned. Prefer a forward fix; do not remove this gate as
+  a rollback or reverse booking migrations/delete history. Existing session-based
+  booking data requires review before reverting a school's activation.
+
+### December 6: Regression Review and Admin Test Correction
+
+- Full run `test-results/regression-20261206-modal-navigation` completed in
+  15m11s with an unchanged source fingerprint. Of 7,813 Python tests, 7,812
+  passed and one operator-admin test failed; 336 JavaScript tests and their
+  coverage gates passed. Python module coverage, migration drift and all 38
+  migration tests passed. Migration testing was the longest worker (14m51s).
+- The admin test omitted the required `trial_fee_cents` field from its POST.
+  Updated the test to submit the displayed fee and verify both default and
+  custom fees survive scheduling activation. Added missing/out-of-range fee
+  rejection checks, asserting no profile change or audit entry is saved.
+  No application code, validation, payment policy or customer data changed.
+- The full-run inventory gate also failed because one partition failed. Separate
+  inspection confirmed all 7,813 collected tests were assigned exactly once and
+  executed. The gate remains unchanged; the original run remains marked failed.
+- Targeted admin, session trial catalog, open trial booking and checkout tests:
+  80 passed in `test-results/regression-admin-fix-20261206`, exit 0, unchanged
+  fingerprint `d8f3b68d8187e5e970ecf9c5cc7a21b07d7bef24b9633526aa95dcee9d20377a`.
+  Only this documentation entry changed afterward. No UI change or new manual
+  browser check. No second full regression, push or deployment performed.
+- Test-only correction requires no activation or data migration; rollback is
+  limited to the test edits. Full-suite verification of the corrected tree has
+  not been rerun; retain normal CI/release approval checks.
+
+### December 6: Dashboard and List Modal Actions (Local Review)
+
+- Upcoming Dashboard lessons use the existing session editor and shared dialog
+  assets under the existing `session_editor` configuration and edit permission.
+  Dashboard changes refresh its agenda only after a confirmed save. Calendar/List
+  retain their existing in-memory refresh behavior; no new scheduling engine.
+- Dashboard modal entries and Schedule List titles/Details are buttons, not links
+  to legacy series pages. Normal/modified clicks open the modal; these controls
+  have no link target for new-tab navigation. Existing past/cancelled read-only
+  enforcement, permissions and other configurations remain unchanged. Direct legacy
+  URLs and non-modal workflows are not removed by this change.
+- Verification: 199 server tests passed in
+  `test-results/modal-actions-server-final3-20261206` (fingerprint
+  `9410efe96ea610cab8d0838ffa81198cd048be4bb5a197491c0622e1b595a766`).
+  68 JavaScript checks passed in `test-results/modal-actions-js-20261206`;
+  subsequent edits only corrected the server test's configuration and its inspection
+  of List HTML embedded in event data. Earlier setup/assertion failures remain logged.
+  Both runs record revision, fingerprints, logs and exit status.
+- Manual Chrome desktop 1837x996 and phone emulation 390x844 (also 487x1055):
+  Dashboard Trial/Private modals, keyboard activation, Cancel/Escape, List title and
+  Details buttons, past-session disabled fields, Command-click, and Calendar/List
+  switching checked. No lesson records saved or cancelled during UI checks.
+  Physical devices and local Plushie UI remain unverified; its local profile is
+  unavailable. Shared calendar compatibility is covered by targeted tests.
+- Local port 8002/assets refreshed only. No migration, push, deployment or full
+  regression. Any deployment requires separate approval. Roll back these scoped
+  UI/agenda changes and refresh assets/server; no data rollback is required.
+
+### December 6: Consistent Session Navigation (Local Review)
+
+- Existing `session_editor` configuration now routes instructor/room session cards
+  and their deletion-impact links through one calendar deep-link helper. Links
+  select the location-local date and highlight/focus the exact occurrence, not
+  every occurrence in its series. Other configurations retain their destinations.
+- Calendar and in-memory List rows use the same protected editor. Past/cancelled
+  lessons and groups render that form disabled, retain historical resource/student
+  selections, omit save/cancel-session actions, and reject write/validation calls.
+  Dated Calendar/List feeds include cancelled items for this workflow only;
+  availability/capacity and instructor overview queries remain unchanged.
+- Verification: 190 server tests passed in `session-navigation-final2-server-20261206`
+  (fingerprint `9eece4119268cccbaa39bdcf2640c85a28bac9853cdbb3de36ae962f30527cd1`).
+  Final keyboard-focus adjustment and asset version then passed 66 JavaScript
+  checks in `session-navigation-final-focus-js-20261206` (fingerprint
+  `2158689f421c7768dd176ac826290adc730776024d50a514da2a5cf1fb2f8e4b`).
+  Each run records revision, log, exit status and unchanged-run fingerprints.
+  Earlier failures identified missing cancelled feed rows and an incomplete JS
+  DOM stub; corrected before the successful runs above.
+- Manual Chrome: desktop 1837x996 and phone emulation verified at 390x844 CSS
+  pixels, plus 487x1055. Checked all four source links, exact highlighting,
+  Calendar/List modal opening, disabled past values, Close/Escape and final focus.
+  No manual saves or deletions. Cancelled sessions covered by targeted tests;
+  physical devices and local Plushie UI remain unverified (existing local profile
+  unavailable); shared-calendar compatibility tests pass.
+- Port 8002 server/assets refreshed only. No migration, customer data changes,
+  full regression, push or deployment. Deployment requires separate approval.
+  Rollback this navigation/read-only change and refresh assets/server; no data
+  rollback needed. Do not revert unrelated accumulated local changes.
+
+### December 6: Open-Slot Program Labels
+
+- Shared compact calendar titles now use `Trial <program> slot` and
+  `Private <program> slot`, preserving the catalog name verbatim. Assigned
+  participant titles, group class titles and noncompact calendars are unchanged.
+  Narrow cards retain existing ellipsis, full tooltip and tap-to-editor behavior.
+- `calendar-open-program-20261206`: 46 JavaScript checks passed, unchanged
+  fingerprint `a74e0cd429bb6ca9915e49126c2767ab3e6e3e7754dbbd8d5ce4e2383a6cdca8`.
+  Checked Chrome desktop 1837x996 and phone emulation 390x844; opened/closed
+  an open Trial editor without saving. Physical-device checks remain pending.
+  Local assets/server refreshed only; no data changes, push, deploy or regression.
+  Rollback: revert this title expression/cache version and rebuild static assets.
+
+### December 6: Conditional Calendar Scrolling and Local Examples
+
+- SBMC local review alone enables `calendar.display.scroll_outside_hours_only`.
+  Day/week grids use natural height when all visible events fit 9 am-6 pm.
+  An earlier/later event enables the bounded scrolling container; filtering it
+  away or navigating back restores full height. Month and other-school defaults
+  remain unchanged. The shared event delivery/cache path controls this, without
+  extra requests or changing booking rules. Page scrolling and phone horizontal
+  week navigation remain available.
+- Added 18 local session occurrences through existing editor validation/save
+  services, after a rolled-back dry run: all four programs with open trials and
+  private sessions, assigned trials, recurring assigned private lessons, recurring
+  open trials, simultaneous sessions in separate rooms, 30/45/60-minute durations,
+  and draft groups at 0/2, 1/2 and 2/2. Four explicitly fictional enrolled students
+  were added for Cello/Viola using `.invalid` emails; existing students reused where
+  eligible. No instructor hours, room limits or existing records were changed.
+- Main examples: December 7-13, 2026. Early trial: December 17 at 8:30 am, to
+  exercise conditional overflow in the following week. No notifications or paid
+  transactions; group assignment uses existing zero-value internal roster orders.
+  Fixture ID manifests: `/private/tmp/calendar-review-samples-20261206.json` and
+  `/private/tmp/calendar-review-parallel-20261206.json`. Local scripts refuse the
+  hosted database and repeated application. Do not deploy these fixture scripts.
+- Verification: `calendar-scroll-server-20261206` 72 passed;
+  `calendar-scroll-js-final-20261206` 45 passed. Fingerprint unchanged during both:
+  `5ec2ce073abd3b8f509acd2a3499f53b672a6111f98f8fd5e399638223498bc7`.
+  Chrome 1837x996: normal grid client/scroll height 704/704; outside-hours week
+  599/740; filtering to Piano restores 704/704. Phone emulation 390x844: normal
+  921/921 and outside-hours 598/969, no document horizontal overflow. Opened and
+  closed the partial-group editor without saving. Physical-device checks pending;
+  fresh manual Plushie remains unavailable as previously noted.
+- Local assets/server refreshed; no push, deployment or full regression. To undo
+  presentation, disable the new flag and rebuild assets. Sample cleanup requires
+  reviewing the manifest IDs for subsequent user bookings/edits first; use normal
+  cancellation/archive flows rather than deleting student/payment history.
+
+### December 6: Program Tooltips and Calendar Display Hours
+
+- Supersedes the tooltip heading below: use the shared program name (service/title
+  fallback for legacy unmapped records), then local start/end time and participant
+  names. Lesson programs are joined in the existing query, without per-row queries.
+- SBMC review YAML alone sets `scheduling.calendar.display` to 9-18 hours and
+  36px half-hour slots (previous desktop density: 22px). Validated operator config,
+  not booking-hour restrictions. Shared calendar retains flexible limits for
+  outside-hour sessions and at least 48px phone slots. Other defaults unchanged.
+- Reused existing event projection, tooltip, renderer and responsive slot sizing;
+  no new forms, persistence, delivery, payment or permission paths. No data edits.
+- Targeted runs: `calendar-program-grid-20261206` 95 passed;
+  `calendar-program-grid-js-20261206` 44 passed. Both source fingerprints unchanged:
+  `b36101fc4cde7e2f83524943824599af934cac34bea8ffb35bde2f1865326aa0`.
+  Chrome desktop 1837x996 and phone emulation 390x844 checked: program tooltip,
+  taller grid, editor open/close without saving, no phone document overflow.
+  Physical-device and fresh Plushie UI checks remain pending as noted below.
+- Local assets rebuilt and existing port 8002 server refreshed. No push/deploy or
+  full regression. Rollback this display configuration and tooltip changes,
+  rebuild assets and restart local server; no database rollback required.
+
+### December 6: Session Participant Tooltips
+
+- Local SBMC review on port 8002 only, through the existing compact-calendar
+  opt-in. Shared tooltip shows `Private/Trial/Group · start–end time`, followed
+  by comma-separated occurrence participant names or `No participants`.
+  Times use the scheduling location timezone. Names are rendered as plain text,
+  wrap without truncation, and come from batched roster reads, not per-event calls.
+- Canceled/removed assignments are excluded. Saved legacy participant names are
+  preserved rather than substituted with purchaser names. No schema/data writes,
+  booking, payment, publication, occupancy or List-view behavior changes.
+- Hover and keyboard focus reveal the tooltip; Escape dismisses it. Focus-driven
+  scrolling keeps it positioned. Phone taps retain the existing session editor.
+- Verification: `calendar-tooltip-final-20261206`: 122 passed in 20.01s;
+  `calendar-tooltip-js-final-20261206`: 52 passed. Durable results under
+  `test-results/`; both final runs report unchanged source fingerprint
+  `da54e37cfe42d5b162c1f7cf3ab80b97f2354556869c055ac47156c297d68041`.
+  `git diff --check` passed. No full regression, push or deployment.
+- Manual Chrome: desktop 1837x996 and phone emulation 390x844 CSS pixels;
+  checked two-line text, multiple names, empty roster, keyboard focus/Escape,
+  and phone editor open/close without saving. Physical-device checks remain
+  pending. Fresh Plushie manual checks remain blocked by the missing local
+  profile noted below; shared noncompact rendering is covered by automated tests.
+- Rollout requires approval. Rollback removes only tooltip presentation/metadata
+  and rebuilds static assets; preserve unrelated pending work and all saved data.
+
+### December 6: Calendar Format and Occupancy Presentation
+
+- Local SBMC review, port 8002 only; no push/deploy or full regression. Reused
+  the shared calendar renderer and existing `compact_schedule` opt-in (only the
+  SBMC review YAML enables it). Other calendar defaults and List table remain.
+- Private/orange, Trial/purple and Group/blue are distinct from occupancy:
+  dashed Open, partial count/bar, filled Full. Single-student formats cannot be
+  partial. Existing active reservation totals and occurrence assignments/claims
+  supply counts in bounded queries. Awaiting-payment and payment-review states
+  cannot be highlighted as open; canceled events retain their existing visibility
+  policy and gray styling when present. Past empty events are not bookable.
+- Highlight open spots is a client-side emphasis toggle, not a filter or publishing
+  switch. Open indicates assignment capacity, not customer publication eligibility.
+  Existing draft status remains available in details/accessible descriptions.
+- No schema, data, notification, payment, publication or capacity-policy changes.
+  Short desktop events use one unclipped line with full accessible/hover details;
+  phone cards retain secondary details. Shared edit/detail and cache invalidation
+  paths are unchanged. Refreshed local collected assets and asset cache versions.
+- Verification: `calendar-occupancy-final-20261206`: 220 passed, 1 migration test
+  deselected, 94.93s; source unchanged during run, fingerprint
+  `79e7fc560b5229592a60aa21a064a4c300c7c36cba88bd912d32f3e5071545af`.
+  `calendar-occupancy-browser-unit-20261206`: 51 shared calendar/editor JavaScript
+  checks passed. Includes query scaling, isolation, roster capacity/cancellation,
+  claims/payment review, cache refresh and legacy/Plushie compatibility.
+- Manual Chrome: desktop 1837x996 CSS pixels; phone emulation 390x844 (also
+  checked 487x1055). Verified all formats, open trials, held checkout, 1/4 group
+  bar, highlight checkbox, keyboard editor activation/close, Day/Week/Month and
+  original List table. No document horizontal overflow at 390px. Not physical
+  device/touch hardware verification. Fresh manual Plushie desktop/phone/tablet
+  remains pending: local `/bookings/plushumi-demo/` returns profile-not-found;
+  its automated compatibility checks passed. Did not alter/reseed it.
+- Rollout requires separate approval and exact-revision CI; no migration is
+  needed for this presentation change. Roll back only these presentation/metadata
+  changes and rebuild static assets, leaving unrelated pending work intact.
+
+### December 6: Session-Only Trials and Retired Trial Settings
+
+- Local SBMC review on port 8002 only. The existing `open_trial_booking`
+  capability now derives public choices from open Trial occurrences and their
+  actual program, instructor, room, location and duration. It does not read old
+  offer publication, room mapping, notice or booking-window settings. Existing
+  scheduling, conflict, signed-quote, claim, checkout and confirmation services
+  remain shared. The new adapter is a read-only projection, not an editable catalog.
+- Stripe sandbox checkout remains required. `SchedulingProfile.trial_fee_cents`
+  defaults to 3000; no new settings screen. Removed the redundant review seed fee.
+  Orders and claim snapshots preserve the agreed amount when defaults change.
+  Matching instructor/program/location/duration choices combine times from
+  different series/rooms; each signed quote and claim targets its actual session.
+  Room-specific conflict snapshots remain separate and are reused within a request.
+- Old offer editor writes are rejected for this workflow; provisioning no longer
+  creates offers. Instructor/room impact checks ignore obsolete offer mappings in
+  this mode. Other schools' legacy booking/family workflows retain their services
+  and models, including historical offer consistency checks on enrollment links.
+- Applied additive migration 0078 locally: nullable booking offer reference and
+  profile fee. New bookings have no legacy offer dependency. Ran
+  `retire_trial_offers --school south-bay-music-review` dry-run then `--apply`:
+  removed four unreferenced rows (6, 8, 9, 10); retained four historical rows linked
+  to five previous bookings. Backup: `/private/tmp/sbmc-retired-trial-offers-20261206.json`.
+  Verified all 10 bookings, 150 orders, 139 ledger entries and three other-school
+  offer records were byte-for-value unchanged by cleanup. No historical deletion.
+- Verification: `session-catalog-verified-20261206` passed 539 targeted checks,
+  including legacy, enrollment, room/instructor and Plushie checkout compatibility.
+  After the final instructor grouping and seed-fee cleanup,
+  `session-catalog-grouping-20261206` passed 227 affected checks, including four
+  desktop/phone browser journeys, cross-room selection/conflicts, retries,
+  competing customers, expiry/late payment and captured confirmation delivery.
+  `session-catalog-migration-20261206` passed the historical payment/student
+  preservation migration test. Runs have durable logs/status under `test-results/`,
+  unchanged source fingerprints; last two use
+  `735f87589ec3a5d22199f4007fdde66b8bfbd6bd19ca70be470914622c788f52`.
+  No migration drift; whitespace check passed. Full regression was not started.
+- Manual: in-app Chromium desktop 1280x720 and responsive 390x844, plus existing
+  Chrome admin session. Verified Benton next-open summary points to Dec 10 10:23
+  in Studio 1; customer choice appears once and offers both that time and 11:00
+  in Studio 4 at $30. Selected both times on phone without claiming either.
+  One synthetic inquiry `session-settings-check@example.invalid` remains locally.
+  No payment was submitted in this pass; browser E2E controls Stripe transport and
+  captures email rather than proving inbox delivery. Physical phones and fresh
+  manual Plushie verification were not performed. Viewport overrides restored.
+- Future demo deployment requires separate approval, backup, migration 0078, then
+  cleanup dry-run review and explicit apply for that demo only. Confirm available
+  sessions, $30 sandbox checkout and original calendar occurrence after payment.
+  Production remains pinned; no push or deployment performed.
+- Rollback: stop new bookings using `lesson_self_booking: false` (preserving the
+  configured MakeMusic fallback), retain current code/schema for existing payments
+  and receipts. Do not merely disable `open_trial_booking`: that would reactivate
+  retained legacy offers. Do not reverse 0078 with null-offer bookings, or 0077
+  with multiple claims per series. Restore retired configuration from backup only
+  under an approved legacy-workflow recovery; never delete payment history.
+
+### December 6: Integrated School Account Menu Consistency
+
+- The school header already reused the shared account-menu component, but booking
+  context leaked Workspaces/Enrollment admin links into integrated Schedule pages.
+  Scope that header's menu to its school, including the school password destination.
+  Standalone booking and instructor portals retain their existing menu behavior.
+  No customer branches, permission changes, migrations or scheduling changes.
+- 299 targeted tests passed in `test-results/account-menu-consistency-20261206/`;
+  includes dashboard/schedule/instructor menu parity with themes enabled/disabled,
+  portal permissions, integrated demo and standalone Plushie booking compatibility.
+  Exit 0, source fingerprint unchanged. Chrome desktop and 390x844 responsive
+  checks verified matching menu items and reachable phone navigation/sign-out.
+  No actual password/theme/logout changes; physical-device testing not performed.
+- Updated existing readiness notes to distinguish resolved local issues from
+  pending hosted checks. No new documentation files, full regression, push or
+  deployment. Rollback: restore the account-menu context in the shared school
+  header only. Hosted promotion still requires approval; production remains pinned.
+
+### December 6: Regression Repairs and Complete Trial Journey
+
+- Checked the December 5 run: 20m45s, not a clean pass. Application workers
+  took about 1222s and 566s; count-based partitioning left an uneven workload.
+  Repeated YAML parsing amplified review-fixture cost. Use the equivalent safe
+  C YAML parser when available, with SafeLoader fallback, no mutable config cache,
+  all-school parser parity/security/freshness tests. Two slow seed tests now took
+  10.99s/9.60s versus approximately 94s/61s in the full run; differing run conditions
+  mean this is not proof of a 12-minute full-suite runtime.
+- Repaired stale navigation/terminology expectations, isolated two rollback tests
+  into the migration partition, and corrected historical-model fixture state.
+  Only the fixed disposable migration-worker DB is rebuilt on regression startup
+  to avoid PostgreSQL's accumulated dropped-column limit. No application migration
+  or production database change was introduced in this repair.
+- Shared room/program widget replacement now preserves field choices; configurable
+  instructor terminology is loaded once per field. No customer-specific branches,
+  competing booking implementation, new catalog, or altered payment policy.
+- Four real-browser journeys use the existing editor, intake, claim, checkout,
+  reconciliation and notification services: desktop webhook settlement, phone
+  return reconciliation, competing families, and expired checkout followed by a
+  late payment. Cover retry/deduplication, one calendar occurrence, one confirmation,
+  changed-instrument form preservation and retained student after Cancel change.
+  Stripe responses and SMTP transport are controlled in automation; neither is a
+  real external delivery assertion. Added boundary/authorization/conflict tests.
+- Verification: `targeted-final-20261206` 590 passed, 2 migration tests deselected;
+  `migration-repairs-20261206` 37 passed, one fixture failure subsequently repaired;
+  `targeted-followup-20261206` 7 passed including that migration and four journeys;
+  `journey-final-ui-20261206` final four journeys passed after stylesheet versioning.
+  All evidence is under `test-results/`, with exit status/revision/fingerprints;
+  source unchanged within each run. Six previously failing module floors now
+  range from 94.63% to 100% combined statement/branch coverage; gate passes.
+- Manual Chrome: real Stripe sandbox checkout from staff-created open Cello trial
+  to family confirmation and the same booked calendar occurrence (122), Dec 19,
+  12:30 PM local. Second family cannot select that occupied slot; instrument-change
+  preserves details. Synthetic payment evidence retained. Local confirmation is
+  queued, not externally mailed. Desktop and 390x844 responsive confirmation/editor
+  checks included Change/Cancel; fixed long-email action wrapping in shared CSS.
+  Physical phone/tablet and hosted inbox delivery remain unverified.
+- Local port 8002 restarted with the existing DB and Stripe test configuration;
+  scheduling remains on. No push, deploy, or new full regression. Full-suite green
+  status remains pending. Before release, rerun the exact candidate and verify hosted
+  Stripe/email delivery; production stays pinned. Roll back only this repair's
+  parser/widget/terminology/style changes and runner/test changes if needed, not
+  unrelated local work or retained payment evidence. No data rollback required.
+
+### December 5: Full Regression After SBMC and Navigation Changes
+
+- Owner requested a detached full regression of the current working tree, including
+  local uncommitted changes. No other test runner was active at launch.
+- Run evidence: `test-results/regression-sbmc-navigation-20261205/`; runner records
+  revision, source fingerprint, partition logs, coverage and final exit status.
+- Checked December 6: failed (four application assertions; migration failures/errors;
+  six module coverage floors; downstream inventory gate). Browser and JavaScript
+  partitions passed. See December 6 repairs above; the original run is not green.
+  Existing fixed local partitions and bounded idle-sleep prevention were used.
+- No push/deployment; local SBMC scheduling remains enabled.
+
+### December 5: Consistent Back Navigation
+
+- Audited template and JavaScript back controls across scheduling, school admin,
+  public booking, operations and demo screens. Added missing left arrows and
+  removed school-layout conditions that hid existing arrows. Kept destinations,
+  labels, Cancel actions, permissions and all business logic unchanged.
+- Reused existing text-arrow and Lucide presentation; text arrows also work on
+  public/error shells without icon initialization. New decorative arrows are
+  hidden from screen readers. No new configuration or navigation implementation.
+- Added a template audit guard, both-layout rendering checks and configurable
+  instructor terminology/destination checks. 140 targeted checks passed, including
+  instructor deletion safeguards, staff/public navigation, family access and credits.
+  Logs/fingerprint: `test-results/back-navigation-20261205/`. After a whitespace-only
+  template tidy, final navigation/prototype checks passed 27/27, exit 0, recorded
+  separately in `test-results/back-navigation-final-20261205/`. Tested source stayed
+  unchanged during both runs; only this results note was updated afterward.
+- Manual Chrome: SBMC instructor deletion back link visible at desktop and 390x844,
+  keyboard Enter/click returns to the same selected instructor; deletion remains
+  blocked by its scheduled session. No record deleted. Plushie storyboard back link
+  checked on desktop, 390x844, 767x1024 and 1024x767 CSS pixels, including return
+  navigation. Viewport sizes reflect existing browser zoom; overrides reset.
+  These are representative responsive checks, not physical-device testing or an
+  exhaustive manual pass through every school/page. Full Plushie operational
+  tablet workflows remain unverified locally; navigation tests cover shared shells.
+- Local only: no push/deployment or full regression. No migration; rollback is
+  limited to these template arrow additions. Existing scheduling state stays on.
+
+### December 5: SBMC Scheduling On/Off Verification
+
+- Disabled only the existing local SBMC review SchedulingProfile.enabled flag;
+  left bookings/configuration intact and scheduling off for owner inspection.
+- Fixed the review's empty MakeMusic redirect mappings, reusing existing booking
+  URL overrides. When scheduling is off, standalone/embedded trial forms use the
+  configured external handoff; when on, internal booking takes precedence. Schools
+  without an external destination retain their inquiry-only confirmation.
+- Fixed fresh review provisioning: explicitly opt into the unified catalog before
+  seeding scheduling, require exact program-code mappings, reject ambiguous existing
+  services, and keep trial duration on the offer rather than duplicate Piano etc.
+  Explicit trial examples use the existing session editor and open-slot inventory.
+  Existing local records were not reseeded or changed.
+- Five local OFF/ON/OFF/ON/OFF cycles checked all four instruments, embedded and
+  standalone forms, navigation and calendar access. Booking/series/occurrence/offer
+  records remained unchanged; temporary inquiry checks rolled back, no emails sent.
+- Chrome desktop and 390x844 responsive checks covered Forms, public trial form,
+  mobile menu, calendar access, keyboard navigation and document overflow in both
+  states. Physical devices remain untested; phone screenshot capture was scaled,
+  so responsive interaction checks are not complete visual/device signoff.
+- Ignored sample data differences as requested (capacities, email/AI flags,
+  templates/tags). Team Access, public-form visibility controls and email layout
+  are existing shared UI changes, not scheduling leakage; not reverted. Production
+  already has Sessions/Cohorts, application fee controls and a Broadcast Sent tab.
+- Initial audit: 30 passed, 3 setup errors. Follow-up targeted run: 165 passed,
+  1 obsolete test lookup failed; corrected to inspect booked occurrences directly.
+  Logs/status: `test-results/sbmc-toggle-fix-second-20261205/`. Follow-up setup/
+  other-school run: 40 passed, 1 failed because the first test correction also
+  used an incorrect relationship (`sbmc-toggle-fix-final-20261205`). Corrected
+  against the model's `self_bookings` relation; final focused rerun passed all
+  3 checks (history preservation, repeated toggles/overrides, inquiry-only default).
+  Final log/status: `test-results/sbmc-toggle-correction-check-20261205/`, exit 0,
+  unchanged fingerprint `80f3f20d0b6b34be272ea560702074b0c2bfaad8c970adb4650496b97c829a35`.
+  Only this results note changed after that run. No unresolved test failures from
+  these targeted runs; no full regression or claim of whole-application coverage.
+- Consolidated the standalone scheduling-off audit into this entry. No claim of
+  complete parity: email delivery, all roles/destructive actions and hosted demo
+  remain outside this local check. Production comparison was read-only.
+- No push/deploy/full regression. Production and hosted demo unchanged. Restore
+  the local enabled flag only when requested; do not reseed to re-enable it.
+
+### December 5: Restore Original Schedule List Presentation
+
+- Corrected the unrequested vendor List-view replacement. Restored original agenda
+  table, columns, status badges and Details routes. Extracted its unchanged row
+  markup into one autoescaped template used by both fallback and event payloads;
+  no independent row renderer or duplicated scheduling rules.
+- Retained containing-window reuse, short-lived cache and save invalidation.
+  List/Calendar still switches in place. Restored 50-row pagination with page state
+  retained across switches and in return URLs. No orange vendor-list cards.
+- 59 targeted Python tests passed (shared calendar, query counts, scope/permissions,
+  original row-template equality and escaping). JS tests cover cache reuse and
+  table/pagination behavior. Final run records: `sbmc-original-table-final-20261205`
+  and `sbmc-original-table-js-final-20261205` under `test-results/`.
+- Manual Chrome desktop: table screenshot, Next/Previous, page retained through
+  Calendar/List, Details navigation and Back. 390px responsive layout: original
+  table scrolling remains contained; physical-phone visual/touch signoff pending.
+  Plushie manual preview limitation remains as recorded below; default calendar
+  behavior is covered by targeted tests. No push, deployment or full regression.
+- No migration/data changes. Roll back this presentation correction separately
+  from cache logic only if explicitly approved; it supersedes the vendor-list
+  presentation described in the preceding entry.
+
+### December 5: Shared Schedule View Data Reuse
+
+- School Calendar/List now switches the existing calendar component in place.
+  Reuses containing initial data and a 30-second page-local event window;
+  coalesces identical pending requests, invalidates after save/retry, and fetches
+  uncovered/expired windows. No persistent or cross-school client cache.
+- Retained server list fallback (`static=1`) and unbounded upcoming-list scope.
+  List details include session times and wrap on phones. Booking dashboard/
+  Plushie navigation is not opted into List switching; defaults preserved.
+- Targeted final runs: `test-results/sbmc-calendar-reuse-release-check-20261205/`
+  (Python) and `test-results/sbmc-calendar-reuse-js-release-check-20261205/` (JS).
+  Earlier focused runs passed 58 Python / 40 JS tests; an initial new fallback test
+  failed because it concatenated the route twice, corrected before passing reruns.
+- Manual Chrome desktop: switching, keyboard, date navigation, program filtering,
+  direct List reload and session editor open/close. Phone 390 CSS px: switching,
+  356px-wide wrapping rows, 100px row heights, no document overflow. Screenshot
+  capture scaling limits phone visual signoff; physical devices remain untested.
+  Plushie manual/tablet check pending: no scheduling profile on its local preview.
+- See `docs/calendar-view-data-reuse.md` for behavior, scope and rollback. No DB
+  migration, policy/data changes, full regression, push or deployment. Port 8002
+  restarted with Stripe test mode retained. Hosted/production unchanged.
+
+### December 5: Month Events Hidden After List/Calendar Switching
+
+- Reproduced 61 loaded events with all month labels hidden behind overflow links:
+  compact school labels used three lines and did not fit the bounded month cells.
+  Use a single time/name line in compact Month view, retaining existing colors,
+  accessible event details and day drilldown. Shared workshop rendering unchanged.
+- Calendar/List range preservation was working and was not changed. Manually
+  verified Month and Week round trips and overflow navigation to the correct day
+  in local Chrome. Desktop 1470px: 48 of 61 month labels visible, remaining events
+  reachable via overflow. Responsive 390px: same visible event count and no page
+  width overflow; screenshot capture was unusually scaled, so physical-phone
+  appearance/touch verification remains pending.
+- Targeted calendar JS suite: 35 passed, including compact month regression.
+  Durable run: `test-results/sbmc-calendar-month-overflow-20261205/`.
+- No records, policies, migrations, push, deployment or full regression. Local
+  review only. Rollback the month-label condition in `static/scheduling/calendar.js`;
+  no data rollback needed. Hosted demo/production remain unchanged.
+
+### December 5: Calendar View-Control Placement
+
+- Removed compact calendar's three-dot List menu and its unused styles. Reused
+  existing Calendar/List header navigation instead. Restored shared segment
+  padding and removed the compact New-session auto-spacing so Day/Week/Month
+  stays adjacent to New session at the right of the desktop toolbar.
+- Local SBMC presentation only; no scheduling/payment/data changes or new controls.
+  Plushie default markup and styles retained. No migration; rollback these
+  presentation changes only. No push, deploy or full regression.
+- 49 targeted shared/school-calendar tests passed with unchanged fingerprint in
+  `test-results/sbmc-calendar-view-controls-20261205/`. Manual Chrome desktop
+  1470px and phone 390px: screenshot checks, Calendar -> List -> Calendar with
+  date/filter context preserved; no physical device check. Existing server
+  restarted with Stripe test mode retained.
+
+### December 5: Shared Calendar Header Alignment and Scheduling Health Checks
+
+- SBMC local compact presentation now inherits shared framed toolbar/context band
+  and blue active view styling instead of overriding them. Day/Week/Month markup is
+  shared by both variants. Retained program/instructor/room/format filters, List
+  access and session actions; did not add workshop/payment summaries or dashboard
+  controls. Compact Calendar title is scoped; other school headings unchanged.
+- Same `calendar_surface.html`, `calendar_scripts.html`, `calendar.js` and vendor
+  calendar are reused. Domain event adapters and opt-in school presentation still
+  differ; this is not accurately described as configuration alone. Removed styling
+  overrides rather than creating another header component.
+- 234 targeted Python tests passed across calendar actions, editors, recurrence,
+  availability, room limits, concurrency, open trials, checkout and panel removal
+  (`test-results/sbmc-calendar-header-health-20261205/`). 42 JS tests passed.
+  Final title-scope refinement: 49 calendar tests passed, unchanged fingerprint
+  `ced85b476a600ae1580026539a41f422ace013c5c3545be6a978f075b6d9d142`
+  (`test-results/sbmc-calendar-header-scope-20261205/`). No full regression.
+- Manual Chrome desktop 1633x885 and phone emulation 433x938: header/filters,
+  session menu, Trial editor open/close. No physical-phone verification. Plushie's
+  reference screenshot/source and automated shared-surface tests were checked;
+  fresh Plushie desktop/tablet UI verification remains pending because its local
+  preview route has no SchedulingProfile. No profile created as a workaround.
+- Existing 8002 preview restarted with Stripe test flag retained. No settings,
+  booking data, payment policies, push or deployment changes. Rollback presentation
+  files only; no migration needed. Hosted/production remain unchanged.
+
+### December 5: Remove Trial Settings from Open-Session Calendar
+
+- Local SBMC review: omit the Trial settings panel and its offer-list query when
+  the existing `open_trial_booking` workflow is enabled. No new customer-specific
+  flag or name check. Legacy school settings screens remain unchanged.
+- Reviewed schedule rendering, offer editor/permissions, public offer filtering,
+  occurrence availability and checkout callers. Offers still control publication,
+  eligibility and price; retained all records, direct permission-protected editor
+  routes, payment evidence and booking behavior. This removes the calendar panel,
+  not the underlying policy model or its remaining dependency.
+- Legacy setup and offer-save/back links now return to the plain calendar for
+  open-session schools instead of a removed anchor. No migration or data writes.
+- Targeted: 61 passed in `test-results/sbmc-remove-trial-panel-20261205-verified/`,
+  unchanged source fingerprint `ea8a1dd36601489e29faaeafc2a7c26aa5032e86d61db8e088bf0d624d5292f1`.
+  Initial runs hit local DB access restrictions and malformed test configuration;
+  corrected fixture placement without weakening configuration validation.
+- Manual Chrome desktop 1633x885 and responsive phone 433x938 CSS pixels:
+  panel absent, navigation/filters intact, Day selection works. Physical phone not
+  tested. Restarted existing port 8002 retaining `--stripe-test`.
+- No push, deployment or full regression. Rollback only this panel/context and
+  return-link change; do not disable open booking or delete offer/payment records.
+
+### December 5: Local Calendar Density and Stripe Preview Repair
+
+- SBMC compact calendar now uses shared bounded height and slot-density rules,
+  normal admin content width and smaller headings/event text. Short events use a
+  single line instead of clipping vertically. Plushie default options unchanged.
+- Local preview had been restarted without `--stripe-test`; the existing test key
+  was present but deliberately not loaded. Restored that mode and explicitly linked
+  SBMC's local test PaymentAccount to the existing platform sandbox and cards-only
+  payment-method configuration. No Stripe configuration or hosted data changed.
+- Browser verified fresh local intake -> Cello open occurrence -> $30 payment page
+  -> Stripe sandbox card checkout. No payment submitted. The temporary hold follows
+  normal expiry; local webhook forwarding and real email delivery remain unverified.
+- Targeted Python run: 92 passed, unchanged fingerprint, recorded under
+  `test-results/sbmc-calendar-local-stripe-20261205/`. After the final short-event
+  rendering adjustment, all 34 JavaScript calendar tests passed.
+- Manual Chrome desktop checked at 1633x885. Phone override did not apply to the
+  calendar tab, so mobile recheck is pending, not claimed passed. Old Plushie preview
+  URL returned 404; this turn's Plushie visual comparison remains pending.
+- No push, deploy or full regression. Rollback: revert this density presentation
+  change; stop the local preview and restart without `--stripe-test` to disable local
+  checkout. Do not delete payment attempts or booking history.
+
+### December 4: Open Trial Booking Integration and Instructor Completion
+
+- Local SBMC port 8002 only. Opt-in `open_trial_booking` connects the existing
+  calendar's open Trial occurrences to customer booking, preserving published
+  offer audience/duration/payment gates. Other-school defaults remain unchanged.
+- Migration 0077 preserves legacy bookings and adds per-occurrence claims for
+  independent customers in a recurring Trial series. No duplicate calendar event.
+  Holds/review remain visible; settlement, retries, expiry, late payment,
+  rescheduling, cancellation, enrollment links and optional credits retain history.
+- Instructor wording now covers remaining validation, old forms, selector
+  placeholders and confirmation details through shared terminology configuration.
+  Internal identifiers and historical saved text are not renamed.
+- Final targeted run: 478 passed in
+  `test-results/sbmc-open-trial-compatibility-20261204/`, unchanged fingerprint
+  `31de32932fab05352a35eefa3a794639c0bee939b7e3919552ac624efa7eba3d`.
+  38 JavaScript tests passed. Earlier missing calendar import fixed; original
+  eight-query availability budget now passes without relaxing the assertion.
+- Local migration preserved existing record counts. Manual Chrome desktop/phone
+  check created one open Cello Trial (Dec 12, noon) and a fictional inquiry; the
+  public picker offered that same time. Local sandbox credentials are absent,
+  so no real checkout/payment was claimed verified. Controlled settlement and
+  receipt rendering tests passed. No hosted or physical-device verification.
+- Before Emily: fix review setup ordering and verify scheduling-off fallback;
+  approve hosted rollout, migrate/seed a few open Trials, check actual sandbox
+  payment/email/calendar and access link, then communications smoke checks.
+- No push, deployment or full regression. See `docs/sbmc-demo-readiness.md` for
+  deployment/rollback: disable the flag to stop this new path, retain schema/code
+  for existing claims; do not reverse 0077 after multiple bookings share a series.
+  Production remains pinned. Preserve unrelated audit/Square local changes.
+
+### December 4: SBMC Readiness Audit and Configurable Instructor Labels
+
+- Local only: shared validated scheduling terminology now supports singular and
+  plural labels; SBMC review opts into Instructor/Instructors. Legacy defaults
+  remain Teacher/Teachers. No model/permission rename, data migration or writes.
+- Calendar, instructor management, session editors and public Trial labels updated.
+  Older validation messages and confirmation-email detail labels remain pending.
+- Audit confirmed open staff Trial occurrences are conflicts in public offer-based
+  availability, not bookable inventory. Existing checkout creates a new occurrence;
+  the claim model is not wired into this journey. This is a demo blocker, not fixed
+  by the label work. Zero explicit open Trial occurrences exist locally.
+- Targeted run: 173 passed, one query-budget failure (nine reads versus eight).
+  Additional controls/intake run: 116 passed, then three fixture setup errors:
+  room management requires shared catalog activation before review seeding.
+  MakeMusic fallback verification was blocked by setup, not completed. Both runs
+  exited; no full regression started. 42 JavaScript tests passed.
+- Desktop Chrome and phone-emulated instructor/calendar/editor labels checked;
+  no physical-device or fresh Plushie tablet check. Prior template syntax mistakes
+  fixed and all-template compilation coverage added. No push or deployment.
+- See `docs/sbmc-demo-readiness.md` for evidence, remaining acceptance checks,
+  exact run fingerprints and rollback. Hosted rollout remains approval-gated;
+  production stays pinned. This is not a declaration of demo readiness.
+
+### December 4: Compact Shared Calendar (SBMC Local Review)
+
+- Reused the existing calendar controller, event adapters and session modal.
+  Existing validated `navigation.compact_schedule` enables the new presentation;
+  only SBMC review currently opts in. No customer branching or new calendar engine.
+- Full-width compact toolbar, visible program/teacher/room filters, format toggles,
+  Week/Day controls and secondary Month/List menu. Private is orange, Trial dashed
+  purple, Group blue. Event metadata includes room and occupancy; short events
+  retain time/name and expose complete accessible labels. Existing cancellation
+  visibility is unchanged (styling does not make cancelled records newly visible).
+- Program and format filters combine client-side on the authorized date-window
+  events and persist in URL/form state. Teacher/room filters retain existing server
+  validation. Month uses these filters; the legacy List retains its existing
+  teacher/room filtering semantics, not the new client-side format/program filter.
+- Empty future slots prefill the existing editors through a parsed GET hint;
+  authoritative save validation remains unchanged. No session/sample-data writes,
+  automatic publication, payments or notification changes during verification.
+- Final targeted run: 102 passed in
+  `test-results/sbmc-calendar-layout-verified-20261204/`, unchanged fingerprint
+  `fb3f9fbfe5fbd8be9cc19ed3391d96680df68260195a0271a6e1598f58212f4d`.
+  42 calendar/editor JavaScript tests passed; `git diff --check` clean. Earlier
+  JS run caught an unintended URL normalization for legacy callers; fixed before
+  passing reruns. Documentation added after final code verification.
+- Manual Chrome: desktop 1633px-wide viewport and 390x844 phone override (existing
+  zoom gives 433px CSS width). Checked layout, trial/group/private styling, Day,
+  Week, Month, secondary List link, program/format filtering, keyboard Space toggle,
+  mobile scrolling and future-slot Trial date/time prefill. Restored viewport.
+  Other-school defaults covered by automated tests; Plushie tablet/phone visual
+  rechecks, physical devices and a crowded-overlap manual fixture remain pending.
+- Local server 8002 refreshed. No push, deployment, migration or full regression.
+  Rollback this presentation patch or disable compact_schedule to restore the
+  prior shared toolbar; no saved-record rollback needed. Hosted activation needs
+  separate approval and shared-school/device verification before promotion.
+
+### December 4: Inline Session Validation (SBMC Local Review Only)
+
+- Shared opt-in Trial/Private/Group Add/Edit now uses location-timezone date
+  limits, read-only server form validation on blur/change, compact inline errors,
+  accessible field associations and a Use today correction action. Typed values
+  and selected students remain intact. End date stays beside Repeats.
+- Existing no-backdating, future-time and 180-day rules remain authoritative on
+  Save. Validation requests do not save records or send notifications. Fixed
+  Group roster restoration when a room or capacity error occurs.
+- Final targeted backend run: 115 passed, source unchanged, recorded in
+  `test-results/sbmc-session-inline-validation-checked-20261204/`; fingerprint
+  `5d8e90372d269b597c5650f8e7f7b4570d6fe2d22c0d87fc9659f579f9956e67`.
+  Eight editor JavaScript interaction tests also passed. An earlier run had three
+  assertion failures due to HTML-escaped apostrophes; assertions were corrected
+  before the passing reruns. Documentation was updated after the final run.
+- Manual Chrome desktop (1633x823) and phone viewport override (390x844, existing
+  browser zoom produced 433x938 CSS viewport): all three Add forms, past dates,
+  Use today, past time, invalid duration/capacity, reversed end date, correction,
+  scrolling/footer reachability; Private Edit retained its student during errors.
+  Keyboard Tab/field focus checked. Other format edits are covered by automated
+  tests; physical phones and other-school manual checks were not performed.
+- Refreshed existing local port 8002 only. No data migration, push, deployment,
+  payment/publication changes or full regression. Roll back these editor changes
+  without modifying saved records; retain existing capability gates and policies.
+
+### December 4: Explicit Session Date Errors (Local Review)
+
+- Identified the reported save rejection: November 2026 starts are in the past
+  relative to the preview's December 4, 2026 date. Retain the existing no-backdating
+  and 180-day rules; the opted-in Group/Trial/Private editor now identifies the
+  offending Start/End date separately. Other SeriesForm callers retain their message.
+- End date now sits beside Repeats with the same column width for all three formats.
+  Shared Trial modal verified visually on Chrome desktop, including equal row
+  position/width. Phone checks were not repeated for this narrow layout change.
+- 109 targeted Python tests and 6 JavaScript tests passed. Run:
+  `test-results/sbmc-session-date-errors-20261204/`; unchanged fingerprint
+  `9f61c74544001812f6896198af1b9a5fc730a268a091a761b574d6f0b6a1d0b0`.
+  Tests cover past starts, reversed dates and horizon limits across all formats.
+  Local port 8002 refreshed. No push, deployment, migration or full regression.
+
+### December 4: Session Repeat Controls and Save Investigation (Local Only)
+
+- Shared opt-in session editor now has one Repeats control: Does not repeat,
+  Weekly, Every two weeks. Removed the separate Repeat every input and derive
+  its scheduling interval server-side. Existing legacy weekly+interval requests
+  remain accepted. End date uses the same two-column width as Starts on.
+- Targeted tests: 51 passed, 6 editor JavaScript tests passed. Run details:
+  `test-results/sbmc-group-repeat-save-20261204/`, unchanged fingerprint
+  `e873b78ecfb2f4c0820e3a5da729593a63635efb0685c069f3ee862167cef650`.
+  Added browser-shaped POST coverage for one-off, weekly and biweekly Group saves
+  with roster assignments and without the removed interval field.
+- Manual Chrome desktop: one-off Group save succeeded (local unpublished class
+  `Save verification`, December 12, 13:00, Benton Preciado, Studio 6, no students).
+  Repeat options and identical date widths verified. Phone check not repeated.
+  Owner's earlier HTTP 400 has not been reproduced; exact error message requested.
+  Do not represent the reported save error as fixed until its cause is verified.
+- Local preview refreshed. No schema/data migration, push, deployment or full
+  regression. Rollback these presentation/form changes; no record rollback needed.
+
+### December 4: Group Session Editor (Local SBMC Only)
+
+- Group Add/Edit now uses the shared Trial/Private calendar modal, program selector,
+  native date/time input, numeric minutes, teacher/room availability and recurrence.
+  Adds occurrence-specific class name, capacity and staged multi-student roster.
+  Student choices use verified program enrollment and show name/email; no inferred
+  identity matching or enrollment-status changes. Empty rosters remain valid.
+- Existing configuration gates activation (`session_editor`, schedule-only classes,
+  unified catalog and native reservations). No customer checks, push, deployment,
+  other-school activation, automatic publication, payments or new notifications.
+- Reuses Session, Offering, WorkshopRequest, reservation/cancellation services,
+  SlotCalendar and session-change impact review. New recurring rosters apply to all
+  dates atomically. Edits retain the series link but affect only one occurrence.
+  Booked programs remain locked; teachers can change after validation. Protected
+  or unlinked historical bookings use View booking and existing cancellation.
+- Additive migration `0076_group_student_links` adds Session.class_name and nullable
+  RequestParticipant.student. Applied only to the verified local preview database;
+  no historical data backfill/deletion. For a separately approved rollout, apply
+  migrations before activation and verify tenant data. Rollback: disable the local
+  editor capability, retain these columns and all new records; do not reverse the
+  migration or discard identity links after use. No hosted rollout is authorized.
+- Final targeted run: 165 passed, unchanged source fingerprint
+  `5bd00e4f8a413a13ac33f803190c1e14845300e587b3518ebfa544033085efdb`,
+  revision `344aa2f5c136b4a9f87cb9e162b1ad09ba593773` plus local edits.
+  Log/status: `test-results/sbmc-group-editor-verified-20261204/`.
+  Two earlier invocation attempts failed before tests due to import path/local DB
+  access; the corrected run above completed. 58 targeted JavaScript tests passed.
+  Model dry-run reports no missing migrations; database-history inspection in that
+  dry-run was restricted. Local migration application succeeded separately.
+- Manual Chrome desktop 1633x823 and phone emulation (433x938 CSS at current zoom):
+  checked new/edit modal, first selected program, student name/email selection,
+  staged count/removal controls, room capacity explanations, recurrence fields,
+  saved legacy roster protection, scrolling and Cancel. Existing class data was
+  not saved during manual inspection. Physical-phone touch/keyboard and a new
+  other-school manual sweep remain unverified. No full regression was started.
+
+
+### December 4: Shared Time Controls for Trial/Private (Local SBMC Only)
+
+- Add and edit use the established TimeInput and inherited integer duration field,
+  replacing fixed dropdown choices. Trial defaults to 30 minutes, Private to 60;
+  existing duration limits (10-180), exact saved times and validation are preserved.
+  Finish-time preview updates while typing. The shared minutes suffix leaves room
+  for the native number stepper. No availability or booking records were migrated.
+- Activation remains behind the existing local `session_editor` configuration.
+  Other schools' controls, hosted demo and production were not changed. Rollback:
+  disable that local capability to restore the existing legacy entry points; no
+  data rollback is required. No push or deployment authorized/performed.
+- Dropdown audit: `staff_workshops.py` and `booking_edits.py` select an existing
+  Workshop time; `party_forms.py` selects an Available party time (with the public
+  calendar enhancement where enabled). These are existing-slot selectors, not time
+  entry, and remain unchanged pending owner review. No other free-entry duration
+  dropdown found in the scheduling audit. Existing group/recurring time inputs,
+  teacher sliders and numeric package duration controls were reused as references.
+- Final targeted run: 104 passed, `test-results/sbmc-session-time-controls-final-20261204/`;
+  revision `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, unchanged fingerprint
+  `5cdd8c34de52b440c3c7ebea8d43731a35421eec612900c583a0faa5ec90252a`.
+  JavaScript tests: 40 passed. Tests cover both formats, create/edit, precise values,
+  invalid times/durations, permissions/isolation and existing scheduling behavior.
+- Chrome desktop 1633x823 and phone emulation (433x938 CSS at current zoom): checked
+  add/edit controls, retained existing values, live finish time (15:17 + 47 minutes
+  = 16:04), compact suffix alignment and reachable actions. Existing bookings were
+  not saved during inspection. Physical-device keyboards/touch remain unverified.
+  No new other-school manual sweep or full regression; scope is the opted-in editor.
+
+### December 4: Trial/Private Form Corrections (Local SBMC Only)
+
+- New forms select the first catalog program; keyboard focus is no longer the only
+  indication. Existing selections and validation errors retain their submitted values.
+- Availability refresh keeps a currently selected unavailable teacher/room in the
+  submission so server validation reports its conflict instead of an omitted required
+  field. Other unavailable choices remain disabled. Empty students remain optional.
+- Weekly recurrence has one End date control, not Ends plus Repeat through.
+- Change student no longer clears the stored selection. Cancel change restores the
+  displayed student; a replacement is committed only when another result is chosen.
+- Picker includes Enrolled applications for the selected SchoolProgram even without
+  a scheduling identity. Selection creates the explicit enrollment link in the same
+  locked transaction as the session; failures roll it back. Existing links are reused.
+  No name/email matching, bulk identity migration, status changes or production data
+  changes. Unlinked applications remain distinct; duplicate annual identities still
+  need explicit reconciliation, not automatic merging.
+- Final targeted run: 225 passed in
+  `test-results/sbmc-session-editor-fixes-final-20261204/`; revision
+  `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, unchanged fingerprint
+  `3df4773aa8cbfc3d9d726213f03b77ab3b7371322faabc4cd9b6c8379689e1e8`.
+  JavaScript tests: 39 passed. Whitespace check passed. No full regression run.
+- Chrome desktop 1633x823 and phone emulation (actual CSS 433x938) verified default
+  program, populated program-filtered names/emails, Trial assignment, Private creation,
+  weekly End date and Cancel change in both editors. Test sessions cancelled through
+  existing review; history and the selected sample enrollment link remain. Physical
+  device testing not performed. Shared legacy/calendar/checkout behavior covered by
+  targeted tests, not a new other-school manual sweep.
+- Existing local `session_editor` flag only; no push/deployment or hosted changes.
+  Rollback: disable flag and restart local preview; retain enrollment links/history.
+  Public open-Trial checkout integration remains a separate unfinished item.
+
+### December 4: Shared Trial/Private Staff Modal (Local Review)
+
+- Added the actual Calendar create/edit modal, using existing dialog lifecycle,
+  SchoolProgram-backed choices, lesson planning, tenant locks, persistence,
+  cancellation review and replacement history. Explicit workflow flag
+  `scheduling.workflows.session_editor` defaults off; enabled only in the local
+  SBMC review configuration. No hosted change, push or deployment.
+- Optional students, per-occurrence Trial assignment and series-wide Private
+  assignment; weekly/multi-weekday recurrence is all-or-nothing. Available eligible
+  teachers/rooms are first; unavailable choices are disabled with reasons.
+  Student results show name/email and require enrollment access and verified links.
+- Desktop and phone-emulated Chrome checks exercised creation, expanded empty
+  enrolled list, recurring preview and existing assigned Private editing. One local
+  open Trial was created for the UI check; cleanup uses cancellation, not deletion.
+  Browser checks found and corrected program-radio rendering, duplicate field IDs,
+  missing initial room choices and compressed weekday labels. Final recheck passed:
+  saved a changed time, reopened with room/time retained, then cancelled the test
+  occurrence (115 replaced by 116) through the existing review flow. History retained.
+  Chrome desktop 1633x823 and phone emulation (actual CSS viewport 433x938 at
+  the existing browser zoom) checked; physical phone and tablet checks not performed.
+- First focused run: 55 passed. Two broader runs had one failing new test because
+  its Calendar fixture/request omitted required configuration/parameters; corrected.
+  Final targeted run: 218 passed, `test-results/sbmc-session-editor-round4-20261204/`,
+  unchanged source fingerprint
+  `a2416269873b305c0e9104ca78e39908d116ab00b5a6d842fb8502865c4eb8a2`.
+  Calendar/lesson-field JavaScript tests: 36 passed. No full regression requested.
+- Not feature-complete: public open-Trial claim/payment integration is not connected.
+  Current public trial flow remains on the existing path. No synthetic enrollment
+  links were inferred for local sample students. Do not promote this work as a
+  complete customer-booking feature or deploy without separate review.
+- Rollback: turn `session_editor` off and restart the local preview. Keep migrations
+  0074/0075 and all created rows/history; never reverse nullable assignments while
+  open sessions exist. Existing shared-reader support must remain in place.
+
+### December 4: Session Assignment Foundation (Incomplete Feature)
+
+- Owner clarified independent student assignments for each Trial occurrence and
+  series-wide assignments for Private lessons, then approved continuation. Added
+  nullable series assignment, explicit format, occurrence student, verified
+  enrollment links and per-occurrence claim schema. No new editable catalog.
+- Additive migrations 0074/0075 applied only to `pontora_bookings_m1a_preview`.
+  All 43 existing series retain legacy format and assignments; no claims, explicit
+  sessions or enrollment links created. No public/staff workflow activated.
+- Added bounded program-filtered student lookup (name/contact email only), using
+  verified enrolled relationships; no matching by email/name. Open/assigned trial
+  calendar readers and student conflict checks updated without changing legacy rows.
+- Final targeted run: 239 passed in
+  `test-results/sbmc-session-foundation-readers-20261204/`, revision
+  `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, unchanged fingerprint
+  `7b9c6d6d417d0a6b290721c5871568e8dfe42b24bbc8168617ed05fc680c8758`.
+  Earlier foundation run: 144 passed. Migration consistency check passed with the
+  pre-existing duplicate jazzmin template-library warning. Whitespace check passed.
+- Existing Calendar and Rooms manually smoke-checked in local in-app Chromium
+  after restart. New modal desktop/mobile verification remains pending because the
+  editor, recurring writer, public booking/checkout integration and claim settlement
+  are not yet implemented. This is NOT a feature-completion or release approval.
+- Continue from `docs/session-editor-local-plan.md`. No push, deployment or full
+  regression. Rollback must retain schema if any new assignments/claims are created;
+  currently no new workflow is enabled and existing data remains on legacy paths.
+
+### December 4: Trial/Private Editor Inspection
+
+- Owner subsequently approved optional students, explicit formats and public
+  booking from open Trial sessions. Further inspection found the existing
+  one-booking-per-series and one-occurrence checkout assumptions. Requested
+  approval for occurrence-level claims and a verified enrollment/student link
+  before additional schema changes. Details are recorded in the plan below.
+  Implementation and verification remain pending; no application/data changes.
+
+- Requested shared Add/Edit modal and open sessions inspected. Current lesson
+  persistence requires a student; trial format depends on a source booking, and
+  enrollment-to-scheduling identity is not universal. This requires model/service
+  extensions, not presentation changes alone.
+- Proposed staged extension, migration concerns and verification checklist recorded
+  in `docs/session-editor-local-plan.md`. Awaiting owner approval under the command's
+  explicit requirement to explain meaningful model changes before implementing.
+- No application edits, schema/data changes, tests, push or deployment in this step.
+
+### December 4: Room Timeline and Calendar Labels (Local SBMC)
+
+- Removed Rooms' per-day View day buttons and their reserved grid space. Retained
+  View on schedule and existing session links. No booking or availability changes.
+- Set the existing calendar label override `recurring: Private lesson` only in
+  the local SBMC review configuration. Recurrence functionality and other school
+  labels are unchanged. No migration or data writes required.
+- Targeted run: 65 passed, `test-results/sbmc-room-calendar-labels-20261204/`,
+  revision `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, unchanged fingerprint
+  `360fdc0f0735f9f3270afe8018d336a8fb42514067fc6ae03588919303fdd7ba`.
+- In-app Chromium: checked Rooms at 1440x1000 and 390x844, and opened Calendar's
+  New menu to verify Private lesson. Physical-device checks remain pending.
+  Existing port 8002 preview refreshed. No push, deployment or full regression.
+
+### December 4: Rooms Management (Local SBMC Review Only)
+
+- Implemented Rooms under the existing Schedule tabs, with searchable/filterable
+  room roster, equipment/program/capacity details, actual weekly usage and room
+  openings, session links and room-filtered calendar navigation. Add/Edit are
+  dedicated compact pages reusing teacher controls and the existing room writer.
+- Configuration: `scheduling.rooms.enabled`, opens 08:00/closes 22:00, only in the
+  local SBMC review YAML. Capacity remains students/participants, as confirmed by
+  the owner. No customer branches, hardcoded room catalog or equipment sample data.
+- Additive scheduling migration 0073 applied to the existing local preview DB only.
+  Existing program links remain empty/unrestricted, existing bookings/history and
+  payment records unchanged. Program and capacity checks apply to new scheduling;
+  deletion requires a clear impact review and retires instead of deleting history.
+- Reuse review: existing Room/Location, SchoolProgram, RoomForm/save_setup,
+  setup audit and revision tokens, staff location permissions, teacher dashboard
+  styles, capacity_lessons/active_claims and shared calendar/conflict services.
+  Room-only presentation adapter is necessary for room occupancy (not teacher
+  availability); no second scheduling or editable program catalog was introduced.
+- Initial targeted run found an audit serialization issue with the new program
+  relation; fixed by serializing related IDs in the existing setup snapshot.
+  Cross-flow run passed 315 tests before final navigation/filter refinements:
+  `test-results/sbmc-rooms-cross-flow-20261204/`, revision
+  `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, unchanged fingerprint
+  `fccd6776a68cd30f9b0ed7606ab2aa80e755db7d7e072d8f5a35911c6eb9ceb2`.
+  Final run passed 316 tests in `test-results/sbmc-rooms-verified-20261204/`
+  on the same revision, unchanged source fingerprint
+  `50ddcfffd5367d7e1811682fd8cd567899765369bd6908df13e402c4331e9550`.
+  The preceding final run exposed a query-count test reading Django's cleared
+  query log after another request; fixed by capturing the count immediately.
+  Four `lesson_fields.test.cjs` browser-control tests also passed. Migration
+  consistency check reported no missing migrations; diff whitespace check passed.
+- Manual local in-app Chromium: 1440x1000 desktop and 390x844 phone emulation;
+  Add required-field errors, create, edit capacity/programs, selected room details,
+  clear removal review/Cancel and calendar room-filter navigation verified.
+  No horizontal document overflow. Final Add/Edit active Schedule/Rooms tabs,
+  program filter counts, room/day calendar links and populated weekly timelines
+  verified. Studio 5 removal correctly blocked with nine impacts; no existing
+  room removed. Temporary verification room 35 and its program links cleaned up
+  after checking it had no schedule impacts; the original six rooms are intact.
+  Physical-phone verification remains pending. Other schools' existing paths
+  were covered by targeted tests, not a new manual cross-school browser sweep.
+- No full regression, push, hosted deployment or production changes. Rollout and
+  rollback caveats are in `docs/unified-school-programs.md` under Local Room
+  Management. Do not drop the new schema or automatically enable another school.
+
+### December 4: Standard Schedule Tab Styling
+
+- Replaced the bespoke breadcrumb/icon/pill navigation with existing settings-tabs
+  and settings-tab classes: the same typography, spacing and blue underline used
+  by Settings. Removed the custom competing tab styles. Rooms remains disabled;
+  routes, active states, permissions and opt-in scope are unchanged.
+- Seven targeted navigation tests passed in
+  `test-results/sbmc-standard-schedule-tabs-20261204/`; unchanged fingerprint
+  `2e1d6a2a1d5d7b3f6f9df2bb435d57478d90e8c4d1d1aae496d999c387b318aa`
+  on revision `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`.
+  Manually checked in-app Chromium desktop 1440x1000 and phone 390x844,
+  Calendar/Teachers links and selected underline, 44px phone targets and no page
+  overflow. Physical-device checks remain pending. No push/deploy or data changes.
+
+### December 4: Schedule Section Navigation (Local SBMC Review)
+
+- Added one shared Calendar / Teachers / disabled Rooms navigation partial for
+  Schedule, Teachers and teacher Add/Edit/Delete review. Active states use
+  aria-current; Rooms has aria-disabled and no link, route, count or behavior.
+  Removed the redundant Teachers & availability button only when enabled.
+  Existing Calendar/List controls, permissions, forms and calendar remain intact.
+- New validated YAML presentation flag `scheduling.navigation.schedule_sections`
+  defaults false; enabled only in the local SBMC review configuration. No customer
+  name checks or database writes. No other school configuration changed.
+- Targeted tests: 49 passed in `test-results/sbmc-schedule-navigation-20261204/`,
+  revision `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, unchanged fingerprint
+  `d27837146a6f6c7e07a0b6bbe5fce1b82a9ae46074c24a2ce51923587e584a7a`.
+  Covered opt-in/default behavior, flag validation, active states and viewer
+  permissions, with existing teacher-dashboard/calendar checks.
+- Manual in-app Chromium checks at 1440x1000 and phone emulation 390x844:
+  Calendar -> Teachers -> Edit/Add -> Calendar, keyboard Enter navigation,
+  disabled Rooms and 44px phone link targets; no horizontal page overflow.
+  Physical-device testing remains pending. No test data was created or changed.
+- No full regression, push or deployment. Rollback: set/remove schedule_sections
+  in the local review YAML. Hosted activation needs separate approval; production
+  and Plushie retain existing navigation.
+
+### December 4: Compact Schedule (Local SBMC Review)
+
+- Added validated operator configuration `scheduling.navigation.compact_schedule`
+  (default false); enabled only in the local SBMC review YAML. No customer-name
+  branching, database changes, booking changes or separate calendar implementation.
+- Reused the shared calendar, editor and filters. Scoped desktop CSS reduces
+  spacing, typography and controls (40px), while the opt-in calendar uses 612px
+  height and 22px half-hour rows rather than 680px/24px. Touch rows remain 48px;
+  mobile controls retain existing 44px targets. No browser zoom or CSS scaling.
+  Updated the calendar asset version to prevent cached scripts retaining old height.
+- Final targeted Python run: 69 passed, `test-results/sbmc-compact-calendar-assets-20261204/`,
+  revision `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, unchanged source fingerprint
+  `e9d225c531e454740048b4e6a072ccece0b62272e3e5610e546244f275ae90d3`.
+  Shared calendar/editor JavaScript: 40 passed, including default and touch sizing.
+  Initial test-placement and view-switch height failures were fixed before these passes.
+- Manual in-app Chromium: desktop 1440x1000 and phone emulation 390x844;
+  day/week/month navigation, menu, filters, group-class editor and Cancel checked.
+  Confirmed 612px loaded calendar, 44px phone New button, no page-wide overflow.
+  Physical mobile checks remain pending; no tablet-specific styles changed.
+- No full regression, push or deployment. Plushie and other schools retain default
+  density. Rollback: remove/set false the review YAML flag; no data rollback needed.
+  Any hosted activation requires separate approval.
+
+### December 4: Teacher Removal Review (Local SBMC Only)
+
+- Added the trash action beside Edit in the unified-catalog Teachers dashboard.
+  Review highlights future/in-progress student lessons, held/review trials,
+  unresolved checkout attempts, assigned group classes (including empty/draft)
+  and hosted visits. Existing correction screens are linked. All dates are
+  checked, with at most 100 rows of each type displayed per review.
+- Delete is blocked until the schedule-impact check is clear. Final submission
+  rechecks permissions and conflicts under the existing profile lock and validates
+  a signed review revision. It marks the teacher inactive and unpublishes their
+  offers atomically with an audit entry; it never deletes historical lessons,
+  students, availability, payments or a separate staff login.
+- Reuses existing capacity queries, active reservation claims, setup permissions,
+  revision tokens, audit service and inactive-teacher eligibility rules. Only the
+  already-enabled local unified-catalog school gets this screen/action. No schema
+  migration, new environment flag, deployment, emails or existing demo record
+  removal. Other schools' existing screens/defaults remain unchanged.
+- Targeted verification: 82 tests passed in
+  `test-results/sbmc-teacher-removal-complete-20261204/`, revision
+  `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`, source fingerprint
+  `57c986e4742a9a9d366f5955117ab19caa2500a1c622139e0decd92e931fae08`.
+  Earlier fixture failures are retained in the two preceding run directories;
+  final source stayed unchanged during the passing run. No full regression run.
+- Manual in-app Chromium checks: 1280x1000 and phone emulation 390x844,
+  trash action (46x44 on phone), blocked review, correction link, Check again,
+  clear review, checkbox and Cancel. No horizontal overflow. Successful removal
+  and rollback are covered by automated tests, not a removal of existing demo
+  teachers. Temporary unbooked UI-check teacher was removed after verification.
+  Physical mobile-device checks remain pending.
+- Local only: no push/deploy. Future deployment needs separate approval and data
+  review. Rollback may remove the UI but must retain inactive records and audit
+  evidence. Restoration requires explicit operator review of is_active and each
+  unpublished offer; never republish automatically or delete history.
+
+### December 4: Teachers Overview (Local SBMC Only)
+
+- Replaced the locally unified-catalog school's teacher landing table with the
+  supplied master/detail layout: searchable teacher cards, program filter counts,
+  programs/formats, weekday-hour summaries, next trial slot, time off, weekly
+  timeline and session links. Add/Edit retain the same dedicated compact page;
+  no inline teacher editor or destructive delete action was introduced.
+- Reuse audit: reads existing weekly_overview windows/closures, school agenda
+  sources and detail URLs; delegates time-off writes to existing forms and
+  conflict validation. Slot eligibility uses offers, day_slots and SlotCalendar.
+  day_slots accepts an optional already-built snapshot to avoid repeated reads
+  for each day; existing callers/default behavior are unchanged.
+- Intentional distinctions from the mock: sidebar totals are working hours for
+  the displayed week, not guaranteed bookable hours; next slot is explicitly a
+  published public trial within the next seven days, accounting for notice,
+  duration, horizon, teacher eligibility, room and existing booking conflicts.
+  Weekly totals merge overlaps and honor effective dates/closures. No unsupported
+  utilization percentage or generic per-day booking shortcut was fabricated.
+  Session totals use the shared agenda and hide totals if its 500-row bound is
+  exceeded. The full schedule remains the route to additional sessions.
+- Activation reuses the existing explicit unified_program_catalog opt-in, enabled
+  only on the local SBMC review. No config/data/migration changes in this step;
+  Enrollment Request Demo, Plushie, hosted demo and production remain unchanged.
+- Final targeted run: 94 passed in
+  `test-results/sbmc-teacher-overview-complete-20261204/`, with unchanged source
+  fingerprint. Covers search/filter counts, school isolation, permissions,
+  closures/effective hours, constant reads as teacher count grows, trial/group
+  distinction, room conflicts, snapshot equivalence and existing Add/Edit and
+  booking tests (including retries/concurrency). Earlier added group fixture
+  lacked its required lesson service; corrected before the final passing run.
+- Manual in-app browser: desktop 1600x1050 and 1280x1000; phone emulation 390x844.
+  Checked program filtering, teacher search, matching counts, no page overflow,
+  dedicated Edit, existing time-off/Cancel, calendar teacher/date navigation and
+  session detail links. No physical iOS/Android or screen-reader test claimed.
+- Review `/bookings/south-bay-music-review/lessons/setup/` on localhost:8002.
+  No regression, push or deployment. Hosted rollout requires separate approval.
+  Rollback removes the dashboard routing/template/static adapter and optional
+  slot-snapshot caller; retain all existing program/teacher/availability records.
+
+### December 4: Teacher Daytime Slider Follow-up (Local SBMC Only)
+
+- Add/Edit Teacher sliders now span 8 am-10 pm. Exact time entry still preserves
+  hours outside those bounds; dragging never rewrites the untouched endpoint or
+  crosses it. Removed the bottom location/timezone text, retaining the hidden or
+  selectable location field and all timezone calculations.
+- Browser-computed font family matches Teachers & Availability (system sans-serif).
+  Aligned the heading to its 20px size; retained compact 14px desktop fields and
+  16px phone inputs. No shared theme or school configuration changes.
+- Seven slider tests passed (`sbmc-teacher-daytime-js-20261204`); 24 Python tests
+  passed (`sbmc-teacher-daytime-python-final-20261204`) after updating the old
+  full-day slider expectation. Logs/fingerprints are under `test-results/`.
+  The subsequent heading-only CSS adjustment does not change tested behavior.
+  Desktop 1280x1000 and phone emulation 390x844 verified; no physical-device claim.
+- No data changes, migration, push or deployment. Rollback these scoped static
+  files/template only; saved hours remain untouched.
+
+### December 4: Compact Edit Teacher (Local SBMC Only)
+
+- Edit links now open the same dedicated compact page as Add Teacher, prefilled
+  with contact details, program assignments, formats and existing weekday hours.
+  Reuses its CSS, sliders, exact-time inputs and Monday-copy behavior. Existing
+  unified-catalog configuration scopes activation; no customer-specific branches.
+- Reuses tenant locking, teacher forms and the history-preserving availability
+  writer. Name-only edits leave hours untouched. Changes apply from a future date;
+  existing open-ended hours retain an optional end date. Separate locations/date
+  periods and split shifts remain separate selectable groups, not flattened.
+  Revision checks reject stale edits; conflicts roll back teacher and all hours
+  together, including earlier successful changes within the transaction.
+- Targeted checks: 46 Python tests passed in
+  `test-results/sbmc-edit-teacher-final-20261204/`; six shared slider JavaScript
+  tests passed in `test-results/sbmc-edit-teacher-js-20261204/`. Both record an
+  unchanged source fingerprint. Initial test collection failed on an unavailable
+  optional parser; the test now uses the standard library. No full regression.
+- Manual in-app browser checks: desktop 1280x1000 and phone emulation 390x844,
+  prefilled values, exact quarter-hour entry, keyboard increments, validation
+  errors and Cancel. No real-device touch or screen-reader verification claimed.
+- Local testing: `/bookings/south-bay-music-review/lessons/setup/?view=list`, then
+  Edit. No schema migration, preview data changes, push or deployment in this step.
+  Other schools retain their existing editor. Hosted rollout requires separate
+  approval; rollback restores the prior edit route/template links while retaining
+  availability history and existing format columns. Never erase saved history.
+
+### December 4: Compact Add Teacher Time Sliders (Local SBMC Only)
+
+- Dedicated Add Teacher retains the existing scoped route, program catalog,
+  permissions and availability writer. Reduced desktop inputs to 38px and body
+  text to 14px, removed forced empty height, and replaced time dropdowns with
+  native dual range controls. Phone inputs and touch areas remain at least 44px.
+- Each weekday has independently labelled start/end handles, a time scale and
+  a clickable range label opening the actual time inputs. Arrow keys move 30
+  minutes; pointer changes snap to 30 minutes. Boundary clamping prevents crossing.
+  Exact input and Monday-copy preserve minute values, including 15-minute times.
+  Full-day bounds are 00:00 through 23:59, not the example's 8 am-10 pm restriction.
+  Empty days remain unset; moving a handle also initializes the empty other end
+  from the visible handle position. No values are saved until Add teacher succeeds.
+- Server validation is unchanged. Invalid posted hours reopen the exact editor;
+  without JavaScript the original time inputs remain usable. No schema, settings,
+  booking, availability or payment data changed in the preview database.
+- Manual in-app Chromium at 1280x1000 and 390x844: exact entry, keyboard arrows,
+  pointer dragging, copy Monday, weekday disabling, invalid POST retention, Cancel
+  and no page overflow. Mobile emulation is not a physical touch-device test;
+  actual iOS/Android and screen-reader verification remain pending.
+- Targeted tests and durable run records: `test-results/sbmc-teacher-sliders-20261204/`
+  (30 Python tests passed). Final checks after accessibility/presentation polish
+  passed under `sbmc-teacher-sliders-final-20261204` (30 Python tests) and
+  `sbmc-teacher-sliders-js-20261204` (9 JavaScript tests), with unchanged source
+  fingerprints. No full regression, push or deployment.
+- Review on port 8002: `/bookings/south-bay-music-review/lessons/setup/teachers/new/`.
+  Rollback restores the prior page CSS/JS/template and time widget; no data/schema
+  rollback required. Other schools, hosted demo and production remain unchanged.
+
+### December 4: Dedicated Add Teacher and Format Eligibility (Local SBMC Only)
+
+- Add teacher now opens a dedicated page matching the supplied layout: contact
+  fields, Forms > Programs choices, Private/Trial/Group formats, weekday hours,
+  Monday copy control, required start/end dates and location timezone.
+- Reuses TeacherForm, program adapters, existing availability forms/writers,
+  tenant locking, permission checks and audit logging. Teacher and initial hours
+  save atomically; invalid or duplicate submissions do not leave partial records.
+  Email is contact information only, not a login or invitation.
+- Scheduling 0072 adds contact email and three format flags. Applied only to the
+  existing local preview DB. Existing teachers default to all formats, retaining
+  prior eligibility; newly added teachers explicitly choose formats. Filtering
+  uses program assignment plus format, including server validation. Existing
+  lessons are not rewritten; rescheduling retains the current assigned teacher.
+- Activation follows unified_program_catalog, enabled locally only for SBMC
+  review. No automatic publishing, booking offers, payments or emails. Other
+  schools retain existing UI and eligibility; no hosted access, push or deployment.
+- Targeted Python run `test-results/sbmc-teacher-create-final-20261204/`: 159
+  passed with unchanged source fingerprint. Earlier failures exposed a test
+  multivalue encoding issue and missing full model validation on duplicate names;
+  both corrected. No full regression requested or started.
+  Six JavaScript checks passed in `test-results/sbmc-teacher-create-js-20261204/`.
+- Manual in-app Chromium: desktop 1280x900 and phone emulation 390x844. Checked
+  separate-page navigation, program/format choices, copy hours, disabled weekdays,
+  date picker, retained values after invalid submission, Cancel and page overflow.
+  Physical phone/virtual keyboard testing remains pending. No sample teacher was
+  persisted during manual checks.
+- Local review: `/bookings/south-bay-music-review/lessons/setup/teachers/new/`
+  on port 8002. Further deployment requires approval and additive migration 0072.
+  Preserve stored format choices on rollback; do not reverse/drop these columns.
+  Old code ignores format restrictions, so prefer a forward correction if staff
+  have begun relying on restrictions. Production remains pinned and untouched.
+
+### December 4: Trial Settings Moved Into Schedule (Local SBMC Only)
+
+- Existing Schedule now contains an expandable Trial settings table with the
+  existing inline editor. Removed the Trial Booking tab from teacher setup;
+  its former list URL redirects to Schedule. Program choices still come from
+  Forms > Programs, and teachers are filtered by their program assignments.
+- Reuses OfferForm, save_offer, edit-revision protection, the inline-editor and
+  lesson-fields scripts. No new catalog, booking engine, payment flow or trial-
+  only availability period. Existing publication and availability remain intact.
+  Hidden family/make-up options are preserved on edit; new offers default off.
+- Scoped through the existing unified catalog switch. Read-only local inspection
+  confirmed only south-bay-music-review enabled, with its eight offers intact.
+  No data migration or configuration write in this relocation. Enrollment Request
+  Demo, Plushie, hosted demo and production were not changed or accessed.
+- Targeted checks: 121 passed in `test-results/sbmc-trial-schedule-final-20261204/`;
+  after responsive refinement, 181 passed in
+  `test-results/sbmc-trial-schedule-ui-final-20261204/`. Eleven JS checks passed in
+  `test-results/sbmc-trial-schedule-js-20261204/`. Each run stores revision,
+  working-tree fingerprint, log and exit status. An earlier permission assertion
+  expected 403 instead of the existing 404 and was corrected; a later command
+  named a nonexistent plural test filename and was rerun with the correct path.
+  No full regression requested or run.
+- Manual in-app Chromium: desktop 1280x900 and phone emulation 390x844. Verified
+  expansion, old-page redirect, existing/new inline editors, program/teacher
+  filtering, defaults, validation, cancellation and removed teacher tab. Phone
+  table scrolls without page overflow; editor is full-width, Save/Cancel are
+  44px high. Physical phones/virtual keyboards and real checkout not tested.
+- Local review: `/bookings/south-bay-music-review/school/schedule/` on port 8002.
+  Deployment remains blocked pending approval. Roll back this UI relocation by
+  restoring its navigation/view/template changes, retaining all offer records;
+  do not disable the whole catalog or reverse schema migrations for this change.
+  See `docs/unified-school-programs.md` for catalog dependencies and future rollout.
+
+### December 4: Shared Program Catalog Ready for Local SBMC Review
+
+- Supersedes the foundation-only status below. Activated only in the existing
+  port-8002 preview database for SBMC review. No push, hosted deployment or
+  production access. Enrollment Request Demo and Plushie switches remain off.
+- Forms > Programs is the editable catalog. Teachers, regular lessons, trials
+  and group classes reuse SchoolProgram identity through protected compatibility
+  references. Legacy service editing and the separate Programs tab are hidden/
+  blocked for the enabled school. Trial settings remain under Scheduling.
+- Public-form visibility is separate from teacher assignment and published
+  booking offers. New UI-created programs default to hidden on public forms.
+  New regular lesson duration defaults to 60 minutes; trials retain their own
+  duration. Existing times, snapshots, assignments and payment records remain.
+- Applied core 0086 and scheduling 0070/0071 locally. Explicit four-service
+  mapping is repeatable; subsequent dry-run reports zero changes. Before/after
+  checksums match across programs, leads, submissions, teachers, series,
+  occurrences, offers, bookings, sessions, reservations and payment orders.
+- Targeted results: 436 passed in `test-results/sbmc-catalog-review-20261204/`;
+  57 passed after field-order/label cleanup in `sbmc-catalog-polish-20261204/`;
+  134 SBMC workflow/isolation checks passed in `sbmc-catalog-fallback-20261204/`.
+  Three JavaScript teacher-picker checks passed. Each Python run records revision,
+  working-tree fingerprint and exit status; no full regression was requested.
+- Manual Chromium desktop 1280x900 and phone 390x844 checks covered Forms/programs,
+  teacher editing, filtered teacher choices, trial offer editing, regular/group
+  scheduling forms and public inquiry choices. Physical phone checks and real
+  provider payment remain unverified; no payment or email was sent.
+- MakeMusic routing remains unchanged for live-style SBMC configuration. Review
+  YAML already has blank external redirects and shows inquiry success when its
+  scheduling is disabled. Enrollment capacity/legacy warning behavior unchanged.
+- Deployment/rollback instructions and explicit local mapping:
+  `docs/unified-school-programs.md`, `docs/sbmc-local-program-mapping.json`.
+  Hosted rollout needs a new inventory/mapping and separate approval. Disabling
+  the switch is not a complete rollback after new adapters are created; review
+  compatibility names/durations first. Never drop history or reverse migrations.
+- Preserve the unrelated audit/Square changes and their separate release entry.
+
+### December 4: Unified School Programs (Local Foundation Only)
+
+- Owner narrowed scope to SBMC review only, local first and hosted demo after
+  approval. Enrollment Request Demo is excluded. Plan: `docs/unified-school-programs.md`.
+- Resolved the database mismatch: existing port-8002 server uses preview_settings
+  and pontora_bookings_m1a_preview, not the default shell database. Do not reset it.
+- Added nullable protected LessonService.program reference and explicit mapping
+  command (dry-run by default, transactional/idempotent apply, rejects production,
+  non-demo schools, stale/incomplete/conflicting or cross-school mappings).
+- 13 targeted mapping and existing teacher-selection checks passed, source unchanged:
+  `test-results/program-mapping-foundation-20261204/`. Migration 0070 applied only
+  to the existing local preview; no data mapping applied. SBMC dry run correctly
+  maps its four services to piano/violin/viola/cello programs. No schema drift found
+  by makemigrations dry-run, though its database-history check lacked permissions.
+- Unified UI, caller integration, full targeted workflow coverage and manual UI
+  checks are still pending. This foundation does not enable a unified catalog.
+  No push, hosted deployment, production change or activation performed.
+- Preserve unrelated audit/Square changes and all production/Plushie defaults.
+
 ### December 4: Hosted Demo Trial Confirmation Delivery
 
 - Diagnosis: paid demo trials created confirmation notices but their outbox rows
@@ -45,6 +1362,20 @@
   `test-results/hosted-demo-email-fixtures-20261204/`. The remaining changes are
   test setup only; hosted guards are not bypassed and no application behavior was
   changed to accommodate tests.
+- Released `344aa2f5c136b4a9f87cb9e162b1ad09ba593773`: all five CI jobs passed
+  (run `47394078516`); demo web and maintenance both live on this revision.
+  Evidence: `test-results/trial-email-release-verified-20261204.json`.
+- Fresh hosted Chromium checkout completed using Stripe test payment for Morgan
+  Ellis, recipient `kg.ketan@gmail.com`. Confirmation page showed the booked
+  December 8, 4:30-5:00 PM PST piano trial and $30 paid in full. The normal
+  maintenance worker sent exactly one branded confirmation (one attempt), using
+  `anymail.backends.resend`, with no localhost in its rendered body. Provider
+  acceptance is verified; recipient inbox arrival is not independently verified.
+  Evidence: `test-results/new-trial-email-verification-20261204.json`.
+- Both earlier missed confirmations remain draft, zero attempts, as requested.
+  Production web and maintenance remain pinned to
+  `6ebf7fe08bb3e0ba9c459c3a34380d7e5bcc547c`, auto-deploy disabled; no production
+  data/settings changed. Evidence: `test-results/trial-email-release-after-20261204.json`.
 
 ### December 4: Confirmation/Email Demo Deployment Verified
 
@@ -175,6 +1506,37 @@
   code changed or regression was started. The email distinguishes included
   tags/Broadcast/branding updates from the optional paid scheduling module and
   identifies teacher availability, student records and payments as demo data.
+
+### December 3: Booking Audit Review and Square Diagnostics (Local Only)
+
+- Reviewed main booking workflows against the existing enrollment/SBMC audit
+  infrastructure. Reservation/session changes, notes, preparation, inventory,
+  payment/refund evidence, setup, notification settings, team access and Square
+  administration already use durable audits or ledger/message histories. Coverage
+  map and operational instructions: `docs/booking-audit-diagnostics.md`.
+- Closed the optional page-view gap by connecting authorized booking workspace
+  responses to the existing school Activity Tracking preference, shared helper
+  and AdminAuditLog. Successful GET HTML only; no POST, redirect, failed access or
+  polling JSON events. No query strings or form content. No school preference was
+  enabled, and existing enrollment/SBMC page-view callers remain unchanged.
+- Added operator-only `PAYMENTS_SQUARE_DIAGNOSTICS_ENABLED`, default false.
+  Square and OAuth transports emit metadata-only console records when enabled:
+  normalized endpoint, environment/profile, elapsed time, HTTP status, allowlisted
+  error codes and Terminal state. No raw payloads, credentials, customer/card data,
+  provider object identifiers, amounts or exception details. Logging failure does
+  not alter provider results. No retry, live-charge gate or settlement changes.
+- Targeted verification: 740 passed in 127.78s, including existing SBMC activity
+  and enrollment, tenant isolation, setup/booking/session edits, cancellation,
+  preparation and Square connection/Terminal/payment-protection tests. New
+  diagnostics and middleware each have 100% targeted statement/branch coverage.
+  Evidence: `test-results/audit-square-broad.xml`, `test-results/audit-square-coverage`.
+  Earlier focused run: 121 passed (`test-results/audit-square-targeted.xml`).
+  `git diff --check` passed. No visible UI changes, full regression, real provider
+  calls, physical Terminal test, hosted setting change or deployment performed.
+- A separately authorized Demo chat is preparing an unrelated trial-checkout
+  correction. These audit/Square changes must not be included in that narrow push.
+  Shared test database released to that chat after the targeted run completed;
+  no additional tests or main commits/pushes are being started here.
 
 ### December 3: Hosted SBMC Setup and Trial Checkout Correction
 

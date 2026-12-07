@@ -13,7 +13,7 @@
 .guest-list .form-actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 </style>
 <div class="guest-list">
-{% if staff_entry %}<a href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">Back to reservation</a>{% endif %}
+{% if staff_entry %}<a href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}"><span aria-hidden="true">&larr;</span> Back to reservation</a>{% endif %}
 <h1>Guest list</h1>
 {% include 'scheduling/design_guide_link.html' %}
 <p>{{ item.snapshot.workshop }} &middot; {% timezone item.snapshot.timezone %}{{ item.starts_at|date:"M j, Y, g:i A" }}{% endtimezone %} &middot; {{ item.quantity }} guests</p>

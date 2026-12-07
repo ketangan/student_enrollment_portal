@@ -3,7 +3,7 @@
 {% block page_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 {% if simplified_school %}{% include 'scheduling/school/lesson_detail.html' %}{% else %}
-<a class="back-link" href="{% url 'scheduling:lesson_bookings' school_slug=business.slug %}">Lesson bookings</a>
+<a class="back-link" href="{% url 'scheduling:lesson_bookings' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Lesson bookings</a>
 <h2>{{ series.snapshot.student }} &middot; {{ series.snapshot.service }}</h2>
 <p>{{ booking.contact_name }} &middot; {{ booking.contact_email }}</p>
 {% endif %}

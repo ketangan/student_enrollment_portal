@@ -14,7 +14,7 @@
 {% endblock %}
 {% block content %}
 {% if kind == 'sessions' %}<section data-calendar-editor>{% endif %}
-{% if party_setup %}<a class="back-link" href="{% url 'scheduling:party_setup' school_slug=business.slug %}">Back to parties</a>{% endif %}
+{% if party_setup %}<a class="back-link" href="{% url 'scheduling:party_setup' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to parties</a>{% endif %}
 {% if kind != 'workshops' %}<h2>{% if editing %}Edit{% else %}Add{% endif %} {{ entity_label }}</h2>{% endif %}
 {% if session_location %}<p class="muted">{{ form.instance.offering.name }} &middot; {{ session_location.name }} &middot; {{ session_location.timezone_name }}</p>{% endif %}
 {% if session_batch_available %}{% include 'scheduling/session_schedule_links.html' with session=form.instance %}{% endif %}

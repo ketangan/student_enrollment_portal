@@ -3,7 +3,7 @@
 {% block content %}
 <div class="party-experience">
 <h1>Let's plan your plushie party.</h1><p class="lead">{{ customer_copy.party_note }}</p>
-{% if admin_preview %}<a href="{% url 'scheduling:party_setup' school_slug=business.slug %}">Back to party setup</a>{% endif %}
+{% if admin_preview %}<a href="{% url 'scheduling:party_setup' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to party setup</a>{% endif %}
 <div class="split"><section>
 <form method="get" action="{% if party_location_url %}{{ party_location_url }}{% else %}{% url 'scheduling:party_start' school_slug=business.slug %}{% endif %}" id="party-location-form"></form>
 <p id="party-loading" role="status" hidden></p>
@@ -44,7 +44,7 @@
 {% include 'scheduling/party_experience_field.html' with field=form.customer_notes %}</section>
 <p>{{ customer_copy.accessories_note }}</p>{% include 'scheduling/design_guide_link.html' %}
 <div id="party-materials"></div>
-<div class="bottom-actions"><button type="button" class="quiet" data-party-next="1">Back</button><button type="button" class="button" data-party-next="3">Review &amp; pay <i data-lucide="arrow-right" aria-hidden="true"></i></button></div>
+<div class="bottom-actions"><button type="button" class="quiet" data-party-next="1"><i data-lucide="arrow-left" aria-hidden="true"></i> Back</button><button type="button" class="button" data-party-next="3">Review &amp; pay <i data-lucide="arrow-right" aria-hidden="true"></i></button></div>
 </fieldset>
 <fieldset data-party-panel="3"><legend class="skip">Review party details</legend><h2>One last look before the party.</h2>
 <dl id="party-review-details" class="party-review-list"></dl>

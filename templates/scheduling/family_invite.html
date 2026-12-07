@@ -2,7 +2,7 @@
 {% block title %}Private schedule access{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'scheduling/family.css' %}">
-<a class="back-link" href="{% url 'scheduling:family_access' school_slug=business.slug %}">Family access</a>
+<a class="back-link" href="{% url 'scheduling:family_access' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Family access</a>
 <h2>{{ household.name }}: private schedule access</h2>
 <form method="post" class="setup-form family-invite" novalidate>{% csrf_token %}
 {{ form.non_field_errors }}{% include 'scheduling/form_hidden_fields.html' %}

@@ -4,12 +4,12 @@
 {{ calendar_dates|json_script:'trial-calendar-dates' }}
 <div class="trial-scheduler">
   <aside class="trial-summary" aria-label="Lesson details">
-    <a class="back-link" href="{% url 'scheduling:lesson_trials' school_slug=business.slug %}">&larr; Change teacher</a>
+    <a class="back-link" href="{% url 'scheduling:lesson_trials' school_slug=business.slug %}">&larr; Change {{ staff_terms.singular_lower }}</a>
     <p class="trial-school">{{ business.display_name }}</p>
     <h1>{{ offer.title }}</h1>
     <p class="trial-teacher">{{ offer.teacher }}</p>
     <dl class="trial-facts">
-      <div><dt>Duration</dt><dd>{{ offer.service.duration_minutes }} minutes</dd></div>
+      <div><dt>Duration</dt><dd>{{ offer.lesson_duration }} minutes</dd></div>
       <div><dt>Location</dt><dd>{{ offer.location }}</dd></div>
       <div><dt>Price</dt><dd>{% if offer.fee_cents %}${{ offer.price|floatformat:2 }}{% else %}Free{% endif %}</dd></div>
     </dl>

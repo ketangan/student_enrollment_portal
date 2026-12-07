@@ -92,10 +92,10 @@ def overview(profile, *, location=None):
         if profile.lessons_enabled:
             step("Add teacher availability", LessonAvailability.objects.filter(teacher__profile=profile).exists(), "lesson_setup")
             lessons = scoped(LessonOccurrence.objects.filter(series__profile=profile, state="scheduled", ends_at__gt=now,
-                starts_at__lt=end), "series__location").select_related("series__location", "series__room", "series__student", "series__service", "series__teacher").order_by("starts_at", "pk")[:21]
+                starts_at__lt=end), "series__location").select_related("student", "series__location", "series__room", "series__student", "series__service", "series__teacher").order_by("starts_at", "pk")[:21]
             for lesson in lessons:
                 series = lesson.series
-                event(lesson.starts_at, lesson.ends_at, f"{series.student.name} - {series.service.name}",
+                event(lesson.starts_at, lesson.ends_at, f"{lesson.student_display_name} - {series.service.name}",
                     series.location, series.room, f"Lesson with {series.teacher.name}", url("lesson_series", public_id=series.public_id))
     if has_capability(profile, "visits") and not location_restricted(profile):
         from .visits import slots, bookings

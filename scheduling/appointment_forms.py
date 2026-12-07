@@ -23,17 +23,36 @@ class OfferForm(forms.ModelForm):
 
     def __init__(self, *args, profile, **kwargs):
         super().__init__(*args, **kwargs)
+        from .terminology import label_teacher_field
+        label_teacher_field(self, profile.school)
         self.instance.profile = profile
         for name, model, path in [("service", LessonService, "profile"), ("teacher", LessonTeacher, "profile"),
                                  ("location", Location, "profile"), ("room", Room, "location__profile")]:
             self.fields[name].queryset = model.objects.filter(**{path: profile})
         self.fields["price"].initial = self.instance.price
+        from .program_catalog import enabled, configure_choice
+        configure_choice(self.fields["service"], profile)
+        if enabled(profile):
+            from .lesson_forms import ServiceTeacherSelect
+            self.fields["service"].widget.attrs["data-lesson-service"] = ""
+            self.fields["teacher"].widget = ServiceTeacherSelect(attrs={"data-service-teacher": ""})
+            label_teacher_field(self, profile.school)
+            self.fields["teacher"].queryset = self.fields["teacher"].queryset.filter(is_active=True).prefetch_related("services")
+            from .teacher_formats import eligible_teachers
+            self.fields['teacher'].queryset = eligible_teachers(self.fields['teacher'].queryset, profile, 'trial')
+            self.fields["price"].label = "Price (USD)"
+            self.fields["duration_minutes"] = forms.IntegerField(min_value=10, max_value=180,
+                initial=self.instance.lesson_duration if self.instance.pk else 30, label="Duration (minutes)")
+        from .room_policy import configure_rooms
+        configure_rooms(self, profile)
         protect_edit(self, profile)
 
     def clean(self):
         data = super().clean()
         if "price" in data:
             self.instance.fee_cents = int(data["price"] * 100)
+        if "duration_minutes" in data:
+            self.instance.duration_minutes = data["duration_minutes"]
         return data
 
 

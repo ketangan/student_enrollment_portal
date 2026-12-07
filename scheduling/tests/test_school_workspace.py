@@ -79,6 +79,27 @@ def url(school, route, **kwargs):
     return reverse("scheduling:" + route, kwargs={"school_slug": school.slug, **kwargs})
 
 
+@pytest.mark.parametrize('themes', [True, False])
+def test_integrated_schedule_uses_school_account_menu(school_dashboard, themes):
+    s = school_dashboard
+    school = s.profile.school
+    school.feature_flags = {'admin_theme_switching_enabled': themes}
+    school.save(update_fields=['feature_flags'])
+    for path in (reverse('school_dashboard', args=[s.slug]), url(s, 'school_schedule'),
+                 url(s, 'lesson_setup')):
+        response = s.client.get(path)
+        assert response.status_code == 200
+        assert 'school_admin/header.html' in [t.name for t in response.templates]
+        assert 'partials/account_menu.html' in [t.name for t in response.templates]
+        html = response.content.decode()
+        assert reverse('school_password_change', args=[s.slug]) in html
+        assert reverse('scheduling:password_change', args=[s.slug]) not in html
+        assert '>Workspaces</a>' not in html
+        assert '>Enrollment admin</a>' not in html
+        assert ('data-dash-theme="midnight"' in html) is themes
+        assert '>Sign out</button>' in html
+
+
 def session(school, *, name="Family class", location=None, start=None, published=True, requests=True):
     offering = Offering.objects.create(location=location or school.location, name=name,
         is_published=published, accepts_requests=requests)
@@ -299,7 +320,7 @@ def test_public_has_three_choices_and_preserves_preview_gate(school_workspace, s
     s.client.logout()
     page = s.client.get(url(s, "school_public"))
     assert page.status_code == 200
-    assert b"Start an application" in page.content and b"Choose a teacher" in page.content
+    assert b"Start an application" in page.content and b"Choose teacher &amp; time" in page.content
     assert url(s, "school_classes").encode() in page.content
     assert b"Local booking preview" in page.content
     settings.BOOKINGS_LESSON_BOOKING_PREVIEW = False
@@ -496,6 +517,43 @@ def test_dashboard_helpers_do_not_grant_scheduling_access(school_dashboard):
     with CaptureQueriesContext(connection) as queries:
         assert workspace.school_dashboard_agenda(request, s.profile.school) == {}
     assert not queries.captured_queries
+
+
+@pytest.mark.parametrize('enabled', [True, False])
+def test_dashboard_and_list_use_modal_buttons_only_when_editor_enabled(school_dashboard, enabled):
+    from html.parser import HTMLParser
+    s = school_dashboard
+    s.config.raw['scheduling']['workflows'] = {'session_editor': enabled}
+    for key in ('optional_features', 'teacher_self_service', 'direct_enrollment', 'enrollment_linking'):
+        s.policy.pop(key, None)
+    series = book(vars(s))
+    item = series.occurrences.first()
+    editor_url = url(s, 'session_editor_edit', session_format='private', pk=item.pk)
+    s.profile.calendar_enabled = True
+    s.profile.save(update_fields=['calendar_enabled'])
+
+    class Elements(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            self.rows.append((tag, dict(attrs)))
+
+    for path in (reverse('school_dashboard', args=[s.slug]),
+                 url(s, 'school_schedule') + '?view=list&range=week&date=2030-01-07'):
+        response = s.client.get(path)
+        assert response.status_code == 200
+        parser = Elements(); parser.rows = []; parser.feed(response.content.decode())
+        if response.context.get('schedule_calendar_config'):
+            for event in response.context['schedule_calendar_config']['events']:
+                parser.feed(event['extendedProps']['agendaHtml'])
+        buttons = [attrs for tag, attrs in parser.rows if tag == 'button' and attrs.get('data-session-editor-url') == editor_url]
+        links = [attrs for tag, attrs in parser.rows if tag == 'a' and '/lessons/series/' in attrs.get('href', '')]
+        assert bool(buttons) is enabled, path
+        assert bool(links) is not enabled, path
+        if enabled:
+            assert all('href' not in button for button in buttons)
+            assert b'id="calendar-editor"' in response.content
+    s.member.is_active = False
+    s.member.save(update_fields=['is_active'])
+    assert workspace.school_dashboard_agenda(dashboard_request(s), s.profile.school) == {}
 
 
 def test_enrollment_only_user_cannot_bypass_scheduling_and_cross_host_gates(school_workspace, settings):

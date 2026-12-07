@@ -73,6 +73,7 @@
       window.BookingEditFields?.mount(fragment);
       window.SessionFields?.mount(fragment);
       window.LessonFields?.mount(fragment);
+      window.LessonSessionEditor?.mount(fragment, url);
       const sessionForm = fragment.querySelector('[data-session-preflight], [data-new-session]');
       if (sessionForm) window.BookingDatePicker?.mount(sessionForm);
       window.ReservationFields?.mount(fragment, url);
@@ -97,6 +98,7 @@
         window.SessionPreflight?.mount(form, action);
         form.addEventListener("submit", event => {
           event.preventDefault();
+          if (form.dataset.readOnly === 'true') return;
           if (busy || uncertain || form.dataset.preflightBlocked === "true" || form.dataset.reservationBlocked === "true") return;
           const data = new FormData(form);
           if (event.submitter?.name) data.append(event.submitter.name, event.submitter.value);
@@ -110,7 +112,7 @@
       status.textContent = fragment.querySelector("[data-session-review]") ? ""
         : fragment.querySelector("[data-booking-review]") ? "Review the revised price before confirming."
         : response.ok ? "" : "Please correct the highlighted fields.";
-      const focus = fragment.querySelector(".errorlist") || (sessionForm ? document.getElementById("calendar-editor-close") : fragment.querySelector("input:not([type=hidden]), select, textarea"));
+      const focus = fragment.querySelector(".errorlist") || (sessionForm || fragment.querySelector('[data-read-only="true"]') ? document.getElementById("calendar-editor-close") : fragment.querySelector("input:not([type=hidden]), select, textarea"));
       if (focus) {focus.tabIndex = focus.tabIndex < 0 ? -1 : focus.tabIndex; focus.focus({preventScroll:true});}
       dialog.scrollTop = 0;
       if (window.lucide) window.lucide.createIcons();
@@ -120,7 +122,10 @@
       status.textContent = body ? "Could not confirm the save. Refresh the calendar before trying again."
         : "Could not open this form. Close it and try again.";
     } finally {
-      if (current === sequence) {busy = false; controls();}
+      if (current === sequence) {
+        busy = false; controls();
+        if (content.querySelector('[data-read-only="true"]')) closeButton.focus({preventScroll:true});
+      }
     }
   }
   function loadChoice(url) {
@@ -167,4 +172,11 @@
       if (!choices.length) status.textContent = "No workshops are available at this location.";
     }
   };
+  // Non-calendar callers use the same dialog; calendar owns its own refresh callback.
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[data-session-editor-url]');
+    if (!button || button.closest('#calendar-agenda')) return;
+    window.BookingCalendarEditor.open({url: button.dataset.sessionEditorUrl,
+      title: 'Session details', onSaved: () => location.reload()});
+  });
 })();

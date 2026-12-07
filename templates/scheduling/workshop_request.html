@@ -1,7 +1,7 @@
 {% extends 'scheduling/request_camp_public_base.html' %}{% load static tz booking_policies %}
 {% block title %}{% if simplified_school %}Request places | {{ business.display_name }}{% else %}Workshop request{% endif %}{% endblock %}
 {% block request_content %}
-{% if simplified_school %}<a class="back-link button" href="{% url 'scheduling:school_classes' school_slug=business.slug %}">Classes &amp; programs</a>{% else %}<a class="back-link" href="{% url 'scheduling:public_schedule' school_slug=business.slug %}">All workshops</a>{% endif %}
+{% if simplified_school %}<a class="back-link button" href="{% url 'scheduling:school_classes' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Classes &amp; programs</a>{% else %}<a class="back-link" href="{% url 'scheduling:public_schedule' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> All workshops</a>{% endif %}
 <div class="request-heading"><h1>{{ session.offering.name }}</h1>{% timezone session.offering.location.timezone_name %}<p>{{ session.starts_at|date:"D, M j, Y" }} &middot; {{ session.starts_at|date:"g:i A" }} &ndash; {{ session.ends_at|date:"g:i A" }}</p>{% endtimezone %}<p class="muted">{{ session.offering.location.name }}{% if session.room %} &middot; {{ session.room.name }}{% endif %}</p></div>
 {% if simplified_school %}<p class="journey-muted">{{ session.offering.location.timezone_name }}</p>{% endif %}
 <p class="notice">Request only. Your place is not reserved and no payment is collected.</p>

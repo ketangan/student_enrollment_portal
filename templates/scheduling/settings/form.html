@@ -43,7 +43,7 @@
     {% csrf_token %}<input type="hidden" name="action" value="{{ delivery_action }}"><input type="hidden" name="delivery_id" value="{{ delivery_form.instance.pk|default:'' }}">
     {{ delivery_form.non_field_errors }}{% for field in delivery_form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
     <div class="workshop-settings-fields">{% for field in delivery_form.visible_fields %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
-    <div class="actions"><button type="button" data-close-setup-dialog>Back</button><button class="primary" type="submit">{% if delivery_action == 'receive' %}Record received stock{% elif delivery_action == 'cancel' %}Cancel remaining delivery{% else %}Save delivery{% endif %}</button></div>
+    <div class="actions"><button type="button" data-close-setup-dialog><i data-lucide="arrow-left" aria-hidden="true"></i> Back</button><button class="primary" type="submit">{% if delivery_action == 'receive' %}Record received stock{% elif delivery_action == 'cancel' %}Cancel remaining delivery{% else %}Save delivery{% endif %}</button></div>
   </form>
 </dialog>
 {% endif %}

@@ -45,12 +45,17 @@ def booking_profile(slug, locked=False):
 
 
 def offers(profile, family=False):
-    return LessonBookingOffer.objects.filter(profile=profile, published=True, service__is_active=True,
-        teacher__is_active=True, teacher__services=F("service_id"), **{"family_booking" if family else "public_trials": True}).select_related(
-        "service", "teacher", "location", "room", "profile__school")
+    from .program_catalog import services
+    eligibility = {'teacher__allows_trial': True} if profile.school.unified_program_catalog else {}
+    return LessonBookingOffer.objects.filter(profile=profile, service__in=services(profile), published=True, service__is_active=True,
+        teacher__is_active=True, teacher__services=F("service_id"), **eligibility, **{"family_booking" if family else "public_trials": True}).select_related(
+        "service__program", "teacher", "location", "room", "profile__school")
 
 
 def get_offer(profile, public_id, family=False):
+    from . import trial_sessions, session_trial_catalog
+    if not family and trial_sessions.enabled(profile):
+        return session_trial_catalog.get(profile, public_id)
     offer = get_object_or_404(offers(profile, family), public_id=public_id)
     try:
         offer.full_clean()
@@ -62,6 +67,9 @@ def get_offer(profile, public_id, family=False):
 @transaction.atomic
 def save_offer(user, slug, data, pk=None):
     profile, _ = lesson_access(user, slug, "setup.edit", locked=True)
+    from .trial_sessions import enabled
+    if enabled(profile):
+        raise Http404
     instance = get_object_or_404(LessonBookingOffer, profile=profile, pk=pk) if pk else None
     form = OfferForm(data, instance=instance, profile=profile)
     if form.is_valid():
@@ -91,7 +99,8 @@ def booking_scope(slug, session, family=False, locked=False):
 
 
 def slot_data(offer, student=None):
-    return dict(service=offer.service, teacher=offer.teacher, location=offer.location, room=offer.room, student=student)
+    return dict(service=offer.service, teacher=offer.teacher, location=offer.location, room=offer.room,
+        student=student, duration_minutes=offer.lesson_duration)
 
 
 def validate_day(offer, day):
@@ -100,14 +109,26 @@ def validate_day(offer, day):
         raise ValidationError(f"Choose a date between {today:%b %d} and {today + timedelta(days=offer.horizon_days):%b %d}.")
 
 
-def day_slots(offer, day, student=None):
+def day_slots(offer, day, student=None, *, calendar=None):
     validate_day(offer, day)
     data = slot_data(offer, student)
     zone = ZoneInfo(offer.location.timezone_name)
     start = datetime.combine(day, time.min, tzinfo=zone)
-    calendar = SlotCalendar(data, start, start + timedelta(days=1))
+    calendar = calendar if calendar is not None else SlotCalendar(data, start, start + timedelta(days=1))
     threshold = timezone.now() + timedelta(hours=offer.notice_hours)
     result = []
+    from . import trial_sessions
+    if trial_sessions.enabled(offer.profile) and student is None:
+        for item in trial_sessions.inventory(offer, start, start + timedelta(days=1)):
+            if item.starts_at < threshold:
+                continue
+            try:
+                row = trial_sessions.row_for(offer, item, student, calendar)
+            except ValidationError:
+                continue
+            if row['state'] == 'scheduled':
+                result.append(row)
+        return result
     # At most 96 candidates per request. Ambiguous/nonexistent wall times never appear.
     for minute in range(0, 1440, offer.interval_minutes):
         wall = datetime.combine(day, time.min) + timedelta(minutes=minute)
@@ -124,14 +145,25 @@ def day_slots(offer, day, student=None):
 
 
 def quote(offer, row, student, grant, browser):
+    selection = str(offer.public_id)
+    if row.get('session_series') and row['session_series'] != selection:
+        from .session_trial_catalog import get
+        offer = get(offer.profile, row['session_series'])
     data = slot_data(offer, student)
-    return signing.dumps({"offer": str(offer.public_id), "profile": offer.profile_id,
+    return signing.dumps({"offer": str(offer.public_id), "selection": selection, "profile": offer.profile_id,
         "start": row["starts_at"].isoformat(), "key": str(uuid.uuid4()), "browser": secret_hash(browser),
         "student": student.pk if student else None, "grant": grant.pk if grant else None,
-        "revision": preview_revision(data, [row]), "offer_revision": offer_revision(offer)}, salt=SALT)
+        "revision": preview_revision(data, [row]), "offer_revision": offer_revision(offer),
+        "occurrence": row.get('occurrence_id')}, salt=SALT)
 
 
 def offer_revision(offer):
+    from .session_trial_catalog import SessionTrial
+    if isinstance(offer, SessionTrial):
+        return digest({'series': str(offer.public_id), 'fee_cents': offer.fee_cents,
+            'service': offer.series.service_id, 'teacher': offer.series.teacher_id,
+            'room': offer.series.room_id, 'location': offer.series.location_id,
+            'duration': offer.lesson_duration})
     return digest({field.attname: field.value_from_object(offer) for field in offer._meta.concrete_fields})
 
 
@@ -169,33 +201,53 @@ def confirm_booking(slug, session, token, raw, family=False, expected_offer=None
     intake = trial_intake.current(profile.school, session) if online_trial else None
     browser = browser_secret(session)
     signed = read_quote(token, profile, browser, grant)
-    if expected_offer is not None and str(expected_offer) != signed["offer"]:
+    if expected_offer is not None and str(expected_offer) != signed.get("selection", signed["offer"]):
         raise ValidationError(PREVIEW_ERROR)
     student = get_object_or_404(authorized_students(grant), pk=signed["student"]) if grant else None
     contact = booking_contact(grant, student, raw, require_authority=intake is None)
     if intake and contact != intake.contact:
         raise ValidationError('Trial contact details changed. Start the trial form again.')
     payload = digest({"quote": signed, "contact": contact})
-    existing = LessonBooking.objects.filter(series__profile=profile, series__submission_key=signed["key"]).first()
+    from . import trial_sessions
+    explicit = trial_sessions.enabled(profile) and not family
+    existing = LessonBooking.objects.filter(series__profile=profile, **(
+        {'claim__submission_key': signed['key']} if signed.get('occurrence') else
+        {'series__submission_key': signed['key'], 'claim__isnull': True})).first()
     if existing:
-        if existing.series.submission_digest != payload or existing.intake_id != (intake.pk if intake else None):
+        fingerprint = existing.claim.submission_digest if existing.claim_id else existing.series.submission_digest
+        if fingerprint != payload or existing.intake_id != (intake.pk if intake else None):
             raise ValidationError(PREVIEW_ERROR)
         return existing
     if intake:
         existing = LessonBooking.objects.filter(intake=intake).first()
         if existing:
             raise ValidationError('This trial already has a selected time. Return to its payment page.')
-    offer = get_offer(profile, signed["offer"], family)
-    if intake and offer.service.subject.casefold() != intake.subject.casefold():
-        raise ValidationError('Choose a teacher for your selected instrument.')
+    try:
+        offer = get_offer(profile, signed["offer"], family)
+    except Http404 as exc:
+        if not explicit:
+            raise
+        raise ValidationError(PREVIEW_ERROR) from exc
+    if intake and (offer.service.program_id != intake.program_id if intake.program_id else offer.service.subject.casefold() != intake.subject.casefold()):
+        from .terminology import staff_message
+        raise ValidationError(staff_message(profile.school, 'Choose a teacher for your selected instrument.'))
     account = trial_checkout.payment_account(profile.school) if online_trial else None
     if online_trial and offer.fee_cents < 50:
         raise ValidationError('This trial is not configured for online payment.')
     wall = datetime.fromisoformat(signed["start"]).astimezone(ZoneInfo(offer.location.timezone_name))
     validate_day(offer, wall.date())
-    row = plan_dates(slot_data(offer, student), [wall.replace(tzinfo=None)])[0]
+    if explicit:
+        trial_sessions.release_unattempted(profile)
+        item = trial_sessions.inventory(offer, wall, wall + timedelta(microseconds=1)).filter(pk=signed.get('occurrence')).first()
+        if item is None:
+            raise ValidationError(PREVIEW_ERROR)
+        row = trial_sessions.row_for(offer, item, student)
+    else:
+        if signed.get('occurrence'):
+            raise ValidationError(PREVIEW_ERROR)
+        row = plan_dates(slot_data(offer, student), [wall.replace(tzinfo=None)])[0]
     if (row["state"] != "scheduled" or row["starts_at"] < timezone.now() + timedelta(hours=offer.notice_hours)
-            or (wall.hour * 60 + wall.minute) % offer.interval_minutes or wall.second or wall.microsecond
+            or (not explicit and (wall.hour * 60 + wall.minute) % offer.interval_minutes) or wall.second or wall.microsecond
             or offer_revision(offer) != signed["offer_revision"]
             or preview_revision(slot_data(offer, student), [row]) != signed["revision"]):
         raise ValidationError(PREVIEW_ERROR)
@@ -203,10 +255,16 @@ def confirm_booking(slug, session, token, raw, family=False, expected_offer=None
         # A matching email is not identity verification. Never merge into an existing family.
         household = LessonHousehold.objects.create(profile=profile, name=contact["contact_name"], email=contact["contact_email"])
         student = LessonStudent.objects.create(household=household, name=contact["student_name"])
+    if explicit:
+        return trial_sessions.claim_booking(offer, row, signed, payload, contact, student,
+            secret_hash(browser), intake, account, online_trial, actor)
     data = slot_data(offer, student)
+    data.pop("duration_minutes")
     series = LessonSeries.objects.create(profile=profile, **data, first_date=wall.date(), last_date=wall.date(),
         start_time=wall.time().replace(tzinfo=None), interval_weeks=1, submission_key=signed["key"], submission_digest=payload,
-        snapshot={"service": offer.service.name, "subject": offer.service.subject, "duration_minutes": offer.service.duration_minutes,
+        snapshot={"service": offer.service.program.name if offer.service.program_id else offer.service.name,
+                  "subject": offer.service.program.name if offer.service.program_id else offer.service.subject,
+                  "duration_minutes": offer.lesson_duration,
             "teacher": offer.teacher.name, "student": student.name, "household": student.household.name,
             "location": offer.location.name, "timezone": offer.location.timezone_name, "room": offer.room.name if offer.room else "",
             "buffer_minutes": offer.teacher.buffer_minutes, "travel_minutes": offer.teacher.travel_minutes,
@@ -236,22 +294,27 @@ def current_series(series):
 def source_booking(series):
     while series.predecessor_id:
         series = series.predecessor
-    return LessonBooking.objects.filter(series=series).select_related("series", "order").first()
+    return LessonBooking.objects.filter(series=series, claim__isnull=True).select_related("series", "order").first()
 
 
-def save_change_notice(series, subject):
+def save_change_notice(series, subject, occurrence=None):
     booking = source_booking(series)
     if booking:
         item = current_series(series).occurrences.first()
         save_notice(booking, f"lesson:{item.pk}:{item.version}", subject)
+    if occurrence:
+        from .trial_sessions import booking_for_occurrence
+        claimed = booking_for_occurrence(occurrence)
+        if claimed:
+            save_notice(claimed, f"lesson:{occurrence.pk}:{occurrence.version}", subject)
 
 
 @transaction.atomic
 def save_notice(booking, event_key, subject):
-    current = current_series(booking.series)
-    item = current.occurrences.first()
+    item = booking.booked_occurrence
+    current = item.series
     stamp = item.starts_at.astimezone(ZoneInfo(current.snapshot["timezone"]))
-    snapshot = current.snapshot
+    snapshot = booking.booked_snapshot
     amount = booking.order.total_cents if booking.order_id else 0
     body = (f"Hello {booking.contact_name},\n\n{subject}: {snapshot['student']} - {snapshot['service']}\n"
         f"{stamp:%A, %B %d, %Y at %I:%M %p}\n{snapshot['teacher']}\n{snapshot['location']}"
@@ -304,7 +367,7 @@ def record_payment(user, slug, public_id, raw):
     if not form.is_valid():
         raise ValidationError("Check the test payment amount, reference and confirmation.")
     data = form.cleaned_data
-    if (data["kind"] == "payment" and current_series(booking.series).occurrences.get().state == "canceled"
+    if (data["kind"] == "payment" and booking.booked_occurrence.state == "canceled"
             and not booking.order.entries.filter(key=data["key"]).exists()):
         raise ValidationError("This lesson was canceled. Do not collect another payment.")
     return payments.record_offline(order=booking.order, actor=user, key=data["key"], kind=data["kind"],

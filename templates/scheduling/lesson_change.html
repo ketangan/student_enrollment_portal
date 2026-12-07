@@ -2,7 +2,7 @@
 {% block title %}{% if simplified_school %}Reschedule booking{% else %}Reschedule lessons{% endif %}{% endblock %}
 {% block page_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
-{% if booking %}<a class="back-link" href="{% url 'scheduling:lesson_booking_detail' school_slug=business.slug public_id=booking.public_id %}">{% if simplified_school %}<i data-lucide="arrow-left" aria-hidden="true"></i>{% endif %}Back to booking</a>{% else %}<a class="back-link" href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}">{% if simplified_school %}<i data-lucide="arrow-left" aria-hidden="true"></i>{% endif %}Lesson schedule</a>{% endif %}
+{% if booking %}<a class="back-link" href="{% url 'scheduling:lesson_booking_detail' school_slug=business.slug public_id=booking.public_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to booking</a>{% else %}<a class="back-link" href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Lesson schedule</a>{% endif %}
 <section data-inline-editor{% if simplified_school %} class="school-lesson-editor"{% endif %}>
 <h2>{% if simplified_school %}Reschedule booking{% else %}Reschedule lessons{% endif %}</h2>
 <p>{{ occurrence.series.snapshot.student }} &middot; {{ occurrence.series.snapshot.service }}</p>
@@ -15,7 +15,7 @@
 {% endif %}{% endfor %}
 </div>
 <details class="lesson-change-details"{% if form.teacher.errors or form.location.errors or form.room.errors or form.non_field_errors or can_confirm %} open{% endif %}>
-<summary>Teacher &amp; room</summary>
+<summary>{{ staff_terms.singular }} &amp; room</summary>
 <div class="setup-form">
 {% for field in form.visible_fields %}{% if field.name == 'teacher' or field.name == 'location' or field.name == 'room' %}
 <div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>

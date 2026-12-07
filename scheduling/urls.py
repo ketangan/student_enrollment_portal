@@ -21,6 +21,9 @@ from . import square_checkout
 from . import views_recovery
 from . import views_camps
 from . import views_lessons
+from . import views_session_editor
+from . import teacher_removal
+from . import room_dashboard, room_management
 from . import views_lesson_changes
 from . import views_credits
 from . import views_family
@@ -41,6 +44,8 @@ from . import views_inventory as inventory
 app_name = "scheduling"
 
 urlpatterns = [
+    path('<slug:school_slug>/school/rooms/', room_dashboard.index, name='school_rooms'),
+    path('<slug:school_slug>/rooms/<int:pk>/delete/', room_management.delete, name='room_delete'),
     path("<slug:school_slug>/payment/<str:token>/calendar/", views_checkout.customer_calendar, name="customer_calendar"),
     path("<slug:school_slug>/reservations/<uuid:public_id>/edit/", views_booking_edits.edit, name="staff_booking_edit"),
     path("<slug:school_slug>/calendar/book/<int:offering_pk>/", views_staff_workshops.create, name="staff_workshop_create"),
@@ -162,9 +167,12 @@ urlpatterns = [
     path("<slug:school_slug>/lessons/settings/", views_lessons.settings, name="lesson_settings"),
     path("<slug:school_slug>/lessons/", views_lessons.home, name="lessons"),
     path("<slug:school_slug>/lessons/setup/", views_lessons.setup, name="lesson_setup"),
+    path("<slug:school_slug>/lessons/setup/teachers/<int:pk>/delete/", teacher_removal.review, name="teacher_delete"),
     path("<slug:school_slug>/lessons/setup/<str:kind>/new/", views_lessons.edit_setup, name="lesson_setup_new"),
     path("<slug:school_slug>/lessons/setup/<str:kind>/<int:pk>/edit/", views_lessons.edit_setup, name="lesson_setup_edit"),
     path("<slug:school_slug>/lessons/new/", views_lessons.series_new, name="lesson_series_new"),
+    path("<slug:school_slug>/lessons/sessions/<str:session_format>/new/", views_session_editor.editor, name="session_editor_new"),
+    path("<slug:school_slug>/lessons/sessions/<str:session_format>/<int:pk>/edit/", views_session_editor.editor, name="session_editor_edit"),
     path("<slug:school_slug>/lessons/series/<uuid:public_id>/", views_lessons.series_detail, name="lesson_series"),
     path("<slug:school_slug>/lessons/occurrences/<int:pk>/cancel/", views_lessons.cancel, name="lesson_cancel"),
     path("<slug:school_slug>/camps/", views_camps.camp_list, name="camps"),

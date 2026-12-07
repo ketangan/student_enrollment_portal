@@ -27,6 +27,8 @@ class RescheduleForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.occurrence = occurrence
         profile = occurrence.series.profile
+        from .terminology import label_teacher_field
+        label_teacher_field(self, profile.school)
         from .school_navigation import workflow_policy
         if not workflow_policy(profile.school)["reschedule_reason_required"]:
             self.fields["reason"].required = False
@@ -36,8 +38,18 @@ class RescheduleForm(forms.Form):
             self.fields["scope"].widget = forms.HiddenInput()
             self.fields["scope"].initial = "one"
         self.fields["teacher"].queryset = LessonTeacher.objects.filter(profile=profile, is_active=True)
+        if profile.school.unified_program_catalog:
+            from .teacher_formats import eligible_teachers, series_format
+            self.fields['teacher'].queryset = eligible_teachers(
+                self.fields['teacher'].queryset.filter(services=occurrence.series.service), profile,
+                series_format(occurrence.series), current_id=occurrence.series.teacher_id)
         self.fields["location"].queryset = Location.objects.filter(profile=profile)
         self.fields["room"].queryset = Room.objects.filter(location__profile=profile).select_related("location")
+        from .room_policy import policy
+        if policy(profile):
+            from django.db.models import Q
+            self.fields['room'].queryset = self.fields['room'].queryset.filter(is_active=True).filter(
+                Q(programs=occurrence.series.service.program) | Q(programs__isnull=True)).distinct()
 
     def clean(self):
         data = super().clean()
@@ -46,7 +58,8 @@ class RescheduleForm(forms.Form):
         if data["room"] and data["room"].location_id != data["location"].pk:
             raise forms.ValidationError("Choose a room at the selected location.")
         if not data["teacher"].services.filter(pk=self.occurrence.series.service_id).exists():
-            raise forms.ValidationError("This teacher is not assigned to the lesson service.")
+            from .terminology import staff_message
+            raise forms.ValidationError(staff_message(self.occurrence.series.profile.school, "This teacher is not assigned to the lesson service."))
         return data
 
 

@@ -1,10 +1,19 @@
 """Opt-in school navigation around the existing scheduling views."""
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from core.services.config_loader import load_school_config
 from .capabilities import CAPABILITIES
+
+
+def calendar_session_link(profile, event_id, starts_at, location):
+    from zoneinfo import ZoneInfo
+    return reverse('scheduling:school_schedule', args=[profile.school.slug]) + '?' + urlencode({
+        'view': 'calendar', 'range': 'week',
+        'date': starts_at.astimezone(ZoneInfo(location.timezone_name)).date(),
+        'focus': event_id,
+    })
 
 
 def schedule_return(request, school):
@@ -37,7 +46,7 @@ def school_policy(school):
     raw = scheduling.get("navigation", {})
     if not isinstance(raw, dict) or raw.get("layout", "bookings") not in ("bookings", "school"):
         raise ValidationError("Scheduling navigation layout must be bookings or school.")
-    if set(raw) - {"layout", "features", "simplified", "single_location", "public_page_enabled", "optional_features", *WORKFLOW_FLAGS}:
+    if set(raw) - {"layout", "features", "simplified", "single_location", "compact_schedule", "schedule_sections", "public_page_enabled", "optional_features", *WORKFLOW_FLAGS}:
         raise ValidationError("Choose supported scheduling navigation settings.")
     public_page_enabled = raw.get("public_page_enabled", True)
     if not isinstance(public_page_enabled, bool):
@@ -46,7 +55,7 @@ def school_policy(school):
     if not isinstance(features, list) or any(not isinstance(key, str) or key not in CAPABILITIES for key in features):
         raise ValidationError("Scheduling navigation features must be a list of supported capabilities.")
     flags = {}
-    for key in ("simplified", "single_location", *WORKFLOW_FLAGS):
+    for key in ("simplified", "single_location", "compact_schedule", "schedule_sections", *WORKFLOW_FLAGS):
         value = raw.get(key, False)
         if not isinstance(value, bool):
             raise ValidationError(f"Scheduling navigation {key} must be true or false.")
@@ -56,13 +65,22 @@ def school_policy(school):
     workflows = scheduling.get("workflows", {})
     if not isinstance(workflows, dict):
         raise ValidationError("Scheduling workflows must be a mapping.")
-    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking", "demo_trial_checkout", "demo_trial_emails"}
+    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking", "demo_trial_checkout", "demo_trial_emails", "session_editor", "open_trial_booking"}
     if set(workflows) - allowed:
         raise ValidationError("Choose supported scheduling workflow settings.")
     if "workflows" in scheduling and allowed.intersection(raw):
         raise ValidationError("Move all workflow settings out of navigation before defining workflows.")
     legacy = "workflows" not in scheduling
     workflow = {}
+    session_editor = workflows.get("session_editor", False)
+    if type(session_editor) is not bool:
+        raise ValidationError("Scheduling workflow session_editor must be true or false.")
+    workflow["session_editor"] = session_editor
+    open_trials = workflows.get("open_trial_booking", False)
+    if type(open_trials) is not bool:
+        raise ValidationError("Open trial booking must be true or false.")
+    # Shipping YAML must not switch unmigrated schools away from their existing offers.
+    workflow["open_trial_booking"] = open_trials and getattr(school, "unified_program_catalog", False) is True
     self_booking = workflows.get("lesson_self_booking", True)
     if not isinstance(self_booking, bool):
         raise ValidationError("Scheduling workflow lesson_self_booking must be true or false.")
@@ -106,7 +124,7 @@ def school_policy(school):
         workflow[key] = value
     return {"navigation": {"layout": raw.get("layout", "bookings"), "features": features,
                            "public_page_enabled": public_page_enabled,
-                           **{key: flags[key] for key in ("simplified", "single_location")}},
+                           **{key: flags[key] for key in ("simplified", "single_location", "compact_schedule", "schedule_sections")}},
             "workflows": workflow}
 
 
@@ -132,12 +150,15 @@ def school_navigation(request, context):
     policy = context.get("school_policy") or navigation_policy(context["business"])
     if policy["simplified"]:
         route = request.resolver_match.url_name
-        if route in {"locations", "location_new", "location_edit", "room_new", "room_edit", "access", "lesson_settings"}:
+        room_page = route in {'room_new', 'room_edit'} and context.get('room_management')
+        if route in {"locations", "location_new", "location_edit", "room_new", "room_edit", "access", "lesson_settings"} and not room_page:
             section = {"label": "Settings", "key": "settings", "active": True, "tabs": [],
                 "url": reverse("school_settings", kwargs={"school_slug": slug}) + "?tab=scheduling"}
             return {"sections": [section], "section": section}
         program_routes = {"school_programs", "workshops", "workshop_new", "camps", "camp_new", "lesson_booking_setup", "lesson_booking_offer_new", "lesson_booking_offer_edit"}
         programs = route in program_routes
+        if context["business"].unified_program_catalog:
+            programs = False
         name = "school_programs" if programs else "school_schedule"
         section = {"label": "Programs" if programs else "Schedule", "key": "programs" if programs else "scheduling",
             "active": True, "url": reverse("scheduling:" + name, kwargs={"school_slug": slug}), "tabs": []}
@@ -172,7 +193,8 @@ def school_navigation(request, context):
             add("bookings", "Bookings", "lesson_bookings")
         if "family_management" in workflow_policy(context["business"])["optional_features"]:
             add("students", "Students & families", "lesson_setup", "?section=students")
-        add("teachers", "Teachers & availability", "lesson_setup", "?section=teachers")
+        from .terminology import staff_terms
+        add("teachers", staff_terms(context["business"])["plural"] + " & availability", "lesson_setup", "?section=teachers")
         add("credits", "Make-up credits", "lesson_credits")
     if features["visits"]:
         add("visits", "Tours", "visits")

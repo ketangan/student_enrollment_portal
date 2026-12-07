@@ -9,7 +9,7 @@ def backfill_search_text(apps, schema_editor):
     # Acceptable here — search_text is purely derived from already-present fields.
     from core.models import Submission
 
-    subs = list(Submission.objects.select_related("program").only("id", "data", "program_id", "search_text"))
+    subs = list(Submission.objects.select_related("program").only("id", "data", "program_id", "program__name", "search_text"))
     for sub in subs:
         sub.search_text = sub._compute_search_text()
     if subs:

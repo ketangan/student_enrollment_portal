@@ -33,12 +33,14 @@ def require_enabled(school):
         raise Http404
 
 
-def validate_contact(lead_cfg, values, name, email):
+def validate_contact(lead_cfg, values, name, email, school=None):
     key = lead_cfg.get('booking_instrument_field')
     field = next((f for f in lead_cfg['fields'] if f['key'] == key), {})
     options = {str(o['value']): str(o['label']) for o in field.get('options', [])}
     subjects = lead_cfg.get('booking_subjects', {})
     subject = subjects.get(values.get(key)) if isinstance(subjects, dict) else None
+    if school and school.unified_program_catalog:
+        subject = str(values.get(key, ''))
     if values.get(key) not in options or not isinstance(subject, str) or not subject.strip() or len(subject) > 100:
         raise ValidationError('Choose one of the available instruments.')
     student = values.get(lead_cfg.get('name_field_key'), name)
@@ -53,20 +55,31 @@ def validate_contact(lead_cfg, values, name, email):
 def start(school, lead, subject, contact, session, *, embed=False):
     from .appointments import browser_secret
     require_enabled(school)
+    from .models import SchedulingProfile
+    from .trial_sessions import release_unattempted
+    profile = SchedulingProfile.objects.select_for_update().get(school=school)
+    release_unattempted(profile)
+    program = None
+    if school.unified_program_catalog:
+        from core.models import SchoolProgram
+        program = SchoolProgram.objects.filter(school=school, code=lead.interested_in_value,
+            is_active=True, is_deleted=False).first()
+        if program is None:
+            raise ValidationError('Choose an active program.')
     browser = digest(browser_secret(session))
     existing = TrialIntake.objects.filter(pk=session.get(SESSION_KEY, {}).get(str(school.pk)),
         lead__school=school, browser_hash=browser, expires_at__gt=timezone.now()).first()
     booking = LessonBooking.objects.filter(intake=existing).first() if existing else None
     reusable = bool(existing)
     if booking:
-        state = booking.series.occurrences.get().state
+        state = booking.booking_state
         reusable = state not in ('expired', 'canceled') and not (
             state == 'held' and booking.hold_until <= timezone.now()
             and not booking.order.attempts.filter(state__in=PaymentAttempt.ACTIVE).exists())
-    if not embed and reusable and existing.subject == subject and existing.contact == contact:
+    if not embed and reusable and existing.subject == subject and existing.contact == contact and existing.program_id == (program.pk if program else None):
         return reverse('scheduling:lesson_trials', args=[school.slug])
     secret = secrets.token_urlsafe(32)
-    intake = TrialIntake.objects.create(lead=lead, subject=subject, contact=contact,
+    intake = TrialIntake.objects.create(lead=lead, program=program, subject=subject, contact=contact,
         token_hash=digest(secret), browser_hash='' if embed else browser,
         expires_at=timezone.now() + timedelta(hours=2))
     if embed:

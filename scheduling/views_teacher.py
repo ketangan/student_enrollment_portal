@@ -15,7 +15,9 @@ from .teacher_availability import (availability_form, save_availability, save_ti
 
 
 def _context(profile, teacher, active):
-    return {"profile": profile, "business": profile.school, "teacher": teacher, "teacher_active": active}
+    from .terminology import staff_terms
+    return {"profile": profile, "business": profile.school, "teacher": teacher, "teacher_active": active,
+        'staff_terms': staff_terms(profile.school)}
 
 
 @never_cache

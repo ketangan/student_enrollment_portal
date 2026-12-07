@@ -37,6 +37,7 @@ def test_seed_preserves_other_schools_and_practice_edits():
     before = School.objects.filter(pk=other.pk).values().get()
     school = seed()
     assert school.is_demo and not school.features.email_notifications_enabled
+    assert not school.unified_program_catalog
     assert SchoolProgram.objects.filter(school=school).count() == 4
     assert Submission.objects.filter(school=school).count() == 24
     assert Lead.objects.filter(school=school).count() == 8
@@ -313,6 +314,20 @@ def test_invalid_scheduling_seed_option_is_rejected(db):
     config.raw['demo_seed']['include_scheduling'] = 'false'
     with patch('core.management.commands.seed_configured_school_demo.load_school_config', return_value=config):
         with pytest.raises(CommandError, match='include_scheduling'):
+            seed()
+    assert not School.objects.filter(slug=SLUG).exists()
+
+
+@pytest.mark.parametrize('catalog_option, message', [
+    ('true', 'unified_program_catalog'),
+    (True, 'program_code'),
+])
+def test_unified_seed_requires_explicit_valid_mapping(db, catalog_option, message):
+    from core.services.config_loader import load_school_config
+    config = load_school_config(SLUG)
+    config.raw['demo_seed']['unified_program_catalog'] = catalog_option
+    with patch('core.management.commands.seed_configured_school_demo.load_school_config', return_value=config):
+        with pytest.raises(CommandError, match=message):
             seed()
     assert not School.objects.filter(slug=SLUG).exists()
 

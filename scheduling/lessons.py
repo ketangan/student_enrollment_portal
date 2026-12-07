@@ -60,6 +60,9 @@ def lesson_records(profile, kind):
 
 
 def setup_form(profile, kind, data=None, pk=None):
+    from . import program_catalog
+    if kind == "services" and program_catalog.enabled(profile):
+        raise Http404("Manage programs in Forms settings.")
     if kind in {"households", "students"}:
         from .school_navigation import require_optional_feature
         require_optional_feature(profile, "family_management")
@@ -76,6 +79,13 @@ def setup_form(profile, kind, data=None, pk=None):
     if hasattr(instance, "profile_id"):
         instance.profile = profile
     form = SETUP_FORMS[kind](data, instance=instance)
+    from .terminology import label_teacher_field, staff_terms
+    label_teacher_field(form, profile.school)
+    if kind == "closures":
+        terms = staff_terms(profile.school)
+        form.fields["teacher"].label = f"{terms['singular']} (blank means all {terms['plural_lower']})"
+    if kind == "teachers":
+        program_catalog.teacher_programs(form, profile)
     for field, model, path in [("services", LessonService, "profile"), ("teacher", LessonTeacher, "profile"),
                                 ("location", Location, "profile"), ("household", LessonHousehold, "profile"),
                                 ("booking_host", SchedulingMembership, "profile")]:
@@ -155,9 +165,10 @@ def scheduled_lessons():
 
 def capacity_lessons():
     from core.payments.models import PaymentAttempt
-    return LessonOccurrence.objects.filter(Q(state="scheduled") | (
-        Q(state="held") & (Q(series__self_booking__hold_until__gt=timezone.now()) |
-        Q(series__self_booking__order__attempts__state__in=PaymentAttempt.ACTIVE)))).distinct()
+    return LessonOccurrence.objects.filter(Q(state="scheduled") | Q(state='review', trial_claims__state='review') | (
+        Q(state="held") & (Q(series__self_bookings__claim__isnull=True, series__self_bookings__hold_until__gt=timezone.now()) |
+        Q(series__self_bookings__claim__isnull=True, series__self_bookings__order__attempts__state__in=PaymentAttempt.ACTIVE) |
+        Q(trial_claims__state__in=['held', 'review'])))).distinct()
 
 
 def validate_lesson_room(room_id, start, end):
@@ -170,6 +181,13 @@ class SlotCalendar:
     def __init__(self, data, start, end, exclude_ids=(), exclude_session_ids=()):
         from .reservations import active_claims, studio_claims
         teacher, student, room = (data[k] for k in ["teacher", "student", "room"])
+        from .room_policy import validate_room, policy as room_policy
+        self.room_hours = room_policy(teacher.profile) if room else None
+        self.room_error = ''
+        try:
+            validate_room(teacher.profile, room, data.get('service'))
+        except ValidationError as exc:
+            self.room_error = ' '.join(exc.messages)
         zone = ZoneInfo(data["location"].timezone_name)
         self.windows = list(teacher.availability.filter(location=data["location"])
             .filter(Q(effective_from=None) | Q(effective_from__lte=end.astimezone(zone).date()))
@@ -179,7 +197,7 @@ class SlotCalendar:
         gap = timedelta(minutes=240)
         relevant = Q(series__teacher=teacher)
         if student is not None:
-            relevant |= Q(series__student=student)
+            relevant |= Q(series__student=student) | Q(student=student, series__session_format="trial")
         if room:
             relevant |= Q(series__room=room)
         self.lessons = list(capacity_lessons().filter(relevant, series__profile=teacher.profile,
@@ -190,19 +208,46 @@ class SlotCalendar:
             starts_at__lt=end+gap, ends_at__gt=start-gap).exclude(pk__in=exclude_session_ids)
             .select_related("offering")) if has_capability(teacher.profile, "group_lessons") else []
         self.sessions, self.claims = [], []
+        self.student_classes = []
+        if student is not None and not room:
+            self.student_classes = list(active_claims().filter(profile=teacher.profile,
+                workshop_request__participants__student=student, starts_at__lt=end, ends_at__gt=start
+            ).exclude(session_id__in=exclude_session_ids).values_list("starts_at", "ends_at"))
         studio_windows = list(studio_claims(data["location"].pk, start, end).values_list("starts_at", "ends_at"))
         self.visits = list(VisitSlot.objects.filter(host_id=teacher.booking_host_id, session__is_published=True,
             session__starts_at__lt=end+gap, session__ends_at__gt=start-gap).select_related("session", "program__offering")) if teacher.booking_host_id else []
         if room:
             filters = dict(room=room, starts_at__lt=end, ends_at__gt=start)
-            self.sessions = list(Session.objects.filter(is_published=True, **filters).values_list("starts_at", "ends_at"))
+            self.sessions = list(Session.objects.filter(is_published=True, **filters).exclude(pk__in=exclude_session_ids).values_list("starts_at", "ends_at"))
             claims = active_claims()
-            self.claims = list(claims.filter(**filters).values_list("starts_at", "ends_at"))
+            if student is not None:
+                from django.db.models import Exists, OuterRef
+                from .models import RequestParticipant
+                roster = RequestParticipant.objects.filter(request_id=OuterRef('workshop_request_id'), student=student)
+                relevant_claims = claims.filter(profile=teacher.profile, starts_at__lt=end, ends_at__gt=start
+                    ).annotate(student_booked=Exists(roster)).filter(Q(room=room) | Q(student_booked=True)
+                    ).exclude(session_id__in=exclude_session_ids)
+                for a, b, room_id, booked in relevant_claims.values_list('starts_at', 'ends_at', 'room_id', 'student_booked'):
+                    if room_id == room.pk:
+                        self.claims.append((a, b))
+                    if booked:
+                        self.student_classes.append((a, b))
+            else:
+                self.claims = list(claims.filter(**filters).exclude(session_id__in=exclude_session_ids).values_list("starts_at", "ends_at"))
             self.claims += list(ReservationOccurrence.objects.filter(reservation__in=claims, **filters).values_list("starts_at", "ends_at"))
         self.claims += studio_windows
 
     def conflict(self, data, start, end):
         teacher, student, room, location = (data[k] for k in ["teacher", "student", "room", "location"])
+        from .terminology import staff_message
+        if self.room_error:
+            return self.room_error
+        if any(a < end and b > start for a, b in self.student_classes):
+            return "Student already has a group session at this time."
+        from .room_policy import time_error
+        room_time_error = time_error(self.room_hours, location, start, end)
+        if room_time_error:
+            return room_time_error
         from .group_lessons import class_conflict
         reason = class_conflict(teacher, location, start, end, self.classes)
         if reason:
@@ -212,7 +257,7 @@ class SlotCalendar:
             if visit.program.offering.location_id != location.pk:
                 gap = max(gap, teacher.travel_minutes)
             if visit.session.starts_at < end+timedelta(minutes=gap) and visit.session.ends_at+timedelta(minutes=gap) > start:
-                return "Teacher is hosting a visit, including the required gap."
+                return staff_message(teacher.profile.school, "Teacher is hosting a visit, including the required gap.")
         for item in self.lessons:
             previous = item.series
             if previous.teacher_id == teacher.pk:
@@ -220,9 +265,9 @@ class SlotCalendar:
                 if previous.location_id != location.pk:
                     minutes = max(minutes, teacher.travel_minutes, previous.snapshot["travel_minutes"])
                 if item.starts_at < end+timedelta(minutes=minutes) and item.ends_at+timedelta(minutes=minutes) > start:
-                    return "Teacher already scheduled, including the required gap."
+                    return staff_message(teacher.profile.school, "Teacher already scheduled, including the required gap.")
             if item.starts_at < end and item.ends_at > start:
-                if student is not None and previous.student_id == student.pk:
+                if student is not None and item.assigned_student_id == student.pk:
                     return "Student already has a lesson at this time."
                 if room and previous.room_id == room.pk:
                     return "Room already has a lesson."
@@ -258,7 +303,7 @@ def plan_dates(data, dates, duration_minutes=None, exclude_ids=(), calendar=None
     windows = calendar.windows if calendar is not None else list(teacher.availability.filter(location=location))
     closures = calendar.closures if calendar is not None else list(LessonClosure.objects.filter(location=location).filter(Q(teacher=teacher) | Q(teacher=None)))
     rows = []
-    duration = service.duration_minutes if duration_minutes is None else duration_minutes
+    duration = data.get("duration_minutes", service.duration_minutes) if duration_minutes is None else duration_minutes
     # Interpret local wall-clock dates explicitly; reject DST gaps/folds and changed durations.
     for wall in dates:
         start = local_datetime(wall.date(), wall.time(), zone)
@@ -271,7 +316,8 @@ def plan_dates(data, dates, duration_minutes=None, exclude_ids=(), calendar=None
         if closure:
             state, reason = "skipped", closure.reason
         elif not availability_covers(windows, wall, end_wall):
-            state, reason = "conflict", "Outside teacher availability at this location."
+            from .terminology import staff_message
+            state, reason = "conflict", staff_message(teacher.profile.school, "Outside teacher availability at this location.")
         else:
             reason = calendar.conflict(data, start, end) if calendar is not None else slot_conflict(data, start, end, exclude_ids)
             if reason:
@@ -322,13 +368,25 @@ def create_series(user, slug, data, token):
         raise ValidationError("The schedule has conflicts or no available dates. Nothing was booked.")
     if signed["revision"] != preview_revision(cleaned, rows):
         raise ValidationError("Availability or setup changed. Preview again before saving.")
+    return persist_series(user, profile, cleaned, rows, key, signed["payload"])
+
+
+def persist_series(user, profile, cleaned, rows, key, submission_digest, *, session_format="", predecessor=None, snapshot=None):
+    """Persist a validated plan inside the caller's tenant-locked transaction."""
+    cleaned = dict(cleaned)
     service, teacher, student, location, room = (cleaned[k] for k in ["service", "teacher", "student", "location", "room"])
-    series = LessonSeries.objects.create(profile=profile, **cleaned, submission_key=key, submission_digest=signed["payload"],
-        snapshot={"service": service.name, "subject": service.subject, "duration_minutes": service.duration_minutes,
-                  "teacher": teacher.name, "student": student.name, "household": student.household.name,
+    from .program_catalog import name
+    duration = cleaned.pop("duration_minutes", service.duration_minutes)
+    occurrence_student = student if session_format == "trial" else None
+    if session_format == "trial":
+        cleaned["student"] = None
+    series = LessonSeries.objects.create(profile=profile, **cleaned, submission_key=key, submission_digest=submission_digest,
+        session_format=session_format, predecessor=predecessor,
+        snapshot={**(snapshot or {}), "service": name(service), "subject": name(service) if service.program_id else service.subject, "duration_minutes": duration,
+                  "teacher": teacher.name, "student": student.name if student else "", "household": student.household.name if student else "",
                   "location": location.name, "timezone": location.timezone_name, "room": room.name if room else "",
                   "buffer_minutes": teacher.buffer_minutes, "travel_minutes": teacher.travel_minutes})
-    LessonOccurrence.objects.bulk_create([LessonOccurrence(series=series, **row) for row in rows])
+    LessonOccurrence.objects.bulk_create([LessonOccurrence(series=series, student=occurrence_student, **row) for row in rows])
     audit(user, profile, series, "add", {"dates": len(rows), "scheduled": sum(r["state"] == "scheduled" for r in rows)})
     return series
 
@@ -358,5 +416,10 @@ def cancel_lessons(user, slug, pk, scope, reason, origin="family", token=None):
         state="canceled", reason=reason.strip(), version=F("version") + 1)
     audit(user, profile, occurrence.series, "change", {"action": "cancel", "scope": scope, "from_occurrence": pk, "count": count, "reason": reason.strip()})
     from .appointments import save_change_notice
-    save_change_notice(occurrence.series, "Lesson canceled")
+    if occurrence.series.session_format == 'trial':
+        for row in rows:
+            row['item'].refresh_from_db()
+            save_change_notice(row['item'].series, "Lesson canceled", row['item'])
+    else:
+        save_change_notice(occurrence.series, "Lesson canceled")
     return occurrence.series

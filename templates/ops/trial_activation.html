@@ -18,7 +18,7 @@
 {% endblock %}
 {% block content %}
 <main class="dash-main kw-trial">
-  <a href="{% url 'ops_school_detail' school.slug %}">Back to {{ school.display_name|default:school.slug }}</a>
+  <a href="{% url 'ops_school_detail' school.slug %}"><span aria-hidden="true">&larr;</span> Back to {{ school.display_name|default:school.slug }}</a>
   <h1>Start customer trial</h1>
   {% if school.trial_pending_activation %}
   <p>{{ school.trial_duration_days }} days from the written go-live notice. This records the notice; it does not send email or collect payment.</p>

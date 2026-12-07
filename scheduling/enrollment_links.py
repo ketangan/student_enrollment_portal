@@ -2,6 +2,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -37,8 +38,9 @@ def access(request, school_slug, *, locked=False):
 
 def booking_for(profile, public_id):
     return get_object_or_404(LessonBooking.objects.select_related(
-        "series__profile__school", "series__student", "enrollment_submission"),
-        series__profile=profile, offer__profile=profile, public_id=public_id)
+        "series__profile__school", "series__student", "enrollment_submission").filter(
+            Q(offer__isnull=True) | Q(offer__profile=profile)),
+        series__profile=profile, public_id=public_id)
 
 
 def submission_url(submission):
@@ -103,12 +105,13 @@ def related_trials(request, submission):
     except (Http404, TrialExpiredError):
         return []
     bookings = LessonBooking.objects.filter(
-        enrollment_submission=submission, series__profile=profile, offer__profile=profile,
+        Q(offer__isnull=True) | Q(offer__profile=profile),
+        enrollment_submission=submission, series__profile=profile,
     ).select_related("series").order_by("pk")
     return [{
         "url": reverse("scheduling:lesson_booking_detail", kwargs={
             "school_slug": school.slug, "public_id": booking.public_id}),
         "reference": booking.public_id,
-        "student": booking.series.snapshot.get("student", ""),
-        "service": booking.series.snapshot.get("service", ""),
+        "student": booking.booked_snapshot.get("student", ""),
+        "service": booking.booked_snapshot.get("service", ""),
     } for booking in bookings]

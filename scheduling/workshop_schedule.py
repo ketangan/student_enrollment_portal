@@ -337,7 +337,8 @@ def creation_plan(offering, values):
         if rows and rows[-1].ends_at > start.astimezone(ZoneInfo("UTC")):
             raise ValidationError(f"{wall:%b %d, %Y}: This session overlaps the previous session in this schedule. Shorten the duration or change the selected days.")
         if rows and values.get("teacher") and rows[-1].ends_at + timedelta(minutes=values["teacher"].buffer_minutes) > start:
-            raise ValidationError("These classes do not leave the teacher's required gap between sessions.")
+            from .terminology import staff_message
+            raise ValidationError(staff_message(offering.location.profile.school, "These classes do not leave the teacher's required gap between sessions."))
         session = Session(offering=offering, starts_at=start,
             ends_at=start.astimezone(ZoneInfo("UTC")) + timedelta(minutes=values["duration_minutes"]),
             room=values["room"], capacity=values["capacity"], is_published=True,

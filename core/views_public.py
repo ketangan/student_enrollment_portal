@@ -1605,12 +1605,13 @@ def school_lead_form_view(request, school_slug, form_key=None):
         try:
             booking_profile(school.slug)
         except Http404:
-            lead_cfg['cta_text'] = 'Send My Request'
+            if not (lead_cfg.get('redirect_url') or lead_cfg.get('redirect_url_map')):
+                lead_cfg['cta_text'] = 'Send My Request'
         else:
             trial_booking_available = True
     if school.program_field_key:
         db_opts = get_program_options(school)
-        if db_opts:
+        if db_opts or school.unified_program_catalog:
             for field in lead_cfg["fields"]:
                 if field.get("key") == school.program_field_key:
                     field["options"] = db_opts
@@ -1689,7 +1690,7 @@ def school_lead_form_view(request, school_slug, form_key=None):
             from scheduling import trial_intake
             trial_intake.require_enabled(school)
             try:
-                trial_contact = trial_intake.validate_contact(lead_cfg, custom_field_values, name, email)
+                trial_contact = trial_intake.validate_contact(lead_cfg, custom_field_values, name, email, school=school)
             except _ValidationError as exc:
                 errors[lead_cfg['booking_instrument_field']] = exc.messages[0]
             if not trial_booking_available:

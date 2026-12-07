@@ -1,0 +1,21 @@
+<details id="trial-settings" class="schedule-trial-settings"{% if trial_settings_open %} open{% endif %}>
+  <summary>Trial settings</summary>
+  <header class="actions">
+    <a class="button primary" data-inline-edit data-inline-target="#schedule-trials" data-inline-placement="outside" href="{% url 'scheduling:lesson_booking_offer_new' school_slug=business.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Add trial settings</a>
+  </header>
+  <div class="table-wrap" role="region" aria-label="Trial settings" tabindex="0">
+    <table class="dash-table">
+      <thead><tr><th scope="col">Program</th><th scope="col">{{ staff_terms.singular }}</th><th scope="col">Duration</th><th scope="col">Price</th><th scope="col">Public booking</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="schedule-trials">
+        {% for offer in schedule_trial_offers %}
+        <tr>
+          <td>{{ offer.service.display_name }}</td><td>{{ offer.teacher.name }}</td>
+          <td>{{ offer.lesson_duration }} min</td><td>${{ offer.price|floatformat:2 }}</td>
+          <td>{% if offer.published and offer.public_trials %}Published{% else %}Off{% endif %}</td>
+          <td><a class="button" data-inline-edit data-inline-placement="outside" href="{% url 'scheduling:lesson_booking_offer_edit' school_slug=business.slug pk=offer.pk %}" aria-label="Edit {{ offer.service.display_name }} trial with {{ offer.teacher.name }}"><i data-lucide="pencil" aria-hidden="true"></i>Edit</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="6">No trial settings yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>

@@ -81,13 +81,14 @@ def test_review_configuration_cannot_provision_production():
     assert not School.objects.filter(slug=SLUG).exists()
 
 
-def test_review_config_preserves_live_forms_and_disables_external_trial_redirect():
+def test_review_config_preserves_live_forms_and_external_trial_fallback():
     live = load_school_config('south-bay-music')
     review = load_school_config(SLUG)
     assert review.raw['admin'] == live.raw['admin']
     assert review.raw['branding'] == live.raw['branding']
     assert live.raw['leads']['redirect_url']
-    assert review.raw['leads']['redirect_url'] == ''
+    assert review.raw['leads']['redirect_url'] == live.raw['leads']['redirect_url']
+    assert review.raw['leads']['redirect_url_map'] == live.raw['leads']['redirect_url_map']
     assert not review.raw['leads']['confirmation_enabled']
     assert review.raw['provisioning']['demo_only'] is True
 

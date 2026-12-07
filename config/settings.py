@@ -116,6 +116,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'core.middleware.PortalEnvironmentMiddleware',
+    'scheduling.middleware.BookingActivityMiddleware',
     'core.middleware.SchoolAdminRedirectMiddleware',  # redirect school admins from /admin/ to modern dashboard
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -225,6 +226,7 @@ LOGGING = {
     },
     "loggers": {
         # Storage SDK debug output includes signed request headers.
+        "core.payments.square_diagnostics": {"level": "INFO", "propagate": True},
         "botocore": {"level": "WARNING"},
         "boto3": {"level": "WARNING"},
         "s3transfer": {"level": "WARNING"},
@@ -338,6 +340,7 @@ PAYMENTS_SQUARE_LIVE_WEBHOOK_URL = os.getenv("PAYMENTS_SQUARE_LIVE_WEBHOOK_URL",
 # Rollout gate for new charges only; verification and refunds must remain available.
 PAYMENTS_SQUARE_LIVE_ENABLED = os.getenv("PAYMENTS_SQUARE_LIVE_ENABLED", "false").lower() == "true"
 PAYMENTS_SQUARE_TERMINAL_LIVE_ENABLED = os.getenv("PAYMENTS_SQUARE_TERMINAL_LIVE_ENABLED", "false").lower() == "true"
+PAYMENTS_SQUARE_DIAGNOSTICS_ENABLED = os.getenv("PAYMENTS_SQUARE_DIAGNOSTICS_ENABLED", "false").lower() == "true"
 
 # Absolute base URL — fallback for local dev. In production set all three explicitly.
 # APP_BASE_URL  → production app  (e.g. https://app.mypontora.com)

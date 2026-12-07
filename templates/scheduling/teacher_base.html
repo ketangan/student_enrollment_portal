@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Teacher schedule{% endblock %} | {{ business }}</title>
+  <title>{% block title %}{{ staff_terms.singular }} schedule{% endblock %} | {{ business }}</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
   <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261115-select-controls">
   <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261115-select-controls">
@@ -19,7 +19,7 @@
       {% if business.logo_url %}<img src="{{ business.logo_url }}" alt="" class="dash-logo">{% endif %}
       <div><div class="dash-school-name">{{ business }}</div><p class="muted teacher-name">{{ teacher.name }}</p></div>
     </div>
-    <nav class="dash-nav" aria-label="Teacher">
+    <nav class="dash-nav" aria-label="{{ staff_terms.singular }}">
       <a class="dash-nav-link{% if teacher_active == 'schedule' %} dash-nav-link--active{% endif %}" href="{% url 'scheduling:teacher_schedule' school_slug=business.slug %}"{% if teacher_active == 'schedule' %} aria-current="page"{% endif %}>My schedule</a>
       <a class="dash-nav-link{% if teacher_active == 'availability' %} dash-nav-link--active{% endif %}" href="{% url 'scheduling:teacher_availability' school_slug=business.slug %}"{% if teacher_active == 'availability' %} aria-current="page"{% endif %}>My availability</a>
     </nav>

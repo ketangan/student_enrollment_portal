@@ -1,0 +1,10 @@
+<div id="calendar-agenda" hidden>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Scheduled lessons and classes">
+    {% include 'scheduling/school/agenda.html' with calendar_agenda=True agenda=None %}
+  </div>
+  <nav class="journey-pagination" id="calendar-agenda-pages" aria-label="Schedule pages" hidden>
+    <a href="#" data-agenda-page="previous">Previous</a>
+    <span id="calendar-agenda-page-label" aria-live="polite"></span>
+    <a href="#" data-agenda-page="next">Next</a>
+  </nav>
+</div>

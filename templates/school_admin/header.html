@@ -18,7 +18,7 @@
     {% endif %}
     <span class="dash-date">{{ now|date:'M j, Y' }}</span>
     <button id="mobile-nav-btn" type="button" class="dash-mobile-menu-btn" aria-label="Open navigation" aria-expanded="false">&#9776;</button>
-    {% account_menu %}
+    {% with business=None %}{% account_menu %}{% endwith %}
   </div>
 </header>
 <script>

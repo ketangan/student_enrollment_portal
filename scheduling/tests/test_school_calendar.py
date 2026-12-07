@@ -42,6 +42,80 @@ def test_calendar_uses_existing_lessons_classes_and_programs(calendar):
     assert "no-store" in response.headers["Cache-Control"]
 
 
+def test_explicit_trials_render_per_occurrence_students_and_open_slots(calendar):
+    s = calendar
+    series = book(vars(s))
+    series.session_format = "trial"
+    series.student = None
+    series.save(update_fields=["session_format", "student"])
+    first = series.occurrences.first()
+    first.student = s.student
+    first.save(update_fields=["student"])
+    response = page(s, date="2030-01-01", range="month")
+    assert response.status_code == 200
+    events = response.context["schedule_calendar_config"]["events"]
+    assert len(events) == 3
+    assert {event["extendedProps"]["kind"] for event in events} == {"Trial lesson"}
+    assert [event["extendedProps"]["person"] for event in events].count("Open session") == 2
+    assert any(event["extendedProps"]["person"] == s.student.name for event in events)
+    assert [event['extendedProps']['occupancyState'] for event in events].count('empty') == 2
+    assert [event['extendedProps']['occupancyState'] for event in events].count('full') == 1
+    assert sum(event['extendedProps']['openSpots'] for event in events) == 2
+    assert any(event['extendedProps']['sessionTooltip'].endswith('\n' + s.student.name) for event in events)
+    assert sum(event['extendedProps']['sessionTooltip'].endswith('\nNo participants') for event in events) == 2
+
+
+@pytest.mark.parametrize('kind,start_hour,start_minute,end_hour,end_minute,expected', [
+    ('Piano', 15, 0, 15, 30, 'Piano \u00b7 3\u20133:30 pm'),
+    ('Cello', 10, 0, 10, 30, 'Cello \u00b7 10\u201310:30 am'),
+    ('Violin', 11, 30, 13, 0, 'Violin \u00b7 11:30 am\u20131 pm'),
+])
+def test_tooltip_uses_location_wall_times_and_all_names(kind, start_hour, start_minute, end_hour, end_minute, expected):
+    from scheduling.calendar_presentation import session_tooltip
+    from zoneinfo import ZoneInfo
+    start = datetime(2030, 1, 1, start_hour, start_minute, tzinfo=ZoneInfo('America/Los_Angeles'))
+    end = start.replace(hour=end_hour, minute=end_minute)
+    names = ['Maya Chen', 'Noah Smith', '<Ivy & Chen>']
+    assert session_tooltip(kind, start, end, names) == expected + '\n' + ', '.join(names)
+    assert session_tooltip(kind, start, end, []) == expected + '\nNo participants'
+
+
+@pytest.mark.parametrize('state,label', [('held', 'Awaiting payment'), ('review', 'Payment review')])
+def test_trial_claim_without_assignment_is_never_open(calendar, state, label):
+    from scheduling.session_claim_models import TrialSessionClaim
+    from django.utils import timezone
+    import uuid
+    s = calendar
+    series = book(vars(s))
+    series.session_format, series.student = 'trial', None
+    series.save(update_fields=['session_format', 'student'])
+    first = series.occurrences.first()
+    TrialSessionClaim.objects.create(occurrence=first, student=s.student, state=state,
+        hold_until=timezone.now() - timedelta(minutes=1), submission_key=uuid.uuid4())
+    # Even an expired held claim is reserved until the payment-aware release service releases it.
+    events = page(s, date='2030-01-01', range='month').context['schedule_calendar_config']['events']
+    props = next(event['extendedProps'] for event in events if event['id'] == f'lesson-{first.pk}')
+    assert props['occupancyState'] == 'full'
+    assert props['occupancyLabel'] == label
+    assert props['openSpots'] is False
+
+
+@pytest.mark.parametrize('occupied,capacity,state,label,open_spots', [
+    (0, 1, 'empty', 'Open', True), (1, 1, 'full', 'Full', False),
+    (0, 8, 'empty', 'Open', True), (6, 8, 'partial', '6/8', True),
+    (8, 8, 'full', 'Full', False), (9, 8, 'full', 'Full', False),
+])
+def test_occupancy_display_uses_real_counts(occupied, capacity, state, label, open_spots):
+    from scheduling.calendar_presentation import session_occupancy
+    result = session_occupancy(occupied, capacity)
+    assert result['occupancyState'] == state
+    assert result['occupancyLabel'] == label
+    assert result['openSpots'] is open_spots
+    assert 0 <= result['occupancyPercent'] <= 100
+    assert not session_occupancy(occupied, capacity, blocked='Cancelled')['openSpots']
+    assert not session_occupancy(occupied, capacity, available=False)['openSpots']
+
+
 def test_calendar_and_list_preserve_filters_and_show_same_week(calendar):
     s = calendar
     book(vars(s))
@@ -71,6 +145,40 @@ def test_calendar_is_default_when_enabled(calendar):
     assert response.content.count(b'id="schedule-filter"') == 1
     assert b'popovertarget="calendar-filters"' in response.content
     assert 'scheduling/school/schedule_filters.html' in [t.name for t in response.templates]
+
+
+def test_compact_density_is_explicit_and_shared_calendar_is_retained(calendar):
+    s = calendar
+    normal = page(s)
+    assert normal.context['calendar_config']['compactDensity'] is False
+    assert b'schedule-compact.css' not in normal.content
+    s.policy['compact_schedule'] = True
+    compact = page(s)
+    assert compact.context['calendar_config']['compactDensity'] is True
+    assert compact.context['calendar_config']['compactCalendar'] is True
+    assert b'id="calendar-program"' in compact.content
+    assert b'data-session-format="Trial lesson"' in compact.content
+    assert b'More calendar views' not in compact.content
+    assert b'aria-label="Schedule view"' in compact.content
+    assert b'data-calendar-list' in compact.content
+    assert b'<h1>Calendar</h1>' in compact.content
+    for view in ('day', 'week', 'month'):
+        assert compact.content.count(f'data-calendar-range="{view}"'.encode()) == 1
+    assert b'id="calendar-unpaid"' not in compact.content
+    assert b'id="calendar-hide-empty"' not in compact.content
+    assert b'popovertarget="calendar-filters"' not in compact.content
+    assert b'schedule-compact.css' in compact.content
+    assert b'vendor/event-calendar/event-calendar.min.js' in compact.content
+    s.policy['compact_schedule'] = False
+    assert b'schedule-compact.css' not in page(s).content
+
+
+def test_compact_density_rejects_non_boolean_configuration(calendar):
+    from django.core.exceptions import ValidationError
+    from scheduling.school_navigation import navigation_policy
+    calendar.policy['compact_schedule'] = 'true'
+    with pytest.raises(ValidationError, match='compact_schedule must be true or false'):
+        navigation_policy(calendar.profile.school)
 
 
 def test_group_class_opens_shared_reservation_roster(calendar):
@@ -106,6 +214,47 @@ def test_list_toggle_does_not_change_upcoming_scope(calendar):
     assert response.context["schedule_view"] == "list"
     assert response.context["schedule_list_url"] == target + "?view=list"
     assert response.context["schedule_range"] == ""
+
+
+@pytest.mark.parametrize("range_name", ["day", "week", "month"])
+def test_bounded_list_reuses_shared_calendar_and_retains_server_fallback(calendar, range_name):
+    s = calendar
+    book(vars(s))
+    response = page(s, view="list", date="2030-01-07", range=range_name)
+    assert response.status_code == 200
+    assert response.context["calendar_config"]["listView"] is True
+    assert response.content.count(b'id="booking-calendar"') == 1
+    assert response.content.count(b'id="schedule-filter"') == 1
+    assert b'class="dash-table school-agenda-table"' in response.content
+    assert b'id="calendar-agenda-rows"' in response.content
+    assert response.context['calendar_config']['listPageSize'] == workspace.AGENDA_PAGE_SIZE
+    assert b'data-calendar-view="list" data-calendar-list aria-current="page"' in response.content
+    fallback = response.context["calendar_ui"]["fallback_url"]
+    static = s.client.get(fallback if fallback.startswith('/') else url(s, "school_schedule") + fallback)
+    assert static.status_code == 200
+    assert b'id="booking-calendar"' not in static.content
+    assert b'school-agenda-table' in static.content
+    assert "static" not in parse_qs(urlsplit(static.context["schedule_calendar_url"]).query)
+
+
+def test_calendar_agenda_rows_reuse_escaped_original_table_template(calendar):
+    from django.template.loader import render_to_string
+    s = calendar
+    s.student.name = '<img src=x onerror=alert(1)>'
+    s.student.save(update_fields=['name'])
+    book(vars(s))
+    response = page(s, view='list', date='2030-01-07', range='week')
+    events = response.context['calendar_config']['events']
+    rows = response.context['agenda']
+    assert events
+    for event, row in zip(events, rows):
+        html = event['extendedProps']['agendaHtml']
+        assert html == render_to_string('scheduling/school/agenda_row.html', {
+            'event': row, 'show_location_filter': response.context['show_location_filter']})
+        assert '<span class="status">' in html
+        assert '>Details</a>' in html
+        assert '<img src=x' not in html
+        assert '&lt;img' in html
 
 
 def test_reset_filters_preserves_calendar_view(calendar):
