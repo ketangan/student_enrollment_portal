@@ -196,11 +196,11 @@
                         font-family:monospace;">
           <button type="button" id="copy-link-btn"
                   onclick="copyField('apply-url-input','copy-link-btn','Copied!')"
-                  class="dash-action-btn dash-action-btn--primary" style="font-size:13px;">
+                  class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">
             Copy Link
           </button>
           <a href="{{ apply_url }}" target="_blank"
-             class="dash-action-btn dash-action-btn--secondary" style="font-size:13px;">
+             class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
             Open ↗
           </a>
         </div>
@@ -223,11 +223,11 @@
           <button type="button"
                   onclick="copyField('lead-form-{{ v.key }}-input','copy-lead-{{ v.key }}-btn','Copied!')"
                   id="copy-lead-{{ v.key }}-btn"
-                  class="dash-action-btn dash-action-btn--primary" style="font-size:13px;">
+                  class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">
             Copy Link
           </button>
           <a href="{{ v.url }}" target="_blank"
-             class="dash-action-btn dash-action-btn--secondary" style="font-size:13px;">
+             class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
             Open ↗
           </a>
         </div>
@@ -251,7 +251,7 @@
                            font-family:monospace;resize:vertical;">{{ embed_snippet }}</textarea>
           <button type="button" id="copy-embed-btn"
                   onclick="copyField('embed-snippet-input','copy-embed-btn','Copied!')"
-                  class="dash-action-btn dash-action-btn--primary" style="font-size:13px;">
+                  class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">
             Copy Snippet
           </button>
         </div>
@@ -551,7 +551,7 @@
     <div class="settings-surface" id="programs">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
         <h2 style="font-size:15px;font-weight:700;margin:0;">Programs</h2>
-        <a href="{{ programs_create_url }}" class="dash-action-btn dash-action-btn--primary" style="font-size:12px;padding:5px 12px;">+ Add Program</a>
+        <a href="{{ programs_create_url }}" class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">+ Add Program</a>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
         <p style="font-size:12px;color:var(--dash-muted);margin:0;">
@@ -603,13 +603,13 @@
               </td>
               <td style="white-space:nowrap;text-align:right;">
                 <a href="{% url 'school_program_edit' school.slug p.id %}"
-                   class="dash-action-btn dash-action-btn--secondary" style="font-size:12px;padding:4px 10px;">Edit</a>
+                   class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">Edit</a>
 
                 {% if not p.is_active and not p.has_submissions %}
                 <form method="post" action="{% url 'school_program_delete' school.slug p.id %}" style="display:inline;margin-left:4px;"
                       onsubmit="return confirm('Permanently delete program \'{{ p.name }}\'?');">
                   {% csrf_token %}
-                  <button type="submit" class="dash-action-btn dash-action-btn--danger" style="font-size:12px;padding:4px 10px;">Delete</button>
+                  <button type="submit" class="dash-action-btn dash-action-btn--danger dash-action-btn--compact">Delete</button>
                 </form>
                 {% endif %}
               </td>

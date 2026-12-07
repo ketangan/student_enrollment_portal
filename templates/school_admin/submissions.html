@@ -4,7 +4,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
-{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=4">{% endif %}
+{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=5">{% endif %}
 <style>
 /* ── Column filter panel ─────────────────────────────── */
 .col-filterable {
@@ -112,10 +112,10 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
           name="q"
           value="{{ search_q|default:'' }}"
           placeholder="Search student, program…"
-          style="flex: 1; min-width: 180px; padding: 7px 12px; border: 1px solid var(--dash-border); border-radius: 8px; font-size: 13px; outline: none;"
+          class="dash-search-input"
         >
         <button type="submit"
-                style="padding: 7px 16px; background: var(--dash-primary); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">
           Search
         </button>
         {% if active_filter or status_filter or search_q or program_filter or selected_tags %}
@@ -128,7 +128,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
     </form>
     {% if student_tags_enabled %}
     <div class="student-tags__picker student-tags__filter">
-      <button type="button" class="dash-action-btn dash-action-btn--secondary student-tags__toggle" aria-expanded="false" aria-controls="tag-filter-picker">Tags{% if selected_tags %} ({{ selected_tags|length }}){% endif %}</button>
+      <button type="button" class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact student-tags__toggle" aria-expanded="false" aria-controls="tag-filter-picker">Tags{% if selected_tags %} ({{ selected_tags|length }}){% endif %}</button>
       <form method="get" action="{{ submissions_url }}" class="student-tags__form" id="tag-filter-picker" hidden>
         <input type="hidden" name="q" value="{{ search_q }}">
         <input type="hidden" name="filter" value="{{ active_filter }}">
@@ -147,26 +147,22 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
   <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;">
     {% if can_mutate %}
     <a href="{% url 'school_submission_create' school_slug=school.slug %}"
-       class="dash-action-btn dash-action-btn--primary"
-       style="font-size:12px;padding:5px 12px;">{% if scheduling_entry.simplified %}New application{% else %}+ New Submission{% endif %}</a>
+       class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">{% if scheduling_entry.simplified %}New application{% else %}+ New Submission{% endif %}</a>
     {% endif %}
     <a href="{{ export_url }}"
-       style="font-size:12px;color:var(--dash-muted);text-decoration:none;padding:5px 10px;
-              border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;background:#fff;">
+       class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
       Export CSV
     </a>
     {% for profile in export_profiles %}
     <a href="{{ profile.url }}"
-       style="font-size:12px;color:var(--dash-muted);text-decoration:none;padding:5px 10px;
-              border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;background:#fff;">
+       class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
       Export → {{ profile.name }}
     </a>
     {% endfor %}
     <!-- Columns toggle -->
     <div class="col-toggle-wrap">
       <button type="button" onclick="subColPanelToggle(event)"
-              style="font-size:12px;color:var(--dash-muted);padding:5px 10px;
-                     border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;background:#fff;cursor:pointer;">
+              class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
         Columns
       </button>
       <div class="col-toggle-panel" id="sub-col-panel">
@@ -320,8 +316,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
             {% endif %}
             <td style="white-space:nowrap;">
               <a href="{{ s.school_admin_url }}"
-                 class="dash-action-btn {% if s.is_new %}dash-action-btn--primary{% else %}dash-action-btn--secondary{% endif %}"
-                 style="font-size:12px;padding:4px 10px;">
+                 class="dash-action-btn dash-action-btn--compact {% if s.is_new %}dash-action-btn--primary{% else %}dash-action-btn--secondary{% endif %}">
                 {% if s.is_new %}Review{% else %}Open{% endif %}
               </a>
             </td>

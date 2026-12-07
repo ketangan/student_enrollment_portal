@@ -13,13 +13,13 @@ from django.utils import timezone
 from .lesson_models import LessonOccurrence, LessonSeries
 from .lessons import SlotCalendar, audit, digest, lesson_access, persist_series, plan_dates
 from .session_editor_forms import SessionEditorForm
-from .school_navigation import workflow_policy
+from .school_navigation import session_editor_enabled
 
 SALT = "scheduling.session-editor.v1"
 
 
 def require_editor(profile):
-    if not profile.school.unified_program_catalog or not workflow_policy(profile.school)["session_editor"]:
+    if not session_editor_enabled(profile.school):
         raise Http404
 
 

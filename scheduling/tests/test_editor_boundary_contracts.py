@@ -22,6 +22,37 @@ from scheduling.tests.test_lessons import music
 pytestmark = pytest.mark.django_db
 
 
+@pytest.mark.parametrize('activated', [False, True])
+def test_calendar_links_and_instructor_screen_match_catalog_activation(group, activated):
+    s = group
+    item = session_editor.save(s.user, s.slug, 'private', data(s, 'private')).occurrences.get()
+    s.profile.school.unified_program_catalog = activated
+    s.profile.school.save(update_fields=['unified_program_catalog'])
+    s.profile.calendar_enabled = True
+    s.profile.save(update_fields=['calendar_enabled'])
+    s.policy['compact_schedule'] = True
+    page = s.client.get(url(s, 'school_schedule'), {'view': 'calendar',
+        'range': 'week', 'date': item.starts_at.date().isoformat()})
+    assert page.status_code == 200
+    events = page.context['schedule_calendar_config']['events']
+    event = next(row for row in events if row['id'] == f'lesson-{item.pk}')
+    assert bool(event['extendedProps']['editorUrl']) is activated
+    assert page.context['calendar_config']['slotCreation'] is activated
+    actions = page.context['calendar_ui']['actions']
+    assert actions
+    for action in actions:
+        assert ('/lessons/sessions/' in action['url']) is activated
+        assert s.client.get(action['url']).status_code in (200, 302)
+    endpoint = url(s, 'session_editor_edit', session_format='private', pk=item.pk)
+    assert s.client.get(endpoint).status_code == (200 if activated else 404)
+    instructors = s.client.get(url(s, 'lesson_setup'), {'section': 'teachers'})
+    assert instructors.status_code == 200
+    assert (b'teachers-layout' in instructors.content) is activated
+    if activated:
+        assert b'data-inline-edit' not in instructors.content
+        assert s.client.get(url(s, 'lesson_setup_edit', kind='teachers', pk=s.teacher.pk)).status_code == 200
+
+
 @pytest.mark.parametrize('kind', ['trial', 'private', 'group'])
 def test_student_search_rejects_malformed_input_and_unknown_program(group, kind):
     s = group

@@ -141,6 +141,11 @@ def workflow_policy(school):
     return school_policy(school)["workflows"]
 
 
+def session_editor_enabled(school):
+    """The editor preference is usable only after catalog migration is activated."""
+    return school.unified_program_catalog and workflow_policy(school)["session_editor"]
+
+
 def require_optional_feature(profile, feature):
     from django.http import Http404
     if feature not in workflow_policy(profile.school)["optional_features"]:

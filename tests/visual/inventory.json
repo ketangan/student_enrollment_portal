@@ -53,7 +53,7 @@
       "title": "Submissions",
       "path": "/schools/{sbmc}/admin/submissions/",
       "role": "operator",
-      "state": "default list",
+      "state": "default list; Search/Tags and toolbar actions aligned; 30px mouse desktop and 44px phone/touch controls",
       "dataDependent": true
     },
     {
@@ -62,7 +62,7 @@
       "title": "Leads",
       "path": "/schools/{sbmc}/admin/leads/",
       "role": "operator",
-      "state": "default list",
+      "state": "default list; compact Search, New Lead, Export, Columns and row actions",
       "dataDependent": true
     },
     {
@@ -70,7 +70,7 @@
       "title": "Settings / Forms / Programs",
       "path": "/schools/{sbmc}/admin/settings/?tab=forms",
       "role": "operator",
-      "state": "Forms tab; Programs remains present before and after catalog activation"
+      "state": "Forms tab; Programs remains present before and after catalog activation; compact program and copy/open controls"
     },
     {
       "id": "general",
@@ -132,7 +132,7 @@
       "title": "Instructors",
       "path": "/bookings/{sbmc}/lessons/setup/?section=teachers",
       "role": "operator",
-      "state": "instructor list",
+      "state": "activated catalog: instructor list/detail and dedicated Add/Edit; inactive catalog: legacy overview (configuration difference, not a match)",
       "requiresScheduling": true,
       "dataDependent": true
     },
@@ -170,6 +170,15 @@
       "role": "operator",
       "state": "default preparation",
       "plushie": true,
+      "dataDependent": true
+    },
+    {
+      "id": "enrollment-request-submissions",
+      "title": "Enrollment Request Demo / Shared admin actions",
+      "path": "/schools/enrollment-request-demo/admin/submissions/",
+      "role": "operator",
+      "state": "default list; shared compact toolbar and Tags control",
+      "redactTableRecords": true,
       "dataDependent": true
     },
     {

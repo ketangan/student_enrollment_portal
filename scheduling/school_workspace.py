@@ -31,7 +31,7 @@ from .lessons import scheduled_lessons
 from .location_filters import staff_location
 from .models import Camp, SchedulingProfile, Session
 from .requests import accepts_requests, catalogs_for
-from .school_navigation import navigation_policy, workflow_policy
+from .school_navigation import navigation_policy, session_editor_enabled, workflow_policy
 from .setup import records
 from .views import _context
 
@@ -206,7 +206,7 @@ def _agenda_page(sources, page=1, per_page=AGENDA_PAGE_SIZE, *, editable=False):
             row["calendar_occupancy"] = session_occupancy(
                 int(bool(item.assigned_student_id or claim_state)), 1, blocked=blocked,
                 available=item.starts_at > timezone.now())
-            if editable and workflow_policy(location.profile.school)["session_editor"]:
+            if editable and session_editor_enabled(location.profile.school):
                 row["editor_url"] = reverse("scheduling:session_editor_edit", kwargs={
                     "school_slug": location.profile.school.slug, "session_format": "trial" if is_trial else "private", "pk": item.pk})
         else:
@@ -230,7 +230,7 @@ def _agenda_page(sources, page=1, per_page=AGENDA_PAGE_SIZE, *, editable=False):
                 row["detail_url"] = reverse("scheduling:calendar_detail", kwargs={
                     "school_slug": location.profile.school.slug, "kind": "session", "pk": item.pk})
                 if (editable and item.lesson_service_id and not item.is_camp
-                        and workflow_policy(location.profile.school)["session_editor"]):
+                        and session_editor_enabled(location.profile.school)):
                     row["editor_url"] = reverse("scheduling:session_editor_edit", args=[location.profile.school.slug, "group", item.pk])
         row.update(id=f'{key["event_kind"]}-{item.pk}', starts_at=item.starts_at, ends_at=item.ends_at, location=location)
         rows.append(row)
@@ -323,6 +323,7 @@ def _school_calendar_context(request, context, profile, features):
     from .calendar_presentation import calendar_display, calendar_labels
     labels = calendar_labels(profile.school)
     actions = []
+    editor_enabled = session_editor_enabled(profile.school)
 
     def action(route, label, icon, query=""):
         actions.append({"url": reverse("scheduling:" + route, kwargs={"school_slug": profile.school.slug}) + query,
@@ -332,17 +333,17 @@ def _school_calendar_context(request, context, profile, features):
         if context["can_edit_sessions"]:
             if "recurring_lessons" in context["school_workflows"]["optional_features"]:
                 action("lesson_series_new", labels["recurring"], "calendar-plus")
-                if context["school_workflows"]["session_editor"]:
+                if editor_enabled:
                     actions[-1].update(url=reverse("scheduling:session_editor_new", args=[profile.school.slug, "private"]), editor=True)
             if context["trial_booking_available"]:
                 action("staff_lesson_trials", labels["trial"], "user-plus")
-                if context["school_workflows"]["session_editor"]:
+                if editor_enabled:
                     actions[-1].update(url=reverse("scheduling:session_editor_new", args=[profile.school.slug, "trial"]), editor=True)
     if features["workshops"] and has_capability(profile, "group_lessons") and context["can_edit_setup"]:
         action("workshop_new", labels["group_class"], "users")
         from .group_lessons import scheduling_only
         actions[-1]["editor"] = scheduling_only(profile)
-        if scheduling_only(profile) and context["school_workflows"]["session_editor"]:
+        if scheduling_only(profile) and editor_enabled:
             actions[-1]["url"] = reverse("scheduling:session_editor_new", args=[profile.school.slug, "group"])
     location = context["location_filter"].selected
     query = request.GET.copy()
@@ -356,7 +357,7 @@ def _school_calendar_context(request, context, profile, features):
     config.update(listView=True, listPageSize=AGENDA_PAGE_SIZE, compactDensity=context['school_policy']['compact_schedule'],
                   eventsUrl=events_url + "?" + query.urlencode(), location=str(location.pk) if location else "",
                   resources=[], offerings=[], filterOfferings=False, groupSimultaneous=False,
-                  resourceDay=False, slotCreation=compact and context['school_workflows']['session_editor'], firstDay=1, slotDuration="00:30:00", compactSlots=True, slotMinTime="08:00:00",
+                  resourceDay=False, slotCreation=compact and editor_enabled, firstDay=1, slotDuration="00:30:00", compactSlots=True, slotMinTime="08:00:00",
                   today=context["schedule_today_date"].isoformat(), labels=labels,
                   filterFormId="schedule-filter", returnParameter="schedule")
     config.update(calendar_display(profile.school))

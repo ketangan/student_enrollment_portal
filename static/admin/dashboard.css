@@ -716,6 +716,36 @@ body.dash-midnight .dash-select {
   opacity: .85;
 }
 
+/* Explicit compact actions share geometry across buttons and links. */
+.dash-body .dash-action-btn.dash-action-btn--compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dash-body .dash-action-btn--compact.dash-action-btn--secondary {
+  border-color: var(--dash-border);
+}
+.dash-body .dash-action-btn--compact.dash-action-btn--danger {
+  border-color: #fca5a5;
+}
+.dash-action-btn--compact:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
+.dash-search-input { flex: 1; min-width: 180px; box-sizing: border-box; min-height: 30px; padding: 4px 12px; border: 1px solid var(--dash-border); border-radius: 6px; font-family: inherit; font-size: 13px; line-height: 20px; }
+.dash-search-input:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
+@media (max-width: 1024px), (pointer: coarse) {
+  .dash-body .dash-action-btn.dash-action-btn--compact { min-height: 44px; min-width: 44px; }
+  .dash-search-input { min-height: 44px; }
+}
+
 .dash-action-btn--primary {
   background: var(--dash-primary);
   color: #fff;

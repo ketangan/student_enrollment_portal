@@ -12,9 +12,9 @@
 .student-tags__chip:has(.student-tags__remove) { padding-right: 0; }
 .student-tags__chip:not(:has(.student-tags__remove)) { padding: 8px 10px; }
 .student-tags__remove { margin: 0; flex-shrink: 0; }
-.student-tags__remove button { display: block; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+.student-tags__remove button { display: block; min-width: 30px; min-height: 30px; border: 0; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
 .student-tags__picker { position: relative; margin-top: 8px; }
-.student-tags__toggle { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+.student-tags__toggle { display: inline-flex; align-items: center; }
 .student-tags__form { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; box-sizing: border-box; width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--dash-border); border-radius: 8px; background: var(--dash-card, #fff); box-shadow: 0 4px 12px #0002; }
 .student-tags__form input[type="search"], .student-tags__form input[type="text"] { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--dash-border); border-radius: 6px; font: inherit; font-size: 14px; background: var(--dash-card, #fff); color: var(--dash-text); }
 .student-tags__options { max-height: 220px; overflow-y: auto; margin: 8px 0; }
@@ -39,12 +39,16 @@
 .student-tags__dialog .student-tags__options { max-height: min(220px, 35dvh); }
 .student-tags__dialog .student-tags__footer { gap: 8px; flex-wrap: wrap; }
 #bulk-action-bar button, #bulk-action-bar select { min-height: 44px; }
+#bulk-action-bar .dash-action-btn { font-family: inherit; font-size: 13px; }
 .submission-select { display: inline-flex; width: 44px; min-height: 44px; align-items: center; justify-content: center; cursor: pointer; }
 .submission-select input { width: 18px; height: 18px; margin: 0; }
 .filter-chip.filter-chip--tags { max-width: 100%; box-sizing: border-box; padding: 0 0 0 10px; border-radius: 6px; }
 .filter-chip--tags > span { min-width: 0; overflow-wrap: anywhere; }
 .filter-chip--tags > a { display: inline-flex; flex: 0 0 44px; min-height: 44px; align-items: center; justify-content: center; }
 body:has(#bulk-action-bar[style*="display: flex"]) .dash-main { padding-bottom: 240px; }
+@media (max-width: 1024px), (pointer: coarse) {
+  .student-tags__remove button { min-width: 44px; min-height: 44px; }
+}
 @media (max-width: 768px) {
   .dash-detail-grid--tags { grid-template-rows: auto; }
   .dash-detail-grid--tags > .student-tags { grid-column: 1; grid-row: 1; }

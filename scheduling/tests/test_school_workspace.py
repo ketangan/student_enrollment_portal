@@ -543,9 +543,18 @@ def test_dashboard_helpers_do_not_grant_scheduling_access(school_dashboard):
 
 
 @pytest.mark.parametrize('enabled', [True, False])
-def test_dashboard_and_list_use_modal_buttons_only_when_editor_enabled(school_dashboard, enabled):
+@pytest.mark.parametrize('activated', [True, False])
+def test_dashboard_and_list_use_modal_buttons_only_when_editor_enabled(school_dashboard, enabled, activated):
     from html.parser import HTMLParser
     s = school_dashboard
+    s.profile.school.unified_program_catalog = activated
+    s.profile.school.save(update_fields=['unified_program_catalog'])
+    if activated:
+        program = SchoolProgram.objects.create(school=s.profile.school, code='piano', name='Piano')
+        s.service.program = program
+        s.service.save(update_fields=['program'])
+        s.data['duration_minutes'] = str(s.service.duration_minutes)
+    usable = enabled and activated
     s.config.raw['scheduling']['workflows'] = {'session_editor': enabled}
     for key in ('optional_features', 'teacher_self_service', 'direct_enrollment', 'enrollment_linking'):
         s.policy.pop(key, None)
@@ -569,11 +578,12 @@ def test_dashboard_and_list_use_modal_buttons_only_when_editor_enabled(school_da
                 parser.feed(event['extendedProps']['agendaHtml'])
         buttons = [attrs for tag, attrs in parser.rows if tag == 'button' and attrs.get('data-session-editor-url') == editor_url]
         links = [attrs for tag, attrs in parser.rows if tag == 'a' and '/lessons/series/' in attrs.get('href', '')]
-        assert bool(buttons) is enabled, path
-        assert bool(links) is not enabled, path
-        if enabled:
+        assert bool(buttons) is usable, path
+        assert bool(links) is not usable, path
+        if usable:
             assert all('href' not in button for button in buttons)
             assert b'id="calendar-editor"' in response.content
+    assert s.client.get(editor_url).status_code == (200 if usable else 404)
     s.member.is_active = False
     s.member.save(update_fields=['is_active'])
     assert workspace.school_dashboard_agenda(dashboard_request(s), s.profile.school) == {}

@@ -49,7 +49,8 @@ def browser_page(live_server, settings, request, browser_endpoint):
     errors = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.connect(browser_endpoint)
-        context = browser.new_context(viewport={"width": 1440, "height": 900}, has_touch=True,
+        context = browser.new_context(viewport={"width": 1440, "height": 900},
+                                      has_touch=getattr(request, 'param', True),
                                       reduced_motion="reduce")
         # Browser traffic is outside Python's socket guard. Permit only this test server.
         origin = urlsplit(live_server.url).netloc

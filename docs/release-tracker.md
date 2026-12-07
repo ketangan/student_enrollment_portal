@@ -1,5 +1,88 @@
 # Release Tracker
 
+### December 7: Approved Push of Compact Actions and Editor Gate Fix
+
+- Owner approved pushing these fixes to main. Regression
+  `regression-20261207-admin-catalog` passed in 15m29s: 7,866 Python tests
+  (including 79 browser and 38 migration tests), JavaScript, inventory and all
+  coverage gates. The pre-release-record tree exactly matches its fingerprint
+  `d9a94e747c6cdb993502ce8f61d5641cc98db99f86491ce69bfb589ac71ffcc7`.
+  Only this release-record addition follows the verified tree.
+- CI and automatic demo deployment remain pending. Production stays pinned.
+  This push does not apply program mappings or activate the hosted SBMC catalog;
+  the read-only mapping inspection still needs Render shell access. Hosted
+  Instructor workflow and full trial journey acceptance remain release blockers.
+
+### December 6: Compact Actions and Editor Activation Boundary (Local)
+
+- Standardized opted-in school-admin Search, Tags, list actions and Forms program
+  actions using shared compact styles: 30px desktop mouse controls and 44px
+  phone/touch targets. Removed conflicting per-button geometry and refreshed CSS
+  asset versions. Existing booking-admin controls remain unchanged.
+- Calendar actions, agenda links and the session editor now share one activation
+  check: both the editor preference and migrated catalog must be enabled. Inactive
+  catalogs retain existing destinations instead of receiving editor links that 404.
+  No catalog activation, mapping, business data or publication/payment changes.
+- Targeted verification: 212 application tests passed, including eight desktop/
+  phone and mouse/touch browser journeys; another 30 visual-tooling and test-safety
+  tests passed. Evidence: `test-results/ui-catalog-targeted.xml` and
+  `test-results/ui-verification-tools.xml`. Activation tests exercise all four
+  preference/catalog combinations and follow generated destinations.
+- Manual Chrome checks: SBMC and Enrollment Request list controls, Tags/Columns
+  menus, SBMC Forms programs, Instructor dashboard/dedicated edit and unsaved trial
+  modal. Plushie calendar filters and session details checked on desktop, phone and
+  tablet portrait/landscape emulation. No records saved. Physical devices remain
+  unverified. Temporary viewport overrides were reset.
+- Private paired captures are in
+  `local-artifacts/ui-baselines/2026-12-06-compact-actions/` for the existing local
+  Ops baseline viewer. All 14 comparisons are explicitly non-comparable, not
+  passes: Chrome's local/demo zoom differs, with additional record/configuration
+  differences. Named-control evidence and reference images remain available;
+  thresholds and masks were not weakened to manufacture visual matches.
+- Hosted Instructor restoration remains blocked: demo catalog activation is off;
+  external database and existing SSH access are unavailable. Render shell access is
+  required for the approved read-only mapping dry run. No mappings were inspected
+  or applied, and no hosted activation was performed. Demo is not ready for Emily.
+- Full regression requested, launching detached into
+  `test-results/regression-20261207-admin-catalog/` with revision/tree fingerprint,
+  durable logs/status and bounded sleep prevention. Results pending owner check.
+  No push/deployment. Rollback is scoped source reversal; no database rollback.
+
+### December 6: Hosted Verification of 43168e6
+
+- CI run 47760883952 passed all four Python partitions and the final test gate:
+  https://github.com/ketangan/student_enrollment_portal/actions/runs/47760883952.
+  Demo web deploy `dep-dcb50icipgvc73b3u4sg` became live at 10:22 PM Pacific;
+  maintenance `dep-dcb50ikipgvc73b3u5og` at 10:21 PM. Both run
+  `43168e6fcf92c6b550fe036200efd27dd66274f4`. Production web and maintenance
+  remain live on `6ebf7fe08bb3e0ba9c459c3a34380d7e5bcc547c`.
+- Hosted SBMC repairs verified: Forms displays all four Programs; the former
+  scheduling Programs route redirects to Forms; Schedule and Instructors load
+  without the prior room-policy 500. Calendar/List switching displays the same
+  four current-week lessons, and next week displays 16 events. Leads Search is
+  29.5px high again, its Columns menu opens/closes, and Submissions loads.
+- **Not ready for Emily:** lesson details and New Trial open a modal error.
+  Render logs confirm 404 responses for private occurrence 84 and new Trial at
+  10:23 PM Pacific. `school_workspace` supplies editor links based on the workflow
+  preference, whereas `session_editor.require_editor` additionally requires
+  `unified_program_catalog`. Hosted activation remains off: the older Instructor
+  setup/Lesson types screen is visible and Rooms is disabled. This caller/endpoint
+  gate mismatch must be corrected; do not bypass activation merely to hide it.
+  Reviewed mappings/activation and the hosted trial checkout/email/calendar
+  acceptance journey are still pending. Public Trials redirects to the lead form;
+  its instrument options load, but no new lead was submitted in this check.
+- Plushie smoke checks passed on the deployed revision: selectable Dec 12 workshop
+  time, design/color selection, adding a second unsaved participant, calendar
+  location/day drill-down, session details modal, workshop filter menu, Studio Prep,
+  and an existing party reservation/guest/materials view. No booking, payment,
+  notification, preparation status or hosted configuration was changed.
+- Chrome responsive checks used 1280x900 desktop, 390x844 phone, and Plushie
+  768x1024 / 1024x768 tablet viewports. Screenshots are retained privately in
+  `test-results/demo-verification-43168e6/`. Physical devices, printing, real
+  checkout and Emily's exact school-admin role remain unverified; operator access
+  and responsive emulation are not substitutes for those checks.
+- Verification record only; no new application edits, push or deployment.
+
 ### December 6: Approved Main Push - SBMC Repairs and Local Baselines
 
 - Owner approved pushing the accumulated repair and visual-baseline tooling changes.
