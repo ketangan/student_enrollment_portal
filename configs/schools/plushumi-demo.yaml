@@ -1,6 +1,20 @@
 school:
   slug: plushumi-demo
   display_name: The Plushie Workshop
+# Brand values for Pontora-hosted customer pages (booking, parties). See docs/design-system.md.
+branding:
+  tokens:
+    brand: "#ff8a92"
+    brand_soft: "#ffedef"
+    brand_selected: "#ffe0e4"
+    brand_strong: "#a94058"
+    on_brand: "#252525"
+    focus: "#b63858"
+    step_done: "#e3ffc2"
+    font_family: "Jakarta, Arial, sans-serif"
+  fonts:
+    - {family: Jakarta, src: demo/plushumi/assets/regular.ttf, weight: 400}
+    - {family: Jakarta, src: demo/plushumi/assets/bold.ttf, weight: 700}
 scheduling:
   customer_experience:
     logo: /static/demo/plushumi/assets/logo.png

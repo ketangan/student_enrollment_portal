@@ -214,7 +214,7 @@ def test_program_field_key_exists_in_form(slug):
     if not prog_key:
         return
     field_keys = _form_field_keys(raw)
-    # If the form has no sections (e.g. multi-form-demo) there's nothing to check
+    # If the form has no sections (e.g. a multi-step school) there's nothing to check
     if not field_keys:
         return
     assert prog_key in field_keys, (
@@ -320,12 +320,6 @@ def test_school_slug_matches_filename(slug):
 _KNOWN_ORPHAN_STATUSES = {
     # Waitlisted is set by capacity auto-placement, not via admin transitions
     ("south-bay-music", "Waitlisted"),
-    # Archived in young-minds-la is reachable only via free-form dropdown
-    ("young-minds-la", "Archived"),
-    # BHG: these are set manually via dropdown; "In Review" has no outgoing
-    # transitions; "Needs Follow Up" has outgoing but no incoming transitions
-    ("beverly-hills-gymnastics", "In Review"),
-    ("beverly-hills-gymnastics", "Needs Follow Up"),
 }
 
 

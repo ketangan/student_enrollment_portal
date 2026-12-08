@@ -1,13 +1,11 @@
 @import url("../select-controls.css");
-@font-face{font-family:Jakarta;src:url('/static/demo/plushumi/assets/regular.ttf');font-display:swap}
-@font-face{font-family:Jakarta;src:url('/static/demo/plushumi/assets/bold.ttf');font-weight:700;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:#252525;font:15px/1.6 Jakarta,Arial,sans-serif;letter-spacing:0}
+body{margin:0;background:#fff;color:#252525;font:15px/1.6 var(--pt-font-text);letter-spacing:0}
 a{color:inherit;text-underline-offset:4px}
 button,input,select{font:inherit}
 button,a.button{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.4}
-button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b63858;outline-offset:3px}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--pt-focus);outline-offset:3px}
 button{border:1px solid #d5d5d5;border-radius:4px;padding:10px 16px;background:white;color:inherit;min-height:44px}
 input,select{min-height:46px;width:100%;min-width:0;padding:10px 12px;border:1px solid #c7c7c7;background:white;border-radius:4px;color:inherit}
 input[type=checkbox]{width:20px;min-height:20px;accent-color:#222;flex-shrink:0}
@@ -23,7 +21,7 @@ strong{font-weight:700}
 .eyebrow{text-transform:uppercase;font-size:11px;font-weight:700;margin-bottom:12px;color:#787878}
 .skip{position:absolute;left:-9999px}
 .skip:focus{left:10px;top:10px;z-index:10;background:white;padding:8px}
-.brandbar{background:#ff8a92;display:grid;grid-template-columns:1fr 125px 1fr;align-items:center;gap:24px;padding:8px 4%;min-height:112px}
+.brandbar{background:var(--pt-brand);color:var(--pt-on-brand);display:grid;grid-template-columns:1fr 125px 1fr;align-items:center;gap:24px;padding:8px 4%;min-height:112px}
 .brand-logo{display:flex;justify-content:center}
 .brandbar img{width:125px;height:96px;object-fit:contain}
 .brandbar nav a,.brand-location{display:flex;align-items:center;gap:9px;font-size:13px;text-decoration:none}
@@ -35,7 +33,7 @@ strong{font-weight:700}
 .steps [aria-current]{color:#222;font-weight:700}
 .steps [aria-current] b{color:white;background:#222;border-color:#222}
 .steps .done{color:#222}
-.steps .done b{background:#e3ffc2;border-color:#e3ffc2}
+.steps .done b{background:var(--pt-step-done);border-color:var(--pt-step-done)}
 main{max-width:1280px;padding:38px 46px 48px;margin:auto}
 footer{padding:24px 4%;display:flex;justify-content:space-between;gap:20px;border-top:1px solid #eee;color:#777;font-size:12px}
 footer nav{display:flex;gap:20px}
@@ -65,13 +63,13 @@ footer .powered-by:hover,footer .powered-by:focus-visible{text-decoration:underl
 .dates button{position:relative;isolation:isolate;width:100%;height:44px;aspect-ratio:auto;padding:0;min-width:0;border:0;background:transparent;font-size:12px}
 .dates button::before{content:"";position:absolute;z-index:-1;pointer-events:none;width:min(100%,44px);aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%}
 .dates button:disabled{opacity:1;color:#c5c5c5}
-.dates button:not(:disabled):hover::before{background:#ffedef}
+.dates button:not(:disabled):hover::before{background:var(--pt-brand-soft)}
 .dates [aria-pressed=true]{font-weight:700}
-.dates [aria-pressed=true]::before{background:#ff8a92!important}
+.dates [aria-pressed=true]::before{background:var(--pt-brand)!important}
 .session-times h2{font-size:16px;margin:5px 0 18px}
 .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:260px}
 .times button{width:100%;min-height:44px;padding:9px 6px;font-size:13px;font-variant-numeric:tabular-nums}
-.times [aria-pressed=true]{background:#ffe0e4;border-color:#a94058;box-shadow:inset 0 0 0 1px #a94058;font-weight:700}
+.times [aria-pressed=true]{background:var(--pt-brand-selected);border-color:var(--pt-brand-strong);box-shadow:inset 0 0 0 1px var(--pt-brand-strong);font-weight:700}
 #availability{font-size:11px;color:#777}
 .summary{border-left:1px solid #e4e4e4;padding:0 0 0 28px;align-self:start}
 .summary h2{font-size:21px}
@@ -215,12 +213,12 @@ td{overflow-wrap:anywhere}
 .party-experience .party-date-input{display:none}
 .party-experience .party-time-buttons{display:flex;gap:8px;flex-wrap:wrap}
 .party-experience .party-time-buttons button{min-height:44px}
-.party-experience [aria-pressed=true]{background:#ffe0e4;border-color:#a94058}
+.party-experience [aria-pressed=true]{background:var(--pt-brand-selected);border-color:var(--pt-brand-strong)}
 .party-experience .flatpickr-calendar{box-shadow:none;max-width:100%;border:1px solid #e5e5e5}
 .party-experience .booking-calendar.flatpickr-calendar{box-shadow:none;font-family:inherit}
 .party-experience .booking-calendar .flatpickr-day{height:44px;line-height:42px}
-.party-experience .booking-calendar .flatpickr-day.selected{background:#ff8a92;border-color:#ff8a92;color:#252525}
-.party-experience .booking-calendar .flatpickr-day:not(.flatpickr-disabled):hover{background:#ffedef;border-color:#a94058}
+.party-experience .booking-calendar .flatpickr-day.selected{background:var(--pt-brand);border-color:var(--pt-brand);color:var(--pt-on-brand)}
+.party-experience .booking-calendar .flatpickr-day:not(.flatpickr-disabled):hover{background:var(--pt-brand-soft);border-color:var(--pt-brand-strong)}
 .party-experience .booking-calendar .flatpickr-prev-month,.party-experience .booking-calendar .flatpickr-next-month{height:44px;width:44px}
 .party-experience #party-time-date{font-size:16px;margin:5px 0 18px}
 .party-experience .booking-payment-choice label{display:flex}

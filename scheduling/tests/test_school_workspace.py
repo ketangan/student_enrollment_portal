@@ -79,12 +79,8 @@ def url(school, route, **kwargs):
     return reverse("scheduling:" + route, kwargs={"school_slug": school.slug, **kwargs})
 
 
-@pytest.mark.parametrize('themes', [True, False])
-def test_integrated_schedule_uses_school_account_menu(school_dashboard, themes):
+def test_integrated_schedule_uses_school_account_menu(school_dashboard):
     s = school_dashboard
-    school = s.profile.school
-    school.feature_flags = {'admin_theme_switching_enabled': themes}
-    school.save(update_fields=['feature_flags'])
     for path in (reverse('school_dashboard', args=[s.slug]), url(s, 'school_schedule'),
                  url(s, 'lesson_setup')):
         response = s.client.get(path)
@@ -96,7 +92,7 @@ def test_integrated_schedule_uses_school_account_menu(school_dashboard, themes):
         assert reverse('scheduling:password_change', args=[s.slug]) not in html
         assert '>Workspaces</a>' not in html
         assert '>Enrollment admin</a>' not in html
-        assert ('data-dash-theme="midnight"' in html) is themes
+        assert 'data-dash-theme' not in html
         assert '>Sign out</button>' in html
 
 

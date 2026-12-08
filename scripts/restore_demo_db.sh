@@ -18,14 +18,4 @@ python manage.py seed_demo_data \
   --school-name "Enrollment Request Demo" \
   --submissions 15
 
-echo "==> seed demo data: Multi-Form Demo"
-python manage.py seed_demo_data \
-  --skip-superuser \
-  --school-admin-username multi_form_admin \
-  --school-admin-email kg.ketan@gmail.com \
-  --school-admin-password "MultiForm@12345" \
-  --school-slug "multi-form-demo" \
-  --school-name "Multi-Form Demo" \
-  --submissions 15
-
 echo "==> done"

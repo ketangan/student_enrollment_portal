@@ -69,7 +69,7 @@ export default async function globalSetup() {
       '-c',
       [
         'from core.models import School',
-        "schools = ['kimberlas-classical-ballet', 'torrance-sister-city-association', 'multi-form-demo', 'enrollment-request-demo']",
+        "schools = ['kimberlas-classical-ballet', 'torrance-sister-city-association', 'maplewood-learning', 'enrollment-request-demo']",
         'for slug in schools:',
         "  School.objects.get_or_create(slug=slug, defaults={'display_name': slug, 'website_url': '', 'source_url': ''})",
       ].join('\n'),
@@ -86,14 +86,14 @@ export default async function globalSetup() {
       ].join('\n'),
     ]);
 
-    // multi-form-demo needs 'pro' plan for multi_form_enabled feature flag.
+    // maplewood-learning needs 'pro' plan for multi_form_enabled feature flag.
     runPython([
       'manage.py',
       'shell',
       '-c',
       [
         'from core.models import School',
-        "School.objects.filter(slug='multi-form-demo').update(plan='pro')",
+        "School.objects.filter(slug='maplewood-learning').update(plan='pro')",
       ].join('\n'),
     ]);
   }

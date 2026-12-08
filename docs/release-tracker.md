@@ -1,5 +1,44 @@
 # Release Tracker
 
+### December 8 · Light-only UI and retired demos (decisions 1 and 3)
+
+- Theme switching removed everywhere: account-menu Clean/Midnight/Mint, its CSS,
+  `admin_theme_switching_enabled`, the Django-admin theme picker/API and
+  `AdminPreference` (migration `0087_remove_admin_preference` drops the table and its
+  saved choices; reversing recreates an empty table). **Visible change:** Django admin
+  moves from dark (darkly) to light (flatly); staff who chose Midnight/Mint now see Clean.
+- Removed Beverly Hills Gymnastics, DUC Learning Center, World Famed Masters, Young
+  Minds LA and Multi-Form Demo: YAML, `/demo/` pages, form CSS and seed commands. KidWorks
+  kept (signed customer). Their School rows remain; `/demo/<slug>/` and public apply/lead/
+  trial pages now 404. Fixed the trial page, which crashed (500) for a school without YAML.
+- Added `manage.py retire_school_rows <slugs> [--apply]` (dry run by default; refuses
+  configured, non-demo, Stripe-linked or payment-protected schools). **Not run anywhere.**
+- Multi-form tests now use a test-owned fixture config; TS e2e specs retargeted to
+  `maplewood-learning` but not run. Committed with step 0; full regression pending;
+  push after it passes. Production remains pinned.
+
+### December 8 · Design system step 0 (foundation, no visible change)
+
+- Added Pontora tokens/components (`static/pontora/`, `core/design_system/`,
+  `templates/ui/`, `pontora` template tags), opt-in form renderer, ops-only
+  gallery at `/ops/design-system/`, and `manage.py design_system build|check|audit`
+  ratchet (baseline in `core/design_system/baseline.json`). Guide: `docs/design-system.md`.
+- Plushie brand colours and Jakarta fonts moved from scheduling CSS into
+  `configs/schools/plushumi-demo.yaml` `branding:`; scheduling pages load them via
+  `{% pontora_brand %}`. Plushie start/party/time pages pixel-identical at desktop,
+  phone, 768x1024 and 1024x768 (Chromium emulation only; real devices pending).
+  Staff pages HTML-identical apart from dynamic data/tokens.
+- No migrations, no data changes, no SBMC changes. Local 8002 server restarted on the new
+  code and the theme menu, Plushie pink bar and gallery re-checked.
+- Owner approved deleting 4 unreferenced files found by the audit:
+  `static/scheduling/integrations/inline-overview.png`, `static/scheduling/pencil.svg`,
+  `templates/dashboard/_insights.html`, `templates/school_admin/programs.html`.
+  Baseline tightened; program/dashboard tests (667) pass.
+
+### December 8 · Local design-system approval review
+
+Reverted approval-driven portal styling locally. The 18 saved decisions and screenshot comparisons remain available for review. Removed the retired prep-print partial, Chart.js bundle and unused school lockout helper/template. No data migration or deployment.
+
 ### December 7: Approved Email History and Browser Cleanup Push
 
 - `regression-20261207-browser-cleanup` passed in 15m51s: 7,888 Python tests

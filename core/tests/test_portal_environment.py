@@ -136,7 +136,7 @@ def test_shared_account_menu_and_booking_password_change(client, portals):
     path = reverse("scheduling:workspace", args=[portals.demo.slug])
     response = client.get(path, HTTP_HOST="demo.example.com")
     assert "partials/account_menu.html" in [t.name for t in response.templates]
-    assert b"Change Password" in response.content and b"data-dash-theme" in response.content
+    assert b"Change Password" in response.content and b"data-dash-theme" not in response.content
     assert b"Ops Portal" not in response.content and b"Django Admin" not in response.content
     password_path = reverse("scheduling:password_change", args=[portals.demo.slug])
     assert client.get(password_path, HTTP_HOST="demo.example.com").status_code == 200
@@ -153,14 +153,13 @@ def test_shared_account_menu_and_booking_password_change(client, portals):
         assert b"Ops Portal" in response.content and b"Django Admin" in response.content
 
 
-def test_theme_switching_is_scoped_to_school_and_defaults_on(client, portals):
-    portals.demo.feature_flags = {"admin_theme_switching_enabled": False}
-    portals.demo.save(update_fields=["feature_flags"])
+def test_account_menu_offers_no_theme_choice_even_with_a_stale_school_flag(client, portals):
+    portals.live.feature_flags = {"admin_theme_switching_enabled": True}
+    portals.live.save(update_fields=["feature_flags"])
     operator = get_user_model().objects.create_superuser("theme-operator", "", "password")
     client.force_login(operator)
-    demo = client.get(reverse("scheduling:workspace", args=[portals.demo.slug]), HTTP_HOST="demo.example.com")
-    assert b'data-theme-switching="false"' in demo.content
-    assert b'data-dash-theme=' not in demo.content
-    live = client.get(reverse("school_dashboard", args=[portals.live.slug]), HTTP_HOST="app.example.com")
-    assert b'data-theme-switching="true"' in live.content
-    assert b'data-dash-theme="midnight"' in live.content
+    for path, host in [(reverse("scheduling:workspace", args=[portals.demo.slug]), "demo.example.com"),
+                       (reverse("school_dashboard", args=[portals.live.slug]), "app.example.com")]:
+        content = client.get(path, HTTP_HOST=host).content
+        assert b"user-menu-dropdown" in content
+        assert b"data-dash-theme" not in content and b"data-theme-switching" not in content

@@ -20,7 +20,7 @@ function element() {
   };
 }
 
-function page({saved = null, blocked = false, chooser = false, noAccount = false, dashboard = false, reservationFilters = null, icons = false, payment = null, dialog = null, trigger = null, terminal = null, setupDialog = null, copy = null, clipboard = null, print = null, schedule = null} = {}) {
+function page({chooser = false, noAccount = false, dashboard = false, reservationFilters = null, icons = false, payment = null, dialog = null, trigger = null, terminal = null, setupDialog = null, copy = null, clipboard = null, print = null, schedule = null} = {}) {
   const document = element();
   document.body = element();
   const summary = element();
@@ -47,19 +47,14 @@ function page({saved = null, blocked = false, chooser = false, noAccount = false
     return payment ? [payment] : [];
   };
   const media = element();
-  const storage = {
-    saved,
-    getItem(key) { assert.equal(key, 'dash_theme'); if (blocked) throw Error('denied'); return this.saved; },
-    setItem(key, value) { assert.equal(key, 'dash_theme'); if (blocked) throw Error('denied'); this.saved = value; },
-  };
   const lucide = icons ? {createIcons() { document.iconsRendered = true; }} : undefined;
   const location = {href: 'http://localhost:8002/parties/?location=15&section=rules&edit=9', replace(url) { this.destination = String(url); }};
   const timers = new Map();
   let timerId = 0;
   const setTimeout = (fn, delay) => { assert.equal(delay, 3000); timers.set(++timerId, fn); return timerId; };
   const clearTimeout = id => timers.delete(id);
-  vm.runInNewContext(source, {document, URL, navigator: {clipboard}, window: {matchMedia: () => media, lucide, location, print, setTimeout, clearTimeout}, localStorage: storage}, {filename});
-  return {document, nodes, media, storage, summary, location, timers};
+  vm.runInNewContext(source, {document, URL, navigator: {clipboard}, window: {matchMedia: () => media, lucide, location, print, setTimeout, clearTimeout}}, {filename});
+  return {document, nodes, media, summary, location, timers};
 }
 
 test('workshop schedule only submits fields for the selected mode', () => {
@@ -174,13 +169,12 @@ test('workspace chooser and missing optional controls are safe', () => {
   }
 });
 
-test('Dashboard location change submits the GET form once without changing the account or theme', () => {
-  const {nodes, storage} = page({dashboard: true, saved: 'mint'});
+test('Dashboard location change submits the GET form once', () => {
+  const {nodes} = page({dashboard: true});
   const form = nodes['dashboard-location-filter'];
   assert.equal(form.submissions, 0);
   form.listeners.change();
   assert.equal(form.submissions, 1);
-  assert.equal(storage.saved, 'mint');
 });
 
 test('available local icons render without requiring a remote library', () => {

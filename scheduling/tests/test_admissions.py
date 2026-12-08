@@ -508,11 +508,13 @@ def test_concurrent_playdate_submissions_claim_exactly_one_booking(workflow):
     assert visits.places_left(w.slot) == 2
 
 
-def test_multi_form_completion_links_the_exact_case(workflow, client):
+def test_multi_form_completion_links_the_exact_case(workflow, client, settings):
     from core.services.config_loader import load_school_config
+    from core.tests.conftest import FIXTURES_DIR, MULTI_STEP_SLUG
     from core.tests.test_apply_flow import _build_valid_post_data
     w = workflow
-    w.school.slug = "multi-form-demo"
+    settings.BASE_DIR = FIXTURES_DIR
+    w.school.slug = MULTI_STEP_SLUG
     w.school.save()
     case = completed_tour(w)
     draft = admissions.prepare_draft(case)

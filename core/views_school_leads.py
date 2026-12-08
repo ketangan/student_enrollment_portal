@@ -34,7 +34,6 @@ from django.core.exceptions import ValidationError as _ValidationError
 
 from .models import (
     AdminAuditLog,
-    AdminPreference,
     DraftSubmission,
     Lead,
     LEAD_SOURCE_CHOICES,
@@ -49,11 +48,6 @@ from .models import (
     SubmissionFile,
 )
 from .services import feature_flags as ff
-from .services.admin_themes import (
-    ADMIN_THEMES,
-    DEFAULT_THEME_KEY,
-    get_themes_for_api,
-)
 from .services.config_loader import (
     find_email_field_key,
     get_forms,

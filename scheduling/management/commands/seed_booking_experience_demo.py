@@ -44,8 +44,7 @@ class Command(BaseCommand):
             raise CommandError("A local demo password is required.")
         slug, config = options["slug"], configuration(options["slug"])
         school = saved(School, slug=slug, defaults={"display_name": config["name"], "is_demo": True,
-            "feature_flags": {"booking_experience_demo": True, "email_notifications_enabled": False, "ai_summary_enabled": False,
-                "admin_theme_switching_enabled": config.get("admin_theme_switching_enabled", True)}})
+            "feature_flags": {"booking_experience_demo": True, "email_notifications_enabled": False, "ai_summary_enabled": False}})
         if (not school.is_demo or school.stripe_customer_id or school.stripe_subscription_id
                 or school.smtp_host or school.app_fee_stripe_secret_key
                 or school.feature_flags.get("booking_experience_demo") is not True):

@@ -173,6 +173,14 @@
       "dataDependent": true
     },
     {
+      "id": "design-system",
+      "title": "Ops design-system gallery",
+      "path": "/ops/design-system/",
+      "role": "operator",
+      "state": "component gallery with form errors; dialogs closed",
+      "pending": "New local-only screen: local capture done; demo comparison pending until deployed."
+    },
+    {
       "id": "enrollment-request-submissions",
       "title": "Enrollment Request Demo / Shared admin actions",
       "path": "/schools/enrollment-request-demo/admin/submissions/",

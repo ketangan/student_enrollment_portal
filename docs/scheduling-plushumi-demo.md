@@ -583,8 +583,8 @@ Use Setup > Catalog for designs/recipes, Setup > Materials Inventory for stock,
 Reservations > open a booking > Workshop Prep for its prep, and
 Settings > Location & rooms for studio configuration. Existing bookmarked URLs still work.
 At phone width the header navigation is behind the menu button; section tabs remain visible.
-Workspaces and Customer demo are also in the avatar menu. Clean/Midnight/Mint use the
-same browser preference as Student Enrollment.
+Workspaces and Customer demo are also in the avatar menu. The portal is light-only;
+theme switching was removed on December 8, 2026.
 
 Navigation checks: Python cases cover exact tab structure, active parent/subtab, permissions,
 feature combinations, legacy URLs and working tab destinations. Run browser-control tests

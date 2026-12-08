@@ -9,7 +9,6 @@ from django.urls import path, reverse
 from core.admin.common import _is_superuser, _membership_school_id
 from core.models import School
 from core.services.portal_environment import scope_schools
-from core.views import admin_theme_api
 from core.admin.billing import get_billing_urls
 
 
@@ -53,7 +52,6 @@ def _admin_get_urls():
     urls = _original_admin_get_urls()
     custom = [
         path("reports/", admin.site.admin_view(admin_reports_hub_view), name="reports_hub"),
-        path("api/theme/", admin.site.admin_view(admin_theme_api), name="admin_theme_api"),
     ] + get_billing_urls()
     return custom + urls
 

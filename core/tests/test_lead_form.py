@@ -65,12 +65,12 @@ def test_lead_form_get_404_inactive_school(client):
 
 @pytest.mark.django_db
 def test_lead_form_get_db_programs_shown(client):
-    school = _school(slug="duc-learning-center")
+    school = _school(slug="enrollment-request-demo")
     school.program_field_key = "interested_in"
     school.plan = "starter"
     school.save(update_fields=["program_field_key", "plan"])
     SchoolProgram.objects.get_or_create(school=school, code="tutoring", defaults={"name": "1-on-1 Tutoring", "is_active": True})
-    url = reverse("school_lead_form", kwargs={"school_slug": "duc-learning-center"})
+    url = reverse("school_lead_form", kwargs={"school_slug": "enrollment-request-demo"})
     r = client.get(url)
     assert r.status_code == 200
     assert b"1-on-1 Tutoring" in r.content

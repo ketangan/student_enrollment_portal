@@ -1,5 +1,6 @@
-{% load static booking_policies %}{% customer_booking_copy business as customer_copy %}<!doctype html>
+{% load static booking_policies pontora %}{% customer_booking_copy business as customer_copy %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ demo.name }} | {% if party_experience %}Book a party{% else %}Book a workshop{% endif %}</title>
+{% pontora_tokens %}{% pontora_brand business %}
 <link rel="stylesheet" href="{% static 'scheduling/experience.css' %}?v=20261115-select-controls">
 <link rel="stylesheet" href="{% static 'scheduling/payment-choice.css' %}">
 <link rel="stylesheet" href="{% static 'scheduling/catalog-picker.css' %}?v=20261103-compact-photos">

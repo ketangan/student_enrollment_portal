@@ -286,7 +286,7 @@ def test_apply_flow_no_confirmation_email_when_feature_disabled(client, settings
 
 
 @pytest.mark.django_db
-def test_apply_flow_confirmation_sent_only_on_final_multiform_step(client, settings):
+def test_apply_flow_confirmation_sent_only_on_final_multiform_step(client, settings, multi_step_slug):
     """
     For multi-form schools, send_applicant_confirmation_email must be called
     only after the LAST step, not on intermediate steps.
@@ -294,7 +294,7 @@ def test_apply_flow_confirmation_sent_only_on_final_multiform_step(client, setti
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
     from core.models import School
-    slug = "multi-form-demo"
+    slug = multi_step_slug
     cfg = load_school_config(slug)
     assert cfg is not None
 
@@ -308,7 +308,7 @@ def test_apply_flow_confirmation_sent_only_on_final_multiform_step(client, setti
     from core.services.config_loader import get_forms
     forms = get_forms(cfg)
     form_keys = list(forms.keys())
-    assert len(form_keys) > 1, "multi-form-demo should have multiple steps"
+    assert len(form_keys) > 1, "the multi-step school should have multiple steps"
 
     target = "core.views_public.send_applicant_confirmation_email"
     with mock.patch(target) as mock_confirm:

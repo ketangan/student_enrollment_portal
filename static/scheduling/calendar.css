@@ -45,10 +45,6 @@
 .calendar-toolbar button,.calendar-toolbar .button,.calendar-segment a {color:var(--dash-text);border-color:var(--dash-border);}
 .calendar-toolbar,.calendar-legend {border-color:var(--dash-border);}
 .calendar-legend,.calendar-location-heading + small {color:var(--dash-muted);}
-.dash-midnight .booking-calendar .ec {--ec-today-bg-color:#24334b;}
-.dash-midnight .calendar-toolbar button,.dash-midnight .calendar-toolbar .button {background:var(--dash-card);}
-.dash-midnight .calendar-segment [aria-current],.dash-midnight .calendar-segment [aria-pressed="true"] {background:#34435b;color:#e5edff;}
-.dash-midnight .calendar-summary>span:first-child {color:#f1c682;}.dash-midnight .calendar-summary>span:nth-child(2){color:#afc9ff;}
 .calendar-legend {display:flex; flex-wrap:wrap; gap:16px; padding:12px 16px; font-size:12px; color:#596373; border-top:1px solid #e5e7eb;}
 .calendar-legend span:before {content:""; display:inline-block; width:10px; height:10px; margin-right:6px; border:1px solid #a1a8b3; border-radius:2px;}
 .calendar-legend .partial:before {background:#e0ebff;}.calendar-legend .full:before {background:#2c4dc9;}.calendar-legend .party:before {background:#fff0cf;}.calendar-legend .camp:before {background:#dff3e8;}

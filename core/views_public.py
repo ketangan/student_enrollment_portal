@@ -36,7 +36,6 @@ from django.core.exceptions import ValidationError as _ValidationError
 
 from .models import (
     AdminAuditLog,
-    AdminPreference,
     DraftSubmission,
     Lead,
     LEAD_SOURCE_CHOICES,
@@ -51,11 +50,6 @@ from .models import (
     SubmissionFile,
 )
 from .services import feature_flags as ff
-from .services.admin_themes import (
-    ADMIN_THEMES,
-    DEFAULT_THEME_KEY,
-    get_themes_for_api,
-)
 from .services.config_loader import (
     find_email_field_key,
     get_application_fee_config,
@@ -1522,6 +1516,8 @@ def school_trial_page_view(request, school_slug):
     """Marketing-style trial page wrapper with the lead form embedded via iframe."""
     school = get_object_or_404(School, slug=school_slug)
     config = load_school_config(school_slug)
+    if config is None:
+        raise Http404("School configuration not found")
     config = apply_overrides(config, school.config_overrides)
     branding = config.raw.get("branding", {})
     lead_cfg = config.raw.get("leads", {})

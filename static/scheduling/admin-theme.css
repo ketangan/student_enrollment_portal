@@ -15,7 +15,6 @@
 .booking-admin .booking-editor h3 {font-size:16px;}
 .booking-admin .booking-row-icon {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;min-height:44px;padding:10px;}
 .booking-admin .booking-row-icon svg {width:18px;height:18px;}
-.booking-admin.dash-midnight { --booking-row-border: var(--dash-border); --booking-row-hover: var(--dash-bg); --booking-action-text: var(--dash-text); }
 .booking-admin main { box-sizing: content-box; max-width: 1200px; padding: 28px 24px 60px; }
 .booking-admin a { color: var(--dash-primary); }
 .booking-admin h1 { font-size: 20px; }
@@ -526,11 +525,6 @@
 .booking-admin .cancellation-options legend { font-weight: 600; margin-bottom: 12px; }
 .booking-admin .cancellation-options label { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; font-size: 14px; font-weight: 500; }
 .booking-admin .cancellation-options input[type=radio] { width: 18px; height: 18px; margin: 0; }
-.booking-admin.dash-midnight .money-received dt, .booking-admin.dash-midnight .money-received dd,
-.booking-admin.dash-midnight .prep-complete { color: #4ade80; }
-.booking-admin.dash-midnight .money-due dt, .booking-admin.dash-midnight .money-due dd,
-.booking-admin.dash-midnight .prep-pending { color: #fbbf24; }
-.booking-admin.dash-midnight .booking-danger:not(.booking-danger-solid) { color: #fca5a5; border-color: #fca5a5; }
 @media(max-width:600px) {
   .booking-admin .reservation-facts { grid-template-columns: minmax(0,1fr); gap: 18px; }
   .booking-admin .reservation-heading-actions { width: 100%; justify-content: space-between; }

@@ -1,0 +1,5 @@
+{% load pontora %}{# {% include "ui/alert.html" with variant="danger" title="..." message="..." %}; variant: info (default), success, warning, danger #}
+<div class="pt-alert{% if variant and variant != 'info' %} pt-alert--{{ variant }}{% endif %}" role="{% if variant == 'danger' %}alert{% else %}status{% endif %}">
+  {% if variant == "success" %}{% pt_icon "circle-check" %}{% elif variant == "warning" %}{% pt_icon "triangle-alert" %}{% elif variant == "danger" %}{% pt_icon "circle-alert" %}{% else %}{% pt_icon "info" %}{% endif %}
+  {% if title %}<div><p class="pt-alert__title">{{ title }}</p><p>{{ message }}</p></div>{% else %}<p>{{ message }}</p>{% endif %}
+</div>

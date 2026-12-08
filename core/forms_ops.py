@@ -49,7 +49,7 @@ class OpsSchoolCreateForm(forms.ModelForm):
             "trial_end_date": forms.DateInput(attrs={"type": "date"}),
         }
         help_texts = {
-            "slug": "URL-safe identifier, e.g. 'young-minds-la'. Cannot be changed after creation.",
+            "slug": "URL-safe identifier, e.g. 'maple-dance-studio'. Cannot be changed after creation.",
             "feature_flags": "JSON overrides on top of plan defaults. Leave {} unless you need per-school overrides.",
             "trial_end_date": "Override the default trial length for this school.",
         }

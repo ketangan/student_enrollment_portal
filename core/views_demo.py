@@ -23,34 +23,14 @@ DEMO_REGISTRY = {
         "template_dir": "demo/plushumi",
         "demos": [],  # Standalone storyboard; no enrollment form or school record.
     },
-    "ymla-demo": {
-        "school_slug": "young-minds-la",
-        "template_dir": "demo/ymla",
-        "demos": ["dedicated-page", "modal", "bottom-section", "link-out", "standalone-form"],
-    },
     "enrollment-demo": {
         "school_slug": "enrollment-request-demo",
         "template_dir": "demo/enrollment-demo",
         "demos": ["dedicated-page", "modal", "bottom-section", "link-out"],
     },
-    "duc-learning-center-demo": {
-        "school_slug": "duc-learning-center",
-        "template_dir": "demo/duc",
-        "demos": ["dedicated-page", "modal", "bottom-section", "link-out", "standalone-form"],
-    },
-    "bhg-demo": {
-        "school_slug": "beverly-hills-gymnastics",
-        "template_dir": "demo/bhg",
-        "demos": ["dedicated-page", "modal", "bottom-section", "link-out", "standalone-form"],
-    },
     "sbmc-demo": {
         "school_slug": "south-bay-music",
         "template_dir": "demo/sbmc",
-        "demos": ["dedicated-page", "modal", "bottom-section", "link-out", "standalone-form"],
-    },
-    "wfm-demo": {
-        "school_slug": "world-famed-masters",
-        "template_dir": "demo/wfm",
         "demos": ["dedicated-page", "modal", "bottom-section", "link-out", "standalone-form"],
     },
     "kidworks-demo": {

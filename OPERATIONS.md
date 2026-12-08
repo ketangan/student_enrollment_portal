@@ -533,7 +533,7 @@ Paste this HTML snippet on the school's website:
 </a>
 ```
 
-Replace `SCHOOL_SLUG` with the school's slug (e.g. `young-minds-la`).
+Replace `SCHOOL_SLUG` with the school's slug (e.g. `enrollment-request-demo`).
 
 ### Option B — Iframe Embed
 
@@ -712,7 +712,7 @@ Use this script to walk a prospect through the product in under 5 minutes.
 ### Setup (do this before the demo)
 
 ```bash
-# 1. Use the existing demo school (young-minds-la or enrollment-request-demo)
+# 1. Use the existing demo school (enrollment-request-demo)
 #    or create a fresh one:
 python manage.py shell -c "
 from core.models import School, SchoolAdminMembership

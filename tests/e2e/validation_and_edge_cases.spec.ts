@@ -55,14 +55,14 @@ test('submitting with invalid email shows validation error', async ({ page }) =>
 // Multi-form validation: required fields prevent advancing to next step
 // ---------------------------------------------------------------------------
 test('multi-form required fields block Next button', async ({ page }) => {
-  await page.goto('/schools/multi-form-demo/apply');
-  await expect(page).toHaveURL(/\/apply\/enrollment\/?$/);
+  await page.goto('/schools/maplewood-learning/apply');
+  await expect(page).toHaveURL(/\/apply\/student\/?$/);
 
   // Click Next without filling required fields
   await page.getByRole('button', { name: 'Next' }).click();
 
-  // Should stay on enrollment step
-  await expect(page).toHaveURL(/\/apply\/enrollment\/?$/);
+  // Should stay on the first step
+  await expect(page).toHaveURL(/\/apply\/student\/?$/);
 
   // Validation errors should appear
   const errors = page.locator('.error');

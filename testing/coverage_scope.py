@@ -11,6 +11,8 @@ ESTABLISHED = (
     'core/forms_school_pricing.py', 'core/views_school_pricing.py', 'core/services/email_content.py',
     'core/services/go_live.py', 'core/services/onboarding.py', 'core/views_health.py',
     'core/services/application_fee_validation.py', 'core/views_school_email_templates.py',
+    'core/design_system/', 'core/templatetags/pontora.py', 'core/views_design_system.py',
+    'core/management/commands/design_system.py', 'core/management/commands/retire_school_rows.py',
 )
 
 

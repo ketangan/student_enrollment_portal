@@ -1,10 +1,12 @@
 from django.urls import path
 from core import views_ops
 from core import views_visual_baselines
+from core import views_design_system
 from core.views_trial import trial_activation_view
 from core.views_school_pricing import school_pricing_settings
 
 urlpatterns = [
+    path("design-system/", views_design_system.gallery, name="ops_design_system"),
     path("ui-baselines/", views_visual_baselines.index, name="ops_visual_baselines"),
     path("ui-baselines/<slug:run_id>/<str:filename>", views_visual_baselines.asset, name="ops_visual_baseline_asset"),
     path("", views_ops.ops_dashboard_view, name="ops_dashboard"),

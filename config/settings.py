@@ -412,12 +412,10 @@ JAZZMIN_SETTINGS = {
     "show_sidebar": True,
     "navigation_expanded": True,
     "hide_apps": [],
-    "hide_models": ["core.adminpreference"],
+    "hide_models": [],
     "show_ui_builder": False,
     "site_url": None,
 
-    # Theme picker (injected into user dropdown)
-    "custom_js": "admin/theme_picker.js",
     "custom_css": "admin/admin_global.css",
 
     # Icons (optional but makes it feel modern)
@@ -450,13 +448,13 @@ JAZZMIN_SETTINGS = {
     ],
 }
 
-# Dark-ish + modern sidebar feel
+# Light only: Pontora has no theme switching or dark mode.
 JAZZMIN_UI_TWEAKS = {
-    "theme": "darkly",
-    "dark_mode_theme": "darkly",
-    "navbar": "navbar-dark",
-    "no_navbar_border": True,
-    "sidebar": "sidebar-dark-primary",
+    "theme": "flatly",
+    "dark_mode_theme": None,
+    "navbar": "navbar-white navbar-light",
+    "no_navbar_border": False,
+    "sidebar": "sidebar-light-primary",
     "sidebar_nav_child_indent": True,
     "sidebar_fixed": True,
     "navbar_fixed": True,

@@ -24,7 +24,11 @@ Production: South Bay Music only.
 
 Demo: Enrollment Request Demo, Multi-form Demo, Young Minds LA, DUC Learning Center, Beverly Hills Gymnastics, World Famed Masters, Kidworks Children's Center and Plushumi Demo.
 
-The first four were corrected from non-demo to demo during the November 9, 2026 cutover. This was an operator migration decision, not a customer-name branch in application code.
+The first four were corrected from non-demo to demo during the November 9, 2026 cutover.
+
+December 8, 2026: the Multi-form Demo, Young Minds LA, DUC Learning Center, Beverly Hills
+Gymnastics and World Famed Masters configs, demo pages and seed commands were removed at the
+owner's request. Their database rows remain until the owner runs `retire_school_rows`. This was an operator migration decision, not a customer-name branch in application code.
 
 ## Cutover Checklist
 

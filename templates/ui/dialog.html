@@ -1,0 +1,9 @@
+{% load pontora %}{# Rendered by {% pt_dialog %}. danger: confirmation of a destructive action; put autofocus on the safe button. #}
+<dialog class="pt-dialog{% if danger %} pt-dialog--danger{% endif %}" id="{{ id }}" aria-labelledby="{{ id }}-title"{% if danger %} role="alertdialog" aria-describedby="{{ id }}-body"{% endif %}>
+  <div class="pt-dialog__header">
+    <h2 class="pt-title-2" id="{{ id }}-title">{% if danger %}{% pt_icon "triangle-alert" %}{% endif %}{{ title }}</h2>
+    <button type="button" class="pt-icon-btn" data-pt-dialog-close aria-label="Close">{% pt_icon "x" %}</button>
+  </div>
+  <div class="pt-dialog__body" id="{{ id }}-body">{{ body }}</div>
+  {% if footer %}<div class="pt-dialog__footer">{{ footer }}</div>{% endif %}
+</dialog>

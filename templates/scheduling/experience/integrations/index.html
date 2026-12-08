@@ -1,4 +1,4 @@
-{% load static %}
+{% load static pontora %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>The Plushie Workshop | Booking integration options</title>
+  {% pontora_tokens %}{% pontora_brand business %}
   <link rel="stylesheet" href="{% static 'scheduling/integrations/preview.css' %}">
   <link rel="stylesheet" href="{% static 'scheduling/integrations/options.css' %}">
 </head>

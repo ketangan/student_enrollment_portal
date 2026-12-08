@@ -1,0 +1,2 @@
+<textarea name="{{ widget.name }}" class="pt-textarea{% if widget.attrs.class %} {{ widget.attrs.class }}{% endif %}"{% include "django/forms/widgets/attrs_except_class.html" %}>
+{% if widget.value %}{{ widget.value }}{% endif %}</textarea>

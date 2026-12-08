@@ -1,0 +1,11 @@
+{% load pontora %}<div class="pt-field">
+{% if field.use_fieldset %}<fieldset class="pt-fieldset"{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
+  <legend class="pt-label">{{ field.label }}{% if field.field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</legend>
+  {{ field }}
+</fieldset>
+{% elif field.widget_type == "checkbox" %}<label class="{% if field.field.widget.attrs.role == 'switch' %}pt-switch{% else %}pt-check{% endif %}">{{ field }}<span>{{ field.label }}</span></label>
+{% else %}<label class="pt-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</label>
+{{ field }}
+{% endif %}{% if field.errors %}<p class="pt-error"{% if field.auto_id %} id="{{ field.auto_id }}_error"{% endif %}>{% pt_icon "circle-alert" size="sm" %}{{ field.errors|join:" " }}</p>
+{% elif field.help_text %}<p class="pt-help"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</p>
+{% endif %}</div>

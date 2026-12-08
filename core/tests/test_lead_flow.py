@@ -396,3 +396,11 @@ def test_lead_search_program_does_not_leak_across_schools():
     qs = Lead.objects.filter(school=school_b)
     result = _apply_lead_filters(qs, "", "", "piano", {})
     assert list(result.values_list("id", flat=True)) == [lead_b.id]
+
+
+@pytest.mark.django_db
+def test_trial_page_404_when_school_config_was_retired(client):
+    # A school row can outlive its YAML (retired demos); the public page must not 500.
+    SchoolFactory(slug="retired-trial-school", is_demo=True)
+    url = reverse("school_trial_page", kwargs={"school_slug": "retired-trial-school"})
+    assert client.get(url).status_code == 404

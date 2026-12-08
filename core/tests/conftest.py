@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from .factories import (
@@ -6,6 +8,18 @@ from .factories import (
     SchoolAdminMembershipFactory,
     SubmissionFactory,
 )
+
+
+# School configs owned by the test suite (see fixtures/configs/schools/).
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+MULTI_STEP_SLUG = "multi-step-school"
+
+
+@pytest.fixture
+def multi_step_slug(settings):
+    """Serve school configs from the test fixtures and return the multi-step school's slug."""
+    settings.BASE_DIR = FIXTURES_DIR
+    return MULTI_STEP_SLUG
 
 
 @pytest.fixture

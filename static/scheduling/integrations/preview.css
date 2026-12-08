@@ -1,6 +1,4 @@
-@font-face{font-family:Jakarta;src:url('/static/demo/plushumi/assets/regular.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Jakarta;src:url('/static/demo/plushumi/assets/bold.ttf') format('truetype');font-weight:700;font-display:swap}
-:root{font-family:Jakarta,Arial,sans-serif;color:#171717;background:#fff;letter-spacing:0;color-scheme:light}
+:root{font-family:var(--pt-font-text);color:#171717;background:#fff;letter-spacing:0;color-scheme:light}
 *{box-sizing:border-box}body{margin:0}a{color:inherit;text-underline-offset:4px;touch-action:manipulation}a:focus-visible{outline:3px solid #225adc;outline-offset:4px}img{max-width:100%;display:block}h1,h2,p{margin-top:0}p{line-height:1.7}
 .skip-link{position:absolute;left:12px;top:-80px;padding:12px;background:white;z-index:10}.skip-link:focus{top:8px}
 .eyebrow{font-size:12px;color:#6a5a5d;margin-bottom:12px}

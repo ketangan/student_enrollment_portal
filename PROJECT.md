@@ -1138,7 +1138,6 @@ form:
 - Submissions: cross-school access
 - Leads: cross-school access
 - DraftSubmissions: full access (school admins have none)
-- AdminPreferences: read-only debug view
 - Reports hub: school picker
 
 ### Via School Admin UI (`/schools/<slug>/admin/`) — superuser extras

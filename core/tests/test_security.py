@@ -237,13 +237,13 @@ def test_resume_draft_cross_school_slug_returns_404():
     client = Client()
     # Create both schools via YAML-backed config hits
     client.get("/schools/south-bay-music/apply/")
-    client.get("/schools/beverly-hills-gymnastics/apply/")
+    client.get("/schools/enrollment-request-demo/apply/")
 
     school_sbmc = School.objects.get(slug="south-bay-music")
     draft = DraftSubmission.objects.create(school=school_sbmc, data={})
 
     # Try to resume via a different school's slug
-    response = client.get(f"/schools/beverly-hills-gymnastics/apply/resume/{draft.token}/")
+    response = client.get(f"/schools/enrollment-request-demo/apply/resume/{draft.token}/")
     assert response.status_code == 404, (
         f"Expected 404 for cross-school draft resume, got {response.status_code}"
     )

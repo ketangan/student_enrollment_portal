@@ -15,7 +15,6 @@ from .submissions import SubmissionAdmin, PrettyJSONWidget
 from .users import SchoolScopedUserAdmin, UserSuperuserForm, UserSuperuserAddForm
 from .schools import SchoolAdmin
 from .memberships import SchoolAdminMembershipAdmin
-from .preferences import AdminPreferenceAdmin  # noqa: F401
 from .leads import LeadAdmin  # noqa: F401
 from .drafts import DraftSubmissionAdmin  # noqa: F401
 from .programs import SchoolProgramAdmin  # noqa: F401

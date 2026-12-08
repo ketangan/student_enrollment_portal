@@ -1,0 +1,188 @@
+"""Design-system ratchet and dead-code audit.
+
+Counts off-system styling per file and finds unreferenced assets. The committed
+baseline (baseline.json) records today's debt; counts may only go down. New files
+start at zero. Run ``python manage.py design_system audit`` for the report and
+``--tighten`` after removing debt.
+
+Out of scope, on purpose (they mirror each school's own website or are email):
+embedded enrollment/trial/family-status forms, email bodies, demo website mocks.
+"""
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from django.conf import settings
+
+BASELINE = Path(__file__).with_name("baseline.json")
+
+# Mirror the school's website or are email bodies: never migrated.
+EXEMPT = (
+    "templates/scheduling/email/", "templates/registration/password_reset_email.html",
+    "templates/demo/", "static/demo/", "static/schools/", "static/forms.css",
+    "templates/apply_expired.html", "templates/apply_form.html", "templates/apply_payment.html",
+    "templates/apply_submitted_already.html", "templates/apply_success.html",
+    "templates/family_status.html", "templates/lead_form.html", "templates/lead_success.html",
+    "templates/school_status_login.html", "templates/trial_expired.html",
+    # Third-party code and the one file allowed to hold colour values.
+    "static/vendor/", "static/scheduling/vendor/", "static/pontora/tokens.css",
+)
+# Loaded implicitly by Django (admin overrides, auth views, error handlers).
+IMPLICIT_TEMPLATES = ("templates/admin/", "templates/registration/", "templates/404.html",
+                      "templates/500.html", "templates/429.html")
+GALLERY = "templates/ops/design_system.html"
+# Retired class -> replacement. Add an entry when a migration slice removes the last use.
+LEGACY_CLASSES = {}
+
+STYLE_ATTR = re.compile(r"""(?<![\w-])style\s*=\s*(["'])(.*?)\1""", re.S)
+ONLY_CUSTOM_PROPERTIES = re.compile(r"^\s*(--[\w-]+\s*:[^;]*;?\s*)+$", re.S)
+STYLE_BLOCK = re.compile(r"<style\b", re.I)
+COLOR = re.compile(r"(?<![\w&\"'#/=-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])"
+                   r"|\b(?:rgba?|hsla?)\(", re.I)
+JS_STYLE = re.compile(r"\.style\.(?!setProperty\(\s*['\"]--)[A-Za-z]|\.style\[|\.cssText\b"
+                      r"|setAttribute\(\s*['\"]style['\"]|(?<![\w-])style\s*=\s*\\?['\"]")
+PT_CLASS = re.compile(r"\.(pt-[a-z0-9_-]+)")
+REFERENCE_SOURCES = ("templates", "static", "core", "scheduling", "config", "configs", "testing")
+
+
+@dataclass
+class Report:
+    counts: dict = field(default_factory=dict)   # rule -> {path: count}
+    lists: dict = field(default_factory=dict)    # rule -> sorted [items]
+
+    def as_baseline(self):
+        return {"counts": {rule: dict(sorted(v.items())) for rule, v in sorted(self.counts.items())},
+                "lists": {rule: sorted(v) for rule, v in sorted(self.lists.items())}}
+
+
+def root():
+    return Path(settings.BASE_DIR)
+
+
+def _rel(path):
+    return path.relative_to(root()).as_posix()
+
+
+def exempt(rel):
+    return rel.startswith(EXEMPT)
+
+
+def _files(folder, *suffixes):
+    base = root() / folder
+    return sorted(p for p in base.rglob("*") if p.is_file() and p.suffix in suffixes)
+
+
+def _read(path):
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def inline_styles(text):
+    return sum(1 for m in STYLE_ATTR.finditer(text) if not ONLY_CUSTOM_PROPERTIES.match(m.group(2)))
+
+
+def legacy_uses(text):
+    return sum(len(re.findall(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text)) for name in LEGACY_CLASSES)
+
+
+def scan():
+    report = Report(counts={k: {} for k in ("inline_style", "style_block", "color_literal",
+                                            "js_inline_style", "legacy_class")})
+
+    def add(rule, rel, n):
+        if n:
+            report.counts[rule][rel] = n
+
+    for path in _files("templates", ".html", ".txt"):
+        rel = _rel(path)
+        if exempt(rel):
+            continue
+        text = _read(path)
+        add("inline_style", rel, inline_styles(text))
+        add("style_block", rel, len(STYLE_BLOCK.findall(text)))
+        add("color_literal", rel, len(COLOR.findall(text)))
+        add("legacy_class", rel, legacy_uses(text))
+    for path in _files("static", ".css"):
+        rel = _rel(path)
+        if not exempt(rel):
+            text = _read(path)
+            add("color_literal", rel, len(COLOR.findall(text)))
+            add("legacy_class", rel, legacy_uses(text))
+    for path in _files("static", ".js"):
+        rel = _rel(path)
+        if not exempt(rel):
+            text = _read(path)
+            add("js_inline_style", rel, len(JS_STYLE.findall(text)))
+            add("color_literal", rel, len(COLOR.findall(text)))
+            add("legacy_class", rel, legacy_uses(text))
+    report.lists.update(dead_code())
+    return report
+
+
+SOURCE_SUFFIXES = {".py", ".html", ".txt", ".css", ".js", ".json", ".yaml", ".yml"}
+THIRD_PARTY = ("static/vendor/", "static/scheduling/vendor/")
+NOTICES = ("LICENSE", "OFL", "NOTICE")  # licence files ship beside the asset they cover
+DYNAMIC_TEMPLATE = re.compile(r"""["']([\w./-]+/)\{""")  # f"scheduling/experience/{name}.html"
+PT_TOKEN = re.compile(r"(?<![\w-])pt-[a-z0-9_-]+")
+
+
+def _sources():
+    """(relative path, text) of product source that can reference a file; tests and
+    third-party bundles do not keep code alive."""
+    for folder in REFERENCE_SOURCES:
+        for path in sorted((root() / folder).rglob("*")):
+            rel = _rel(path)
+            if (path.is_file() and path.suffix in SOURCE_SUFFIXES and "/tests/" not in f"/{rel}"
+                    and not rel.startswith(THIRD_PARTY) and path != BASELINE):
+                yield rel, _read(path)
+
+
+def dead_code():
+    sources = dict(_sources())
+    corpus = "\n".join(sources.values())
+    static_files = [p for p in (root() / "static").rglob("*") if p.is_file()
+                    and not _rel(p).startswith(THIRD_PARTY) and p.name != ".DS_Store"
+                    and not p.name.startswith(NOTICES)]
+    unreferenced_static = sorted(_rel(p) for p in static_files if p.name not in corpus)
+    dynamic = tuple(set(DYNAMIC_TEMPLATE.findall(corpus)))
+    unreferenced_templates = []
+    for path in (root() / "templates").rglob("*.html"):
+        name = path.relative_to(root() / "templates").as_posix()
+        folder = name.rsplit("/", 1)[0]
+        # template_dir = "demo/sbmc": a quoted nested folder; bare names like "dashboard" are too common
+        named_folder = "/" in folder and (f'"{folder}"' in corpus or f"'{folder}'" in corpus)
+        if (not _rel(path).startswith(IMPLICIT_TEMPLATES) and not name.startswith(dynamic)
+                and not named_folder and name not in corpus):
+            unreferenced_templates.append(_rel(path))
+    used = set(PT_TOKEN.findall("\n".join(
+        text for rel, text in sources.items() if rel not in {GALLERY, "static/pontora/components.css"})))
+    defined = set(PT_CLASS.findall(_read(root() / "static" / "pontora" / "components.css")))
+    return {"unreferenced_static": unreferenced_static,
+            "unreferenced_template": sorted(unreferenced_templates),
+            "unadopted_class": sorted(defined - used)}
+
+
+def load_baseline():
+    return json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else None
+
+
+def compare(report, baseline):
+    """(violations, stale): new or increased debt, and debt already paid but still recorded."""
+    violations, stale = [], []
+    for rule, current in report.counts.items():
+        recorded = baseline["counts"].get(rule, {})
+        for rel, n in sorted(current.items()):
+            if n > recorded.get(rel, 0):
+                violations.append(f"{rule}: {rel} has {n} (allowed {recorded.get(rel, 0)})")
+        for rel, n in sorted(recorded.items()):
+            if current.get(rel, 0) < n:
+                stale.append(f"{rule}: {rel} is down to {current.get(rel, 0)} from {n}")
+    for rule, current in report.lists.items():
+        recorded = set(baseline["lists"].get(rule, []))
+        violations += [f"{rule}: {item}" for item in sorted(set(current) - recorded)]
+        stale += [f"{rule}: {item} is resolved" for item in sorted(recorded - set(current))]
+    return violations, stale
+
+
+def write_baseline(report):
+    BASELINE.write_text(json.dumps(report.as_baseline(), indent=1) + "\n", encoding="utf-8")

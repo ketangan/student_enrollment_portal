@@ -14,7 +14,6 @@
 .square-account-danger p { flex: 1 1 320px; margin: 0; }
 .square-account-danger .settings-row-actions { margin: 0; }
 .square-account-danger .square-disconnect { color: #b91c1c; border-color: #fca5a5; }
-body.dash-midnight .square-account-danger .square-disconnect { color: #fca5a5; }
 @media (max-width: 600px) {
   .square-account-panel { padding: 16px; }
   .settings-page .square-name-form .settings-field { flex-basis: 100%; }

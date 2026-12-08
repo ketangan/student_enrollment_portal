@@ -1,4 +1,4 @@
-.options-brand{display:flex;justify-content:center;align-items:center;background:#ff8a92;height:116px}
+.options-brand{display:flex;justify-content:center;align-items:center;background:var(--pt-brand);height:116px}
 .options-brand img{width:125px;height:96px;object-fit:contain}
 .options-main{max-width:1100px;margin:auto;padding:34px 28px 28px}
 .options-intro{max-width:760px;margin-bottom:28px}

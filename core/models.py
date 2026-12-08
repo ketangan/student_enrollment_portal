@@ -14,7 +14,6 @@ import unicodedata
 from django.contrib.auth.models import User
 from core.services.form_utils import resolve_label
 from core.services import feature_flags as ff
-from core.services.admin_themes import THEME_CHOICES, DEFAULT_THEME_KEY
 from core.email_style import EMAIL_FONT_CHOICES
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
@@ -54,10 +53,6 @@ class SchoolFeatures:
     @property
     def reports_enabled(self) -> bool:
         return bool(self._flags().get("reports_enabled", False))
-
-    @property
-    def admin_theme_switching_enabled(self) -> bool:
-        return bool(self._flags().get("admin_theme_switching_enabled", False))
 
     @property
     def status_enabled(self) -> bool:
@@ -1604,32 +1599,6 @@ class OpsIncident(models.Model):
     def status_color(self):
         return self.STATUS_COLORS.get(self.status, ("#f8fafc", "#64748b"))[1]
 
-
-class AdminPreference(models.Model):
-    """Per-user admin UI preferences (theme, etc.).
-
-    OneToOneField on User so it works for both school admins and superusers.
-    Adding a new preference field later = one migration + one line here.
-    """
-
-    user = models.OneToOneField(
-        User,
-        on_delete=models.CASCADE,
-        related_name="admin_preference",
-    )
-    theme = models.CharField(
-        max_length=32,
-        choices=THEME_CHOICES,
-        default=DEFAULT_THEME_KEY,
-        db_index=True,
-    )
-
-    class Meta:
-        verbose_name = "Admin Preference"
-        verbose_name_plural = "Admin Preferences"
-
-    def __str__(self) -> str:
-        return f"{self.user.username} → {self.theme}"
 
 # ── Broadcast ─────────────────────────────────────────────────────────────────
 

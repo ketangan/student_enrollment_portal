@@ -63,7 +63,7 @@ School-facing dashboard and sub-pages at `/schools/<slug>/admin/…`. Entry poin
 
 | | |
 |---|---|
-| **Key files** | `core/views_school_dashboard.py` (`school_dashboard_view`, `school_settings_view`, `school_billing_view`, `school_team_*_view`, `school_password_change_view`, `school_smtp_test_view`, `admin_theme_api`) · `core/views_school_common.py` (`require_school_role`, `_can_view_school_admin_page`) · `templates/school_admin/` (all school admin templates, base: `base.html`) |
+| **Key files** | `core/views_school_dashboard.py` (`school_dashboard_view`, `school_settings_view`, `school_billing_view`, `school_team_*_view`, `school_password_change_view`, `school_smtp_test_view`) · `core/views_school_common.py` (`require_school_role`, `_can_view_school_admin_page`) · `templates/school_admin/` (all school admin templates, base: `base.html`) |
 | **Config source** | Plan + feature flags · `SchoolAdminMembership` roles (owner / editor / viewer) |
 | **Also check** | Authentication & roles (every view uses `require_school_role`) · Billing gate (trial expiry, plan checks) · Feature flags (leads_enabled, reports_enabled gate sub-pages) · No `/admin/` href visible to non-superusers · Settings page (SMTP config, display name, logo) · Team management (add/remove/role-change members; last-owner invariant enforced) · `school_admin/base.html` — nav and favicon used on every school admin page |
 | **Test files** | `test_school_admin.py` · `test_no_django_admin_exposure.py` · `test_login_auth.py` · `test_role_based_access.py` · `test_settings_edge_cases.py` |
@@ -102,7 +102,7 @@ School admin management of programs (instruments, courses) and their sessions (t
 
 | | |
 |---|---|
-| **Key files** | `core/views_school_programs.py` (all program and session views) · `core/services/programs.py` · `templates/school_admin/programs.html` · `templates/school_admin/program_form.html` · `templates/school_admin/session_form.html` · `templates/school_admin/session_generate_form.html` |
+| **Key files** | `core/views_school_programs.py` (all program and session views) · `core/services/programs.py` · `templates/school_admin/program_form.html` · `templates/school_admin/session_form.html` · `templates/school_admin/session_generate_form.html` |
 | **Config source** | `Program` and `ProgramSession` models · `School.program_field_key` (YAML) for field binding |
 | **Also check** | Enrollment form (program select field pulls from active programs/sessions) · Capacity management (programs drive capacity limits) · Lead form (program/instrument select field) · `program_field_key` in YAML ties YAML field key to program model · Session bulk-generate form (`school_session_generate_view`) |
 | **Test files** | `test_programs.py` · `test_sessions.py` · `test_session_generate.py` · `test_create_edit.py` |
@@ -180,7 +180,7 @@ Login, logout, school admin membership, role enforcement across all school admin
 
 | | |
 |---|---|
-| **Key files** | `core/views_login.py` · `core/views_school_common.py` (`require_school_role`, `_can_view_school_admin_page`) · `core/services/school_access.py` · `core/services/school_permissions.py` · `config/urls.py` (`/admin/login/` intercept → `/login/`) · `core/middleware.py` (`SchoolAdminRedirectMiddleware`) |
+| **Key files** | `core/views_login.py` · `core/views_school_common.py` (`require_school_role`, `_can_view_school_admin_page`) · `core/services/school_permissions.py` · `config/urls.py` (`/admin/login/` intercept → `/login/`) · `core/middleware.py` (`SchoolAdminRedirectMiddleware`) |
 | **Roles** | `owner` — full access + team management · `editor` — all except team management · `viewer` — read-only (no status changes, no mutations) |
 | **Also check** | All school admin views (role enforcement via `require_school_role`) · Login redirect chain (`?next=` preserved through login; must land on school dashboard, not Django admin) · Last-owner invariant (cannot remove or demote the sole owner) · Demo access / magic link flow (single-use token, bug H3) · Password change (`school_password_change_view`) |
 | **Test files** | `test_login_auth.py` · `test_role_based_access.py` · `test_notification_url_fix.py` · `test_no_django_admin_exposure.py` · `test_admin_scoping.py` |
@@ -206,9 +206,9 @@ Demo schools and magic-link access at `demo.mypontora.com`. Separate subdomain, 
 
 | | |
 |---|---|
-| **Key files** | `core/views_login.py` (`demo_access_view`) · `core/views_demo.py` (`demo_index`, `demo_detail`) · `core/management/commands/seed_*_demo.py` · `core/models.py` (`School.is_demo = BooleanField`) |
+| **Key files** | `core/views_login.py` (`demo_access_view`) · `core/views_demo.py` (`demo_index`, `demo_detail`) · `core/management/commands/seed_*_demo.py` · `core/management/commands/retire_school_rows.py` (dry-run-first removal of demo rows whose YAML was retired) · `core/models.py` (`School.is_demo = BooleanField`) |
 | **Also check** | Ops portal (demo schools currently appear in all ops views — pending task: filter by `is_demo=False` by default with toggle) · School admin (demo session banner displayed) · Authentication (magic link single-use enforcement — bug H3 open) · URL routing: `demo.mypontora.com` → demo views; `app.mypontora.com` → customer views (same code, host-based routing) |
-| **Test files** | `test_login_auth.py` (magic link tests) · `test_onboarding.py` |
+| **Test files** | `test_login_auth.py` (magic link tests) · `test_onboarding.py` · `test_retire_school_rows.py` |
 
 ---
 
@@ -288,6 +288,19 @@ File attachments on the enrollment form, stored per submission.
 
 ---
 
+## 23. Design System (Pontora UI)
+
+Shared tokens, `pt-` component classes, template tags and the ratchet that stops off-system styling from growing.
+
+| | |
+|---|---|
+| **Key files** | `core/design_system/` (`tokens.json`, `brand.py`, `forms.py`, `audit.py`, `baseline.json`) · `core/templatetags/pontora.py` · `static/pontora/` · `templates/ui/` · `core/views_design_system.py` (`/ops/design-system/`) · `docs/design-system.md` |
+| **Config source** | School YAML `branding.tokens` and `branding.fonts` (Pontora-hosted pages). Not `branding.theme`/`custom_css`, which style embedded forms. |
+| **Also check** | Plushie booking/party pages and integration options (brand values) · every screen in `tests/visual/inventory.json` touched by a migration · `design_system audit` baseline committed with the change |
+| **Test files** | `core/tests/test_design_system.py` · `scripts/tests/pontora_dialog.test.cjs` |
+
+---
+
 ## Quick cross-reference
 
 | When you touch… | Always also check… |
@@ -297,6 +310,7 @@ File attachments on the enrollment form, stored per submission.
 | `lead_form.html` | Lead form view · Embed/Safari `@csrf_exempt` · `target=_top` redirect JS · Wix redirect |
 | `billing_stripe.py` | Stripe webhook handler (`views_billing.py`) · Billing page · Feature flags · Trial expiry |
 | `config_loader.py` | Every public form · YAML field key immutability |
+| `static/pontora/` or `templates/ui/` | `/ops/design-system/` gallery · design-system audit baseline · every migrated screen |
 | Any `*.yaml` config | Enrollment form fields · Lead form fields/redirect URLs · Fee text (`label` + `amount_display` both) · Email confirmation text |
 | `feature_flags.py` | All gated school admin pages · Billing upgrade prompts · Per-school JSON overrides |
 | `views_login.py` | All authenticated views · `?next=` redirect chain · Demo access magic link |

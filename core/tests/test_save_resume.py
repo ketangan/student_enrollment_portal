@@ -30,7 +30,6 @@ from core.tests.factories import LeadFactory, SchoolFactory
 # ---------------------------------------------------------------------------
 
 SINGLE_SLUG = "enrollment-request-demo"
-MULTI_SLUG = "multi-form-demo"
 
 # Minimal POST data for single-form (enrollment-request-demo).
 # contact_email is type=email so _find_applicant_email will detect it.
@@ -42,7 +41,7 @@ _SINGLE_FORM_DATA = {
     "enrollment_type": "enroll_now",
 }
 
-# Minimal POST data for multi-form step 1 (multi-form-demo enrollment form).
+# Minimal POST data for step 1 of the test-owned multi-step school.
 # "email" field there is type=text (not email) — _find_applicant_email won't
 # detect it, so no resume link email is sent in multi-form tests.
 _MULTI_STEP1_DATA = {
@@ -343,28 +342,28 @@ def test_resume_email_throttled_on_rapid_resave(client, settings):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.django_db
-def test_multi_step1_creates_draft(client):
-    school = _make_school(MULTI_SLUG)
-    url = reverse("apply_form", kwargs={"school_slug": MULTI_SLUG, "form_key": "enrollment"})
+def test_multi_step1_creates_draft(client, multi_step_slug):
+    school = _make_school(multi_step_slug)
+    url = reverse("apply_form", kwargs={"school_slug": multi_step_slug, "form_key": "enrollment"})
     resp = client.post(url, data=_MULTI_STEP1_DATA)
     assert resp.status_code == 302
     assert DraftSubmission.objects.filter(school=school, form_key="multi").count() == 1
     draft = DraftSubmission.objects.get(school=school)
     assert draft.last_form_key == "enrollment"
-    assert client.session.get(f"apply_draft_id:{MULTI_SLUG}") == draft.pk
+    assert client.session.get(f"apply_draft_id:{multi_step_slug}") == draft.pk
 
 
 @pytest.mark.django_db
-def test_multi_step2_merges_into_draft_and_updates_last_form_key(client, settings):
+def test_multi_step2_merges_into_draft_and_updates_last_form_key(client, settings, multi_step_slug):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
-    school = _make_school(MULTI_SLUG)
+    school = _make_school(multi_step_slug)
     # Step 1
-    url1 = reverse("apply_form", kwargs={"school_slug": MULTI_SLUG, "form_key": "enrollment"})
+    url1 = reverse("apply_form", kwargs={"school_slug": multi_step_slug, "form_key": "enrollment"})
     client.post(url1, data=_MULTI_STEP1_DATA)
     draft = DraftSubmission.objects.get(school=school)
 
     # Step 2
-    url2 = reverse("apply_form", kwargs={"school_slug": MULTI_SLUG, "form_key": "address"})
+    url2 = reverse("apply_form", kwargs={"school_slug": multi_step_slug, "form_key": "address"})
     client.post(url2, data=_MULTI_STEP2_DATA)
 
     draft.refresh_from_db()
@@ -374,13 +373,13 @@ def test_multi_step2_merges_into_draft_and_updates_last_form_key(client, setting
 
 
 @pytest.mark.django_db
-def test_multi_final_step_converts_draft_to_submission(client, settings):
+def test_multi_final_step_converts_draft_to_submission(client, settings, multi_step_slug):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
-    school = _make_school(MULTI_SLUG)
+    school = _make_school(multi_step_slug)
 
     from core.services.config_loader import load_school_config
     from core.tests.test_apply_flow import _build_valid_post_data
-    cfg = load_school_config(MULTI_SLUG)
+    cfg = load_school_config(multi_step_slug)
     forms = cfg.raw.get("forms", {})
     form_keys = list(forms.keys())
 
@@ -388,7 +387,7 @@ def test_multi_final_step_converts_draft_to_submission(client, settings):
     for i, fk in enumerate(form_keys):
         form_cfg = forms[fk].get("form", {})
         step_data = _build_valid_post_data(form_cfg)
-        url = reverse("apply_form", kwargs={"school_slug": MULTI_SLUG, "form_key": fk})
+        url = reverse("apply_form", kwargs={"school_slug": multi_step_slug, "form_key": fk})
         resp = client.post(url, data=step_data)
         if i < len(form_keys) - 1:
             assert resp.status_code == 302
@@ -400,15 +399,15 @@ def test_multi_final_step_converts_draft_to_submission(client, settings):
 
 
 @pytest.mark.django_db
-def test_multi_resume_rehydrates_session_and_redirects_to_next_step(client):
-    school = _make_school(MULTI_SLUG)
+def test_multi_resume_rehydrates_session_and_redirects_to_next_step(client, multi_step_slug):
+    school = _make_school(multi_step_slug)
     # Draft completed step 1 (enrollment), should resume at step 2 (address)
     draft = _make_draft(school, form_key="multi", last_form_key="enrollment")
-    url = reverse("apply_resume", kwargs={"school_slug": MULTI_SLUG, "token": draft.token})
+    url = reverse("apply_resume", kwargs={"school_slug": multi_step_slug, "token": draft.token})
     resp = client.get(url)
     assert resp.status_code == 302
     assert "address" in resp["Location"]
-    assert client.session.get(f"apply_draft_id:{MULTI_SLUG}") == draft.pk
+    assert client.session.get(f"apply_draft_id:{multi_step_slug}") == draft.pk
 
 
 # ---------------------------------------------------------------------------

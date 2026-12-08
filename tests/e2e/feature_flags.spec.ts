@@ -7,7 +7,7 @@ import { loginAsSuperuser, loginAsSchoolAdmin } from './utils/auth';
  * Schools under test (seeded in global-setup.ts):
  *   enrollment-request-demo  → trial  (reports, csv, status OFF)
  *   dancemaker-studio        → starter (reports, csv ON; multi-form OFF)
- *   multi-form-demo          → pro     (everything ON)
+ *   maplewood-learning       → pro     (everything ON)
  */
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ test('starter school reports page shows CSV export button', async ({ page }) => 
 // Multi-form: starter school falls back to single-form (no redirect)
 // ---------------------------------------------------------------------------
 test('multi-form school on starter plan renders single flat form', async ({ page }) => {
-  // Downgrade multi-form-demo to starter temporarily isn't practical in E2E
+  // Downgrade maplewood-learning to starter temporarily isn't practical in E2E
   // without DB manipulation. Instead, verify that a school with a YAML that
   // has only one form (dancemaker) does NOT redirect — stays on /apply.
   await page.goto('/schools/dancemaker-studio/apply');
@@ -84,8 +84,8 @@ test('multi-form school on starter plan renders single flat form', async ({ page
 // Multi-form: pro school redirects to first form step
 // ---------------------------------------------------------------------------
 test('multi-form school on pro plan redirects to first form step', async ({ page }) => {
-  await page.goto('/schools/multi-form-demo/apply');
-  await expect(page).toHaveURL(/\/schools\/multi-form-demo\/apply\/enrollment\/?$/);
+  await page.goto('/schools/maplewood-learning/apply');
+  await expect(page).toHaveURL(/\/schools\/maplewood-learning\/apply\/student\/?$/);
 });
 
 // ---------------------------------------------------------------------------

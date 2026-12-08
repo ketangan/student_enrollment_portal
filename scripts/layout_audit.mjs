@@ -393,8 +393,8 @@ async function runAuditForViewport(name, viewport) {
     const multi = await auditApplyFlow({
       page,
       outDir,
-      label: 'apply_multi_form_demo',
-      startPath: '/schools/multi-form-demo/apply/enrollment/',
+      label: 'apply_multi_step_maplewood',
+      startPath: '/schools/maplewood-learning/apply/student/',
     });
     results.push(multi);
   }

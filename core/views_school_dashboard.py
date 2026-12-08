@@ -2,7 +2,6 @@ import copy
 from core.forms_email import SchoolEmailSettingsForm, clear_delivery
 import csv
 import io
-import json
 import logging
 import unicodedata
 import zipfile
@@ -37,7 +36,6 @@ from .team_forms import TeamEmailForm
 
 from .models import (
     AdminAuditLog,
-    AdminPreference,
     DraftSubmission,
     Lead,
     LEAD_SOURCE_CHOICES,
@@ -52,11 +50,6 @@ from .models import (
     SubmissionFile,
 )
 from .services import feature_flags as ff
-from .services.admin_themes import (
-    ADMIN_THEMES,
-    DEFAULT_THEME_KEY,
-    get_themes_for_api,
-)
 from .services.config_loader import (
     apply_overrides,
     find_email_field_key,
@@ -461,57 +454,6 @@ def school_dashboard_view(request, school_slug: str):
             "can_mutate": _dash_role in ("owner", "editor"),
         },
     )
-
-
-# ── Admin theme API ──────────────────────────────────────────────────────
-
-@require_http_methods(["GET", "POST"])
-def admin_theme_api(request):
-    """GET: available themes + current selection.  POST: save preference."""
-    if not request.user.is_authenticated or not request.user.is_staff:
-        return JsonResponse({"error": "Not authorised"}, status=403)
-
-    if request.method == "GET":
-        current = DEFAULT_THEME_KEY
-        try:
-            current = request.user.admin_preference.theme
-        except Exception:
-            pass
-        return JsonResponse({
-            "themes": get_themes_for_api(),
-            "current": current,
-        })
-
-    # POST — save preference
-    try:
-        body = json.loads(request.body)
-    except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
-
-    theme_key = body.get("theme", "").strip()
-    if theme_key not in ADMIN_THEMES:
-        return JsonResponse({"error": f"Unknown theme: {theme_key}"}, status=400)
-
-    old_theme = None
-    pref, _created = AdminPreference.objects.get_or_create(
-        user=request.user,
-        defaults={"theme": theme_key},
-    )
-    if not _created:
-        old_theme = pref.theme
-        pref.theme = theme_key
-        pref.save(update_fields=["theme"])
-
-    if _created or old_theme != theme_key:
-        log_admin_audit(
-            request=request,
-            action="action",
-            obj=pref,
-            changes={},
-            extra={"name": "theme_change", "old": old_theme, "new": theme_key},
-        )
-
-    return JsonResponse({"ok": True, "theme": theme_key})
 
 
 _FEATURE_LABELS = {

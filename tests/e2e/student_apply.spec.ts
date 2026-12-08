@@ -44,59 +44,39 @@ test('student apply flow creates a submission and is visible in admin', async ({
 });
 
 
-test('multi-form apply flow completes across steps', async ({ page }) => {
-  const slug = 'multi-form-demo';
+test('multi-form apply flow walks every step to the application fee', async ({ page }) => {
+  const slug = 'maplewood-learning';
 
   // /apply should redirect to first form key (YAML order)
   await page.goto(`/schools/${slug}/apply`);
-  await expect(page).toHaveURL(new RegExp(`/schools/${slug}/apply/enrollment/?$`));
+  await expect(page).toHaveURL(new RegExp(`/schools/${slug}/apply/student/?$`));
 
-  // Step: enrollment (required)
-  await page.getByLabel('First Name').fill('E2EMultiFirst');
-  await page.getByLabel('Last Name').fill('E2EMultiLast');
-  await page.getByLabel('Email').fill('e2e-multi@example.com');
-  await page.getByLabel('Program').selectOption('ballet');
+  await page.getByLabel('Student First Name').fill('E2EMultiFirst');
+  await page.getByLabel('Student Last Name').fill('E2EMultiLast');
+  await page.getByLabel('Date of Birth').fill('2020-01-01');
+  await page.getByLabel('Grade Applying For').selectOption('k');
 
   await Promise.all([
-    page.waitForURL(new RegExp(`/schools/${slug}/apply/address/?$`)),
+    page.waitForURL(new RegExp(`/schools/${slug}/apply/program/?$`)),
     page.getByRole('button', { name: 'Next' }).click(),
   ]);
 
-  // Step: address (required)
-  await page.getByLabel('Street Address').fill('123 E2E St');
-  await page.getByLabel('City').fill('Testville');
-  await page.getByLabel('State').fill('CA');
-  await page.getByLabel('ZIP Code').fill('90210');
-  await page.getByLabel('Emergency Contact Name').fill('Emergency Person');
-  await page.getByLabel('Emergency Contact Phone').fill('555-0200');
+  await page.getByLabel('Program Applying For').selectOption('general');
 
   await Promise.all([
-    page.waitForURL(new RegExp(`/schools/${slug}/apply/waiver/?$`)),
+    page.waitForURL(new RegExp(`/schools/${slug}/apply/contact/?$`)),
     page.getByRole('button', { name: 'Next' }).click(),
   ]);
 
-  // Step: waiver (required checkbox)
-  await page.getByLabel('I agree to the waiver terms').check();
+  await page.getByLabel('Parent / Guardian Full Name').fill('Parent Person');
+  await page.getByLabel('Email Address').fill('e2e-multi@example.com');
+  await page.getByLabel('Phone Number').fill('555-0100');
 
+  // Maplewood charges an application fee, so the final step leads to payment.
   await Promise.all([
-    page.waitForURL(new RegExp(`/schools/${slug}/apply/medical/?$`)),
-    page.getByRole('button', { name: 'Next' }).click(),
+    page.waitForURL(new RegExp(`/schools/${slug}/apply/pay/[^/]+/?$`)),
+    page.getByRole('button', { name: /Continue to Payment/ }).click(),
   ]);
-
-  // Step: medical (no required fields)
-  await Promise.all([
-    page.waitForURL(new RegExp(`/schools/${slug}/apply/payment/?$`)),
-    page.getByRole('button', { name: 'Next' }).click(),
-  ]);
-
-  // Step: payment (required)
-  await page.getByLabel('Preferred Payment Method').selectOption('cash');
-
-  await Promise.all([
-    page.waitForURL(new RegExp(`/schools/${slug}/apply/success/?$`)),
-    page.getByRole('button', { name: /submit/i }).click(),
-  ]);
-  await expect(page).toHaveURL(new RegExp(`/schools/${slug}/apply/success/?$`));
 });
 
 

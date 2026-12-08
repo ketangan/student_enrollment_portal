@@ -1,0 +1,92 @@
+{% load static pontora %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Design system — Ops Portal</title>
+  {% pontora_tokens %}{% pontora_components %}
+  <link rel="stylesheet" href="{% static 'pontora/gallery.css' %}">
+  <script defer src="{% static 'pontora/dialog.js' %}"></script>
+</head>
+<body class="pt-page">
+<main class="gallery">
+  <div class="pt-page-header">
+    <div><h1 class="pt-title-1">Pontora design system</h1>
+      <p class="pt-page-header__sub">Components rendered by the product's own templates and CSS · staff theme · docs/design-system.md</p></div>
+    <div class="pt-btn-group"><a class="pt-btn pt-btn--secondary" href="{% url 'ops_dashboard' %}">{% pt_icon "arrow-left" %}Back to Ops</a></div>
+  </div>
+
+  <section class="gallery-section" aria-labelledby="g-buttons"><h2 class="pt-title-2" id="g-buttons">Buttons</h2>
+    <div class="gallery-frame">
+      <div class="pt-row">
+        <button class="pt-btn pt-btn--primary" type="button">{% pt_icon "plus" %}Add material</button>
+        <button class="pt-btn pt-btn--secondary" type="button">Stock &amp; activity</button>
+        <button class="pt-btn pt-btn--tertiary" type="button">View all</button>
+        <button class="pt-btn pt-btn--danger" type="button">{% pt_icon "trash-2" %}Delete booking</button>
+        <button class="pt-btn pt-btn--danger-secondary" type="button">Remove guest</button>
+      </div>
+      <div class="pt-row">
+        <button class="pt-btn pt-btn--primary" type="button" aria-busy="true">Saving…</button>
+        <button class="pt-btn pt-btn--primary" type="button" disabled>Choose your plushies</button>
+        <button class="pt-btn pt-btn--secondary pt-btn--sm" type="button">Open</button>
+        <button class="pt-btn pt-btn--primary pt-btn--sm" type="button">Review</button>
+      </div>
+      <div class="pt-row">
+        <button class="pt-icon-btn" type="button" aria-label="Edit guest">{% pt_icon "pencil" %}</button>
+        <button class="pt-icon-btn pt-icon-btn--outlined" type="button" aria-label="Print">{% pt_icon "printer" %}</button>
+        <button class="pt-icon-btn" type="button" aria-label="More actions">{% pt_icon "ellipsis" %}</button>
+        <button class="pt-icon-btn pt-icon-btn--danger" type="button" aria-label="Remove note">{% pt_icon "trash-2" %}</button>
+        <a class="pt-link" href="#g-buttons">Inline link</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery-section" aria-labelledby="g-forms"><h2 class="pt-title-2" id="g-forms">Form fields</h2>
+    <div class="gallery-frame"><form class="gallery-form" action="#" novalidate>{{ form }}</form></div>
+  </section>
+
+  <section class="gallery-section" aria-labelledby="g-nav"><h2 class="pt-title-2" id="g-nav">Tabs and segmented control</h2>
+    <div class="gallery-frame">
+      <nav class="pt-tabs" aria-label="Setup"><a class="pt-tab" href="#g-nav">Workshop</a><a class="pt-tab" href="#g-nav">Parties</a><a class="pt-tab" href="#g-nav" aria-current="page">Materials inventory</a></nav>
+      <div class="pt-tabs" role="tablist" aria-label="Queue"><button class="pt-tab" type="button" role="tab" aria-selected="true">New <span class="pt-count">8</span></button><button class="pt-tab" type="button" role="tab" aria-selected="false">Overdue <span class="pt-count pt-count--warning">10</span></button></div>
+      <div class="pt-row">
+        <div class="pt-segmented" role="group" aria-label="Range"><button class="pt-segment" type="button">Day</button><button class="pt-segment" type="button" aria-pressed="true">Week</button><button class="pt-segment" type="button">Month</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery-section" aria-labelledby="g-status"><h2 class="pt-title-2" id="g-status">Status and feedback</h2>
+    <div class="gallery-frame">
+      <div class="pt-row"><span class="pt-badge pt-badge--success">{% pt_icon "check" "sm" %}Enrolled</span><span class="pt-badge pt-badge--info">New</span><span class="pt-badge pt-badge--warning">{% pt_icon "clock" "sm" %}Overdue</span><span class="pt-badge pt-badge--danger">{% pt_icon "circle-alert" "sm" %}Out of stock</span><span class="pt-badge">Draft</span></div>
+      {% include "ui/alert.html" with variant="success" message="Reservation saved. A confirmation email is on its way." %}
+      {% include "ui/alert.html" with title="Times are local to each location" message="Pasadena is Pacific time; Dallas is Central time." %}
+      {% include "ui/alert.html" with variant="warning" message="Subscription payment failed. Resolve it by Dec 14 to keep access." %}
+      {% include "ui/alert.html" with variant="danger" message="Choose a valid location or select All locations." %}
+    </div>
+  </section>
+
+  <section class="gallery-section" aria-labelledby="g-data"><h2 class="pt-title-2" id="g-data">Card and table</h2>
+    <div class="gallery-frame gallery-frame--plain">
+      <section class="pt-card pt-card--flush"><div class="pt-card__header"><h3 class="pt-title-3">Coming up</h3><a class="pt-link pt-link--quiet" href="#g-data">View schedule {% pt_icon "arrow-right" "sm" %}</a></div>
+        <div class="pt-card__body"><dl class="pt-dl"><dt>Session</dt><dd>Piano lesson · trial</dd><dt>When</dt><dd>Tue, Dec 8, 2:00 – 2:30 PM</dd></dl></div></section>
+      <div class="pt-table-wrap"><table class="pt-table"><thead><tr><th scope="col">Material</th><th scope="col">Location</th><th scope="col" class="is-num">On hand</th><th scope="col">Status</th><th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th></tr></thead><tbody>
+        <tr><th scope="row">Beige fleece<span class="pt-cell-sub">FABRIC-07</span></th><td>Charlotte, NC</td><td class="is-num">20 m</td><td><span class="pt-badge pt-badge--success">Available</span></td><td class="is-actions"><button class="pt-btn pt-btn--secondary pt-btn--sm" type="button">Stock &amp; activity</button><button class="pt-icon-btn" type="button" aria-label="Edit Beige fleece">{% pt_icon "pencil" %}</button></td></tr>
+        <tr><th scope="row">Safety eyes<span class="pt-cell-sub">EYES-001</span></th><td>Dallas, TX</td><td class="is-num">200 pcs</td><td><span class="pt-badge pt-badge--warning">Low</span></td><td class="is-actions"><button class="pt-btn pt-btn--secondary pt-btn--sm" type="button">Stock &amp; activity</button><button class="pt-icon-btn" type="button" aria-label="Edit Safety eyes">{% pt_icon "pencil" %}</button></td></tr>
+      </tbody></table></div>
+    </div>
+  </section>
+
+  <section class="gallery-section" aria-labelledby="g-dialogs"><h2 class="pt-title-2" id="g-dialogs">Dialogs</h2>
+    <div class="gallery-frame"><div class="pt-row">
+      <button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-open="edit-guest">Edit guest</button>
+      <button class="pt-btn pt-btn--danger-secondary" type="button" data-pt-dialog-open="cancel-booking">Cancel booking</button>
+    </div></div>
+    {% pt_dialog "edit-guest" title="Edit guest" %}<div class="pt-field"><label class="pt-label" for="guest-name">Guest name</label><input class="pt-input" id="guest-name" value="Guest 2"></div>
+    {% pt_dialog_footer %}<button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-close>Cancel</button><button class="pt-btn pt-btn--primary" type="button" data-pt-dialog-close>Save guest</button>{% endpt_dialog %}
+    {% pt_dialog "cancel-booking" title="Cancel this booking?" danger=True %}<p>Wed, Dec 9, 12:00 PM · 6 makers. The family is emailed and the $130.00 deposit is non-refundable.</p>
+    {% pt_dialog_footer %}<button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-close autofocus>Keep booking</button><button class="pt-btn pt-btn--danger" type="button" data-pt-dialog-close>Cancel booking</button>{% endpt_dialog %}
+  </section>
+</main>
+</body>
+</html>
