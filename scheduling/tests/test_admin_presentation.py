@@ -58,10 +58,10 @@ def test_admin_branding_has_no_sample_or_fabricated_trial_banners(demo, browser,
     assert response.context["branded_admin_demo"] is True
     assert b'alt="The Plushie Workshop"' in response.content
     assert b'assets/logo.png' in response.content
-    assert b'class="dash-school-name"' not in response.content
+    assert b'class="pt-appbar__name"' not in response.content
     for text in (b"Built specifically for", b"Sample data loaded", b"Trial ends in", b"booking-demo-trial"):
         assert text not in response.content
-    assert b'<label class="sr-only" for="booking-location">Location</label>' in response.content
+    assert b'<label class="pt-sr-only" for="booking-location">Location</label>' in response.content
     assert b"Upgrade now" not in response.content
     demo.school.refresh_from_db()
     demo.refresh_from_db()
@@ -85,7 +85,7 @@ def test_demo_banner_and_logo_do_not_leak_to_other_workspaces(demo, browser, mon
     response = browser.get(reverse("scheduling:workspace", kwargs={"school_slug": demo.school.slug}))
     assert response.status_code == 200
     assert not response.context["branded_admin_demo"]
-    assert b'class="dash-school-name">Business without demo branding</div>' in response.content
+    assert b'<span class="pt-appbar__name"><span>Business without demo branding</span>' in response.content
     assert b"booking-demo-banner" not in response.content
     assert b"booking-demo-trial" not in response.content
     assert b"assets/logo.png" not in response.content

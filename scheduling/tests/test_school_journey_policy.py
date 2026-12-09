@@ -1,3 +1,4 @@
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -92,11 +93,13 @@ def test_opted_school_has_consistent_top_level_destinations(integrated, client):
         assert page.status_code == 200
         nav = NavigationParser(page.content).groups["School"]
         assert [item["text"] for item in nav] == ["Dashboard", "Submissions", "Leads", "Schedule", "Reports", "Settings"]
-        assert b"Studio Prep" not in page.content and b"Make-up credits" not in page.content
+        assert b"studio prep" not in page.content.lower() and b"Make-up credits" not in page.content
         assert b'class="school-enrollment-tabs"' not in page.content
         assert b'school-shell' in page.content
         assert 'school_admin/header.html' in [template.name for template in page.templates]
-        assert page.content.count(b'class="dash-date"') == 1
+        assert page.content.count(b'<header class="pt-appbar') == 1
+        header = page.content.split(b'<header class="pt-appbar')[1].split(b"</header>")[0]
+        assert not re.search(rb"[A-Z][a-z]{2} \d{1,2}, \d{4}", header)  # staff header shows no date
         assert b'Public school page' not in page.content
         if endpoint.endswith("/reports/"):
             assert b'class="dash-table-scroll" role="region" aria-label="Period comparison" tabindex="0"' in page.content

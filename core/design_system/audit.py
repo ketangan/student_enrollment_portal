@@ -33,7 +33,26 @@ IMPLICIT_TEMPLATES = ("templates/admin/", "templates/registration/", "templates/
                       "templates/500.html", "templates/429.html")
 GALLERY = "templates/ops/design_system.html"
 # Retired class -> replacement. Add an entry when a migration slice removes the last use.
-LEGACY_CLASSES = {}
+LEGACY_CLASSES = {
+    # Step 2: one AppHeader (templates/ui/app_header.html) for Ops, school admin, bookings and teachers.
+    "dash-header": "pt-appbar", "dash-header-left": "pt-appbar__brand", "dash-header-right": "pt-appbar__end",
+    "dash-logo": "pt-appbar__brand img", "dash-school-name": "pt-appbar__name", "dash-nav": "pt-appbar__nav",
+    "dash-nav-link": "pt-appbar__link", "dash-nav-link--active": 'pt-appbar__link[aria-current="page"]',
+    "dash-nav--mobile-open": "pt-appbar__nav[data-open] (pontora/disclosure.js)",
+    "dash-mobile-menu-btn": "pt-appbar__menu", "dash-date": "(removed: staff header shows no date)",
+    "dash-account": "partials/account_menu.html", "dash-account-avatar": "pt-avatar--account",
+    "dash-account-panel": "pt-menu--popover", "dash-account-name": "pt-menu__header",
+    "dash-account-section": "pt-menu__sep", "dash-menu-item": "pt-menu__item",
+    "dash-menu-item--danger": "pt-menu__item--danger", "dash-trial-banner": "ui/alert.html ({% school_notices %})",
+    "booking-demo-brand": "pt-appbar__backdrop", "has-location-filter": "pt-appbar--filter",
+    "teacher-name": "AppHeader subtitle",
+    # Step 2: CustomerHeader/CustomerFooter (templates/ui/customer_*.html) and AuthCard.
+    "topbar": "pt-appbar or pt-brandbar", "journey-public-header": "pt-brandbar",
+    "journey-brand": "pt-brandbar__logo", "brandbar": "pt-brandbar", "brand-logo": "pt-brandbar__logo",
+    "powered-by": "ui/customer_footer.html",
+    "login-card": "pt-card pt-auth__card", "login-btn": "pt-btn pt-btn--primary pt-btn--block",
+    "login-input": "pt-input", "login-label": "pt-label", "login-error": "ui/alert.html",
+}
 
 STYLE_ATTR = re.compile(r"""(?<![\w-])style\s*=\s*(["'])(.*?)\1""", re.S)
 ONLY_CUSTOM_PROPERTIES = re.compile(r"^\s*(--[\w-]+\s*:[^;]*;?\s*)+$", re.S)

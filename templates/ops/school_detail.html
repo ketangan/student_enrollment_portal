@@ -8,7 +8,7 @@
   <div>
     <div class="pt-row">
       <h1 class="pt-title-1">{{ school.display_name|default:school.slug }}</h1>
-      {% if school.is_demo %}{% include "ui/badge.html" with tone="info" label="Demo" %}{% endif %}
+      {% if school.is_demo %}{% include "ui/badge.html" with tone="info" label="Demo" only %}{% endif %}
     </div>
     <p class="pt-page-header__sub"><span class="pt-mono">{{ school.slug }}</span> · {{ school.get_plan_display }}</p>
   </div>
@@ -34,7 +34,7 @@
           <button type="submit" class="pt-btn pt-btn--primary pt-btn--sm">{% pt_icon "mail" "sm" %}Send welcome email</button>
         </form>
         {% else %}
-        {% include "ui/badge.html" with tone="success" label="Welcome email sent" %}
+        {% include "ui/badge.html" with tone="success" label="Welcome email sent" only %}
         {% endif %}
       </div>
     </div>
@@ -74,7 +74,7 @@
       <h2 class="pt-title-2" id="go-live-title">Go-live checklist</h2>
     </div>
     <div class="pt-col">
-      {% if school.is_demo %}{% include "ui/alert.html" with message="Demo preparation only. Production checks must be completed in the real school's app workspace." %}{% endif %}
+      {% if school.is_demo %}{% include "ui/alert.html" with message="Demo preparation only. Production checks must be completed in the real school's app workspace." only %}{% endif %}
       <div class="pt-progress">
         <span class="pt-progress__label"><strong>{{ checklist_done }} of {{ checklist_total }}</strong> complete</span>
         <div class="pt-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="{{ checklist_total }}" aria-valuenow="{{ checklist_done }}" aria-label="Go-live checklist completion">
@@ -136,7 +136,7 @@
         <dt>Submissions</dt><dd class="pt-num">{{ submission_count }}</dd>
         <dt>Leads</dt><dd class="pt-num">{{ lead_count }}</dd>
         <dt>Created</dt><dd>{{ school.created_at|date:"M j, Y" }}</dd>
-        <dt>Status</dt><dd>{% if school.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</dd>
+        <dt>Status</dt><dd>{% if school.is_active %}{% include "ui/badge.html" with tone="success" label="Active" only %}{% else %}{% include "ui/badge.html" with label="Inactive" only %}{% endif %}</dd>
         {% if school.stripe_subscription_status %}<dt>Stripe status</dt><dd>{{ school.stripe_subscription_status|capfirst }}</dd>{% endif %}
       </dl>
     </section>
@@ -158,7 +158,7 @@
       <dl class="pt-dl">
         <dt>Started</dt><dd>{{ school.trial_started_at|date:"M j, Y" }}</dd>
         <dt>Ends</dt><dd>{{ school.trial_ends_at|date:"M j, Y" }}{% if school.trial_end_date %} <span class="pt-small">(extended)</span>{% endif %}</dd>
-        <dt>Days left</dt><dd>{% if school.trial_days_left == 0 %}{% include "ui/badge.html" with tone="danger" label="Expired" %}{% elif school.trial_days_left <= 7 %}{% include "ui/badge.html" with tone="warning" label=school.trial_days_left %}{% else %}<span class="pt-num">{{ school.trial_days_left }}</span>{% endif %}</dd>
+        <dt>Days left</dt><dd>{% if school.trial_days_left == 0 %}{% include "ui/badge.html" with tone="danger" label="Expired" only %}{% elif school.trial_days_left <= 7 %}{% include "ui/badge.html" with tone="warning" label=school.trial_days_left only %}{% else %}<span class="pt-num">{{ school.trial_days_left }}</span>{% endif %}</dd>
       </dl>
       {% endif %}
     </section>
@@ -177,7 +177,7 @@
     <div class="pt-section-header"><h2 class="pt-title-2" id="edit-title">Edit school</h2></div>
     <form method="post" class="pt-stack">
       {% csrf_token %}
-      {% if form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" " %}{% endif %}
+      {% if form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" " only %}{% endif %}
       {% for group in form.field_groups %}
       <fieldset class="pt-form-section">
         <legend class="pt-title-3">{{ group.title }}</legend>
@@ -202,8 +202,8 @@
     <div class="pt-section-header"><h2 class="pt-title-3" id="booking-calendar-title">Booking dashboard</h2></div>
     <form method="post">
       {% csrf_token %}{{ booking_calendar.form.edit_revision }}
-      {% if booking_calendar.form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=booking_calendar.form.non_field_errors|join:" " %}{% endif %}
-      {% if booking_calendar.form.edit_revision.errors %}{% include "ui/alert.html" with variant="danger" message=booking_calendar.form.edit_revision.errors|join:" " %}{% endif %}
+      {% if booking_calendar.form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=booking_calendar.form.non_field_errors|join:" " only %}{% endif %}
+      {% if booking_calendar.form.edit_revision.errors %}{% include "ui/alert.html" with variant="danger" message=booking_calendar.form.edit_revision.errors|join:" " only %}{% endif %}
       {{ booking_calendar.form.calendar_enabled.as_field_group }}
       {% if "default_dashboard_view" in booking_calendar.form.fields %}{{ booking_calendar.form.default_dashboard_view.as_field_group }}{% endif %}
       <button type="submit" name="action" value="save_booking_calendar" class="pt-btn pt-btn--primary">Save dashboard settings</button>
@@ -215,12 +215,12 @@
   <section class="pt-card" id="booking-payments" aria-labelledby="booking-payments-title">
     <div class="pt-section-header">
       <h2 class="pt-title-3" id="booking-payments-title">Booking payments</h2>
-      {% include "ui/badge.html" with label=booking_payments.environment %}
+      {% include "ui/badge.html" with label=booking_payments.environment only %}
     </div>
     <form method="post" class="pt-col">
       {% csrf_token %}{{ booking_payments.form.expected_provider }}
       <p class="pt-help">New bookings use {{ booking_payments.provider }}. Existing reservations and refunds keep their original provider. Pontora subscription billing and enrollment payments are unchanged.</p>
-      {% if booking_payments.form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=booking_payments.form.non_field_errors|join:" " %}{% endif %}
+      {% if booking_payments.form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=booking_payments.form.non_field_errors|join:" " only %}{% endif %}
       <div class="pt-search">
         {{ booking_payments.form.provider.as_field_group }}
         <button name="action" value="save_booking_provider" class="pt-btn pt-btn--primary" type="submit">Verify and save</button>
@@ -301,8 +301,8 @@
       <dl class="pt-dl">
         {% if demo_token.recipient %}<dt>{{ demo_token.get_destination_display }} access</dt><dd>{{ demo_token.recipient.username }}</dd>{% endif %}
         <dt>Login link expires</dt><dd>{{ demo_token.expires_at|date:"M j, Y" }}</dd>
-        <dt>Days remaining</dt><dd>{% with days=demo_token.days_remaining %}{% if days <= 3 %}{% include "ui/badge.html" with tone="danger" label=days %}{% elif days <= 7 %}{% include "ui/badge.html" with tone="warning" label=days %}{% else %}<span class="pt-num">{{ days }}</span>{% endif %}{% endwith %}</dd>
-        <dt>Last opened</dt><dd>{% if demo_token.last_used_at %}{{ demo_token.last_used_at|date:"M j, Y" }}{% else %}{% include "ui/badge.html" with tone="warning" label="Not opened yet" %}{% endif %}</dd>
+        <dt>Days remaining</dt><dd>{% with days=demo_token.days_remaining %}{% if days <= 3 %}{% include "ui/badge.html" with tone="danger" label=days only %}{% elif days <= 7 %}{% include "ui/badge.html" with tone="warning" label=days only %}{% else %}<span class="pt-num">{{ days }}</span>{% endif %}{% endwith %}</dd>
+        <dt>Last opened</dt><dd>{% if demo_token.last_used_at %}{{ demo_token.last_used_at|date:"M j, Y" }}{% else %}{% include "ui/badge.html" with tone="warning" label="Not opened yet" only %}{% endif %}</dd>
         {% if demo_token.pages_visited %}<dt>Viewed</dt><dd>{{ demo_token.pages_visited|join:", " }}</dd>{% endif %}
       </dl>
       <form method="post" action="{% url 'ops_demo_token_extend' school.slug %}">

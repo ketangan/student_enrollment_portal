@@ -12,6 +12,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from zoneinfo import ZoneInfo
 
+from core.design_system.brand import HEX
+
 from .access import accessible_profiles, has_permission, require_access, require_location_access, staff_locations, location_restricted
 from .capabilities import CAPABILITIES, has_capability, require_capability
 from .models import Offering, SchedulingMembership, SchedulingProfile, Session
@@ -81,6 +83,9 @@ def _context(request, profile, role, active_nav):
         demo_config = {}
     context["branded_admin_demo"] = demo_config.get("admin_branding") is True
     context["demo_admin_logo"] = demo_config.get("logo", "")
+    # A light logo needs a dark backing in the white AppHeader; only a #rrggbb value reaches the page.
+    backdrop = demo_config.get("logo_backdrop", "")
+    context["demo_admin_logo_backdrop"] = backdrop if isinstance(backdrop, str) and HEX.match(backdrop) else ""
     from .school_navigation import school_policy, school_navigation, schedule_return
     from .visits import enrollment_access
     policies = school_policy(profile.school)

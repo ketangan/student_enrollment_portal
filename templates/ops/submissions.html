@@ -55,7 +55,7 @@
         <tr>
           <th scope="row"><a class="pt-link" href="{% url 'ops_school_detail' sub.school.slug %}">{{ sub.school.display_name|default:sub.school.slug }}</a></th>
           <td class="pt-mono"><a class="pt-link" href="{% url 'school_submission_detail' sub.school.slug sub.id %}">{{ sub.public_id }}</a></td>
-          <td>{% include "ui/badge.html" with label=sub.status %}</td>
+          <td>{% include "ui/badge.html" with label=sub.status only %}</td>
           <td>{{ sub.form_key }}</td>
           <td class="pt-num">{{ sub.created_at|date:"M j, Y" }}</td>
           <td class="is-actions"><a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'school_submission_detail' sub.school.slug sub.id %}">View<span class="pt-sr-only"> submission {{ sub.public_id }}</span></a></td>

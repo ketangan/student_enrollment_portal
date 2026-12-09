@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import uuid
@@ -168,7 +169,7 @@ def test_catalog_search_pagination_and_grouped_navigation(stock):
     empty = s.client.get(target, {"q": "not found"})
     assertContains(empty, "No designs match your search.")
     assertContains(page, 'aria-label="Setup sections"')
-    assertContains(page, 'class="dash-nav-link dash-nav-link--active" aria-current="page">Setup')
+    assert re.search(r'class="pt-appbar__link" href="[^"]+" aria-current="page">Setup</a>', page.content.decode())
     s.profile.capabilities = []; s.profile.save()
     page = s.client.get(url(s, "settings"))
     assertContains(page, 'aria-label="Setup sections"')

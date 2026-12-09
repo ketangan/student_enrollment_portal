@@ -107,7 +107,7 @@ def test_booking_option_navigates_to_real_page_with_one_header(demo, hosted):
     assert redirect.status_code == 302 and redirect.url == url("start")
     response = hosted.get(redirect.url, secure=True)
     assert response.status_code == 200
-    assert response.content.count(b'<header class="brandbar">') == 1
+    assert response.content.count(b'<header class="pt-brandbar') == 1
     assert b"<iframe" not in response.content
     from django.test import SimpleTestCase
     SimpleTestCase().assertInHTML(

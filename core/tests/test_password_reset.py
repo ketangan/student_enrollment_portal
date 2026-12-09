@@ -187,3 +187,26 @@ def test_password_change_page_has_reset_link(client):
     assert resp.status_code == 200
     assert b"password-reset" in resp.content
     assert b"Don" in resp.content  # "Don't know your current password?"
+
+
+@pytest.mark.django_db
+def test_confirm_errors_are_announced_and_tied_to_their_field(client):
+    user = User.objects.create_user(username="mismatch", email="mm@example.com", password="oldpassword")
+    uid, token = _uid_and_token(user)
+    session_url = client.get(reverse("password_reset_confirm", kwargs={"uidb64": uid, "token": token})).url
+    resp = client.post(session_url, {"new_password1": "NewSecurePass99!", "new_password2": "Different99!"})
+    html = resp.content.decode()
+    assert resp.status_code == 200
+    field = 'id="id_new_password2"'
+    tag = html[html.index(field) - 200:html.index(field) + 300]
+    assert 'aria-invalid="true"' in tag and 'aria-describedby="id_new_password2-error id_new_password2-help"' in tag
+    assert 'id="id_new_password2-error"><p class="pt-error">' in html
+    assert 'aria-invalid' not in html[html.index('id="id_new_password1"'):html.index('id="id_new_password1"') + 300]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", ["password_reset_done", "password_reset_complete"])
+def test_view_title_never_leaks_into_alerts(client, name):
+    # Django passes these views a `title`; the alert partial is included with `only`.
+    html = client.get(reverse(name)).content.decode()
+    assert 'class="pt-alert__title"' not in html

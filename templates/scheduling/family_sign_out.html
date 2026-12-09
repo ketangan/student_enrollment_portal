@@ -1,0 +1,1 @@
+{% if grant and not preview %}<form method="post" action="{% url 'scheduling:family_sign_out' school_slug=business.slug %}">{% csrf_token %}<button class="pt-btn pt-btn--secondary pt-btn--sm" type="submit">Close private access</button></form>{% endif %}

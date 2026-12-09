@@ -53,7 +53,7 @@ def test_school_shell_is_consistent_across_every_scheduling_page(integrated, cli
     nav = parsed.groups["School"]
     assert [(x["text"], x["href"]) for x in nav] == [(x["text"], x["href"]) for x in baseline]
     assert [x["text"] for x in nav if x.get("aria-current")] == ["Scheduling"]
-    assert "Studio Prep" not in [x["text"] for x in nav]
+    assert "Studio prep" not in [x["text"] for x in nav]
     assert b"Materials Inventory" not in page.content
     assert b"school-workspace.css" in page.content
 

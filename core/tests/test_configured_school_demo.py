@@ -233,7 +233,7 @@ def test_staff_scheduling_shares_admin_header_and_keeps_public_booking_off(clien
         assert b'>Submissions</a>' in response.content
         assert b'>Leads</a>' in response.content
         assert b'>Schedule</a>' in response.content
-        assert b'>Studio Prep</a>' not in response.content
+        assert b'>Studio prep</a>' not in response.content
         assert b'>Make-up credits</a>' not in response.content
     for kind in ('students', 'households'):
         response = client.get(reverse('scheduling:lesson_setup_new', kwargs={'school_slug': SLUG, 'kind': kind}))

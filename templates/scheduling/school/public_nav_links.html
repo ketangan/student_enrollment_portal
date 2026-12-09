@@ -1,0 +1,5 @@
+<nav aria-label="School public pages">
+  <a href="{% url 'apply' school_slug=business.slug %}">Enroll</a>
+  {% if trial_booking_available or simplified_trial %}<a href="{% url 'scheduling:lesson_trials' school_slug=business.slug %}">Book a trial</a>{% endif %}
+  {% if journey_features.workshops or journey_features.camps or trial_classes_enabled %}<a href="{% url 'scheduling:school_classes' school_slug=business.slug %}">Classes &amp; programs</a>{% endif %}
+</nav>

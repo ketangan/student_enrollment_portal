@@ -1,0 +1,1 @@
+{% load pontora %}<nav aria-label="Workshops"><a href="{% if party_experience %}{% url 'scheduling:public_schedule' school_slug=business.slug %}{% else %}{% url 'scheduling:experience_start' school_slug=business.slug %}{% endif %}">{% pt_icon "calendar" size="sm" %} Our workshops</a></nav>

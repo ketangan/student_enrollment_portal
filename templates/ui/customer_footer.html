@@ -1,0 +1,8 @@
+{% comment %}
+CustomerFooter: Pontora's only credit on family pages (scheduling.customer_experience.show_powered_by
+turns it off) and an optional nav_template of return links, labelled nav_label.
+{% endcomment %}{% if shell.show_powered_by or nav_template %}
+<footer class="pt-footer">
+  {% if shell.show_powered_by %}<a href="https://mypontora.com/" target="_blank" rel="noopener noreferrer">Powered by Pontora<span class="pt-sr-only"> (opens in a new tab)</span></a>{% endif %}
+  {% if nav_template %}<nav aria-label="{{ nav_label }}">{% include nav_template %}</nav>{% endif %}
+</footer>{% endif %}

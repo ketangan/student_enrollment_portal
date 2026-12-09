@@ -1,0 +1,12 @@
+{% load visual_baselines %}<a class="pt-appbar__link" href="{% url 'ops_dashboard' %}"{% if active_nav == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+<a class="pt-appbar__link" href="{% url 'ops_mocks' %}"{% if active_nav == 'mocks' %} aria-current="page"{% endif %}>Mocks</a>
+<a class="pt-appbar__link" href="{% url 'ops_schools_list' %}"{% if active_nav == 'schools' %} aria-current="page"{% endif %}>Schools</a>
+<a class="pt-appbar__link" href="{% url 'ops_users_list' %}"{% if active_nav == 'users' %} aria-current="page"{% endif %}>Users</a>
+<a class="pt-appbar__link" href="{% url 'ops_submissions' %}"{% if active_nav == 'submissions' %} aria-current="page"{% endif %}>Submissions</a>
+<a class="pt-appbar__link" href="{% url 'ops_leads' %}"{% if active_nav == 'leads' %} aria-current="page"{% endif %}>Leads</a>
+<a class="pt-appbar__link" href="{% url 'ops_reports' %}"{% if active_nav == 'reports' %} aria-current="page"{% endif %}>Reports</a>
+<a class="pt-appbar__link" href="{% url 'ops_audit_log' %}"{% if active_nav == 'audit' %} aria-current="page"{% endif %}>Audit log</a>
+<a class="pt-appbar__link" href="{% url 'ops_incidents_list' %}"{% if active_nav == 'incidents' %} aria-current="page"{% endif %}>Incidents</a>
+<a class="pt-appbar__link" href="{% url 'ops_diagnostics' %}"{% if active_nav == 'diagnostics' %} aria-current="page"{% endif %}>Diagnostics</a>
+{% local_visual_baselines as show_visual_baselines %}
+{% if show_visual_baselines %}<a class="pt-appbar__link" href="{% url 'ops_visual_baselines' %}"{% if active_nav == 'visual_baselines' %} aria-current="page"{% endif %}>UI baselines</a>{% endif %}

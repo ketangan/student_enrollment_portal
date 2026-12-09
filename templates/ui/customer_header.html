@@ -1,0 +1,13 @@
+{% load pontora %}{% comment %}
+CustomerHeader: the school's own bar on Pontora-hosted family pages, so families see the school,
+not Pontora (Pontora's credit is in ui/customer_footer.html). Include with:
+  shell ({% customer_presentation business as shell %}; the page head also emits
+  {% brand_style shell.brand %}); optional home_url (the logo links there), logo and name (default: the school's),
+  start_template (left; hidden on phones), end_template (right).
+Schools without a brand colour (branding.tokens.brand) get a plain white bar.
+{% endcomment %}{% firstof logo shell.logo as bar_logo %}{% firstof name shell.name as bar_name %}
+<header class="pt-brandbar{% if not shell.brand.has_colour %} pt-brandbar--plain{% endif %}">
+  <div class="pt-brandbar__start">{% if start_template %}{% include start_template %}{% endif %}</div>
+  {% if home_url %}<a class="pt-brandbar__logo" href="{{ home_url }}">{% else %}<div class="pt-brandbar__logo">{% endif %}{% if bar_logo %}<img src="{% pt_image_src bar_logo %}" alt="{{ bar_name }}">{% else %}<span class="pt-brandbar__name">{{ bar_name }}</span>{% endif %}{% if home_url %}</a>{% else %}</div>{% endif %}
+  <div class="pt-brandbar__end">{% if end_template %}{% include end_template %}{% endif %}</div>
+</header>

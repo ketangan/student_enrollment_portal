@@ -135,37 +135,11 @@ test('stock dialogs close back to their material without changing the location',
   assert.equal(dialog.open, false);
 });
 
-test('mobile navigation toggles, closes outside and on resize, and restores focus on Escape', () => {
-  const {nodes, document, media} = page();
-  const nav = nodes['booking-nav'];
-  const toggle = nodes['booking-nav-toggle'];
-  toggle.listeners.click();
-  assert.equal(toggle.attrs['aria-expanded'], 'true');
-  assert.equal(toggle.attrs['aria-label'], 'Close navigation');
-  document.listeners.click({target: nav});
-  assert.equal(nav.classList.contains('dash-nav--mobile-open'), true);
-  document.listeners.keydown({key: 'Tab'});
-  document.listeners.keydown({key: 'Escape'});
-  assert.equal(toggle.focused, true);
-  assert.equal(toggle.attrs['aria-expanded'], 'false');
-  toggle.listeners.click();
-  media.listeners.change();
-  assert.equal(nav.classList.contains('dash-nav--mobile-open'), false);
-  toggle.listeners.click();
-  document.listeners.click({target: {}});
-  assert.equal(toggle.attrs['aria-label'], 'Open navigation');
-  toggle.listeners.click();
-  toggle.listeners.click();
-  assert.equal(toggle.attrs['aria-expanded'], 'false');
-});
-
-test('workspace chooser and missing optional controls are safe', () => {
-  for (const options of [{chooser: true}, {noAccount: true}, {chooser: true, noAccount: true}]) {
-    const {document, media, nodes} = page(options);
-    nodes['booking-nav-toggle']?.listeners.click();
-    document.listeners.click({target: {}});
-    document.listeners.keydown({key: 'Escape'});
-    media.listeners.change();
+test('navigation is left to pontora/disclosure.js: no page-wide listeners, no nav elements needed', () => {
+  for (const options of [{}, {chooser: true}, {noAccount: true}]) {
+    const {document} = page(options);
+    assert.equal(document.listeners.click, undefined);
+    assert.equal(document.listeners.keydown, undefined);
   }
 });
 

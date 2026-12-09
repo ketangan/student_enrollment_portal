@@ -60,10 +60,10 @@
   <section class="gallery-section" aria-labelledby="g-status"><h2 class="pt-title-2" id="g-status">Status and feedback</h2>
     <div class="gallery-frame">
       <div class="pt-row"><span class="pt-badge pt-badge--success">{% pt_icon "check" "sm" %}Enrolled</span><span class="pt-badge pt-badge--info">New</span><span class="pt-badge pt-badge--warning">{% pt_icon "clock" "sm" %}Overdue</span><span class="pt-badge pt-badge--danger">{% pt_icon "circle-alert" "sm" %}Out of stock</span><span class="pt-badge">Draft</span></div>
-      {% include "ui/alert.html" with variant="success" message="Reservation saved. A confirmation email is on its way." %}
-      {% include "ui/alert.html" with title="Times are local to each location" message="Pasadena is Pacific time; Dallas is Central time." %}
-      {% include "ui/alert.html" with variant="warning" message="Subscription payment failed. Resolve it by Dec 14 to keep access." %}
-      {% include "ui/alert.html" with variant="danger" message="Choose a valid location or select All locations." %}
+      {% include "ui/alert.html" with variant="success" message="Reservation saved. A confirmation email is on its way." only %}
+      {% include "ui/alert.html" with title="Times are local to each location" message="Pasadena is Pacific time; Dallas is Central time." only %}
+      {% include "ui/alert.html" with variant="warning" message="Subscription payment failed. Resolve it by Dec 14 to keep access." only %}
+      {% include "ui/alert.html" with variant="danger" message="Choose a valid location or select All locations." only %}
     </div>
   </section>
 

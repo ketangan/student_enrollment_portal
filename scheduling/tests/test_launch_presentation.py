@@ -21,8 +21,11 @@ def test_customer_footer_stays_in_its_own_business(slug, party):
     })
     target = reverse("scheduling:party_start" if party else "scheduling:experience_start",
                      kwargs={"school_slug": slug})
-    footer = page.split("<footer>", 1)[1]
+    footer = page.split('<footer class="pt-footer">', 1)[1]
     assert f'href="{target}"' in footer
+    # The header's "Our workshops" link is hidden on phones, so party pages repeat it here.
+    workshops = reverse("scheduling:public_schedule", kwargs={"school_slug": slug})
+    assert (f'<a href="{workshops}">Our workshops</a>' in footer) == party
     assert "/demo/" not in footer and "plushumi-demo" not in footer
 
 

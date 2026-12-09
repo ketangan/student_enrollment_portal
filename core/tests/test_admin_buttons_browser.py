@@ -17,7 +17,9 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
 @pytest.mark.parametrize('slug', ['south-bay-music-review', 'enrollment-request-demo'])
 def test_admin_action_geometry_and_menus(live_server, browser_page, width, slug):
     def seed():
+        # A long name is the header's worst case: it must truncate, not widen the page.
         school = SchoolFactory(slug=slug, is_demo=True, plan='pro',
+            display_name='Rodriguez, Montgomery and Fitzgerald-Hernandez Academy of Music and Arts',
             feature_flags={'student_tags_enabled': True})
         user = SchoolAdminMembershipFactory(school=school).user
         SubmissionFactory(school=school)

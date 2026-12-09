@@ -49,7 +49,7 @@
         </select>
         <p class="pt-help" id="affected-school-help">Adds the school's recent audit log.</p>
       </div>
-      {% if error %}<div class="pt-field">{% include "ui/alert.html" with variant="danger" message=error %}</div>{% endif %}
+      {% if error %}<div class="pt-field">{% include "ui/alert.html" with variant="danger" message=error only %}</div>{% endif %}
       <button type="submit" class="pt-btn pt-btn--primary pt-btn--block">Analyze with Claude</button>
     </form>
 
@@ -61,7 +61,7 @@
       </div>
       <ul class="pt-list">
         {% for inc in recent_incidents %}
-        <li><a class="pt-list__link" href="{% url 'ops_incident_detail' inc.pk %}"><span class="pt-row">{% include "ui/badge.html" with tone=inc.severity_tone label=inc.get_severity_display %}<strong>{{ inc.title|truncatechars:50 }}</strong></span><span class="pt-caption">{{ inc.occurred_at|date:"M j, Y" }}</span></a></li>
+        <li><a class="pt-list__link" href="{% url 'ops_incident_detail' inc.pk %}"><span class="pt-row">{% include "ui/badge.html" with tone=inc.severity_tone label=inc.get_severity_display only %}<strong>{{ inc.title|truncatechars:50 }}</strong></span><span class="pt-caption">{{ inc.occurred_at|date:"M j, Y" }}</span></a></li>
         {% endfor %}
       </ul>
     </section>

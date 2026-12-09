@@ -74,7 +74,7 @@ def test_staff_trial_stays_in_admin_and_preserves_quote_and_retry(music, offer, 
     catalogue = client.get(url(music, "staff_lesson_trials"))
     assert catalogue.status_code == 200
     assert catalogue.context["booking_base"] == "scheduling/appointments/admin_base.html"
-    assert b'class="dash-header' in catalogue.content
+    assert b'<header class="pt-appbar' in catalogue.content
     assert b'Local booking preview' not in catalogue.content
     route = url(music, "staff_lesson_trial_book", public_id=offer.public_id)
     page = client.get(route)

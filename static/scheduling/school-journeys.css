@@ -58,9 +58,11 @@ html:has(.school-shell) { scrollbar-gutter: stable; }
 .school-public h1 { font-size: 28px; line-height: 1.2; margin: 0; letter-spacing: 0; }
 .school-public h2 { font-size: 20px; line-height: 1.3; margin: 0; letter-spacing: 0; }
 .school-public h3 { font-size: 16px; line-height: 1.4; margin: 0; letter-spacing: 0; }
-.school-public p { margin: 6px 0; }
-.school-public a { color: var(--journey-accent); text-underline-offset: 3px; }
-.school-journeys a:focus-visible, .school-journeys button:focus-visible, .school-journeys input:focus-visible, .school-journeys select:focus-visible, .school-journeys summary:focus-visible { outline: 3px solid var(--journey-accent); outline-offset: 3px; }
+/* Element rules below carry :where(:not(pt-…)): they keep off Pontora components (AppHeader, alerts,
+   CustomerHeader) without changing their own specificity. The file goes in the step 6 cleanup. */
+.school-public p:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { margin: 6px 0; }
+.school-public a:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { color: var(--journey-accent); text-underline-offset: 3px; }
+.school-journeys a:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)):focus-visible, .school-journeys button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)):focus-visible, .school-journeys input:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)):focus-visible, .school-journeys select:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)):focus-visible, .school-journeys summary:focus-visible { outline: 3px solid var(--journey-accent); outline-offset: 3px; }
 .journey-heading, .journey-actions, .journey-section-links, .journey-pagination { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
 .journey-heading { justify-content: space-between; margin-bottom: 20px; }
 .journey-heading > *, .journey-actions > *, .journey-records li > *, .journey-agenda-row > * { min-width: 0; max-width: 100%; }
@@ -89,9 +91,6 @@ html:has(.school-shell) { scrollbar-gutter: stable; }
 .journey-pagination { justify-content: flex-end; margin-top: 16px; }
 .journey-pagination a { padding: 8px 12px; }
 .school-public { margin: 0; background: #fff; font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
-.journey-public-header { padding: 20px 24px; border-bottom: 1px solid var(--journey-line); display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
-.journey-brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; min-width: 0; min-height: 44px; text-decoration: none; }
-.journey-brand img { object-fit: contain; flex: 0 0 44px; }
 .school-public main { max-width: 1120px; padding: 32px 24px; margin: 0 auto; }
 .journey-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 32px; }
 .journey-choices > li { border-top: 3px solid var(--journey-line); padding: 24px 0; display: flex; align-items: start; flex-direction: column; gap: 20px; }
@@ -105,7 +104,6 @@ html:has(.school-shell) { scrollbar-gutter: stable; }
 }
 @media (max-width: 600px) {
   .school-public h1 { font-size: 25px; }
-  .journey-public-header { padding: 16px; }
   .school-public main { padding: 24px 16px; }
   .journey-records > li > div:first-child { flex-basis: 100%; }
   .journey-filters > div { flex-basis: 100%; }

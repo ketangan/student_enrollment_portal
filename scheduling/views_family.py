@@ -13,6 +13,8 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_ratelimit.decorators import ratelimit
 
+from core import csp
+
 from .credits import credit_query
 from .family_access import (InviteForm, RevokeForm, authorized_students, close_family_access,
     family_grant, issue_invitation, public_profile, redeem_invitation, revoke_access)
@@ -37,13 +39,16 @@ def private_page(view=None, *, email_preview=False, stripe_checkout=False):
         # in a stripped URL fragment and a protected POST, never in a request URL.
         response["Referrer-Policy"] = "same-origin"
         response["X-Robots-Tag"] = "noindex, nofollow, noarchive"
-        response["Content-Security-Policy"] = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        form_action = "form-action 'self'"
         if stripe_checkout and response.status_code != 404:
             # Browsers also apply form-action to the server's checkout redirect.
-            response["Content-Security-Policy"] += " https://checkout.stripe.com"
+            form_action += " https://checkout.stripe.com"
+        policy = f"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; {form_action}"
         if email_preview:
             # Email layout uses inline styles inside a script-disabled sandboxed frame.
-            response["Content-Security-Policy"] += "; style-src-attr 'unsafe-inline'"
+            policy += "; style-src-attr 'unsafe-inline'"
+        # The school's logo origin and brand <style> are admitted exactly as rendered (core.csp).
+        response["Content-Security-Policy"] = csp.extend(policy, request)
         return response
     return wrapped
 

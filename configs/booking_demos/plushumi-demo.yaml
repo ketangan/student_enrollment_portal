@@ -2,6 +2,7 @@ name: The Plushie Workshop
 owner: plushie_admin
 customer_demo_path: /demo/plushumi/integrations/
 admin_branding: true
+logo_backdrop: "#202020"  # the logo is white; the staff header is white
 logo: /static/demo/plushumi/assets/logo.png
 photo: /static/demo/plushumi/assets/workshop.jpg
 design_image: ''

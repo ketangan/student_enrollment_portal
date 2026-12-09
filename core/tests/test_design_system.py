@@ -171,7 +171,7 @@ def test_asset_tags_link_the_design_system():
 
 
 def test_brand_tag_emits_validated_style_only_when_configured():
-    assert render("{% pontora_brand school %}", school=PLUSHIE).startswith("<style>:root{--pt-brand:#ff8a92;")
+    assert render("{% pontora_brand school %}", school=PLUSHIE).startswith("<style data-pontora>:root{--pt-brand:#ff8a92;")
     assert render("{% pontora_brand school %}", school=None) == ""
 
 
@@ -391,3 +391,16 @@ def test_audit_creates_then_enforces_then_tightens(tmp_path, monkeypatch):
         call_command("design_system", "audit")
     call_command("design_system", "audit", "--tighten")
     assert json.loads(audit.BASELINE.read_text())["counts"] == {"inline_style": {"a.html": 1}}
+
+
+def test_self_contained_partials_are_always_included_with_only():
+    """ui/alert.html and ui/badge.html take every input as a parameter. Without `only`, a page's own
+    variables leak in: Django's password-reset view's `title` became an alert's heading."""
+    include = re.compile(r"""\{%\s*include\s+["']ui/(?:alert|badge)\.html["']((?:(?!%\}).)*)%\}""", re.S)
+    missing = []
+    for path in (Path(settings.BASE_DIR) / "templates").rglob("*.html"):
+        for match in include.finditer(path.read_text()):
+            if not match[1].rstrip().endswith(" only"):
+                missing.append(f"{path.relative_to(settings.BASE_DIR)}: {match[0][:80]}")
+    assert not missing, "\n".join(missing)
+

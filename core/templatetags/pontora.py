@@ -4,8 +4,14 @@
     {% pontora_tokens %}            <link> to static/pontora/tokens.css
     {% pontora_components %}        <link> to static/pontora/components.css
     {% pontora_brand school %}      <style> with the school's validated brand values (YAML)
+    {% brand_style brand %}         the same, for a Brand already loaded (customer_presentation)
+    {% pt_backdrop_style "#202020" %} <style> giving .pt-appbar__backdrop a validated colour
+    {% pt_image_src url %}          the URL, recorded so a strict page admits its origin
     {% pt_icon "trash-2" %}         inline Lucide icon; size="sm" for 16px
     {% pt_dialog "id" title="Edit guest" danger=False %} body {% pt_dialog_footer %} buttons {% endpt_dialog %}
+    {% pt_capture as home_url %}{% block public_home %}...{% endblock %}{% endpt_capture %}
+                                    renders its body once into a variable (a child template's block
+                                    can then feed an included component)
 """
 import re
 from functools import lru_cache
@@ -18,6 +24,7 @@ from django.templatetags.static import static
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
+from core import csp
 from core.design_system import brand
 
 register = template.Library()
@@ -35,11 +42,40 @@ def pontora_components():
     return format_html('<link rel="stylesheet" href="{}">', static("pontora/components.css"))
 
 
-@register.simple_tag
-def pontora_brand(school):
-    css = brand.for_school(school).css()
+def _style(context, css):
+    """A <style> element whose exact text a strict page policy admits (core.csp)."""
+    if not css:
+        return ""
+    csp.record_style(context.get("request"), css)
+    # data-pontora marks the design system's own styles (the capture's styleLeaks check reads them).
+    return mark_safe(f"<style data-pontora>{css}</style>")
+
+
+@register.simple_tag(takes_context=True)
+def pontora_brand(context, school):
+    return brand_style(context, brand.for_school(school))
+
+
+@register.simple_tag(takes_context=True)
+def brand_style(context, value):
+    """<style> for an already-loaded Brand: {% brand_style shell.brand %}."""
     # Safe: brand.parse admits only #rrggbb colours, plain font stacks and static URLs.
-    return mark_safe(f"<style>{css}</style>") if css else ""
+    return _style(context, value.css() if isinstance(value, brand.Brand) else "")
+
+
+@register.simple_tag(takes_context=True)
+def pt_backdrop_style(context, colour):
+    """Dark backdrop behind a light logo in the AppHeader; ignored unless #rrggbb."""
+    if not (isinstance(colour, str) and brand.HEX.match(colour)):
+        return ""
+    return _style(context, f".pt-appbar__backdrop{{background-color:{colour.lower()}}}")
+
+
+@register.simple_tag(takes_context=True)
+def pt_image_src(context, url):
+    """The image URL (escaped by the template), its origin recorded for a strict page policy."""
+    csp.record_image(context.get("request"), url)
+    return url or ""
 
 
 @lru_cache
@@ -85,3 +121,23 @@ def pt_dialog(parser, token):
         footer = parser.parse(("endpt_dialog",))
         parser.delete_first_token()
     return DialogNode(dialog_id, options, body, footer)
+
+
+class CaptureNode(template.Node):
+    def __init__(self, nodelist, name):
+        self.nodelist, self.name = nodelist, name
+
+    def render(self, context):
+        # Rendered template output is already escaped; keep it safe so it is not escaped twice.
+        context[self.name] = mark_safe(self.nodelist.render(context).strip())
+        return ""
+
+
+@register.tag
+def pt_capture(parser, token):
+    bits = token.split_contents()
+    if len(bits) != 3 or bits[1] != "as":
+        raise template.TemplateSyntaxError("pt_capture needs: {% pt_capture as name %}")
+    nodelist = parser.parse(("endpt_capture",))
+    parser.delete_first_token()
+    return CaptureNode(nodelist, bits[2])

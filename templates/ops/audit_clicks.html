@@ -77,7 +77,7 @@
             <th scope="row">{{ row.school_name|default:"—" }}{% if row.lead_id %}<span class="pt-cell-sub pt-mono">{{ row.lead_id }}</span>{% endif %}</th>
             <td>{% if row.website %}<a class="pt-link" href="{{ row.website }}" target="_blank" rel="noopener">{{ row.website }}</a>{% else %}—{% endif %}</td>
             <td class="pt-mono">{{ row.path|default:"—" }}</td>
-            <td>{% if row.gesture_type %}{% include "ui/badge.html" with label=row.gesture_type %}{% else %}—{% endif %}</td>
+            <td>{% if row.gesture_type %}{% include "ui/badge.html" with label=row.gesture_type only %}{% else %}—{% endif %}</td>
             <td>{{ row.utm_campaign|default:"—" }}{% if row.utm_source or row.utm_medium %}<span class="pt-cell-sub">{{ row.utm_source }}{% if row.utm_source and row.utm_medium %} / {% endif %}{{ row.utm_medium }}</span>{% endif %}</td>
             <td>{{ row.tracking_kind|default:"—" }}</td>
           </tr>

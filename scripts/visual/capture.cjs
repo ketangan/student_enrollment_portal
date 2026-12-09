@@ -147,6 +147,86 @@ function inspectDOM() {
   };
 }
 
+// Legacy CSS leaking into Pontora shell components (AppHeader, notices, alerts, CustomerHeader,
+// footer). Each shell root is cloned into a blank same-origin frame that loads only the Pontora
+// stylesheets and the page's brand variables; any computed style that differs from the page's is
+// a rule from elsewhere reaching the component. Read-only: the frame is removed afterwards.
+const SHELL_ROOTS = ".pt-skip-link,.pt-appbar,.pt-notices,.pt-alert,.pt-brandbar,.pt-footer";
+const SHELL_PROPS = [
+  "color", "background-color", "font-family", "font-size", "font-weight", "font-style",
+  "line-height", "letter-spacing", "text-transform", "text-decoration-line", "text-align",
+  "padding-top", "padding-right", "padding-bottom", "padding-left",
+  "margin-top", "margin-right", "margin-bottom", "margin-left",
+  "border-top-width", "border-top-style", "border-top-color", "border-right-width",
+  "border-bottom-width", "border-bottom-color", "border-left-width", "border-top-left-radius",
+  "box-shadow", "min-height", "box-sizing", "display", "opacity", "white-space", "list-style-type",
+];
+async function shellStyleLeaks(limit = 200) {
+  const roots = [...document.querySelectorAll(SHELL_ROOTS)].filter(
+    (el) => !el.parentElement.closest(SHELL_ROOTS),
+  );
+  if (!roots.length) return [];
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = `position:fixed;left:-20000px;top:0;border:0;width:${innerWidth}px;height:${innerHeight}px`;
+  document.body.appendChild(frame);
+  try {
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write("<!doctype html><html><head></head><body></body></html>"); // standards mode, as the page
+    doc.close();
+    const loads = [...document.querySelectorAll('link[rel="stylesheet"]')]
+      .filter((link) => /\/static\/pontora\//.test(link.href))
+      .map((link) => new Promise((resolve) => {
+        const copy = doc.createElement("link");
+        copy.rel = "stylesheet";
+        copy.href = link.href;
+        copy.onload = copy.onerror = resolve;
+        doc.head.appendChild(copy);
+      }));
+    await Promise.all(loads);
+    // The design system's own <style> elements (brand values, logo backdrop) carry data-pontora;
+    // copied through CSSOM because CSP may forbid inline styles.
+    const brand = [...document.querySelectorAll("style[data-pontora]")]
+      .map((style) => style.textContent).join("\n");
+    const sheet = new frame.contentWindow.CSSStyleSheet();
+    sheet.replaceSync("body{margin:0}" + brand);
+    doc.adoptedStyleSheets = [sheet];
+    const pairs = roots.map((root) => {
+      const clone = doc.importNode(root, true);
+      doc.body.appendChild(clone);
+      return [root, clone];
+    });
+    await doc.fonts.ready;
+    const label = (el) => el.tagName.toLowerCase() + [...el.classList].map((c) => "." + c).join("");
+    const leaks = [];
+    for (const [root, clone] of pairs) {
+      const page = [root, ...root.querySelectorAll("*")];
+      const clean = [clone, ...clone.querySelectorAll("*")];
+      page.forEach((el, index) => {
+        if (el.matches('input[type="hidden"]')) return; // never rendered
+        // The pointer rests on the control a capture just clicked; the clean copy is not hovered.
+        if (el.closest("a:hover, button:hover")) return;
+        const a = getComputedStyle(el);
+        const b = frame.contentWindow.getComputedStyle(clean[index]);
+        const props = el instanceof SVGElement || el.tagName === "IMG"
+          ? [...SHELL_PROPS, "width", "height"] : SHELL_PROPS;
+        for (const prop of props) {
+          const before = b.getPropertyValue(prop);
+          const after = a.getPropertyValue(prop);
+          // min-height auto and 0 are the same size; which one a box reports depends on its parent.
+          const same = before === after || (prop === "min-height" && [before, after].every((v) => v === "auto" || v === "0px"));
+          if (!same && leaks.length < limit)
+            leaks.push({ root: label(root), element: label(el), prop, expected: before, actual: after });
+        }
+      });
+    }
+    return leaks;
+  } finally {
+    frame.remove();
+  }
+}
+
 function compareControls(a, b) {
   const key = (c) => `${c.tag}:${c.name}`;
   const index = (items) => {
@@ -195,4 +275,4 @@ function compareControls(a, b) {
   return changes;
 }
 // Also injected into pages as a classic script, where `module` does not exist.
-if (typeof module !== "undefined") module.exports = { inspectDOM, compareControls };
+if (typeof module !== "undefined") module.exports = { inspectDOM, compareControls, shellStyleLeaks };

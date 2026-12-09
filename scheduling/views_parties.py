@@ -196,11 +196,11 @@ def party_inquiry(request, school_slug, pk=None):
     require_capability(profile, "parties")
     policy = party_policy(profile.school)
     packages_only = policy["packages_only"]
-    from .customer_experience import customer_copy
+    from .customer_experience import customer_copy, customer_logo
     copy = customer_copy(profile.school)
     customer_template = "scheduling/party_experience.html" if packages_only else "scheduling/party_inquiry.html"
     presentation = {"party_experience": packages_only, "step": 1,
-                    "demo": {"name": str(profile.school), "logo": copy.get("logo") or profile.school.logo_url,
+                    "demo": {"name": str(profile.school), "logo": customer_logo(profile.school, copy),
                              "photo": copy.get("photo", "")}}
     offerings = Offering.objects.filter(location__profile=profile, is_published=True,
         accepts_party_requests=True, visit_program__isnull=True).select_related("location").order_by("location__name", "name", "pk")

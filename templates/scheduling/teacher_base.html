@@ -1,4 +1,4 @@
-{% load static account_menu %}
+{% load static pontora %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,27 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ staff_terms.singular }} schedule{% endblock %} | {{ business }}</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
+  {% pontora_tokens %}{% pontora_components %}
   <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261115-select-controls">
   <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261115-select-controls">
   <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261129-shared-settings">
   <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261129-settings-review">
   <link rel="stylesheet" href="{% static 'scheduling/teacher-workspace.css' %}">
+  <script defer src="{% static 'pontora/disclosure.js' %}"></script>
 </head>
 <body class="dash-body booking-admin teacher-workspace">
-  <a class="skip-link" href="#content">Skip to content</a>
-  <header class="dash-header">
-    <div class="dash-header-left">
-      {% if business.logo_url %}<img src="{{ business.logo_url }}" alt="" class="dash-logo">{% endif %}
-      <div><div class="dash-school-name">{{ business }}</div><p class="muted teacher-name">{{ teacher.name }}</p></div>
-    </div>
-    <nav class="dash-nav" aria-label="{{ staff_terms.singular }}">
-      <a class="dash-nav-link{% if teacher_active == 'schedule' %} dash-nav-link--active{% endif %}" href="{% url 'scheduling:teacher_schedule' school_slug=business.slug %}"{% if teacher_active == 'schedule' %} aria-current="page"{% endif %}>My schedule</a>
-      <a class="dash-nav-link{% if teacher_active == 'availability' %} dash-nav-link--active{% endif %}" href="{% url 'scheduling:teacher_availability' school_slug=business.slug %}"{% if teacher_active == 'availability' %} aria-current="page"{% endif %}>My availability</a>
-    </nav>
-    <div class="dash-header-right">{% with business=None school=None %}{% account_menu %}{% endwith %}</div>
-  </header>
+  <a class="pt-skip-link" href="#content">Skip to content</a>
+  {% url 'scheduling:teacher_schedule' school_slug=business.slug as teacher_home %}
+  {% include "ui/app_header.html" with home_url=teacher_home name=business.display_name logo_url=business.logo_url subtitle=teacher.name nav_template="scheduling/teacher_nav_links.html" nav_id="teacher-nav" nav_label=staff_terms.singular account_plain=True %}
   <main class="dash-main" id="content">
-    {% for message in messages %}<div class="notice {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>{% endfor %}
+    {% include "ui/messages.html" %}
     {% block content %}{% endblock %}
   </main>
 </body>

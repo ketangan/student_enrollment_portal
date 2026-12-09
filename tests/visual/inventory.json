@@ -629,6 +629,354 @@
       "fixtureState": [
         "baselines-empty"
       ]
+    },
+    {
+      "id": "shell-admin-dashboard",
+      "title": "Shell / Enrollment admin",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "owner, enrollment-only school, default settings",
+      "fixture": "shell",
+      "signedIn": "owner"
+    },
+    {
+      "id": "shell-admin-account-menu",
+      "title": "Shell / Enrollment admin account menu",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "account menu open",
+      "fixture": "shell",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": "#user-menu-btn"
+        }
+      ]
+    },
+    {
+      "id": "shell-admin-phone-nav",
+      "title": "Shell / Enrollment admin phone navigation",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "phone navigation open",
+      "fixture": "shell",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": "#mobile-nav-btn"
+        }
+      ],
+      "viewports": [
+        "phone"
+      ]
+    },
+    {
+      "id": "shell-admin-viewer",
+      "title": "Shell / Enrollment admin as viewer",
+      "path": "/schools/{enroll}/admin/submissions/",
+      "role": "staff",
+      "state": "viewer: no settings link",
+      "fixture": "shell",
+      "signedIn": "viewer"
+    },
+    {
+      "id": "shell-admin-superuser-menu",
+      "title": "Shell / Enrollment admin superuser menu",
+      "path": "/schools/{enroll}/admin/",
+      "role": "operator",
+      "state": "superuser account menu with Ops and Django admin links",
+      "fixture": "shell",
+      "signedIn": "superuser",
+      "actions": [
+        {
+          "click": "#user-menu-btn"
+        }
+      ]
+    },
+    {
+      "id": "shell-admin-messages",
+      "title": "Shell / Enrollment admin messages",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "success, info, warning and error messages",
+      "fixture": "shell",
+      "signedIn": "owner",
+      "fixtureState": [
+        "messages"
+      ]
+    },
+    {
+      "id": "shell-admin-settings",
+      "title": "Shell / Enrollment settings",
+      "path": "/schools/{enroll}/admin/settings/",
+      "role": "staff",
+      "state": "shared settings shell",
+      "fixture": "shell",
+      "signedIn": "owner"
+    },
+    {
+      "id": "shell-admin-billing",
+      "title": "Shell / Enrollment billing",
+      "path": "/schools/{enroll}/admin/billing/",
+      "role": "staff",
+      "state": "billing shell",
+      "fixture": "shell",
+      "signedIn": "owner"
+    },
+    {
+      "id": "shell-admin-trial",
+      "title": "Shell / Trial ending banner",
+      "path": "/schools/{trial}/admin/",
+      "role": "staff",
+      "state": "trial ends in 3 days, no logo",
+      "fixture": "shell",
+      "signedIn": "trial_owner"
+    },
+    {
+      "id": "shell-admin-overdue",
+      "title": "Shell / Payment overdue banner",
+      "path": "/schools/{overdue}/admin/",
+      "role": "staff",
+      "state": "failed renewal inside its grace period",
+      "fixture": "shell",
+      "signedIn": "overdue_owner"
+    },
+    {
+      "id": "shell-admin-demo-session",
+      "title": "Shell / Demo session banner",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "opened from a demo link",
+      "fixture": "shell",
+      "signedIn": "owner",
+      "fixtureState": [
+        "demo-session"
+      ]
+    },
+    {
+      "id": "shell-admin-school-layout",
+      "title": "Shell / School-layout enrollment admin",
+      "path": "/schools/{school}/admin/",
+      "role": "staff",
+      "state": "simplified school with scheduling",
+      "fixture": "shell",
+      "signedIn": "school_owner"
+    },
+    {
+      "id": "shell-school-schedule",
+      "title": "Shell / School schedule",
+      "path": "/bookings/{school}/school/schedule/",
+      "role": "staff",
+      "state": "school-layout scheduling shell",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "shell-school-schedule-messages",
+      "title": "Shell / School schedule messages",
+      "path": "/bookings/{school}/school/schedule/",
+      "role": "staff",
+      "state": "messages in the scheduling shell",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "fixtureState": [
+        "messages"
+      ]
+    },
+    {
+      "id": "shell-bookings-workspace",
+      "title": "Shell / Bookings admin",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "branded bookings admin with two locations",
+      "fixture": "shell",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "shell-bookings-account-menu",
+      "title": "Shell / Bookings admin account menu",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "account menu open",
+      "fixture": "shell",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#user-menu-btn"
+        }
+      ]
+    },
+    {
+      "id": "shell-bookings-phone-nav",
+      "title": "Shell / Bookings admin phone navigation",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "phone navigation open",
+      "fixture": "shell",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#booking-nav-toggle"
+        }
+      ],
+      "viewports": [
+        "phone"
+      ]
+    },
+    {
+      "id": "shell-bookings-settings",
+      "title": "Shell / Bookings settings",
+      "path": "/bookings/{bookings}/settings/email/",
+      "role": "staff",
+      "state": "settings inside the bookings shell",
+      "fixture": "shell",
+      "signedIn": "bookings_owner"
+    },
+    {
+      "id": "shell-teacher",
+      "title": "Shell / Teacher schedule",
+      "path": "/bookings/{school}/teacher/",
+      "role": "teacher",
+      "state": "teacher's own schedule",
+      "fixture": "shell",
+      "signedIn": "teacher"
+    },
+    {
+      "id": "shell-public-schedule",
+      "title": "Shell / Public workshop schedule",
+      "path": "/bookings/{bookings}/schedule/",
+      "role": "public",
+      "state": "school brand bar (brand colour, logo) and Powered by Pontora footer",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-party-inquiry",
+      "title": "Shell / Party inquiry",
+      "path": "/bookings/{bookings}/party/",
+      "role": "public",
+      "state": "party inquiry form; brand bar logo links to parties",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-school-public",
+      "title": "Shell / School public page",
+      "path": "/bookings/{school}/school/",
+      "role": "public",
+      "state": "plain white bar (no brand colour) with school logo and public links",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-school-classes",
+      "title": "Shell / Classes and programs",
+      "path": "/bookings/{school}/classes/",
+      "role": "public",
+      "state": "classes page",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-lesson-trials",
+      "title": "Shell / Trial lessons",
+      "path": "/bookings/{school}/trials/",
+      "role": "public",
+      "state": "trial lesson booking in the plain school bar",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-family-entry",
+      "title": "Shell / Family schedule access",
+      "path": "/bookings/{school}/family/access/",
+      "role": "public",
+      "state": "family access form; school logo admitted by the strict private-page policy",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-experience-start",
+      "title": "Shell / Booking flow start",
+      "path": "/bookings/{bookings}/experience/",
+      "role": "public",
+      "state": "branded booking header and footer",
+      "fixture": "shell",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "shell-login",
+      "title": "Shell / Sign in",
+      "path": "/login/",
+      "role": "public",
+      "state": "sign-in form",
+      "fixture": "shell",
+      "signInPage": true
+    },
+    {
+      "id": "shell-login-error",
+      "title": "Shell / Sign in error",
+      "path": "/login/",
+      "role": "public",
+      "state": "empty submission error",
+      "fixture": "shell",
+      "signInPage": true,
+      "actions": [
+        {
+          "submitInvalid": "button[type=\"submit\"]"
+        }
+      ]
+    },
+    {
+      "id": "shell-password-reset",
+      "title": "Shell / Password reset",
+      "path": "/password-reset/",
+      "role": "public",
+      "state": "request form",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-password-reset-sent",
+      "title": "Shell / Password reset sent",
+      "path": "/password-reset/sent/",
+      "role": "public",
+      "state": "confirmation",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-password-reset-confirm",
+      "title": "Shell / Choose a new password",
+      "path": "/password-reset/confirm/{uid}/{token}/",
+      "role": "public",
+      "state": "valid link: new password form",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-password-reset-invalid",
+      "title": "Shell / Password reset link invalid",
+      "path": "/password-reset/confirm/{uid}/expired-token/",
+      "role": "public",
+      "state": "invalid or used link",
+      "fixture": "shell"
+    },
+    {
+      "id": "shell-password-reset-complete",
+      "title": "Shell / Password reset complete",
+      "path": "/password-reset/complete/",
+      "role": "public",
+      "state": "done",
+      "fixture": "shell"
     }
   ]
 }

@@ -1,0 +1,33 @@
+{% load pontora account_menu %}{% comment %}
+AppHeader: the single staff top bar (Ops, school admin, bookings, teacher). Include with:
+  home_url, name; optional logo_url (shown beside the name), logo_only (a logo that already shows
+  the name, e.g. a branded demo: the name becomes its alt text), logo_backdrop (true when a light logo
+  needs the dark backdrop that the page head sets with {% pt_backdrop_style colour %}), subtitle; nav_template (links using pt-appbar__link), nav_id, nav_label;
+  menu_id (the phone navigation button's id); wide_nav (collapse the links below 1180px).
+The location filter renders from dashboard_location_form when the page provides one.
+{% endcomment %}{% with has_filter=dashboard_location_form.show_location_filter %}
+<header class="pt-appbar{% if wide_nav %} pt-appbar--wide-nav{% endif %}{% if has_filter %} pt-appbar--filter{% endif %}">
+  <a class="pt-appbar__brand" href="{{ home_url }}">
+    {% if logo_url %}<img src="{% pt_image_src logo_url %}" alt="{% if logo_only %}{{ name }}{% endif %}"{% if logo_backdrop %} class="pt-appbar__backdrop"{% endif %}>{% endif %}
+    {% if not logo_only %}<span class="pt-appbar__name"><span>{{ name }}</span>{% if subtitle %}<span class="pt-caption">{{ subtitle }}</span>{% endif %}</span>{% endif %}
+  </a>
+  {% if nav_template %}
+  <nav class="pt-appbar__nav" id="{{ nav_id }}" aria-label="{{ nav_label }}" data-pt-dismiss>{% include nav_template %}</nav>
+  {% endif %}
+  <div class="pt-appbar__end">
+    {% if dashboard_location_form %}
+    <form method="get" action="{{ location_action }}" class="pt-appbar__filter" id="dashboard-location-filter">
+      {% for key, value in location_query_fields %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      {% if has_filter %}<label class="pt-sr-only" for="{{ dashboard_location_form.location.id_for_label }}">Location</label>{% endif %}
+      {{ dashboard_location_form.location }}
+      {% if has_filter %}<noscript><button type="submit" class="pt-btn pt-btn--secondary pt-btn--sm">Apply</button></noscript>{% endif %}
+    </form>
+    {% endif %}
+    {% if nav_template %}
+    <button id="{{ menu_id|default:'mobile-nav-btn' }}" class="pt-icon-btn pt-appbar__menu" type="button" data-pt-toggle="{{ nav_id }}"
+            aria-controls="{{ nav_id }}" aria-expanded="false" aria-label="Open navigation">{% pt_icon "menu" %}</button>
+    {% endif %}
+    {% account_menu %}
+  </div>
+</header>
+{% endwith %}

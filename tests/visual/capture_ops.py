@@ -9,24 +9,19 @@ Determinism: fixed seed (ops_fixture), Django clock frozen at FIXED_NOW, browser
 frozen at the same instant, fixed sequences, fake public hosts in rendered URLs, and
 stubbed GitHub, Google Sheets and local report sources. Nothing leaves the machine.
 """
-import fcntl
 import json
 import os
 from pathlib import Path
 from unittest import mock
-from urllib.parse import urlsplit
 
 import pytest
 from django.core.management import call_command
 from django.db import connection
 from django.test import Client
 
+from fixture_capture import capture_screens, regression_lock, selected_screens  # noqa: F401 (fixture)
 from ops_fixture import FIXED_NOW, seed
-from testing.browser import drain_server_requests
 
-ROOT = Path(__file__).resolve().parents[2]
-INVENTORY = json.loads((ROOT / "tests/visual/inventory.json").read_text())
-AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]
 MOCK_SOURCE = '''"""Fixture copy of the mock page generator."""
 
 
@@ -51,18 +46,6 @@ pytestmark = [
     pytest.mark.skipif(not os.environ.get("PONTORA_VISUAL_OUTPUT"),
                        reason="Run through scripts/visual_compare.cjs --fixture ops"),
 ]
-
-
-@pytest.fixture
-def regression_lock():
-    path = ROOT / "test-results/regression.lock"
-    path.parent.mkdir(exist_ok=True)
-    with path.open("w") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            pytest.fail("A regression run is using the test database. Capture after it finishes.")
-        yield
 
 
 def sample_report(folder):
@@ -107,105 +90,10 @@ def fixture_patches(state, baselines):
     ]
 
 
-def run_actions(page, actions):
-    for action in actions:
-        if "click" in action:
-            target = page.locator(action["click"]).first
-            # Click actions only reveal UI (menus, dialogs, details); they never submit or navigate.
-            if target.evaluate("el => el.tagName === 'A' || el.type === 'submit' || !!el.closest('a')"):
-                raise ValueError(f"Refusing to click a link or submit button: {action['click']}")
-            target.click()
-        elif "submitInvalid" in action:
-            button = page.locator(action["submitInvalid"]).first
-            # Error states only: submit the page's own form without filling it in.
-            target = button.evaluate("b => b.form && new URL(b.form.action, location.href).pathname")
-            if target != urlsplit(page.url).path:
-                raise ValueError(f"Refusing to submit a form that posts elsewhere: {target}")
-            # Skip browser validation so the server-side error state renders.
-            page.evaluate("document.querySelectorAll('form').forEach(form => form.noValidate = true)")
-            with page.expect_navigation(wait_until="networkidle"):
-                button.click()
-        else:
-            raise ValueError(f"Unknown capture action: {action}")
-    page.wait_for_load_state("networkidle")
-
-
-def accessibility(page):
-    page.add_script_tag(path=str(ROOT / "node_modules/axe-core/axe.min.js"))
-    return page.evaluate("""async tags => {
-        const result = await axe.run(document, {runOnly: {type: 'tag', values: tags}});
-        return result.violations.map(v => ({id: v.id, impact: v.impact, help: v.help,
-            nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map(n => n.target.join(' '))}));
-    }""", AXE_TAGS)
-
-
-def capture(browser, live_server, session, screen, viewport_name, placeholders, output, label):
-    phone = viewport_name == "phone"
-    viewport = INVENTORY["viewports"][viewport_name]
-    stem = f"{screen['id']}-{viewport_name}-{label}"
-    context = browser.new_context(
-        viewport=viewport, device_scale_factor=1, is_mobile=phone, has_touch=phone,
-        color_scheme="light", locale="en-US", timezone_id="America/Los_Angeles", reduced_motion="reduce")
-    origin = urlsplit(live_server.url).netloc
-    blocked, errors = set(), []
-
-    def guard(route):
-        if urlsplit(route.request.url).netloc == origin:
-            return route.continue_()
-        blocked.add(urlsplit(route.request.url).netloc)
-        return route.abort()
-
-    context.route("**/*", guard)
-    context.add_cookies([{"name": "sessionid", "value": session, "url": live_server.url}])
-    context.clock.set_fixed_time(FIXED_NOW)
-    page = context.new_page()
-    page.set_default_timeout(15000)
-    page.on("pageerror", lambda error: errors.append(f"JavaScript error: {error}"))
-    # axe-core re-fetches stylesheets and resolves @import against the page URL, so
-    # its requests are kept apart from the page's own (auditor, not application).
-    phase = {"requests": errors}
-    page.on("response", lambda response: phase["requests"].append(
-        f"HTTP {response.status} {urlsplit(response.url).path}"
-        f" (from {urlsplit(response.request.headers.get('referer', '')).path or 'unknown'})")
-        if response.status >= 400 and urlsplit(response.url).netloc == origin else None)
-    record = {"environment": label, "screen": screen["id"], "viewportName": viewport_name,
-              "role": screen["role"], "roleVerified": True, "fixture": screen["fixture"]}
-    try:
-        response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
-        run_actions(page, screen.get("actions", []))
-        page.evaluate("document.fonts.ready")
-        page.add_script_tag(path=str(ROOT / "scripts/visual/capture.cjs"))
-        data = page.evaluate("inspectDOM()")
-        # Mobile emulation widens the layout viewport to fit wide content, so
-        # innerWidth cannot reveal overflow; measure against the requested width.
-        data["documentWidth"] = page.evaluate("document.documentElement.scrollWidth")
-        data["overflow"] = data["documentWidth"] > viewport["width"]
-        page.screenshot(path=str(output / f"{stem}.jpg"), type="jpeg", quality=85, full_page=True,
-                        animations="disabled", caret="hide")
-        phase["requests"] = auditor = []
-        violations = accessibility(page)
-        health = ("failed" if response.status >= 400 or data["errorPage"] or errors
-                  else "inaccessible" if data["login"] else "captured")
-        record.update(data, health=health, errors=errors, httpStatus=response.status, image=f"{stem}.jpg",
-                      url=urlsplit(page.url).path + ("?" + urlsplit(page.url).query if urlsplit(page.url).query else ""),
-                      accessibility=violations, auditorRequests=auditor, blockedHosts=sorted(blocked))
-    except Exception as error:  # Recorded as a failed capture; never an invented match.
-        record.update(health="failed", controls=[], reason=f"{type(error).__name__}: {error}"[:500], errors=errors)
-    finally:
-        context.close()
-    (output / f"{stem}.json").write_text(json.dumps(record, indent=2))
-    return record
-
-
 def test_capture_ops(regression_lock, live_server, settings, browser_endpoint, tmp_path):
-    from playwright.sync_api import sync_playwright
-
     output = Path(os.environ["PONTORA_VISUAL_OUTPUT"])
     label = os.environ["PONTORA_VISUAL_LABEL"]
-    wanted = {name for name in os.environ.get("PONTORA_VISUAL_SCREENS", "").split(",") if name}
-    screens = [screen for screen in INVENTORY["screens"] if screen.get("fixture") == "ops"
-               and (not wanted or screen["id"] in wanted)]
-    assert screens, "No Ops fixture screens selected"
+    screens = selected_screens("ops")
     output.mkdir(parents=True, exist_ok=True)
 
     settings.DEBUG = True
@@ -231,22 +119,15 @@ def test_capture_ops(regression_lock, live_server, settings, browser_endpoint, t
         placeholders = seed()
         client = Client()
         client.force_login(placeholders.pop("signed_in"))
-        session = client.cookies["sessionid"].value
-        results = []
-        with drain_server_requests(live_server.url), sync_playwright() as playwright:
-            browser = playwright.chromium.connect(browser_endpoint)
-            try:
-                for screen in screens:
-                    state.clear()
-                    state.update({key: True for key in screen.get("fixtureState", [])})
-                    for viewport_name in screen.get("viewports", ["desktop", "phone"]):
-                        results.append(capture(browser, live_server, session, screen, viewport_name,
-                                               placeholders, output, label))
-            finally:
-                browser.close()
+        session = [("sessionid", client.cookies["sessionid"].value)]
+
+        def prepare(screen):
+            state.clear()
+            state.update({key: True for key in screen.get("fixtureState", [])})
+            return session
+
+        capture_screens(screens=screens, live_server=live_server, browser_endpoint=browser_endpoint,
+                        placeholders=placeholders, output=output, label=label, now=FIXED_NOW, prepare=prepare)
     finally:
         for patch in reversed(patches):
             patch.stop()
-    failed = [f"{r['screen']}/{r['viewportName']}: {r.get('reason') or r.get('errors')}"
-              for r in results if r["health"] != "captured"]
-    assert not failed, failed

@@ -6,9 +6,9 @@ register = template.Library()
 
 
 @register.simple_tag
-def customer_booking_copy(school):
-    from scheduling.customer_experience import customer_copy
-    return customer_copy(school)
+def customer_presentation(school):
+    from scheduling.customer_experience import presentation
+    return presentation(school)
 
 
 @register.inclusion_tag("scheduling/booking_policies.html")

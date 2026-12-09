@@ -16,27 +16,17 @@
 .booking-admin .booking-row-icon {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;min-height:44px;padding:10px;}
 .booking-admin .booking-row-icon svg {width:18px;height:18px;}
 .booking-admin main { box-sizing: content-box; max-width: 1200px; padding: 28px 24px 60px; }
-.booking-admin a { color: var(--dash-primary); }
+/* Element rules below carry :where(:not(pt-…)): they keep off Pontora components (AppHeader, alerts,
+   CustomerHeader) without changing their own specificity. The file goes in the step 6 cleanup. */
+.booking-admin a:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { color: var(--dash-primary); }
 .booking-admin h1 { font-size: 20px; }
 .booking-admin h2 { font-size: 16px; }
-.booking-admin:not(.school-scheduling) .dash-header { box-sizing: content-box; height: 60px; background: var(--dash-card); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; }
-.booking-admin.school-scheduling .dash-header { box-sizing: content-box; }
-.booking-admin .dash-header-left { min-width: 0; }
-.booking-admin .dash-school-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.booking-admin:not(.school-scheduling) .dash-logo { max-width: 80px; object-fit: contain; }
-.booking-admin .booking-demo-brand { display: inline-flex; align-items: center; flex-shrink: 0; padding: 3px; border-radius: 4px; background: #202020; }
-.booking-admin .booking-demo-brand img { display: block; width: 48px; height: 44px; object-fit: contain; }
-.booking-admin .dash-nav { flex-shrink: 0; }
-.booking-admin .dash-nav-link { color: var(--dash-muted); white-space: nowrap; }
-.booking-admin .dash-nav-link:hover, .booking-admin .dash-nav-link--active { color: var(--dash-text); }
-.booking-admin .dash-header-right { flex-shrink: 0; justify-self: end; }
-.booking-admin .dash-mobile-menu-btn { padding: 0; min-height: 36px; border: 0; background: transparent; }
-.booking-admin .skip-link { z-index: 100; }
+
 .booking-admin .booking-page-heading { margin-bottom: 20px; }
 .booking-admin .booking-page-heading h1 { margin: 0 0 4px; font-weight: 700; }
 .booking-admin .booking-page-heading p { margin: 0; font-size: 13px; color: var(--dash-muted); }
-.booking-admin .brand, .booking-admin .setup-overview a, .booking-admin .empty-state h2 { color: var(--dash-text); }
-.booking-admin .brand span, .booking-admin .topbar, .booking-admin .tabs, .booking-admin .details > div,
+.booking-admin .setup-overview a, .booking-admin .empty-state h2 { color: var(--dash-text); }
+.booking-admin .tabs, .booking-admin .details > div,
 .booking-admin td, .booking-admin th, .booking-admin .choice-setup, .booking-admin .location-section,
 .booking-admin .session-row, .booking-admin .setup-overview, .booking-admin .setup-overview a + a,
 .booking-admin .party-preparation { border-color: var(--dash-border); }
@@ -45,11 +35,11 @@
 .booking-admin .tabs { gap: 24px; flex-wrap: nowrap; overflow-x: auto; }
 .booking-admin .tabs a { color: var(--dash-muted); white-space: nowrap; flex-shrink: 0; }
 .booking-admin .tabs a[aria-current] { color: var(--dash-primary); border-color: var(--dash-primary); }
-.booking-admin .button, .booking-admin button { background: var(--dash-card); color: var(--dash-text); border: 1px solid var(--dash-border); border-radius: 6px; font-size: 13px; }
-.booking-admin .button:hover, .booking-admin button:hover { background: var(--dash-bg); }
+.booking-admin .button, .booking-admin button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { background: var(--dash-card); color: var(--dash-text); border: 1px solid var(--dash-border); border-radius: 6px; font-size: 13px; }
+.booking-admin .button:hover, .booking-admin button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)):hover { background: var(--dash-bg); }
 .booking-admin .primary { background: var(--dash-primary); color: white; border-color: var(--dash-primary); }
 .booking-admin .primary:hover { background: var(--dash-primary); color: white; filter: brightness(.92); }
-.booking-admin input, .booking-admin select, .booking-admin textarea { color: var(--dash-text); font-family: inherit; max-width: 100%; }
+.booking-admin input:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)), .booking-admin select:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)), .booking-admin textarea:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { color: var(--dash-text); font-family: inherit; max-width: 100%; }
 .booking-admin input[type=checkbox], .booking-admin input[type=radio] { min-height: 18px; width: 18px; accent-color: var(--dash-primary); }
 .booking-admin :focus-visible { outline-color: var(--dash-primary); }
 .booking-admin .attention-list, .booking-admin .agenda-list li, .booking-admin .setup-checklist,
@@ -162,8 +152,8 @@
 .booking-admin td[colspan], .booking-admin .empty-state { padding: 32px 20px; color: var(--dash-muted); text-align: center; font-size: 13px; }
 .booking-admin .number { text-align: right; font-variant-numeric: tabular-nums; }
 .booking-admin table .button { min-height: 32px; padding: 5px 12px; font-size: 12px; }
-.booking-admin :is(.button, button) { min-height: 38px; padding: 8px 14px; line-height: 1.4; font-weight: 600; }
-.booking-admin :is(button, .button):disabled, .booking-admin [aria-disabled=true] { opacity: .55; cursor: not-allowed; }
+.booking-admin :is(.button, button):where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { min-height: 38px; padding: 8px 14px; line-height: 1.4; font-weight: 600; }
+.booking-admin :is(button, .button):where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)):disabled, .booking-admin [aria-disabled=true] { opacity: .55; cursor: not-allowed; }
 .booking-admin .status { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0; line-height: 1.7; background: #f0fdf4; color: #15803d; }
 .booking-admin .status.draft { background: #fff7ed; color: #c2410c; }
 .booking-admin .status.inactive { background: #f3f4f6; color: #374151; }
@@ -198,8 +188,8 @@
 .booking-removals legend {font-size:14px;font-weight:600;}
 @media (max-width:540px) { .booking-fields { grid-template-columns:minmax(0,1fr); } }
 .booking-admin :is(.stock-filter, .prep-filter) label { font-size: 12px; color: var(--dash-muted); }
-.booking-admin :is(input, select, textarea) { font-size: 13px; min-height: 38px; padding: 8px 10px; background-color: var(--dash-card); border: 1px solid var(--dash-border); border-radius: 6px; }
-.booking-admin :is(input, select, textarea):focus { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
+.booking-admin :is(input, select, textarea):where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { font-size: 13px; min-height: 38px; padding: 8px 10px; background-color: var(--dash-card); border: 1px solid var(--dash-border); border-radius: 6px; }
+.booking-admin :is(input, select, textarea):where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)):focus { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
 .booking-admin select.dash-select { padding-right: 30px; }
 .booking-admin input[type=checkbox], .booking-admin input[type=radio] { padding: 0; flex-shrink: 0; }
 .booking-admin .form-field [disabled] { background: var(--dash-bg); color: var(--dash-muted); }
@@ -312,12 +302,11 @@
 .booking-admin .option-tile:focus-within { outline-color: var(--dash-primary); }
 .booking-admin .admission-progress section { border-color: var(--dash-border); }
 .booking-admin .dashboard-scope { margin: 0 0 20px; color: var(--dash-muted); font-size: 13px; }
-.booking-admin .dashboard-location-filter, .booking-admin .location-filter { display: flex; align-items: center; gap: 8px; margin: 0; }
-.booking-admin .dashboard-location-filter select { width: 180px; min-height: 34px; padding-block: 6px; }
+.booking-admin .location-filter { display: flex; align-items: center; gap: 8px; margin: 0; }
+
 .booking-admin .location-filter { flex-wrap: wrap; margin-bottom: 20px; font-size: 13px; }
 .booking-admin .location-filter select { max-width: 240px; }
-.booking-admin .dash-header.has-location-filter .dash-header-left { flex: 1; }
-.booking-admin .dash-mobile-menu-btn { padding: 0; min-height: 36px; width: 36px; font-size: 20px; }
+
 .booking-admin .dash-greeting-title { font-size: 22px; line-height: normal; }
 .booking-admin .dash-kpi-label { letter-spacing: 0; }
 .booking-admin .dash-kpi-link--red { color: #dc2626; }
@@ -530,19 +519,15 @@
   .booking-admin .reservation-heading-actions { width: 100%; justify-content: space-between; }
   .booking-admin .reservation-section .section-heading { align-items: flex-start; }
 }
-@media(min-width:901px) and (max-width:1200px) {
-  .booking-admin:not(.school-scheduling) .dash-date { display: none; }
-  .booking-admin .dashboard-location-filter select { width: 150px; }
-  .booking-admin:not(.school-scheduling) .dash-header { gap: 12px; }
-}
+
 @media print {
   .booking-admin:has(.workshop-preparation) { background: white; color: black; font-size: 11px; }
   .booking-admin:has(.workshop-preparation) main { max-width: none; padding: 16px; }
-  .booking-admin:has(.workshop-preparation) .dash-trial-banner { display: none !important; }
+
   .booking-admin:has(.studio-prep-filter) .reservation-section { margin: 12px 0; padding: 0; }
   .booking-admin:has(.studio-prep-filter) .section-heading { margin: 0 0 6px; }
   .booking-admin:has(.studio-prep-filter) .table-wrap { padding: 0; box-shadow: none; }
-  .booking-admin:has(.workshop-preparation) :is(.dash-header, .booking-page-heading, .settings-tabs, .tabs, .skip-link, .workspace-link, .eyebrow, .prep-filter, .boundary, .section-heading a, .materials + h2, .reservation-row) { display: none; }
+  .booking-admin:has(.workshop-preparation) :is(.booking-page-heading, .settings-tabs, .tabs, .workspace-link, .eyebrow, .prep-filter, .boundary, .section-heading a, .materials + h2, .reservation-row) { display: none; }
   .workshop-preparation > p:has(a) { display: none; }
   .booking-admin .workshop-preparation .section-heading a.prep-contact { display: block; color: black; text-decoration: none; }
   .booking-admin .preparation-table { overflow: visible; border-radius: 0; }
@@ -551,16 +536,7 @@
   .booking-admin .preparation-table tr, .booking-admin .materials li { break-inside: avoid; }
 }
 @media(max-width:900px) {
-  .booking-admin:not(.school-scheduling) .dash-header { padding: 0 16px; display: flex; }
-  .booking-admin:not(.school-scheduling) .dash-date { display: none; }
-  .booking-admin:not(.school-scheduling) .dash-mobile-menu-btn { display: flex; }
-  .booking-admin:not(.school-scheduling) .dash-nav { display: none; }
-  .booking-admin:not(.school-scheduling) .dash-nav--mobile-open { display: flex; flex-direction: column; align-items: stretch; position: fixed; top: 60px; left: 0; right: 0; padding: 8px 16px 12px; gap: 2px; background: var(--dash-card); border-bottom: 1px solid var(--dash-border); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
-  .booking-admin:not(.school-scheduling) .dash-nav-link { padding: 12px; min-height: 44px; display: flex; align-items: center; }
-  .booking-admin .dash-header.has-location-filter { padding-bottom: 54px; }
-  .booking-admin .has-location-filter .dashboard-location-filter { position: absolute; left: 16px; right: 16px; bottom: 10px; }
-  .booking-admin .has-location-filter .dashboard-location-filter select { flex: 1; width: 0; min-height: 44px; }
-  .booking-admin .has-location-filter .dash-nav--mobile-open { top: 115px; }
+
   .booking-admin .booking-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
   .booking-admin .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -816,11 +792,11 @@
 /* Keep booking controls touch-sized without changing the enrollment dashboard. */
 @media (max-width: 1100px), (pointer: coarse) {
   .booking-admin[class] :is(button, .button, .dash-action-btn, select,
-      input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])) {
+      input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])):where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) {
     min-height: 44px;
     box-sizing: border-box;
   }
-  .booking-admin[class] :is(.icon-button, .dash-mobile-menu-btn, .dash-account-avatar,
+  .booking-admin[class] :is(.icon-button,
       .session-actions a, .session-actions button, .payment-dialog-close,
       #calendar-detail-close, #calendar-detail-print, [data-close-setup-dialog][aria-label]) {
     min-width: 44px;
@@ -829,7 +805,7 @@
     height: 44px;
     flex-shrink: 0;
   }
-  .booking-admin[class] :is(.dash-nav-link, .dash-menu-item, .tabs a,
+  .booking-admin[class] :is(.tabs a,
       .booking-completed-switch, .intake-switch, label:has(input[type="checkbox"]),
       label:has(input[type="radio"])) {
     min-height: 44px;

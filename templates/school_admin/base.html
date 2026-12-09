@@ -1,4 +1,4 @@
-{% load static booking_navigation account_menu %}
+{% load static pontora booking_navigation school_shell %}
 {% booking_school_entry school as scheduling_entry %}
 <!doctype html>
 <html lang="en">
@@ -8,76 +8,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
   {% include 'partials/pwa_head.html' %}
+  {% pontora_tokens %}{% pontora_components %}
   <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261206-compact-actions">
   {% if scheduling_entry.school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261129-school-scheduling">{% endif %}
   {% block extra_css %}{% endblock %}
+  <script defer src="{% static 'pontora/disclosure.js' %}"></script>
 </head>
 <body class="dash-body{% if scheduling_entry.school_layout %} school-enrollment{% endif %}{% if scheduling_entry.simplified %} school-shell{% endif %}">
-
+  <a class="pt-skip-link" href="#content">Skip to content</a>
   {% include 'school_admin/header.html' %}
-
-  {% if is_demo_session %}
-  <div style="background:#1e40af;color:#fff;text-align:center;padding:9px 16px;font-size:12px;
-              font-weight:600;letter-spacing:.01em;line-height:1.5;">
-    Built specifically for {{ school.display_name }}
-    &nbsp;·&nbsp; Programs configured
-    &nbsp;·&nbsp; Enrollment workflows set up
-    &nbsp;·&nbsp; Sample data loaded
+  {% url 'school_billing' school.slug as shell_billing_url %}
+  {% school_notices school shell_billing_url as shell_notices %}
+  {% if shell_notices or messages %}
+  <div class="pt-notices">
+    {% for notice in shell_notices %}{% include "ui/alert.html" with variant=notice.variant message=notice.message action_url=notice.action_url action_label=notice.action_label only %}{% endfor %}
+    {% include "ui/messages.html" %}
   </div>
   {% endif %}
 
-  <!-- Trial banner -->
-  {% if school.is_payment_overdue %}
-  <div class="dash-trial-banner" role="status" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 20px;">
-    {% if school.is_payment_access_expired %}
-    <span>Subscription payment overdue. School access is paused.</span>
-    {% else %}
-    <span>Subscription payment failed. Resolve it by {{ school.payment_grace_ends_at|date:"M j, Y, g:i A" }} to keep access.</span>
-    {% endif %}
-    <a href="{% url 'school_billing' school.slug %}">Review billing</a>
-  </div>
-  {% endif %}
-  {% if school.show_trial_banner and not request.user.is_superuser %}
-  <div class="dash-trial-banner">
-    {% if school.trial_days_left > 0 %}
-      ⚡ Trial ends in {{ school.trial_days_left }} day{{ school.trial_days_left|pluralize }} — New submissions will stop after this.
-      {% if school.subscription_checkout_paused %}
-      <a href="{% url 'school_billing' school.slug %}">View trial details</a>
-      {% else %}
-      <a href="{% url 'school_billing' school.slug %}">Upgrade now →</a>
-      {% endif %}
-    {% else %}
-      Your trial has expired — new submissions are paused. <a href="{% url 'school_billing' school.slug %}">Upgrade to resume →</a>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  <!-- Django messages (status update feedback, etc.) -->
-  {% if messages %}
-  <div style="padding: 12px 20px 0;">
-    {% for message in messages %}
-    <div data-level="{{ message.level_tag }}" style="
-      margin-bottom: 8px;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      {% if message.level_tag == 'error' %}
-        background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;
-      {% elif message.level_tag == 'success' %}
-        background: #f0fdf4; border: 1px solid #86efac; color: #166534;
-      {% elif message.level_tag == 'warning' %}
-        background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
-      {% else %}
-        background: #f0f7ff; border: 1px solid #dbeafe; color: #1e40af;
-      {% endif %}
-    ">{{ message }}</div>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  <!-- Page content -->
-  {% block content %}{% endblock %}
+  {# Pages bring their own <main class="dash-main">; this wrapper is only the skip-link target. #}
+  <div id="content">{% block content %}{% endblock %}</div>
 
   {% block extra_js %}{% endblock %}
 
@@ -85,10 +35,5 @@
   <script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script>
   <script>document.addEventListener('DOMContentLoaded', function () { window.lucide?.createIcons(); });</script>
   {% endif %}
-
-  <script>
-  // visibilitychange reload is in partials/pwa_head.html (covers all PWA templates)
-  </script>
-
 </body>
 </html>

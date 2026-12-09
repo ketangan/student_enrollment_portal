@@ -223,7 +223,7 @@ def response(path, root=ROOT):
     if path == "/style.css":
         return 200, "text/css; charset=utf-8", (ASSETS / "style.css").read_bytes()
     if path == "/wordmark.png":
-        return 200, "image/png", (root / "static/pontora-wordmark-nav.png").read_bytes()
+        return 200, "image/png", (ASSETS / "wordmark.png").read_bytes()
     if path != "/" and path not in DOCUMENTS:
         return 404, "text/plain; charset=utf-8", b"Not found"
     title, filename = DOCUMENTS.get(path, ("Status overview", DOCUMENTS["/tracker"][1]))

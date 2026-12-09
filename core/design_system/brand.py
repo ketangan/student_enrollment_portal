@@ -45,6 +45,11 @@ class Brand:
     fonts: tuple = ()
     errors: tuple = ()
 
+    @property
+    def has_colour(self):
+        """True when the school sets its own brand colour; customer bars without one stay white."""
+        return any(name == f"{PREFIX}brand" for name, _ in self.variables)
+
     def css(self):
         """CSS for a <style> element; empty when the school sets nothing."""
         rules = []
@@ -101,10 +106,12 @@ def missing_fonts(raw):
     return [f.get("src") for f in fonts or [] if isinstance(f, dict) and not finders.find(str(f.get("src")))]
 
 
-def for_school(school):
-    """Brand for a School (or None). Never raises: a broken value must not break a page."""
+def for_school(school, config=None):
+    """Brand for a School (or None). Never raises: a broken value must not break a page.
+    Pass the school's already-loaded config to avoid reading its YAML again."""
     slug = getattr(school, "slug", None)
-    config = load_school_config(slug) if slug else None
+    if config is None:
+        config = load_school_config(slug) if slug else None
     if config is None:
         return Brand()
     brand = parse(config.raw.get("branding"))

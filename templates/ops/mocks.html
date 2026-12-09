@@ -37,7 +37,7 @@
           <tr>
             <th scope="row">{{ source.label }}<span class="pt-cell-sub">{{ source.description }}</span></th>
             <td class="pt-mono">{{ source.path }}</td>
-            <td>{% include "ui/badge.html" with tone="success" label="Viewable" %}</td>
+            <td>{% include "ui/badge.html" with tone="success" label="Viewable" only %}</td>
             <td class="is-actions">
               <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'ops_mock_template_detail' source.id %}">View source<span class="pt-sr-only"> of {{ source.label }}</span></a>
               <a class="pt-btn pt-btn--tertiary pt-btn--sm" href="{{ source.github_url }}" target="_blank" rel="noopener">GitHub<span class="pt-sr-only">: {{ source.label }} (opens in a new tab)</span></a>

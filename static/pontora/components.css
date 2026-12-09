@@ -16,7 +16,7 @@ dialog.pt-dialog::backdrop { background: var(--pt-overlay); }
 .pt-icon { width: 18px; height: 18px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 .pt-icon--sm { width: 16px; height: 16px; }
 .pt-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.pt-skip-link { position: absolute; left: var(--pt-space-2); top: -100px; z-index: 40; display: inline-flex; align-items: center; min-height: var(--pt-control-height); padding: 0 var(--pt-space-4); border-radius: var(--pt-radius-md); background: var(--pt-surface); color: var(--pt-link); font-weight: 600; }
+.pt-skip-link { position: absolute; left: var(--pt-space-2); top: -100px; z-index: 40; display: inline-flex; align-items: center; min-height: var(--pt-control-height); padding: 0 var(--pt-space-4); border-radius: var(--pt-radius-md); background: var(--pt-surface); color: var(--pt-link); font-size: 14px; font-weight: 600; }
 .pt-skip-link:focus { top: var(--pt-space-2); }
 
 /* ── Typography ────────────────────────────────────────────────────── */
@@ -165,9 +165,17 @@ dialog.pt-dialog::backdrop { background: var(--pt-overlay); }
 .pt-time-range__sep { min-height: var(--pt-control-height); display: flex; align-items: center; color: var(--pt-ink-muted); }
 
 /* ── Navigation ────────────────────────────────────────────────────── */
-.pt-appbar { position: relative; z-index: 20; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: var(--pt-space-5); height: 60px; padding: 0 var(--pt-space-6); background: var(--pt-surface); border-bottom: 1px solid var(--pt-border); }
-.pt-appbar__brand { display: flex; align-items: center; gap: var(--pt-space-3); min-height: var(--pt-control-height); color: var(--pt-ink); font-weight: 700; text-decoration: none; min-width: 0; justify-self: start; }
-.pt-appbar__brand img { height: 44px; width: auto; border-radius: var(--pt-radius-sm); }
+/* Shell components (AppHeader, notices, alerts, CustomerHeader, footer) set their own type: pages that
+   are not migrated yet keep their legacy body styles, which must not reach the shell. */
+.pt-skip-link, .pt-appbar, .pt-notices, .pt-alert, .pt-brandbar, .pt-footer { font-family: var(--pt-font-text); line-height: 20px; -webkit-font-smoothing: antialiased; }
+.pt-appbar { position: relative; z-index: 20; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: var(--pt-space-5); height: 60px; padding: 0 var(--pt-space-6); background: var(--pt-surface); border-bottom: 1px solid var(--pt-border); font-size: 14px; color: var(--pt-ink); }
+.pt-appbar__brand { display: flex; align-items: center; gap: var(--pt-space-3); min-height: var(--pt-control-height); color: var(--pt-ink); font-weight: 700; text-decoration: none; min-width: 0; max-width: 100%; justify-self: start; }
+.pt-appbar__brand img { flex-shrink: 0; height: 44px; width: auto; max-width: 160px; object-fit: contain; border-radius: var(--pt-radius-sm); }
+.pt-appbar__brand img.pt-appbar__backdrop { padding: 3px; }
+.pt-appbar__name { display: flex; flex-direction: column; min-width: 0; }
+.pt-appbar__name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-appbar__name > .pt-caption { font-weight: 400; }
+.pt-appbar__filter { display: flex; align-items: center; gap: var(--pt-space-2); margin: 0; }
 .pt-appbar__nav { display: flex; gap: var(--pt-space-1); }
 .pt-appbar__link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--pt-space-3); border-radius: var(--pt-radius-md); color: var(--pt-ink-muted); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .pt-appbar__link:hover { background: var(--pt-subtle); color: var(--pt-ink); }
@@ -199,12 +207,22 @@ button.pt-tab { background: none; border-width: 0 0 2px; border-style: solid; bo
 .pt-steps .is-done { color: var(--pt-ink); }
 .pt-steps .is-done b { background: var(--pt-step-done); border-color: var(--pt-step-done); }
 
-.pt-brandbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--pt-space-6); min-height: 96px; padding: var(--pt-space-2) var(--pt-space-6); background: var(--pt-brand); color: var(--pt-on-brand); }
-.pt-brandbar img { height: 80px; width: auto; display: block; }
+.pt-brandbar { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: var(--pt-space-6); min-height: 96px; padding: var(--pt-space-2) var(--pt-space-6); background: var(--pt-brand); color: var(--pt-on-brand); font-size: 14px; }
+.pt-brandbar--plain { background: var(--pt-surface); color: var(--pt-ink); border-bottom: 1px solid var(--pt-border); }
+.pt-brandbar img { height: 80px; width: auto; max-width: min(280px, 60vw); object-fit: contain; display: block; }
 .pt-brandbar a, .pt-brandbar span { display: inline-flex; align-items: center; gap: var(--pt-space-2); min-height: var(--pt-control-height); color: inherit; font-size: 13px; text-decoration: none; }
+.pt-brandbar a { min-width: var(--pt-control-height); justify-content: center; }
+.pt-brandbar a:hover { text-decoration: underline; }
 .pt-brandbar > :last-child { justify-self: end; }
-.pt-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--pt-space-5); padding: var(--pt-space-5) var(--pt-space-6); border-top: 1px solid var(--pt-border); font-size: 12px; color: var(--pt-ink-muted); }
+.pt-brandbar__start, .pt-brandbar__end { display: flex; align-items: center; gap: var(--pt-space-2) var(--pt-space-5); flex-wrap: wrap; min-width: 0; }
+.pt-brandbar__end { justify-content: flex-end; }
+.pt-brandbar__start > form, .pt-brandbar__end > form { margin: 0; }
+.pt-brandbar .pt-brandbar__logo { justify-self: center; }
+.pt-brandbar .pt-brandbar__name { font-size: 20px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.pt-brandbar__end nav, .pt-brandbar__start nav { display: flex; flex-wrap: wrap; justify-content: inherit; gap: 0 var(--pt-space-5); }
+.pt-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--pt-space-5); padding: var(--pt-space-5) var(--pt-space-6); border-top: 1px solid var(--pt-border); font-size: 12px; color: var(--pt-ink-muted); }
 .pt-footer a { display: inline-flex; align-items: center; gap: var(--pt-space-1); min-height: var(--pt-control-height); color: var(--pt-ink-muted); }
+.pt-footer nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--pt-space-5); margin-left: auto; }
 
 /* ── Layout ────────────────────────────────────────────────────────── */
 .pt-page-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--pt-space-4); margin-bottom: var(--pt-space-5); }
@@ -229,6 +247,8 @@ button.pt-tab { background: none; border-width: 0 0 2px; border-style: solid; bo
 .pt-main--form { max-width: calc(var(--pt-form-max) + 2 * var(--pt-space-6)); }
 .pt-main--wide { max-width: none; }
 .pt-flash { display: flex; flex-direction: column; gap: var(--pt-space-2); margin-bottom: var(--pt-space-5); }
+.pt-notices { display: flex; flex-direction: column; gap: var(--pt-space-2); max-width: calc(var(--pt-page-max) + 2 * var(--pt-space-6)); margin: 0 auto; padding: var(--pt-space-4) var(--pt-space-6) 0; font-size: 14px; color: var(--pt-ink); }
+.pt-notices > .pt-flash { margin: 0; }
 .pt-stack { display: flex; flex-direction: column; gap: var(--pt-space-6); min-width: 0; }
 .pt-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pt-space-6); align-items: start; }
 .pt-columns--aside { grid-template-columns: minmax(0, 1fr) 280px; }
@@ -274,7 +294,8 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-alert > .pt-icon { color: var(--pt-info); margin-top: 1px; }
 .pt-alert__title { font-weight: 600; margin: 0 0 2px; }
 .pt-alert p { margin: 0; }
-.pt-alert__action { margin-left: auto; flex-shrink: 0; }
+.pt-alert > p { flex: 1 1 auto; min-width: 0; }
+.pt-alert__action { margin-left: auto; flex-shrink: 0; margin-block: -4px; }
 .pt-alert--success { border-color: var(--pt-success-line); background: var(--pt-success-soft); }
 .pt-alert--success > .pt-icon { color: var(--pt-success); }
 .pt-alert--warning { border-color: var(--pt-warning-line); background: var(--pt-warning-soft); }
@@ -388,7 +409,11 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
   .pt-appbar__menu { display: inline-flex; }
   .pt-appbar__nav[data-open] { position: absolute; top: 100%; left: 0; right: 0; display: flex; flex-direction: column; padding: var(--pt-space-2) var(--pt-space-4) var(--pt-space-4); background: var(--pt-surface); border-bottom: 1px solid var(--pt-border); box-shadow: var(--pt-shadow-menu); }
   .pt-appbar__nav[data-open] .pt-appbar__link { min-height: var(--pt-control-height); font-size: 14px; }
+  .pt-appbar--filter { height: auto; min-height: 60px; padding-top: var(--pt-space-2); padding-bottom: 60px; }
+  .pt-appbar--filter .pt-appbar__filter { position: absolute; left: var(--pt-space-4); right: var(--pt-space-4); bottom: var(--pt-space-2); }
+  .pt-appbar--filter .pt-appbar__filter .pt-select { width: 100%; min-height: var(--pt-control-height); }
   .pt-main { padding: var(--pt-space-6) var(--pt-space-4) var(--pt-space-8); }
+  .pt-notices { padding: var(--pt-space-4) var(--pt-space-4) 0; }
 }
 /* An AppHeader with more links than fit beside the brand at tablet widths collapses earlier. */
 @media (max-width: 1180px) {
@@ -404,7 +429,9 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
   .pt-steps li:not([aria-current]) .pt-steps__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .pt-brandbar { grid-template-columns: auto 1fr; gap: var(--pt-space-3); padding: var(--pt-space-2) var(--pt-space-4); min-height: 72px; }
   .pt-brandbar > :first-child { display: none; }
-  .pt-brandbar img { height: 56px; }
+  .pt-brandbar img { height: 56px; max-width: 40vw; }
+  .pt-brandbar .pt-brandbar__name { font-size: 16px; text-align: left; }
+  .pt-brandbar__end nav { gap: 0 var(--pt-space-3); }
   .pt-page-header > .pt-btn-group { width: 100%; }
   .pt-dialog__footer .pt-btn { flex: 1 1 auto; }
   .pt-summary { padding-left: 0; border-left: 0; padding-top: var(--pt-space-5); border-top: 1px solid var(--pt-border); max-width: none; }
@@ -412,7 +439,7 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 /* Touch screens, kept last so they win: every target reaches 44px (dense row buttons and segments are
    smaller only for mouse users), and field text is 16px because iOS Safari zooms into smaller text. */
 @media (pointer: coarse) {
-  .pt-btn--sm, .pt-segment, .pt-appbar__link { min-height: var(--pt-control-height); }
+  .pt-btn--sm, .pt-segment, .pt-appbar__link, .pt-appbar__end .pt-select { min-height: var(--pt-control-height); }
   /* Links leading a table cell or value: the cell padding becomes the target. A sole link keeps the row
      height; a link above a .pt-cell-sub line borrows only the top padding so it never covers that line. */
   .pt-table :is(th, td) > .pt-link, dd > .pt-link { display: inline-flex; align-items: center; min-height: var(--pt-control-height); min-width: var(--pt-control-height); }
@@ -420,4 +447,20 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
   .pt-table :is(th, td) > .pt-link:not(:only-child) { margin-top: -12px; }
   .pt-table .is-num > .pt-link { justify-content: flex-end; }
   .pt-input, .pt-select, .pt-textarea { font-size: 16px; }
+}
+/* AuthCard: sign-in and password reset (templates/registration/auth_base.html). */
+.pt-auth { min-height: 100vh; display: grid; place-items: center; padding: var(--pt-space-6) var(--pt-space-4); box-sizing: border-box; }
+.pt-auth__card { width: 100%; max-width: 400px; padding: var(--pt-space-8); }
+.pt-auth__brand { margin: 0 0 var(--pt-space-4); font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--pt-ink); }
+.pt-auth__lede { margin: var(--pt-space-2) 0 var(--pt-space-6); color: var(--pt-ink-muted); }
+.pt-auth__alert { margin-bottom: var(--pt-space-4); }
+.pt-auth__help ul { margin: var(--pt-space-1) 0 0; padding-left: var(--pt-space-5); }
+.pt-auth__action { margin-top: var(--pt-space-4); }
+.pt-auth__links { margin: var(--pt-space-4) 0 0; text-align: center; }
+@media (max-width: 480px) { .pt-auth { padding: var(--pt-space-4) var(--pt-space-3); place-items: start center; } .pt-auth__card { padding: var(--pt-space-6) var(--pt-space-5); } }
+
+/* Printing (Studio prep sheets, receipts): navigation, notices and the customer footer are screen-only;
+   a customer page keeps its school logo. */
+@media print {
+  .pt-appbar, .pt-skip-link, .pt-notices, .pt-footer { display: none; }
 }

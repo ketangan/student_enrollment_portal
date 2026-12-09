@@ -63,11 +63,11 @@
         <tr>
           <th scope="row"><a class="pt-link" href="{{ s.ops_detail_url }}">{{ s.display_name|default:s.slug }}</a><span class="pt-cell-sub"><span class="pt-mono">{{ s.slug }}</span> · {% if s.is_demo %}Demo{% else %}Production{% endif %}</span></th>
           <td>{{ s.get_plan_display }}</td>
-          <td>{% if s.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</td>
+          <td>{% if s.is_active %}{% include "ui/badge.html" with tone="success" label="Active" only %}{% else %}{% include "ui/badge.html" with label="Inactive" only %}{% endif %}</td>
           <td class="pt-num">
             {% if s.is_trial_plan and s.trial_ends_at %}
-              {% if s.trial_days_left == 0 %}{% include "ui/badge.html" with tone="danger" label="Expired" %}
-              {% elif s.trial_days_left <= 7 %}{{ s.trial_ends_at|date:"M j" }} {% include "ui/badge.html" with tone="warning" label=s.trial_days_left|stringformat:"s"|add:"d left" %}
+              {% if s.trial_days_left == 0 %}{% include "ui/badge.html" with tone="danger" label="Expired" only %}
+              {% elif s.trial_days_left <= 7 %}{{ s.trial_ends_at|date:"M j" }} {% include "ui/badge.html" with tone="warning" label=s.trial_days_left|stringformat:"s"|add:"d left" only %}
               {% else %}{{ s.trial_ends_at|date:"M j, Y" }}{% endif %}
             {% else %}—{% endif %}
           </td>

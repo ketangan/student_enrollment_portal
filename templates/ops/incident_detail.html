@@ -8,8 +8,8 @@
   <div class="pt-col">
     <h1 class="pt-title-1">{{ incident.title }}</h1>
     <div class="pt-row">
-      {% include "ui/badge.html" with tone=incident.severity_tone label=incident.get_severity_display %}
-      {% include "ui/badge.html" with tone=incident.status_tone label=incident.get_status_display %}
+      {% include "ui/badge.html" with tone=incident.severity_tone label=incident.get_severity_display only %}
+      {% include "ui/badge.html" with tone=incident.status_tone label=incident.get_status_display only %}
     </div>
   </div>
   <div class="pt-btn-group">

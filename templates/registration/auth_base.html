@@ -1,0 +1,21 @@
+{% load static pontora %}{% comment %}
+AuthCard: Pontora's own sign-in and password-reset pages. Blocks: title, heading, lede, content.
+{% endcomment %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}{% endblock %} | Pontora</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
+  {% include 'partials/pwa_head.html' %}
+  {% pontora_tokens %}{% pontora_components %}
+</head>
+<body class="pt-page pt-auth">
+  <main class="pt-card pt-auth__card">
+    <p class="pt-auth__brand">Pontora</p>
+    <h1 class="pt-title-1">{% block heading %}{% endblock %}</h1>
+    <p class="pt-auth__lede">{% block lede %}{% endblock %}</p>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

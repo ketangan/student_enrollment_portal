@@ -103,7 +103,7 @@ def test_location_is_shared_between_admin_pages(client, inventory, second_studio
     assert response.status_code == 200
     assert response.context["selected_location"] == selected
     assert response.content.count(b'id="booking-location"') == 1
-    assert b'class="dash-header has-location-filter"' in response.content
+    assert b'class="pt-appbar pt-appbar--filter"' in response.content
     if route == "workshops":
         assert list(response.context["offerings"]) == [second_studio[1]]
     if route == "locations":

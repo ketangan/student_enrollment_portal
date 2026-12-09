@@ -59,7 +59,7 @@
         <tr>
           <th scope="row"><a class="pt-link" href="{% url 'school_lead_detail' lead.school.slug lead.id %}">{{ lead.name }}</a><span class="pt-cell-sub">{{ lead.email }}</span></th>
           <td><a class="pt-link" href="{% url 'ops_school_detail' lead.school.slug %}">{{ lead.school.display_name|default:lead.school.slug }}</a></td>
-          <td>{% include "ui/badge.html" with label=lead.get_status_display %}</td>
+          <td>{% include "ui/badge.html" with label=lead.get_status_display only %}</td>
           <td>{{ lead.get_source_display }}</td>
           <td>{{ lead.interested_in_label|default:"—" }}</td>
           <td class="pt-num">{{ lead.created_at|date:"M j, Y" }}</td>

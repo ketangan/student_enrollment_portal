@@ -64,7 +64,7 @@
       <section class="pt-card" aria-labelledby="account-title">
         <div class="pt-section-header"><h2 class="pt-title-3" id="account-title">Account info</h2></div>
         <dl class="pt-dl">
-          <dt>Status</dt><dd>{% if target_user.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</dd>
+          <dt>Status</dt><dd>{% if target_user.is_active %}{% include "ui/badge.html" with tone="success" label="Active" only %}{% else %}{% include "ui/badge.html" with label="Inactive" only %}{% endif %}</dd>
           <dt>Joined</dt><dd>{{ target_user.date_joined|date:"M j, Y H:i" }}</dd>
           <dt>Last login</dt><dd>{{ target_user.last_login|date:"M j, Y H:i"|default:"Never" }}</dd>
           <dt>School</dt><dd>{% if membership %}<a class="pt-link" href="{% url 'ops_school_detail' membership.school.slug %}">{{ membership.school.display_name|default:membership.school.slug }}</a>{% else %}None{% endif %}</dd>
@@ -100,7 +100,7 @@
           {% for log in login_history %}
           <tr>
             <td class="pt-num">{{ log.created_at|date:"M j, Y H:i" }}</td>
-            <td>{% if log.extra.name == "login_ok" %}{% include "ui/badge.html" with tone="success" label="Success" %}{% else %}{% include "ui/badge.html" with tone="danger" label="Failed" %}{% endif %}</td>
+            <td>{% if log.extra.name == "login_ok" %}{% include "ui/badge.html" with tone="success" label="Success" only %}{% else %}{% include "ui/badge.html" with tone="danger" label="Failed" only %}{% endif %}</td>
             <td class="pt-mono">{{ log.ip_address|default:"—" }}</td>
             <td>{% if log.extra.username_attempted %}{{ log.extra.username_attempted }}{% elif log.actor %}{{ log.actor.username }}{% else %}—{% endif %}</td>
           </tr>

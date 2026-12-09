@@ -47,8 +47,8 @@
         {% for incident in page_obj %}
         <tr>
           <th scope="row"><a class="pt-link" href="{% url 'ops_incident_detail' incident.pk %}">{{ incident.title }}</a>{% if incident.symptoms %}<span class="pt-cell-sub">{{ incident.symptoms|truncatechars:80 }}</span>{% endif %}</th>
-          <td>{% include "ui/badge.html" with tone=incident.severity_tone label=incident.get_severity_display %}</td>
-          <td>{% include "ui/badge.html" with tone=incident.status_tone label=incident.get_status_display %}</td>
+          <td>{% include "ui/badge.html" with tone=incident.severity_tone label=incident.get_severity_display only %}</td>
+          <td>{% include "ui/badge.html" with tone=incident.status_tone label=incident.get_status_display only %}</td>
           <td class="pt-num">{{ incident.occurred_at|date:"M j, Y" }}</td>
           <td>{% if incident.affected_school %}{{ incident.affected_school.display_name|default:incident.affected_school.slug }}{% else %}—{% endif %}</td>
         </tr>

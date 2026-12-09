@@ -50,6 +50,16 @@ function checkLabel(label) {
     throw Error("Labels are lowercase letters, digits and hyphens, e.g. before");
   return String(label);
 }
+// "Desktop 1280px, phone 390px and tablet 768x1024": the viewports the screens use.
+function viewportSummary(screens) {
+  const names = [...new Set(screens.flatMap((s) => s.viewports || ["desktop", "phone"]))];
+  const sizes = names.map((n) => {
+    const v = inventory.viewports[n];
+    return n.startsWith("tablet") ? `${n.replace("-", " ")} ${v.width}x${v.height}` : `${n} ${v.width}px`;
+  });
+  const text = sizes.length > 1 ? `${sizes.slice(0, -1).join(", ")} and ${sizes.at(-1)}` : sizes[0];
+  return text[0].toUpperCase() + text.slice(1) + ".";
+}
 // Fixed-data captures run in the disposable test database through pytest.
 function captureFixture(options) {
   const fixture = String(options.fixture);
@@ -68,7 +78,7 @@ function captureFixture(options) {
     candidate: null,
     revisions: { [label]: revision() },
     fingerprints: { [label]: fingerprint() },
-    scope: `Fixed fictional data (tests/visual/${fixture}_fixture.py), frozen server and browser clocks, disposable test database, stubbed external services. Desktop ${inventory.viewports.desktop.width}px and phone ${inventory.viewports.phone.width}px Chromium emulation only: not a physical-device check.`,
+    scope: `Fixed fictional data (tests/visual/${fixture}_fixture.py), frozen server and browser clocks, disposable test database, stubbed external services. ${viewportSummary(selected.length ? screens.filter((s) => selected.includes(s.id)) : screens)} Chromium emulation only: not a physical-device check.`,
     findings: [],
     ...(selected.length ? { partial: selected } : {}),
   };

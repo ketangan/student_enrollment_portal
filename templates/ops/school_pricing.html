@@ -7,7 +7,7 @@
     </div>
   </div>
   <div class="pt-stack">
-    {% include "ui/alert.html" with message="Saving an agreement changes future checkout only. Existing subscriptions, trial dates, and feature access remain unchanged." %}
+    {% include "ui/alert.html" with message="Saving an agreement changes future checkout only. Existing subscriptions, trial dates, and feature access remain unchanged." only %}
 
     {% for checkout in pending_checkouts %}
     {% with ref=checkout.pk|stringformat:"s" %}{% with dialog_id="expire-checkout-"|add:ref %}
@@ -55,7 +55,7 @@
       </div>
     </div>
     {% elif change_error %}
-    {% include "ui/alert.html" with variant="danger" message=change_error %}
+    {% include "ui/alert.html" with variant="danger" message=change_error only %}
     {% elif location_change %}
     <div class="pt-alert pt-alert--success" role="status">{% pt_icon "circle-check" %}<p>Confirmed with Stripe: {{ location_change.offer.total_display }} from {{ location_change.effective_at|date:"M j, Y" }}. No prorated charge.</p></div>
     {% endif %}
@@ -63,7 +63,7 @@
     <div class="pt-columns pt-columns--aside">
       <form method="post" action="{% url 'ops_school_detail' school.slug %}#subscription-pricing">
         {% csrf_token %}{{ form.expected_offer_id }}{{ form.verification }}
-        {% if form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" " %}{% endif %}
+        {% if form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" " only %}{% endif %}
         <div class="pt-fields">
           {% for field in form.visible_fields %}
           {% if forloop.first %}<div class="pt-fields__full">{{ field.as_field_group }}</div>{% else %}{{ field.as_field_group }}{% endif %}
@@ -105,7 +105,7 @@
           <thead><tr><th scope="col">Saved</th><th scope="col">Agreement</th><th scope="col">Total</th><th scope="col">Status</th></tr></thead>
           <tbody>
             {% for item in history %}
-            <tr><td>{{ item.created_at|date:"M j, Y, g:i A" }}</td><th scope="row">{{ item.label }}</th><td class="pt-num">{{ item.total_display }}</td><td>{% if item.is_current %}{% include "ui/badge.html" with tone="success" label="Current offer" %}{% else %}{% include "ui/badge.html" with label="Previous offer" %}{% endif %}</td></tr>
+            <tr><td>{{ item.created_at|date:"M j, Y, g:i A" }}</td><th scope="row">{{ item.label }}</th><td class="pt-num">{{ item.total_display }}</td><td>{% if item.is_current %}{% include "ui/badge.html" with tone="success" label="Current offer" only %}{% else %}{% include "ui/badge.html" with label="Previous offer" only %}{% endif %}</td></tr>
             {% empty %}
             <tr><td colspan="4">No agreements saved.</td></tr>
             {% endfor %}

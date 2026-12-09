@@ -10,7 +10,7 @@ from .school_navigation import navigation_policy
 class LocationFilterForm(forms.Form):
     location = forms.ModelChoiceField(
         queryset=Location.objects.none(), required=False, empty_label="All locations",
-        widget=forms.Select(attrs={"class": "dash-select"}),
+        widget=forms.Select(attrs={"class": "pt-select"}),
     )
 
     def __init__(self, data, *, profile):

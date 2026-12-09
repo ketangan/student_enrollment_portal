@@ -2,12 +2,33 @@
 from core.services.config_loader import load_school_config
 
 
-def customer_copy(school):
-    config = load_school_config(school.slug)
+COPY_KEYS = {"logo", "photo", "participant_note", "sharing_note", "accessories_note",
+             "party_note", "waiver_note", "base_images_only", "tint_fallback", "show_powered_by"}
+
+
+def _copy(config):
     raw = (config.raw if config else {}).get("scheduling", {}).get("customer_experience", {})
-    return {key: value for key, value in raw.items()
-            if key in {"logo", "photo", "participant_note", "sharing_note", "accessories_note",
-                       "party_note", "waiver_note", "base_images_only", "tint_fallback", "show_powered_by"}}
+    return {key: value for key, value in raw.items() if key in COPY_KEYS}
+
+
+def customer_copy(school):
+    return _copy(load_school_config(school.slug))
+
+
+def customer_logo(school, copy):
+    """The logo customer pages show: the booking experience's own, else the school's."""
+    return copy.get("logo") or getattr(school, "logo_url", "") or ""
+
+
+def presentation(school):
+    """What every customer page frame needs, from one read of the school's configuration:
+    its brand (bar colour, font), logo, name and whether the footer credits Pontora
+    (on unless turned off)."""
+    from core.design_system import brand
+    config = load_school_config(school.slug) if getattr(school, "slug", None) else None
+    copy = _copy(config)
+    return {"brand": brand.for_school(school, config), "copy": copy, "name": str(school or ""),
+            "logo": customer_logo(school, copy), "show_powered_by": copy.get("show_powered_by") is not False}
 
 
 def image_policy(school):
@@ -34,5 +55,5 @@ def checkout_presentation(item, review_url):
             "step": 3, "payment_review_url": review_url,
             "party_duration_label": duration_label,
             "offering": item.party_request.offering if party else item.workshop_request.session.offering,
-            "demo": {"name": str(school), "logo": copy.get("logo") or school.logo_url},
+            "demo": {"name": str(school), "logo": customer_logo(school, copy)},
             "party_quote": item.snapshot.get("party_package", {})}

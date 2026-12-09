@@ -1,0 +1,170 @@
+"""Shared machinery for fixed-data visual captures (capture_<fixture>.py).
+
+Each fixture module provides its seed, its stubs and how a screen is signed in; this
+module opens one isolated browser context per screen and viewport, runs the screen's
+actions, and records the screenshot, DOM inspection and axe-core results. A capture that
+fails is recorded as failed, never as a match.
+"""
+import fcntl
+import json
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+INVENTORY = json.loads((ROOT / "tests/visual/inventory.json").read_text())
+AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]
+
+
+@pytest.fixture
+def regression_lock():
+    """Captures flush the shared test database, so they never overlap a regression run."""
+    path = ROOT / "test-results/regression.lock"
+    path.parent.mkdir(exist_ok=True)
+    with path.open("w") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            pytest.fail("A regression run is using the test database. Capture after it finishes.")
+        yield
+
+
+def selected_screens(fixture):
+    wanted = {name for name in os.environ.get("PONTORA_VISUAL_SCREENS", "").split(",") if name}
+    screens = [screen for screen in INVENTORY["screens"] if screen.get("fixture") == fixture
+               and (not wanted or screen["id"] in wanted)]
+    assert screens, f"No {fixture} fixture screens selected"
+    return screens
+
+
+def run_actions(page, actions):
+    for action in actions:
+        if "click" in action:
+            target = page.locator(action["click"]).first
+            # Click actions only reveal UI (menus, dialogs, row details); they never submit or navigate.
+            if target.evaluate("el => el.tagName === 'A' || el.type === 'submit' || !!el.closest('a')"):
+                raise ValueError(f"Refusing to click a link or submit button: {action['click']}")
+            target.click()
+        elif "submitInvalid" in action:
+            button = page.locator(action["submitInvalid"]).first
+            # Error states only: submit the page's own form without filling it in.
+            target = button.evaluate("b => b.form && new URL(b.form.action, location.href).pathname")
+            if target != urlsplit(page.url).path:
+                raise ValueError(f"Refusing to submit a form that posts elsewhere: {target}")
+            # Skip browser validation so the server-side error state renders.
+            page.evaluate("document.querySelectorAll('form').forEach(form => form.noValidate = true)")
+            with page.expect_navigation(wait_until="networkidle"):
+                button.click()
+        else:
+            raise ValueError(f"Unknown capture action: {action}")
+    page.wait_for_load_state("networkidle")
+
+
+def load_script(page, path):
+    """Run an auditing script in the page through DevTools, not as a <script> element: a page's
+    Content-Security-Policy would block an injected element, and bypassing CSP for the whole page
+    could let its own blocked scripts run and change what is captured."""
+    page.evaluate(Path(path).read_text() + "\n;undefined")
+
+
+def accessibility(page):
+    load_script(page, ROOT / "node_modules/axe-core/axe.min.js")
+    return page.evaluate("""async tags => {
+        const result = await axe.run(document, {runOnly: {type: 'tag', values: tags}});
+        return result.violations.map(v => ({id: v.id, impact: v.impact, help: v.help,
+            nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map(n => n.target.join(' '))}));
+    }""", AXE_TAGS)
+
+
+def capture(browser, live_server, screen, viewport_name, placeholders, output, label, *, now, cookies=()):
+    """One screen at one viewport in a fresh context. cookies: name/value pairs for the server's origin."""
+    touch = viewport_name != "desktop"
+    viewport = INVENTORY["viewports"][viewport_name]
+    stem = f"{screen['id']}-{viewport_name}-{label}"
+    context = browser.new_context(
+        viewport=viewport, device_scale_factor=1, is_mobile=touch, has_touch=touch,
+        color_scheme="light", locale="en-US", timezone_id="America/Los_Angeles", reduced_motion="reduce")
+    origin = urlsplit(live_server.url).netloc
+    blocked, errors = set(), []
+
+    def guard(route):
+        if urlsplit(route.request.url).netloc == origin:
+            return route.continue_()
+        blocked.add(urlsplit(route.request.url).netloc)
+        return route.abort()
+
+    context.route("**/*", guard)
+    if cookies:
+        context.add_cookies([{"name": name, "value": value, "url": live_server.url} for name, value in cookies])
+    context.clock.set_fixed_time(now)
+    page = context.new_page()
+    page.set_default_timeout(15000)
+    page.on("pageerror", lambda error: errors.append(f"JavaScript error: {error}"))
+    # axe-core re-fetches stylesheets and resolves @import against the page URL, so
+    # its requests are kept apart from the page's own (auditor, not application).
+    phase = {"requests": errors}
+    page.on("response", lambda response: phase["requests"].append(
+        f"HTTP {response.status} {urlsplit(response.url).path}"
+        f" (from {urlsplit(response.request.headers.get('referer', '')).path or 'unknown'})")
+        if response.status >= 400 and urlsplit(response.url).netloc == origin else None)
+    record = {"environment": label, "screen": screen["id"], "viewportName": viewport_name,
+              "role": screen["role"], "roleVerified": True, "fixture": screen["fixture"]}
+    try:
+        response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
+        run_actions(page, screen.get("actions", []))
+        page.evaluate("document.fonts.ready")
+        load_script(page, ROOT / "scripts/visual/capture.cjs")
+        data = page.evaluate("inspectDOM()")
+        data["styleLeaks"] = page.evaluate("shellStyleLeaks()")
+        # Mobile emulation widens the layout viewport to fit wide content, so
+        # innerWidth cannot reveal overflow; measure against the requested width.
+        data["documentWidth"] = page.evaluate("document.documentElement.scrollWidth")
+        data["overflow"] = data["documentWidth"] > viewport["width"]
+        page.screenshot(path=str(output / f"{stem}.jpg"), type="jpeg", quality=85, full_page=True,
+                        animations="disabled", caret="hide")
+        phase["requests"] = auditor = []
+        violations = accessibility(page)
+        # A screen that expects the sign-in page (role "public" on /login/) is captured, not inaccessible.
+        health = ("failed" if response.status >= 400 or data["errorPage"] or errors
+                  else "inaccessible" if data["login"] and not screen.get("signInPage") else "captured")
+        record.update(data, health=health, errors=errors, httpStatus=response.status, image=f"{stem}.jpg",
+                      url=urlsplit(page.url).path + ("?" + urlsplit(page.url).query if urlsplit(page.url).query else ""),
+                      accessibility=violations, auditorRequests=auditor, blockedHosts=sorted(blocked))
+    except Exception as error:  # Recorded as a failed capture; never an invented match.
+        record.update(health="failed", controls=[], reason=f"{type(error).__name__}: {error}"[:500], errors=errors)
+    finally:
+        context.close()
+    (output / f"{stem}.json").write_text(json.dumps(record, indent=2))
+    return record
+
+
+def capture_screens(*, screens, live_server, browser_endpoint, placeholders, output, label, now,
+                    prepare=lambda screen: (), finish=lambda screen: None):
+    """Capture every screen at each of its viewports.
+
+    prepare(screen) runs before a screen and returns its cookies (session, messages);
+    finish(screen) runs after it. Both let a fixture switch stubs or sign-in per screen.
+    """
+    from playwright.sync_api import sync_playwright
+    from testing.browser import drain_server_requests
+
+    results = []
+    with drain_server_requests(live_server.url), sync_playwright() as playwright:
+        browser = playwright.chromium.connect(browser_endpoint)
+        try:
+            for screen in screens:
+                cookies = prepare(screen)
+                try:
+                    for viewport_name in screen.get("viewports", ["desktop", "phone"]):
+                        results.append(capture(browser, live_server, screen, viewport_name, placeholders,
+                                               output, label, now=now, cookies=cookies))
+                finally:
+                    finish(screen)
+        finally:
+            browser.close()
+    failed = [f"{r['screen']}/{r['viewportName']}: {r.get('reason') or r.get('errors') or r['health']}"
+              for r in results if r["health"] != "captured"]
+    assert not failed, failed
+    return results

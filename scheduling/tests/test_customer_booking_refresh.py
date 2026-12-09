@@ -82,7 +82,7 @@ def test_party_card_back_returns_branded_review_and_reuses_booking(client, direc
     card_url = checkout.open_checkout(attempt)
     card = client.get(card_url)
     assert card.status_code == 200
-    assert b"Back to review" in card.content and b'class="brandbar"' in card.content
+    assert b"Back to review" in card.content and b'<header class="pt-brandbar' in card.content
     assert b"Back to parties" not in card.content
     for _ in range(2):
         review = client.get(attempt.cancel_url)

@@ -1,0 +1,10 @@
+{# Django messages as Alerts: {% include "ui/messages.html" %}. Errors are danger alerts (role=alert). #}
+{% if messages %}
+<div class="pt-flash">
+  {% for message in messages %}
+  {% if message.level_tag == 'error' %}{% include "ui/alert.html" with variant="danger" message=message only %}
+  {% elif message.level_tag == 'success' or message.level_tag == 'warning' %}{% include "ui/alert.html" with variant=message.level_tag message=message only %}
+  {% else %}{% include "ui/alert.html" with message=message only %}{% endif %}
+  {% endfor %}
+</div>
+{% endif %}

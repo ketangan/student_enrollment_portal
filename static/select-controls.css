@@ -1,5 +1,6 @@
-/* Shared native-select chrome; keep listboxes and multi-selects native. */
-select:not([multiple]):is(:not([size]), [size="0"], [size="1"]) {
+/* Shared native-select chrome; keep listboxes and multi-selects native. Pontora's .pt-select draws
+   its own chrome, so this rule keeps off it (the :where() adds no specificity). */
+select:not([multiple]):is(:not([size]), [size="0"], [size="1"]):where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) {
   appearance: none !important;
   -webkit-appearance: none !important;
   padding-right: 36px !important;

@@ -54,7 +54,7 @@ def workspace_navigation(context):
         active = "reservations" if features["reservations"] else "workshops"
     sections = [{**link("overview", "Dashboard", "workspace"), "tabs": [], "active": active == "overview"}]
     if features["reservations"]:
-        sections.append({**link("studio_preparation", "Studio Prep", "studio_preparation"),
+        sections.append({**link("studio_preparation", "Studio prep", "studio_preparation"),
                          "tabs": [], "active": active == "studio_preparation"})
     for key, label, tabs in (("reservations", "Reservations", reservations),
                              ("setup", "Setup", setup), ("settings", "Settings", settings)):

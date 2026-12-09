@@ -1,18 +1,25 @@
-{% load static %}
-<div class="dash-account">
-  <button id="user-menu-btn" class="dash-account-avatar" type="button" aria-label="User menu"
-          aria-expanded="false" aria-controls="user-menu-dropdown">{{ initial }}</button>
-  <div id="user-menu-dropdown" class="dash-account-panel" hidden>
-    <div class="dash-account-name">{{ request.user.get_full_name|default:request.user.username }}</div>
-    {% if password_url %}<a href="{{ password_url }}" class="dash-menu-item">Change Password</a>{% endif %}
-    {% for link in workspace_links %}<a href="{{ link.url }}" class="dash-menu-item">{{ link.label }}</a>{% endfor %}
-    {% if request.user.is_superuser %}
-    <div class="dash-account-section">
-      <a href="{% url 'ops_dashboard' %}" class="dash-menu-item">Ops Portal &#8599;</a>
-      <a href="{% url 'admin:index' %}" class="dash-menu-item">Django Admin &#8599;</a>
+{% load pontora %}{# Account menu for every staff AppHeader (ui/app_header.html, Ops). Opened by pontora/disclosure.js. #}
+<div class="pt-menu-anchor">
+  <button id="user-menu-btn" class="pt-icon-btn" type="button" data-pt-toggle="user-menu-dropdown"
+          aria-controls="user-menu-dropdown" aria-expanded="false" aria-label="Account menu">
+    <span class="pt-avatar pt-avatar--account" aria-hidden="true">{{ initial }}</span>
+  </button>
+  <div class="pt-menu pt-menu--popover" id="user-menu-dropdown" data-pt-dismiss>
+    <div class="pt-menu__header">
+      <p class="pt-title-3">{{ name }}</p>
+      {% if request.user.is_superuser %}<span class="pt-caption">Superadmin</span>{% endif %}
     </div>
+    {% if password_url %}<a class="pt-menu__item" href="{{ password_url }}">Change password</a>{% endif %}
+    {% for link in workspace_links %}<a class="pt-menu__item" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+    {% if request.user.is_superuser %}
+    {% if password_url or workspace_links %}<div class="pt-menu__sep"></div>{% endif %}
+    {% if not in_ops %}<a class="pt-menu__item" href="{% url 'ops_dashboard' %}">Ops portal</a>{% endif %}
+    <a class="pt-menu__item" href="{% url 'admin:index' %}" target="_blank" rel="noopener">{% pt_icon "external-link" %}Django admin<span class="pt-sr-only"> (opens in a new tab)</span></a>
     {% endif %}
-    <form class="dash-account-section" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="dash-menu-item dash-menu-item--danger">Sign out</button></form>
+    <div class="pt-menu__sep"></div>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="pt-menu__item">{% pt_icon "log-out" %}Sign out</button>
+    </form>
   </div>
 </div>
-<script src="{% static 'admin/account-menu.js' %}?v=20261208-light-only"></script>

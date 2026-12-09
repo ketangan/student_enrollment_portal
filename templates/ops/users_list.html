@@ -57,8 +57,8 @@
             {% for m in memberships %}<a class="pt-link" href="{% url 'ops_school_detail' m.school.slug %}">{{ m.school.display_name|default:m.school.slug }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
             {% endwith %}
           </td>
-          <td>{% if u.is_superuser %}{% include "ui/badge.html" with tone="info" label="Superuser" %}{% elif u.is_staff %}{% include "ui/badge.html" with label="Staff" %}{% else %}Standard{% endif %}</td>
-          <td>{% if u.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</td>
+          <td>{% if u.is_superuser %}{% include "ui/badge.html" with tone="info" label="Superuser" only %}{% elif u.is_staff %}{% include "ui/badge.html" with label="Staff" only %}{% else %}Standard{% endif %}</td>
+          <td>{% if u.is_active %}{% include "ui/badge.html" with tone="success" label="Active" only %}{% else %}{% include "ui/badge.html" with label="Inactive" only %}{% endif %}</td>
           <td class="pt-num">{{ u.date_joined|date:"M j, Y" }}</td>
           <td class="is-actions"><a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'ops_user_detail' u.pk %}">Edit<span class="pt-sr-only"> {{ u.email|default:u.username }}</span></a></td>
         </tr>

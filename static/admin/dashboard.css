@@ -30,75 +30,6 @@
 
 /* ── Top nav / header ────────────────────────────────────────────────── */
 
-.dash-header {
-  background: #fff;
-  border-bottom: 1px solid var(--dash-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 24px;
-  height: 60px;
-  position: sticky;
-  top: 0;
-  z-index: 50;
-}
-
-.dash-header-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.dash-logo {
-  height: 32px;
-  width: auto;
-}
-
-.dash-school-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--dash-text);
-}
-
-.dash-nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.dash-nav-link {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--dash-muted);
-  text-decoration: none;
-  transition: background .15s, color .15s;
-}
-
-.dash-nav-link:hover {
-  background: var(--dash-bg);
-  color: var(--dash-text);
-}
-
-.dash-nav-link--active {
-  background: var(--dash-bg);
-  color: var(--dash-text);
-  font-weight: 600;
-}
-
-.dash-header-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.dash-date {
-  font-size: 13px;
-  color: var(--dash-muted);
-}
-
 .dash-user-avatar {
   width: 32px;
   height: 32px;
@@ -117,56 +48,9 @@
 /* Using a class+CSS hover avoids the inline JS onmouseover trick, which breaks
    in dark themes where --dash-bg is darker than the card itself. */
 
-.dash-menu-item {
-  display: block;
-  width: 100%;
-  padding: 7px 14px;
-  font-size: 13px;
-  color: var(--dash-text);
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  text-decoration: none;
-  box-sizing: border-box;
-  transition: background 0.1s;
-}
-.dash-menu-item:hover { background: rgba(128,128,128,0.12); }
-.dash-menu-item--danger { color: #dc2626; }
-.dash-menu-item--danger:hover { background: rgba(220,38,38,0.08); }
-
 /* Shared enrollment and scheduling account menu. */
-.dash-account { position: relative; line-height: normal; }
-.dash-account, .dash-account * { box-sizing: border-box; }
-.dash-body .dash-account .dash-account-avatar { box-sizing: border-box; width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; background: var(--dash-primary); color: #fff; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1.4; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.dash-account-panel { position: absolute; right: 0; top: 40px; width: 190px; max-width: calc(100vw - 32px); background: var(--dash-card); border: 1px solid var(--dash-border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.15); z-index: 200; padding: 6px 0; }
-.dash-account-panel[hidden] { display: none; }
-.dash-account-name { padding: 8px 14px; font-size: 12px; color: var(--dash-muted); border-bottom: 1px solid var(--dash-border); margin-bottom: 4px; overflow-wrap: anywhere; }
-.dash-account .dash-account-section { border-top: 1px solid var(--dash-border); padding: 6px 0 0; margin: 2px 0 0; }
-.dash-body .dash-account .dash-menu-item { box-sizing: border-box; border: 0; border-radius: 0; background: transparent; color: var(--dash-text); font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1.4; padding: 8px 14px; min-height: 36px; text-decoration: none; }
-.dash-body .dash-account .dash-menu-item:hover { background: var(--dash-bg); }
-.dash-body .dash-account .dash-menu-item--danger { color: #dc2626; }
 
 /* ── Trial banner ────────────────────────────────────────────────────── */
-
-.dash-trial-banner {
-  background: #fffbeb;
-  border-bottom: 1px solid #fde68a;
-  padding: 10px 24px;
-  font-size: 13px;
-  color: #92400e;
-  text-align: center;
-}
-
-.dash-trial-banner a {
-  color: #b45309;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.dash-trial-banner a:hover {
-  text-decoration: underline;
-}
 
 /* ── Greeting ────────────────────────────────────────────────────────── */
 
@@ -917,27 +801,6 @@
 
 /* ── Mobile hamburger button (hidden on desktop) ─────────────────────── */
 
-.dash-mobile-menu-btn {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--dash-muted);
-  border-radius: 6px;
-  padding: 0;
-  font-size: 20px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.dash-mobile-menu-btn:hover {
-  background: var(--dash-bg);
-}
-
 /* ── Responsive ──────────────────────────────────────────────────────── */
 
 .dash-form-back {
@@ -997,10 +860,6 @@
     padding: 20px 16px 40px;
   }
 
-  .dash-header {
-    padding: 0 16px;
-  }
-
   /* Glance strip: label becomes a full-width header row, seps hidden */
   .dash-glance-strip {
     flex-direction: column;
@@ -1030,35 +889,12 @@
   }
 
   /* Hide date label to reclaim space for hamburger */
-  .dash-date {
-    display: none;
-  }
 
   /* Show hamburger button */
-  .dash-mobile-menu-btn {
-    display: flex;
-  }
 
   /* Nav hidden by default on mobile; toggled open via JS */
-  .dash-nav {
-    display: none;
-  }
 
   /* Mobile nav dropdown — applied via JS when hamburger is clicked */
-  .dash-nav--mobile-open {
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    top: 60px;
-    left: 0;
-    right: 0;
-    background: #fff;
-    border-bottom: 1px solid var(--dash-border);
-    padding: 8px 16px 12px;
-    z-index: 49;
-    box-shadow: 0 4px 12px rgba(0,0,0,.12);
-    gap: 2px;
-  }
 
   /* Detail page grid stacks on mobile */
   .dash-detail-grid {

@@ -1,0 +1,2 @@
+<a class="pt-appbar__link" href="{% url 'scheduling:teacher_schedule' school_slug=business.slug %}"{% if teacher_active == 'schedule' %} aria-current="page"{% endif %}>My schedule</a>
+<a class="pt-appbar__link" href="{% url 'scheduling:teacher_availability' school_slug=business.slug %}"{% if teacher_active == 'availability' %} aria-current="page"{% endif %}>My availability</a>

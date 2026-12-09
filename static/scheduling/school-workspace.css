@@ -15,7 +15,9 @@
 .school-scheduling .session-row > a, .school-scheduling .section-heading > a { min-height: 44px; display: inline-flex; align-items: center; }
 .school-scheduling .setup-form { max-width: 760px; }
 .school-scheduling .setup-form input:not([type=checkbox]):not([type=radio]),
-.school-scheduling .setup-form select, .school-scheduling button { min-height: 44px; }
+/* Element rules below carry :where(:not(pt-…)): they keep off Pontora components (AppHeader, alerts,
+   CustomerHeader) without changing their own specificity. The file goes in the step 6 cleanup. */
+.school-scheduling .setup-form select, .school-scheduling button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { min-height: 44px; }
 .school-scheduling .location-section { margin: 20px 0; padding: 20px 0; }
 .school-scheduling .schedule-trial-settings { margin: 16px 0 24px; scroll-margin-top: 80px; }
 .school-scheduling .schedule-trial-settings > summary { display: list-item; min-height: 44px; padding: 12px 0; box-sizing: border-box; font-weight: 600; cursor: pointer; }

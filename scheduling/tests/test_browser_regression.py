@@ -48,7 +48,7 @@ def test_settings_header_geometry_navigation_and_persistence(stock, live_server,
     page.goto(live_server.url + url(stock, 'workspace'))
     location = page.get_by_label('Location', exact=True)
     expect(location).to_be_visible()
-    assert_separate(location, page.locator('.dash-header-left'))
+    assert_separate(location, page.locator('.pt-appbar__brand'))
     menu = page.get_by_role('button', name='Open navigation', exact=True)
     if width <= 900:
         assert_separate(location, menu)
@@ -56,8 +56,10 @@ def test_settings_header_geometry_navigation_and_persistence(stock, live_server,
         menu.tap()
         expect(page.locator('#booking-nav')).to_be_visible()
         assert_separate(location, page.locator('#booking-nav'))
-        page.get_by_role('button', name='Close navigation', exact=True).tap()
+        expect(menu).to_have_attribute('aria-expanded', 'true')
+        menu.tap()
         expect(page.locator('#booking-nav')).not_to_be_visible()
+        expect(menu).to_have_attribute('aria-expanded', 'false')
     location.select_option(str(other.pk))
     expect(page.get_by_label('Location', exact=True)).to_have_value(str(other.pk))
     page.reload()
@@ -71,8 +73,8 @@ def test_settings_header_geometry_navigation_and_persistence(stock, live_server,
         expect(page.locator('main h1').first).to_be_visible()
         assert_fits(page)
         widths.append(round(page.locator('main').bounding_box()['width']))
-        if page.locator('.dashboard-location-filter').count():
-            assert_separate(page.get_by_label('Location', exact=True), page.locator('.dash-header-left'))
+        if page.locator('#dashboard-location-filter select').count():
+            assert_separate(page.get_by_label('Location', exact=True), page.locator('.pt-appbar__brand'))
     assert len(set(widths)) == 1, widths
 
 

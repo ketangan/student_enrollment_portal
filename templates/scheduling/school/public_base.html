@@ -1,26 +1,22 @@
-{% load static %}
+{% load static pontora booking_policies %}{% customer_presentation business as shell %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ business.display_name }}{% endblock %}</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
+  {% pontora_tokens %}{% pontora_components %}{% brand_style shell.brand %}
   <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261115-select-controls">
   <link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261108-theme">
   {% block extra_css %}{% endblock %}
   {% if trial_brand_css %}<link rel="stylesheet" href="{% static trial_brand_css %}">{% endif %}
 </head>
 <body class="school-public school-journeys{% if trial_brand_css %} lead-form trial-journey{% endif %}">
-<a class="skip-link" href="#content">Skip to content</a>
-<header class="journey-public-header">
-  <a class="journey-brand" href="{% if public_home_url %}{{ public_home_url }}{% else %}{% url 'scheduling:school_public' school_slug=business.slug %}{% endif %}">{% if business.logo_url %}<img src="{{ business.logo_url }}" alt="" width="44" height="44">{% endif %}<span>{{ business.display_name }}</span></a>
-  <nav class="journey-actions" aria-label="School public pages">
-    <a href="{% url 'apply' school_slug=business.slug %}">Enroll</a>
-    {% if trial_booking_available or simplified_trial %}<a href="{% url 'scheduling:lesson_trials' school_slug=business.slug %}">Book a trial</a>{% endif %}
-    {% if journey_features.workshops or journey_features.camps or trial_classes_enabled %}<a href="{% url 'scheduling:school_classes' school_slug=business.slug %}">Classes &amp; programs</a>{% endif %}
-  </nav>
-</header>
+<a class="pt-skip-link" href="#content">Skip to content</a>
+{% url 'scheduling:school_public' school_slug=business.slug as school_home %}{% firstof public_home_url school_home as home_url %}
+{% include 'ui/customer_header.html' with end_template='scheduling/school/public_nav_links.html' %}
 <main id="content">{% block content %}{% endblock %}</main>
+{% include 'ui/customer_footer.html' %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

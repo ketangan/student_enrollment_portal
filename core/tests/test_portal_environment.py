@@ -136,8 +136,8 @@ def test_shared_account_menu_and_booking_password_change(client, portals):
     path = reverse("scheduling:workspace", args=[portals.demo.slug])
     response = client.get(path, HTTP_HOST="demo.example.com")
     assert "partials/account_menu.html" in [t.name for t in response.templates]
-    assert b"Change Password" in response.content and b"data-dash-theme" not in response.content
-    assert b"Ops Portal" not in response.content and b"Django Admin" not in response.content
+    assert b"Change password" in response.content and b"data-dash-theme" not in response.content
+    assert b"Ops portal" not in response.content and b"Django admin" not in response.content
     password_path = reverse("scheduling:password_change", args=[portals.demo.slug])
     assert client.get(password_path, HTTP_HOST="demo.example.com").status_code == 200
     assert client.post(password_path, {"old_password": "wrong"}, HTTP_HOST="demo.example.com").context["form"].errors
@@ -150,7 +150,7 @@ def test_shared_account_menu_and_booking_password_change(client, portals):
     for path, host in [(path, "demo.example.com"), (reverse("school_dashboard", args=[portals.live.slug]), "app.example.com")]:
         response = client.get(path, HTTP_HOST=host)
         assert "partials/account_menu.html" in [t.name for t in response.templates]
-        assert b"Ops Portal" in response.content and b"Django Admin" in response.content
+        assert b"Ops portal" in response.content and b"Django admin" in response.content
 
 
 def test_account_menu_offers_no_theme_choice_even_with_a_stale_school_flag(client, portals):

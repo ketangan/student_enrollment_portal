@@ -33,7 +33,7 @@
               <th scope="row"><a class="pt-link" href="{% url 'ops_school_detail' s.slug %}">{{ s.display_name|default:s.slug }}</a></th>
               <td>{{ s.get_plan_display }}</td>
               <td>{{ s.trial_ends_at|date:"M j, Y" }}</td>
-              <td class="is-num">{% include "ui/badge.html" with tone="warning" label=s.trial_days_left %}</td>
+              <td class="is-num">{% include "ui/badge.html" with tone="warning" label=s.trial_days_left only %}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -80,7 +80,7 @@
           <tr>
             <th scope="row"><a class="pt-link" href="{% url 'ops_school_detail' s.slug %}">{{ s.display_name|default:s.slug }}</a><span class="pt-cell-sub pt-mono">{{ s.slug }}</span></th>
             <td>{{ s.get_plan_display }}</td>
-            <td>{% if s.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</td>
+            <td>{% if s.is_active %}{% include "ui/badge.html" with tone="success" label="Active" only %}{% else %}{% include "ui/badge.html" with label="Inactive" only %}{% endif %}</td>
             <td>{{ s.created_at|date:"M j, Y" }}</td>
             <td class="is-actions"><a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'ops_school_detail' s.slug %}" aria-label="Edit {{ s.display_name|default:s.slug }}">Edit</a></td>
           </tr>

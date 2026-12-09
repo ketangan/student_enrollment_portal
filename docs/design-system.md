@@ -14,8 +14,8 @@ gallery rendered by the real templates and CSS is at **`/ops/design-system/`**
 | Tokens (CSS) | `static/pontora/tokens.css` | Generated: `python manage.py design_system build`. Every name starts `--pt-`. |
 | Components | `static/pontora/components.css` | Every selector starts with a `pt-` class, so it changes nothing until markup opts in. |
 | School brand values | school YAML `branding.tokens` and `branding.fonts` | Emitted by `{% pontora_brand school %}`; validated, see below. |
-| Template tags | `{% load pontora %}` | `pontora_tokens`, `pontora_components`, `pontora_brand`, `pt_icon`, `pt_dialog` |
-| Partials | `templates/ui/` | `alert.html`, `badge.html` (`tone` success/info/warning/danger/neutral; warning and danger add their icon), `dialog.html` (via `pt_dialog`), `forms/` |
+| Template tags | `{% load pontora %}` | `pontora_tokens`, `pontora_components`, `pontora_brand`, `brand_style`, `pt_backdrop_style`, `pt_image_src`, `pt_icon`, `pt_dialog`, `pt_capture` |
+| Partials | `templates/ui/` | `alert.html` (optional `action_url`/`action_label`), `badge.html` (`tone` success/info/warning/danger/neutral; warning and danger add their icon), `dialog.html` (via `pt_dialog`), `messages.html`, `app_header.html`, `customer_header.html`, `customer_footer.html`, `forms/` |
 | Forms | `core/design_system/forms.py` | `default_renderer = PontoraFormRenderer` on a form renders FormField markup |
 | Dialog behaviour | `static/pontora/dialog.js` | `data-pt-dialog-open="id"` opens, `data-pt-dialog-close` closes; `data-pt-dialog-validate="form-id"` runs that form's browser validation before opening |
 | Disclosure behaviour | `static/pontora/disclosure.js` | `data-pt-toggle="id"` toggles `data-open` on the target and keeps `aria-expanded` in step. A target with `data-pt-dismiss` also closes on outside click or Escape (focus returns to the trigger). Used by the app header menus and expandable table rows (`tr.pt-collapsible`). |
@@ -30,7 +30,7 @@ gallery rendered by the real templates and CSS is at **`/ops/design-system/`**
 <head>{% pontora_tokens %}{% pontora_components %}{% pontora_brand school %}</head>
 <body class="pt-page">
   <button class="pt-btn pt-btn--primary">{% pt_icon "plus" %}Add material</button>
-  {% include "ui/alert.html" with variant="danger" message=error %}
+  {% include "ui/alert.html" with variant="danger" message=error only %}
   {% pt_dialog "cancel-booking" title="Cancel this booking?" danger=True %}
     <p>The family is emailed.</p>
   {% pt_dialog_footer %}
@@ -55,6 +55,41 @@ Touch and layout rules built into the components (do not re-implement per page):
   Capture reports still list it at 24px because they measure the visible box.
 - Muted ink (`--pt-ink-muted`) passes contrast only on `surface`. Text on the canvas or
   on `accent-soft` uses `--pt-ink-secondary` (tabs, pagination status, selected list rows).
+
+## Page frames
+
+| Frame | Partial | Pages |
+|---|---|---|
+| AppHeader (staff) | `ui/app_header.html` with `{% account_menu %}` | `ops/base`, `school_admin/header` (school admin, and school-layout scheduling pages), `scheduling/base`, `scheduling/teacher_base` |
+| Notices | `{% school_notices school billing_url trial=… as shell_notices %}` into `ui/alert.html`, plus `ui/messages.html` | Demo session, payment overdue, trial ending/expired, Django messages |
+| CustomerHeader / CustomerFooter | `ui/customer_header.html`, `ui/customer_footer.html` | `scheduling/public_base` (and visits), `school/public_base` (and appointments), `family_base`, `experience/base`, `public_schedule` |
+| AuthCard | `registration/auth_base.html` | Sign in and the four password-reset pages |
+
+Customer pages show the school, not Pontora. `{% customer_presentation business as shell %}`
+reads the school's configuration once: the bar colour is `branding.tokens.brand` (none gives a
+plain white bar, never a colour guessed from `branding.theme`), the logo is
+`scheduling.customer_experience.logo` or else the school's `logo_url` (else its name), and
+Pontora appears only as the "Powered by Pontora" footer, which
+`scheduling.customer_experience.show_powered_by: false` removes. The head emits
+`{% brand_style shell.brand %}`.
+
+Rules for every frame:
+
+- **Prefix base-level variables** (`shell_notices`, `shell_billing_url`). A top-level
+  `{% … as name %}` in a base template is visible to every child page and silently replaces
+  the view's variable of the same name; a base `as notices` once blanked the lesson booking
+  confirmation history.
+- **Keep the frame self-contained.** A frame on a page whose content still uses legacy CSS
+  never puts `pt-page` on `<body>` or `pt-main` on `<main>`; frame components set their own
+  font and line height. Legacy element rules (`a`, `button`, `select`…) carry the guard
+  `:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *))` so they
+  cannot restyle a frame. The capture's `styleLeaks` check (below) proves it.
+- **Strict pages.** `scheduling.views_family.private_page` serves `default-src 'self'`. Emit
+  styles only with `brand_style`, `pontora_brand` or `pt_backdrop_style`, and image URLs with
+  `pt_image_src`: they record the exact `<style>` hash and logo origin (`core/csp.py`) and the
+  policy admits only those. Never put `style=""` in a frame.
+- A child's `{% block %}` can feed a component through `{% pt_capture as name %}`
+  (`public_base` uses it for each page's home link).
 
 ## School brand values (YAML)
 
@@ -124,6 +159,11 @@ node scripts/visual_compare.cjs --compare local-artifacts/ui-baselines/<before r
 node scripts/visual_compare.cjs --fixture ops --label after --screens ops-users,ops-incidents
 ```
 
+- Screens with `"fixture": "shell"` (`tests/visual/shell_fixture.py`) cover the page frames:
+  five fictional schools with the states each frame can show.
+- Each capture also records `styleLeaks`: the frame (AppHeader, notices, brand bar,
+  footer) is cloned into a clean same-origin frame with only Pontora's CSS and the
+  school's brand values, and any computed-style difference is listed. It must be empty.
 - Each capture is a full-page JPEG at desktop 1280px and phone 390px (touch, mobile).
   Every capture also records axe-core WCAG 2.2 AA results and tap targets under 44px,
   shown per screen and as run totals. Links inside running text are counted separately.

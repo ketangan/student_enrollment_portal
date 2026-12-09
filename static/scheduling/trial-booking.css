@@ -43,7 +43,6 @@
 }
 .trial-journey { --journey-accent: var(--primary); --journey-line: var(--border); --journey-muted: var(--muted); }
 .trial-journey main { background: white; }
-.trial-journey .journey-public-header { background: white; }
 .trial-journey :is(h1, h2, h3) { letter-spacing: 0; }
 .trial-journey .btn-submit { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 

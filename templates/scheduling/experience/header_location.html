@@ -1,0 +1,1 @@
+{% load pontora %}<span>{% pt_icon "map-pin" size="sm" %}<span id="brand-location">{% if offering %}{{ offering.location.name }}{% elif session %}{{ session.offering.location.name }}{% elif item %}{{ item.session_snapshot.location }}{% else %}Choose a studio{% endif %}</span></span>

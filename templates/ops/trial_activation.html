@@ -20,6 +20,6 @@
   </div>
 </form>
 {% else %}
-{% include "ui/alert.html" with message="This school is not awaiting trial activation. Existing trial dates have not been changed." %}
+{% include "ui/alert.html" with message="This school is not awaiting trial activation. Existing trial dates have not been changed." only %}
 {% endif %}
 {% endblock %}

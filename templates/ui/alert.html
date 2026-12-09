@@ -1,5 +1,6 @@
-{% load pontora %}{# {% include "ui/alert.html" with variant="danger" title="..." message="..." %}; variant: info (default), success, warning, danger #}
+{% load pontora %}{# {% include "ui/alert.html" with variant="danger" title="..." message="..." action_url="..." action_label="..." only %}; always `only`: the page context must not leak in (a view's `title` once became the alert title); variant: info (default), success, warning, danger; at most one action #}
 <div class="pt-alert{% if variant and variant != 'info' %} pt-alert--{{ variant }}{% endif %}" role="{% if variant == 'danger' %}alert{% else %}status{% endif %}">
   {% if variant == "success" %}{% pt_icon "circle-check" %}{% elif variant == "warning" %}{% pt_icon "triangle-alert" %}{% elif variant == "danger" %}{% pt_icon "circle-alert" %}{% else %}{% pt_icon "info" %}{% endif %}
   {% if title %}<div><p class="pt-alert__title">{{ title }}</p><p>{{ message }}</p></div>{% else %}<p>{{ message }}</p>{% endif %}
+  {% if action_url %}<a class="pt-btn pt-btn--secondary pt-btn--sm pt-alert__action" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
 </div>

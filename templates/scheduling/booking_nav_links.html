@@ -1,0 +1,1 @@
+{% for item in booking_navigation.sections %}<a class="pt-appbar__link" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}

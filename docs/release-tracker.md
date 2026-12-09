@@ -1,6 +1,85 @@
 # Release Tracker
 
-### December 9 · Design system step 1, part 2: Ops portal on `pt-` components (local only)
+### December 9 · Design system step 2: page frames on `pt-` components (pushed to main Dec 9: demo after CI; production pending approval)
+
+- **Staff:** one AppHeader (`ui/app_header.html`) for Ops, school admin (incl. settings and
+  billing), bookings, school-layout scheduling and teachers; account menu rebuilt as a
+  `pt-menu` popover (password, workspaces, Ops/Django admin for superusers, sign out);
+  demo-session, overdue, grace-period and trial banners are `ui/alert.html` notices
+  (`{% school_notices %}`); Django messages render as `pt-flash`. Header date removed
+  (owner decision). "Studio Prep" nav label is now "Studio prep" (in-page text: step 3).
+  Plushie's white logo keeps its dark backing through `logo_backdrop` in its YAML.
+- **Customers:** every Pontora-hosted family page (public request/party/visit pages,
+  school public pages and trial booking, family schedule, workshop/party booking flow,
+  public schedule) shows the school's logo and `branding.tokens.brand` bar (plain white
+  when the school sets no colour); Pontora appears only as "Powered by Pontora" in the
+  footer (owner decision; `show_powered_by: false` removes it). Party pages repeat "Our
+  workshops" in the footer because the header's left link is hidden on phones.
+- **Sign-in and password reset** (5 pages) share one AuthCard; the expired-link page
+  says "Link expired". Fixed: Django's view `title` leaked into alerts as a heading; all
+  67 alert/badge includes now use `only`, enforced by a test.
+- **Security/bug fixes:** strict `private_page` responses blocked the school's logo and
+  brand colour (trial booking showed a broken image); `core/csp.py` now admits exactly the
+  rendered logo origin and `<style>` hash, header-safe host validation, Stripe
+  `form-action` kept intact. A base-template variable named `notices` had blanked the
+  lesson booking confirmation history; base variables are now `shell_`-prefixed.
+- Retired header CSS deleted (dashboard.css −164 lines, admin-theme, teacher-workspace,
+  workspace, school-journeys, trial-booking, experience); legacy element rules guarded so
+  they cannot restyle `pt-` components; 33 retired classes added to `LEGACY_CLASSES`;
+  design-debt baseline tightened; `pontora-wordmark-nav.png` moved to the local status
+  tool, its last user.
+- **Evidence (fixed shell fixture, 70 captures: desktop, phone, tablets for bookings):**
+  `local-artifacts/ui-baselines/shell-before-vs-final-…` all 70 changed as intended;
+  axe-flagged elements 127 → 120 (all remaining in page content, steps 3–5); small tap
+  targets 539 → 414, none left in the new frames on touch; overflow 0 → 0; style leaks
+  into frames 0; CSS deletion proven pixel-neutral (70/70 unchanged). Ops re-captured:
+  only the avatar initial changed (now from the name). 320px checked for booking, public
+  schedule, party and auth pages. The valid set-password state is captured for the
+  first time (the fixture's reset token was always stale).
+- Tests (Dec 9, on `a7e698e` + working tree): 2,851 targeted Python tests passed (87 files
+  touching the frames, plus design-system, auth and CSP tests). All 12 opt-in browser
+  files: 100 passed, 4 failed. All 4 came from a nested `<main>` in school admin pages,
+  now fixed by restoring their original landmarks (22 admin captures pixel-identical).
+  After that fix: those 15 browser tests, 205 notice tests and 970 school-admin tests
+  passed. JavaScript 351/351 with coverage gates met (97.9% lines); visual contracts
+  13/13.
+- Full regression `regression-20261209-step2-page-frames` (Dec 9, fingerprint 4c96a341…,
+  source unchanged during run): FAILED. Both application partitions and migrations
+  passed. Two real defects were found:
+  - Browser: horizontal overflow at 390px on school-admin submissions. A long school
+    name widened the AppHeader brand past the viewport, because a `justify-self: start`
+    grid item sizes to its nowrap text. The failure was intermittent only because the
+    test's school name was random. Fix: the brand gets `max-width: 100%` and the logo
+    does not shrink, so the name truncates with an ellipsis. The test now pins a long
+    name: it fails 4/4 without the fix and passes 8/8 with it.
+  - Module floor: `booking_policies.py` was at 85.71% because of a dead
+    `customer_booking_copy` tag. The tag was removed.
+
+  The test-inventory step failed as a consequence of the browser failure.
+- Full regression `regression-20261209-step2-page-frames-2` (Dec 9, 18:05–18:21 UTC, on
+  `a7e698e` + working tree, fingerprint b22812d0…, source unchanged): PASSED.
+  - Application: 3,900 + 3,899 tests. Migrations: 38. Browser: 87. All with 0 failures.
+  - JavaScript, visual JavaScript, test inventory and migration drift passed.
+  - Per-module coverage floor met. JavaScript line coverage 97.93%.
+  - The tested tree included the local-only, uncommitted workstation files (design
+    review middleware, `.gitignore` line, engineering audit). GitHub CI is the check
+    for the exact committed revision.
+- Tooling note: two captures stalled while the laptop slept (pmset log); long local
+  captures should run under `caffeinate`.
+- Not verified: physical phones/tablets (Chromium emulation only); a school with no logo
+  (name fallback unit-tested only); WebKit/Firefox. Customer pages now read the school
+  YAML once per request (it is not cached).
+- **Production promotion scope** (owner asked for every intervening change): last
+  recorded production revision `6ebf7fe` (Render audit, Dec 6; re-check before
+  promotion). 29 commits to `a7e698e` plus this step: booking emails/branding, recurring
+  scheduling, notifications, SBMC unified scheduling, trial activation gate, tags and
+  broadcasts, program catalog, light-only UI and retired demos, Ops redesign. Migrations:
+  core 0069–0087 and scheduling 0059–0078 (39 new). **0087 drops `AdminPreference`**
+  (saved theme choices are lost; reversible only as an empty table). `core/0052` was
+  edited (backfill `.only()` fix); production has already applied it, so it will not
+  re-run. Not committed or pushed.
+
+### December 9 · Design system step 1, part 2: Ops portal on `pt-` components (pushed to main Dec 9 with step 2: demo after CI; production pending approval)
 
 - Every Ops template now uses `pt-` components and tokens: 0 inline styles, 0 `<style>`
   blocks, 0 colour literals, no inline event handlers. New shared shell in
@@ -42,10 +121,14 @@
   script test whose fake ignored the attribute name. Fixed: `pt-btn` may wrap but never
   shrinks beside a field (all 83 Ops captures pixel-identical at 1280/390), test
   updates, and new tests for dialog validation, `disclosure.js` and `copy.js` (100%
-  coverage; copy now reports "Copy failed"). Re-run pending.
+  coverage; copy now reports "Copy failed"). Re-run
+  `test-results/regression-20261209-ops-pt-migration-2` **passed** (7,776 application, 87
+  browser, 38 migration tests; JavaScript and visual contracts) on `7917863` plus the Ops
+  working tree (fingerprint `5c6c4e5a…`, unchanged during the run). Committed afterwards
+  as `a7e698e` at the owner's request. Pushed to main on Dec 9 together with step 2.
 - Not yet reflected in the design-system artifact: mono font token, the four new icons,
   `ink-secondary` for tabs/pagination. No SBMC, Stripe, enrollment or school-facing
-  behaviour changed. Not committed or pushed.
+  behaviour changed.
 
 ### December 9 · Design system step 1, part 1: Ops "before" baseline (local only)
 

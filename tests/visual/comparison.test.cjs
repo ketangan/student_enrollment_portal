@@ -193,3 +193,33 @@ test("every Ops fixture screen is complete and cannot sign out or post elsewhere
       );
   }
 });
+test("every shell fixture screen names seeded data and cannot sign out or post elsewhere", () => {
+  // Kept in step with tests/visual/shell_fixture.py seed().
+  const placeholders = new Set(["enroll", "trial", "overdue", "school", "bookings", "uid", "token"]);
+  const people = new Set([
+    "superuser", "owner", "viewer", "trial_owner", "overdue_owner", "school_owner", "teacher", "bookings_owner",
+  ]);
+  // Tablets only where a tablet workflow is established: bookings and the school schedule.
+  const tablets = new Set(["shell-school-schedule", "shell-bookings-workspace", "shell-experience-start"]);
+  const shell = inventory.screens.filter((s) => s.fixture === "shell");
+  assert.ok(shell.length);
+  for (const screen of shell) {
+    assert.match(screen.path, /^\/(schools|bookings|login|password-reset)\b/, screen.id);
+    for (const [, name] of screen.path.matchAll(/\{(\w+)\}/g))
+      assert.ok(placeholders.has(name), `${screen.id}: unknown placeholder ${name}`);
+    if (screen.signedIn) assert.ok(people.has(screen.signedIn), `${screen.id}: unknown person`);
+    if (screen.signInPage) assert.equal(screen.signedIn, undefined, screen.id);
+    const viewports = viewportsFor(screen, inventory);
+    for (const viewport of viewports) assert.ok(inventory.viewports[viewport], `${screen.id}: ${viewport}`);
+    if (viewports.some((v) => v.startsWith("tablet"))) assert.ok(tablets.has(screen.id), screen.id);
+    for (const action of screen.actions || []) {
+      const [kind, selector] = Object.entries(action)[0];
+      assert.ok(["click", "submitInvalid"].includes(kind), screen.id);
+      assert.doesNotMatch(selector, /logout|sign out|delete|remove/i, screen.id);
+    }
+    for (const state of screen.fixtureState || []) {
+      assert.ok(["messages", "demo-session"].includes(state), screen.id);
+      if (state === "demo-session") assert.ok(screen.signedIn, `${screen.id}: demo sessions are signed in`);
+    }
+  }
+});
