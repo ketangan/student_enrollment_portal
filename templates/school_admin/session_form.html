@@ -5,7 +5,7 @@
 <main class="dash-main">
 
   <div style="margin-bottom:20px;">
-    <a href="{{ back_url }}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;">← {{ program.name }}</a>
+    <a class="back-link" href="{{ back_url }}" style="font-size:13px;color:var(--pt-ink-secondary);text-decoration:none;">← {{ program.name }}</a>
     <h1 style="font-size:18px;font-weight:700;margin:8px 0 0;">{{ form_heading }}</h1>
   </div>
 
@@ -16,7 +16,7 @@
       <!-- Name -->
       <div style="margin-bottom:18px;">
         <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_name">Session Name <span style="color:#ef4444;">*</span></label>
+               for="id_name">Session Name <span style="color:var(--pt-danger);">*</span></label>
         <input type="text"
                id="id_name"
                name="name"
@@ -24,7 +24,7 @@
                style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.name %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
                placeholder="e.g. Fall 2025, Tuesdays 5 PM"
                autofocus>
-        {% if errors.name %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.name }}</div>{% endif %}
+        {% if errors.name %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.name }}</div>{% endif %}
       </div>
 
       <!-- Code -->
@@ -47,7 +47,7 @@
                  style="width:100%;padding:8px 12px;font-size:13px;font-family:monospace;border:1px solid {% if errors.code %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
                  placeholder="Auto-generated from name">
           <div style="font-size:11px;color:var(--dash-muted);margin-top:4px;">Lowercase letters, numbers, underscores, hyphens. Leave blank to auto-generate.</div>
-          {% if errors.code %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.code }}</div>{% endif %}
+          {% if errors.code %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.code }}</div>{% endif %}
         {% endif %}
       </div>
 
@@ -61,7 +61,7 @@
                  name="start_date"
                  value="{{ values.start_date }}"
                  style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.start_date %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          {% if errors.start_date %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.start_date }}</div>{% endif %}
+          {% if errors.start_date %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.start_date }}</div>{% endif %}
         </div>
         <div>
           <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
@@ -71,7 +71,7 @@
                  name="end_date"
                  value="{{ values.end_date }}"
                  style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.end_date %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          {% if errors.end_date %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.end_date }}</div>{% endif %}
+          {% if errors.end_date %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.end_date }}</div>{% endif %}
         </div>
       </div>
 
@@ -87,7 +87,7 @@
                min="1"
                placeholder="Unlimited">
         <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Leave blank for unlimited enrollment.</div>
-        {% if errors.capacity %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
+        {% if errors.capacity %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
       </div>
 
       <!-- Auto-Enroll -->
@@ -102,7 +102,7 @@
                  onchange="document.getElementById('waitlist-row').style.display=this.checked?'block':'none';">
           <div>
             <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Auto-enroll on submit</div>
-            <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">
+            <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
               Submissions for this session are automatically marked <strong>Enrolled</strong>. Overrides the program-level setting.
             </div>
           </div>
@@ -118,7 +118,7 @@
                    {% if values.waitlist_enabled %}checked{% endif %}>
             <div>
               <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Enable waitlist when at capacity</div>
-              <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">
+              <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
                 Requires a capacity limit. Submissions beyond capacity are set to <strong>Waitlisted</strong>.
               </div>
             </div>

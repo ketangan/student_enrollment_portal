@@ -1086,7 +1086,9 @@ def school_reports_view(request, school_slug: str):
     mix_total = len(prog_strings)
     program_mix = []
     other_count = 0
-    for i, (prog_key, c) in enumerate(mix_counts.most_common()):
+    # Ties break on the name: the queryset is unordered, so insertion order would decide
+    # which tied programs appear and which fold into "Other".
+    for i, (prog_key, c) in enumerate(sorted(mix_counts.items(), key=lambda item: (-item[1], item[0]))):
         pct = round(c / mix_total * 100, 1) if mix_total else 0.0
         lbl = "Unspecified" if prog_key == "(none)" else prog_key
         if i < 4:
@@ -1109,7 +1111,8 @@ def school_reports_view(request, school_slug: str):
                 total=Count("id"),
                 converted=Count("id", filter=Q(converted_submission__isnull=False)),
             )
-            .order_by("-total")
+            # Ties break on the stored source so rows keep their order between visits.
+            .order_by("-total", "source")
         ):
             rate, basis = _rate(row["converted"], row["total"])
             source_rows.append({

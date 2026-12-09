@@ -5,7 +5,7 @@
 
 {% block extra_css %}
 {% if school_agenda_editor %}
-<link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261201-square-panels">
+<link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261209-admin-touch">
 <link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261206-session-navigation">
 {% include 'scheduling/date_picker_assets.html' %}
 {% endif %}
@@ -32,7 +32,7 @@
         <div class="dash-glance-item">
           <svg class="dash-glance-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
           <div class="dash-glance-text">
-            <div class="dash-glance-num" style="color:#16a34a;">{{ conversion_metrics.lead_to_sub_rate }}%</div>
+            <div class="dash-glance-num" style="color:var(--pt-success);">{{ conversion_metrics.lead_to_sub_rate }}%</div>
             <div class="dash-glance-lbl">Lead &rarr; App Rate</div>
             <div class="dash-glance-sub">{{ conversion_metrics.leads_not_converted }} unconverted</div>
           </div>
@@ -53,7 +53,7 @@
         <div class="dash-glance-item">
           <svg class="dash-glance-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           <div class="dash-glance-text">
-            <div class="dash-glance-num" style="color:#6b7280;">{{ declined_count }}</div>
+            <div class="dash-glance-num" style="color:var(--pt-ink-muted);">{{ declined_count }}</div>
             <div class="dash-glance-lbl">Declined</div>
             <div class="dash-glance-sub">Total</div>
           </div>
@@ -63,7 +63,7 @@
         <div class="dash-glance-item">
           <svg class="dash-glance-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <div class="dash-glance-text">
-            <div class="dash-glance-num" style="color:#2563eb;">{{ active_count }}</div>
+            <div class="dash-glance-num" style="color:var(--pt-accent);">{{ active_count }}</div>
             <div class="dash-glance-lbl">Active Applications</div>
             <div class="dash-glance-sub">In pipeline</div>
           </div>
@@ -74,7 +74,7 @@
         <a href="{{ conversion_metrics.leads_not_converted_url }}" class="dash-glance-item" style="text-decoration:none;color:inherit;">
           <svg class="dash-glance-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
           <div class="dash-glance-text">
-            <div class="dash-glance-num" style="color:#ea580c;">{{ conversion_metrics.leads_not_converted }}</div>
+            <div class="dash-glance-num" style="color:var(--pt-warning);">{{ conversion_metrics.leads_not_converted }}</div>
             <div class="dash-glance-lbl">Unconverted Lead{{ conversion_metrics.leads_not_converted|pluralize }}</div>
             <div class="dash-glance-sub">Needs follow-up →</div>
           </div>

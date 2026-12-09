@@ -9,7 +9,7 @@
 
 /* ── Tab bar ── */
 .bc-tab-bar{display:flex;align-items:flex-end;gap:0;margin-bottom:20px;border-bottom:2px solid var(--dash-border,#e5e7eb);}
-.bc-tab{padding:8px 16px 10px;font-size:13px;font-weight:600;color:var(--dash-muted,#6b7280);background:none;border:none;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .12s;}
+.bc-tab{padding:8px 16px 10px;font-size:13px;font-weight:600;color:var(--pt-ink-secondary);background:none;border:none;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .12s;}
 .bc-tab:hover{color:var(--dash-text,#111827);}
 .bc-tab.active{color:var(--dash-primary,#2563eb);border-bottom-color:var(--dash-primary,#2563eb);}
 .bc-badge{margin-left:4px;padding:1px 7px;border-radius:10px;font-size:11px;background:#f3f4f6;color:#6b7280;font-weight:600;}
@@ -95,7 +95,7 @@
 .new-bc-btn:hover{opacity:.9;}
 .sent-card{background:#fff;border:1px solid var(--dash-border,#e5e7eb);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);}
 .sent-table{width:100%;border-collapse:collapse;font-size:13px;}
-.sent-table thead th{padding:10px 16px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted,#6b7280);border-bottom:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);}
+.sent-table thead th{padding:10px 16px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--pt-ink-secondary);border-bottom:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);}
 .sent-row{border-bottom:1px solid #f3f4f6;cursor:pointer;transition:background .1s;}
 .sent-row:last-child .sent-summary-tr{border-bottom:none;}
 .sent-row:hover .sent-summary-tr{background:#fafafa;}
@@ -265,7 +265,7 @@
         {% if school.features.student_tags_enabled %}
         <div class="bc-contact-search" data-contacts-url="{% url 'school_broadcast_contacts' school.slug %}">
           <input type="search" id="bc-contact-search" aria-label="Add recipient" placeholder="Add student, contact or email..." autocomplete="off" aria-controls="bc-contact-options">
-          <div id="bc-contact-options" class="bc-contact-options" aria-label="Matching contacts"></div>
+          <div id="bc-contact-options" class="bc-contact-options" role="group" aria-label="Matching contacts"></div>
           <p id="bc-contact-status" role="status" hidden></p>
         </div>
         {% endif %}

@@ -841,25 +841,18 @@
 .booking-admin .pagination > span,
 .booking-admin .catalog-summary .muted,
 .booking-admin .catalog-usage > summary,
-.booking-admin .workspace-role,
-.booking-admin .dash-greeting-sub { color: var(--pt-ink-secondary); }
+.booking-admin .workspace-role { color: var(--pt-ink-secondary); }
 .booking-admin .settings-tabs .settings-tab:not(.active, [aria-current=page]):hover { color: var(--pt-ink); }
-/* Status links use the status tokens, which keep contrast on white. */
-.booking-admin .dash-kpi-link--red { color: var(--pt-danger); }
-.booking-admin .dash-kpi-link--amber { color: var(--pt-warning); }
-.booking-admin .dash-kpi-link--green { color: var(--pt-success); }
 
 /* Touch screens (Plushie staff use tablets): every target reaches 44px, as in pontora/components.css.
    Text links get a taller hit area from a positioned ::after (as .pt-tick does), so no layout moves;
    capture reports still measure their visible box. Menu items, filters and back links are controls
    and take the full control height. */
 @media (pointer: coarse) {
-  .booking-admin :is(td, th, dd) > a:not([class]),
-  .booking-admin :is(.dash-kpi-link, .dash-card-link, .dash-student-name, .prep-booking-title > a, .prep-completed-link),
+  .booking-admin :is(.prep-booking-title > a, .prep-completed-link),
   .booking-admin :is(.agenda-list, .setup-checklist ol) a,
   .booking-admin p > a:only-child:not([class]) { position: relative; }
-  .booking-admin :is(td, th, dd) > a:not([class])::after,
-  .booking-admin :is(.dash-kpi-link, .dash-card-link, .dash-student-name, .prep-booking-title > a, .prep-completed-link)::after,
+  .booking-admin :is(.prep-booking-title > a, .prep-completed-link)::after,
   .booking-admin :is(.agenda-list, .setup-checklist ol) a::after,
   .booking-admin p > a:only-child:not([class])::after { content: ""; position: absolute; inset: -14px 0; }
   .booking-admin :is(.back-link, .quick-filter),
@@ -867,9 +860,4 @@
   .booking-admin :is(.setup-checklist > summary, #audit-title, [data-prep-reservation-details] > summary) { padding-block: 12px; line-height: 20px; }
   .booking-admin .setup-checklist > summary { margin-block: -12px; }
   .booking-admin button[aria-label]:has(> svg:only-child) { min-width: var(--pt-control-height); }
-  /* A link alone in its cell, and an activity row's name, take the whole cell or row: no overlap
-     between short rows, and no clipping by the name's ellipsis box. */
-  .booking-admin :is(td, th):has(> a:not([class]):only-child), .booking-admin .dash-activity-item { position: relative; }
-  .booking-admin :is(td, th) > a:not([class]):only-child { position: static; }
-  .booking-admin :is(td, th) > a:not([class]):only-child::after, .booking-admin .dash-activity-who a::after { content: ""; position: absolute; inset: 0; }
 }

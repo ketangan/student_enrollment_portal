@@ -171,7 +171,8 @@ def preparation_materials(item):
         snapshot = frozen.get(allocation.level.material_id, {})
         allocation.material_name = snapshot.get("name", allocation.level.material.name)
         allocation.material_unit = snapshot.get("unit", allocation.level.material.unit)
-    return allocations
+    # Allocations have no model ordering: list them by the name staff see, so the list is stable.
+    return sorted(allocations, key=lambda row: (row.material_name.casefold(), row.pk))
 
 
 def prep_context(item, profile):

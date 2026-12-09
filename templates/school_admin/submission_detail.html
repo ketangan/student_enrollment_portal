@@ -24,22 +24,7 @@
     flex-shrink: 0;
   }
 
-  /* ── Pipeline breadcrumb ─────────────────────────────────────── */
-  .sub-pipeline { display:flex; align-items:center; gap:0; flex-wrap:wrap; margin-top:8px; }
-  .sub-pipeline__step {
-    font-size:12px; padding:3px 10px; background:#f1f5f9;
-    color:var(--dash-muted); border-radius:4px; white-space:nowrap;
-  }
-  .sub-pipeline__step--active {
-    background:var(--dash-primary,#2563eb); color:#fff; font-weight:600;
-  }
-  .sub-pipeline__step--clickable {
-    cursor:pointer; background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe;
-    font-size:12px; padding:3px 10px; border-radius:4px; white-space:nowrap;
-    font-family:inherit; transition:background 0.1s;
-  }
-  .sub-pipeline__step--clickable:hover { background:#bfdbfe; }
-  .sub-pipeline__arrow { font-size:12px; color:var(--dash-muted); padding:0 3px; }
+  /* Pipeline breadcrumb: admin/dashboard.css (shared with the other record page). */
 
   /* ── Snapshot table ──────────────────────────────────────────── */
   .snapshot-table { width:100%; border-collapse:collapse; }
@@ -244,7 +229,7 @@
             {% if s == submission.status %}
               <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ s }}</span>
             {% else %}
-              <span class="sub-pipeline__step" style="opacity:0.35;cursor:default;">{{ s }}</span>
+              <span class="sub-pipeline__step sub-pipeline__step--unavailable">{{ s }}</span>
             {% endif %}
           {% endfor %}
         </div>
@@ -598,7 +583,7 @@
 
           {% if email_templates_json != "[]" %}
           <div style="margin-bottom:8px;">
-            <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Template</label>
+            <label for="tmpl-select" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Template</label>
             <select id="tmpl-select"
                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
                            border-radius:6px;font-size:13px;background:var(--dash-bg);color:var(--dash-text);"
@@ -616,13 +601,13 @@
 
           <div class="sub-send-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
             <div>
-              <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">To</label>
-              <input type="email" name="to_email" value="{{ parent_email }}"
+              <label for="msg-to" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">To</label>
+              <input type="email" name="to_email" id="msg-to" value="{{ parent_email }}"
                      style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
                             border-radius:6px;font-size:13px;box-sizing:border-box;">
             </div>
             <div>
-              <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Subject</label>
+              <label for="msg-subject" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Subject</label>
               <input type="text" name="subject" id="msg-subject"
                      value="Regarding your enrollment application"
                      style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
@@ -876,7 +861,7 @@
             Share this link with the family so they can track their application status.
           </p>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input id="status-link" type="text" readonly value="{{ family_status_url }}"
+            <input id="status-link" type="text" readonly value="{{ family_status_url }}" aria-label="Family status page link"
                    style="flex:1;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
                           border-radius:6px;font-size:11px;font-family:monospace;
                           color:var(--dash-text);background:#f8fafc;min-width:0;">
@@ -1252,8 +1237,8 @@
   <!-- Back navigation -->
   {% if not scheduling_entry.simplified %}
   <div style="padding:6px 0 32px;" class="no-print">
-    <a href="{{ submissions_url }}"
-       style="font-size:13px;color:var(--dash-muted);text-decoration:none;">
+    <a href="{{ submissions_url }}" class="back-link"
+       style="font-size:13px;color:var(--pt-ink-secondary);text-decoration:none;">
       &larr; All Submissions
     </a>
   </div>

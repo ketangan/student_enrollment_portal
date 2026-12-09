@@ -266,10 +266,10 @@
     <!-- Internal notes (edit only) -->
     {% if show_notes %}
     <div class="dash-card" style="padding:20px 24px;margin-bottom:16px;">
-      <h2 style="font-size:14px;font-weight:700;margin:0 0 12px;color:var(--dash-text);">
+      <h2 id="internal-notes-heading" style="font-size:14px;font-weight:700;margin:0 0 12px;color:var(--dash-text);">
         Internal Notes
       </h2>
-      <textarea name="internal_notes" rows="4"
+      <textarea name="internal_notes" rows="4" aria-labelledby="internal-notes-heading"
                 style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);
                        border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;
                        box-sizing:border-box;">{{ notes_value|default:'' }}</textarea>

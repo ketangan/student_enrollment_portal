@@ -19,7 +19,7 @@
       <!-- Day of week -->
       <div style="margin-bottom:18px;">
         <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_day_of_week">Day of Week <span style="color:#ef4444;">*</span></label>
+               for="id_day_of_week">Day of Week <span style="color:var(--pt-danger);">*</span></label>
         <select id="id_day_of_week"
                 name="day_of_week"
                 style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.day_of_week %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
@@ -28,13 +28,13 @@
           <option value="{{ val }}" {% if values.day_of_week == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-        {% if errors.day_of_week %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.day_of_week }}</div>{% endif %}
+        {% if errors.day_of_week %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.day_of_week }}</div>{% endif %}
       </div>
 
       <!-- Time label -->
       <div style="margin-bottom:18px;">
         <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_time_label">Time <span style="color:#ef4444;">*</span></label>
+               for="id_time_label">Time <span style="color:var(--pt-danger);">*</span></label>
         <input type="text"
                id="id_time_label"
                name="time_label"
@@ -42,30 +42,30 @@
                style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.time_label %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
                placeholder="e.g. 10:00 AM or 3:30 PM">
         <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Used in the session name, e.g. "Tuesday 3:00 PM — Aug 5".</div>
-        {% if errors.time_label %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.time_label }}</div>{% endif %}
+        {% if errors.time_label %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.time_label }}</div>{% endif %}
       </div>
 
       <!-- Date range -->
       <div style="display:flex;gap:12px;margin-bottom:18px;">
         <div style="flex:1;">
           <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-                 for="id_start_date">Start Date <span style="color:#ef4444;">*</span></label>
+                 for="id_start_date">Start Date <span style="color:var(--pt-danger);">*</span></label>
           <input type="date"
                  id="id_start_date"
                  name="start_date"
                  value="{{ values.start_date }}"
                  style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.start_date %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          {% if errors.start_date %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.start_date }}</div>{% endif %}
+          {% if errors.start_date %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.start_date }}</div>{% endif %}
         </div>
         <div style="flex:1;">
           <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-                 for="id_end_date">End Date <span style="color:#ef4444;">*</span></label>
+                 for="id_end_date">End Date <span style="color:var(--pt-danger);">*</span></label>
           <input type="date"
                  id="id_end_date"
                  name="end_date"
                  value="{{ values.end_date }}"
                  style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.end_date %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          {% if errors.end_date %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.end_date }}</div>{% endif %}
+          {% if errors.end_date %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.end_date }}</div>{% endif %}
         </div>
       </div>
 
@@ -81,7 +81,7 @@
                min="1"
                placeholder="Unlimited">
         <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Leave blank for unlimited spots per session.</div>
-        {% if errors.capacity %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
+        {% if errors.capacity %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
       </div>
 
       <!-- Auto-Enroll -->

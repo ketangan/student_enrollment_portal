@@ -212,6 +212,33 @@ def test_program_mix_sums_to_apps_total(client, superuser, school_no_leads):
     assert bar_sum == mix_total_in_ctx
 
 
+@pytest.mark.django_db
+def test_program_mix_ties_order_by_name(client, superuser, school_no_leads):
+    """Tied programs keep one order, and the same ones fold into "Other", on every visit."""
+    from core.models import SchoolProgram
+    for order, name in enumerate(["Voice", "Piano", "Guitar", "Violin", "Cello"]):
+        program = SchoolProgram.objects.create(school=school_no_leads, name=name, code=name.lower(),
+                                               display_order=order)
+        sub = _sub(school_no_leads, days_ago=5)
+        Submission.objects.filter(pk=sub.pk).update(program=program)
+    client.force_login(superuser)
+    resp = client.get(_rpt_url(school_no_leads, days=30))
+    assert [row["label"] for row in resp.context["program_mix"]] == ["Cello", "Guitar", "Piano", "Violin", "Other"]
+
+
+@pytest.mark.django_db
+def test_source_rows_ties_order_by_source(client, superuser, school_with_leads):
+    """Sources with equal totals keep one order between visits."""
+    for source in ("website", "event", "referral", "phone"):
+        _lead(school_with_leads, source=source)
+    _lead(school_with_leads, source="social")
+    _lead(school_with_leads, source="social")
+    client.force_login(superuser)
+    resp = client.get(_rpt_url(school_with_leads))
+    assert [row["label"] for row in resp.context["source_rows"]] == [
+        dict(LEAD_SOURCE_CHOICES)[key] for key in ("social", "event", "phone", "referral", "website")]
+
+
 # ── §4.4 Funnel is all-time ───────────────────────────────────────────────────
 
 @pytest.mark.django_db

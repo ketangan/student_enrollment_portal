@@ -329,3 +329,20 @@ def test_print_deferred_participants_have_write_in_columns(stock):
     assert "Selection status" not in entry["print_columns"]
     assert len(entry["print_rows"]) == item.quantity
     assert all(not value for row in entry["print_rows"] for value in row["values"])
+
+
+def test_preparation_materials_list_by_displayed_name_whatever_the_query_order():
+    from types import SimpleNamespace
+    from scheduling.reservation_workspace import preparation_materials
+
+    def row(pk, material_id, name):
+        material = SimpleNamespace(name=name, unit="m")
+        return SimpleNamespace(pk=pk, level=SimpleNamespace(material_id=material_id, material=material))
+
+    rows = [row(1, 10, "safety eyes"), row(2, 11, "Rust fleece"), row(3, 12, "Cream fleece"), row(4, 13, "Zed")]
+    # The frozen reservation name wins over the catalog name, for display and for order.
+    item = SimpleNamespace(prep_allocations=rows, snapshot={"materials": [{"material_id": 13, "name": "Alpaca yarn"}]})
+    names = [a.material_name for a in preparation_materials(item)]
+    assert names == ["Alpaca yarn", "Cream fleece", "Rust fleece", "safety eyes"]
+    item.prep_allocations = list(reversed(rows))
+    assert [a.material_name for a in preparation_materials(item)] == names

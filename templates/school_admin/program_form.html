@@ -5,7 +5,7 @@
 <main class="dash-main">
 
   <div style="margin-bottom:20px;">
-    <a class="back-link" href="{{ back_url }}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;">&larr; {% if scheduling_entry.simplified %}Programs{% else %}Settings{% endif %}</a>
+    <a class="back-link" href="{{ back_url }}" style="font-size:13px;color:var(--pt-ink-secondary);text-decoration:none;">&larr; {% if scheduling_entry.simplified %}Programs{% else %}Settings{% endif %}</a>
     <h1 style="font-size:18px;font-weight:700;margin:8px 0 0;">{{ form_heading }}</h1>
   </div>
 
@@ -16,7 +16,7 @@
       <!-- Name -->
       <div style="margin-bottom:18px;">
         <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_name">Program Name <span style="color:#ef4444;">*</span></label>
+               for="id_name">Program Name <span style="color:var(--pt-danger);">*</span></label>
         <input type="text"
                id="id_name"
                name="name"
@@ -24,7 +24,7 @@
                style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.name %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
                placeholder="e.g. Ballet Beginner"
                autofocus>
-        {% if errors.name %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.name }}</div>{% endif %}
+        {% if errors.name %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.name }}</div>{% endif %}
         {% if is_edit %}
         <div style="font-size:11px;color:var(--dash-muted);margin-top:4px;">Internal code: <span style="font-family:monospace;">{{ program_code }}</span></div>
         {% endif %}
@@ -48,7 +48,7 @@
                min="1"
                placeholder="Unlimited">
         <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Leave blank for unlimited enrollment.</div>
-        {% if errors.capacity %}<div style="color:#ef4444;font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
+        {% if errors.capacity %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
       </div>
 
       <!-- Auto-Enroll -->
@@ -63,7 +63,7 @@
                  onchange="document.getElementById('waitlist-row').style.display=this.checked?'block':'none';">
           <div>
             <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Auto-enroll on submit</div>
-            <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">
+            <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
               Submissions are automatically marked <strong>Enrolled</strong>. When at capacity with waitlist enabled, they're marked <strong>Waitlisted</strong> instead.
             </div>
           </div>
@@ -79,7 +79,7 @@
                    {% if values.waitlist_enabled %}checked{% endif %}>
             <div>
               <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Enable waitlist when at capacity</div>
-              <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">
+              <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
                 Requires a capacity limit. Submissions beyond capacity are set to <strong>Waitlisted</strong>.
               </div>
             </div>
@@ -193,7 +193,7 @@
             </td>
             <td style="padding:8px;text-align:center;">
               {% if s.is_active %}
-                <span style="font-size:11px;font-weight:600;color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0;padding:2px 7px;border-radius:4px;">Active</span>
+                <span style="font-size:11px;font-weight:600;color:var(--pt-success);background:#f0fdf4;border:1px solid #bbf7d0;padding:2px 7px;border-radius:4px;">Active</span>
               {% else %}
                 <span style="font-size:11px;font-weight:600;color:var(--dash-muted);background:var(--dash-bg);border:1px solid var(--dash-border);padding:2px 7px;border-radius:4px;">Inactive</span>
               {% endif %}

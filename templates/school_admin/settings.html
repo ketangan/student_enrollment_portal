@@ -93,10 +93,10 @@
         <form class="settings-form" method="post" action="{% url 'school_settings' school.slug %}">
           {% csrf_token %}
           <input type="hidden" name="action" value="update_display_name">
-          <label style="display:block;font-size:11px;color:var(--dash-muted);text-transform:uppercase;
+          <label for="settings-display-name" style="display:block;font-size:11px;color:var(--dash-muted);text-transform:uppercase;
                         letter-spacing:.04em;margin-bottom:4px;">Display Name</label>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input type="text" name="display_name" value="{{ school.display_name }}"
+            <input type="text" name="display_name" id="settings-display-name" value="{{ school.display_name }}"
                    required maxlength="120"
                    style="flex:1;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
                           border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
@@ -109,10 +109,10 @@
         <form class="settings-form" method="post" action="{% url 'school_settings' school.slug %}">
           {% csrf_token %}
           <input type="hidden" name="action" value="update_follow_up_days">
-          <label style="display:block;font-size:11px;color:var(--dash-muted);text-transform:uppercase;
+          <label for="settings-follow-up-days" style="display:block;font-size:11px;color:var(--dash-muted);text-transform:uppercase;
                         letter-spacing:.04em;margin-bottom:4px;">Follow-up Window (days)</label>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input type="number" name="follow_up_days" value="{{ school.default_follow_up_days }}"
+            <input type="number" name="follow_up_days" id="settings-follow-up-days" value="{{ school.default_follow_up_days }}"
                    min="1" max="30" required
                    style="width:80px;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
                           border-radius:6px;background:var(--dash-bg);color:var(--dash-text);">
@@ -159,7 +159,7 @@
             {{ f.label }}
           </span>
           {% if f.enabled %}
-            <span style="color:#059669;font-size:13px;font-weight:700;">✓</span>
+            <span style="color:var(--pt-success);font-size:13px;font-weight:700;">✓</span>
           {% elif f.is_upgrade %}
             <span style="font-size:11px;color:var(--dash-muted);background:var(--dash-bg);
                          padding:2px 8px;border-radius:10px;
@@ -183,7 +183,7 @@
 
       {# ── Enrollment form ── #}
       <div style="padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--dash-border);">
-        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+        <label for="apply-url-input" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
                       letter-spacing:.06em;color:var(--dash-muted);margin-bottom:6px;">
           Enrollment Form
         </label>
@@ -209,7 +209,7 @@
       {# ── Named lead form variants (scheduling, trial, etc.) ── #}
       {% for v in lead_form_variants %}
       <div style="padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--dash-border);">
-        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+        <label for="lead-form-{{ v.key }}-input" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
                       letter-spacing:.06em;color:var(--dash-muted);margin-bottom:6px;">
           {{ v.title }}
         </label>
@@ -236,7 +236,7 @@
 
       {# ── Embed snippet (enrollment form) ── #}
       <div>
-        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+        <label for="embed-snippet-input" style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
                       letter-spacing:.06em;color:var(--dash-muted);margin-bottom:6px;">
           Embed Snippet (Enrollment Form)
         </label>
@@ -371,7 +371,7 @@
           <span style="font-size:11px;color:var(--dash-muted);text-transform:uppercase;
                        letter-spacing:.05em;display:block;margin-bottom:4px;">Status</span>
           {% if school.is_active %}
-            <span style="font-size:14px;font-weight:600;color:#059669;">Active</span>
+            <span style="font-size:14px;font-weight:600;color:var(--pt-success);">Active</span>
           {% else %}
             <span style="font-size:14px;font-weight:600;color:#dc2626;">Inactive</span>
           {% endif %}

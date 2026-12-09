@@ -17,3 +17,7 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 RATELIMIT_ENABLE = False
 MEDIA_ROOT = os.environ.get("PONTORA_TEST_MEDIA_ROOT", str(BASE_DIR / "test-results" / "media"))
+# Serve the source static files, never a local collectstatic output: a stale STATIC_ROOT
+# otherwise hides stylesheet changes from browser tests here while CI (which has none) sees them.
+WHITENOISE_USE_FINDERS = True
+WHITENOISE_AUTOREFRESH = True

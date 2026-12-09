@@ -103,6 +103,18 @@ Rules for every frame:
   an activity row's name, stretch over the whole cell or row. Do not change a link's
   `display` or margins for this: flex items and sized controls collapse. Captures still
   report these links at their visible size; verify them with `elementFromPoint`.
+- School admin (`.dash-body:not(.booking-admin)`, end of `dashboard.css`; settings pages in
+  `settings.css`) uses the same convention under `@media (max-width: 1024px), (pointer:
+  coarse)`: buttons, selects and text inputs take `min-height: 44px` (it wins over inline
+  heights), text links get a `::after` hit area, and a table row holding a text link is
+  44px tall so its hit area cannot cover the next row's link. Inline icon buttons that
+  follow a link (`.copy-btn`) keep their size and get a hit area that extends rightwards
+  only. The generic table-link and KPI-link hit areas are shared with bookings; those
+  bookings rows are not yet heightened (see the release tracker).
+- Status colours on `.dash-body` are scoped with the `.dash-body` prefix: bookings'
+  `.booking-admin a:where(...)` link colour (0,1,1) otherwise beats single-class rules.
+- The lead and submission status pipeline lives in `dashboard.css` (`.sub-pipeline`); a
+  step the user cannot choose is `.sub-pipeline__step--unavailable`, not faded opacity.
 
 ## School brand values (YAML)
 
@@ -179,6 +191,15 @@ node scripts/visual_compare.cjs --fixture ops --label after --screens ops-users,
   Story Studio) at desktop, phone and both tablet orientations. Its records are made
   through the app's own services (workshop setup, inventory, reservations, payments,
   party inquiry and review), with UUIDs from a seeded generator.
+- Screens with `"fixture": "admin"` (`tests/visual/admin_fixture.py`) cover the enrollment
+  school admin of a fictional SBMC-shaped school (Cedar Music School: sectioned form,
+  custom statuses, programs and sessions, tags, leads at each stage, templates, a sent
+  broadcast) as owner, editor and viewer, at desktop and phone.
+- The capture's live server always listens on `localhost:8765`, so absolute links shown on
+  pages (status and enrollment links) are identical between runs.
+- `testing/settings.py` serves static files from the source folders
+  (`WHITENOISE_USE_FINDERS`). A stale local `collectstatic` output would otherwise hide
+  stylesheet changes from local browser tests while CI, which has none, sees them.
 - `frozen_clock()` in `tests/visual/fixture_capture.py` also pins the `timesince`
   filter, which reads the wall clock rather than `timezone.now`.
 - Each capture also records `styleLeaks`: the frame (AppHeader, notices, brand bar,

@@ -264,7 +264,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
                     style="display:inline;">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <select name="new_status" onchange="this.form.submit()"
+                <select name="new_status" onchange="this.form.submit()" aria-label="Status for {{ lead.name }}"
                         style="font-size:12px;padding:3px 6px;border-radius:5px;
                                border:1px solid var(--dash-border);background:var(--dash-bg);
                                color:var(--dash-text);cursor:pointer;">
@@ -292,7 +292,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
             <td data-col="followup" style="font-size: 12px; white-space: nowrap;">
               {% if lead.next_follow_up_at %}
                 {% if lead.is_overdue %}
-                  <span style="color:#ef4444;font-weight:600;">{{ lead.next_follow_up_at|date:"M j, Y" }}</span>
+                  <span style="color:var(--pt-danger);font-weight:600;">{{ lead.next_follow_up_at|date:"M j, Y" }}</span>
                   <span class="dash-badge dash-badge--red" style="font-size:10px;display:block;margin-top:2px;">Overdue</span>
                 {% else %}
                   <span style="color:var(--dash-muted);">{{ lead.next_follow_up_at|date:"M j, Y" }}</span>

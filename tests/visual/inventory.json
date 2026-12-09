@@ -1451,6 +1451,396 @@
         "tablet-portrait",
         "tablet-landscape"
       ]
+    },
+    {
+      "id": "adm-dashboard",
+      "title": "School admin / Dashboard",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "pipeline with overdue and due-today follow-ups, recent activity",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-dashboard-editor",
+      "title": "School admin / Dashboard (editor)",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "editor role: no owner-only settings or billing",
+      "fixture": "admin",
+      "signedIn": "editor",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-dashboard-starter",
+      "title": "School admin / Dashboard (Starter plan)",
+      "path": "/schools/{overdue}/admin/",
+      "role": "staff",
+      "state": "Starter plan defaults: Pro features gated",
+      "fixture": "admin",
+      "signedIn": "overdue_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-submissions",
+      "title": "School admin / Submissions",
+      "path": "/schools/{enroll}/admin/submissions/",
+      "role": "staff",
+      "state": "ten submissions in six custom statuses with tags and follow-ups",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-submissions-empty",
+      "title": "School admin / Submissions (no matches)",
+      "path": "/schools/{enroll}/admin/submissions/?q=nobody-matches-this",
+      "role": "staff",
+      "state": "search with no results",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-submissions-viewer",
+      "title": "School admin / Submissions (viewer)",
+      "path": "/schools/{enroll}/admin/submissions/",
+      "role": "staff",
+      "state": "viewer role: read-only list",
+      "fixture": "admin",
+      "signedIn": "viewer",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-submission-detail",
+      "title": "School admin / Submission detail",
+      "path": "/schools/{enroll}/admin/submissions/{submission}/",
+      "role": "staff",
+      "state": "sectioned answers, tags, follow-up due today, notes",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-submission-edit",
+      "title": "School admin / Submission edit",
+      "path": "/schools/{enroll}/admin/submissions/{submission}/edit/",
+      "role": "staff",
+      "state": "sectioned edit form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-submission-new",
+      "title": "School admin / New submission",
+      "path": "/schools/{enroll}/admin/submissions/new/",
+      "role": "staff",
+      "state": "staff entry of the sectioned enrollment form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-leads",
+      "title": "School admin / Leads",
+      "path": "/schools/{enroll}/admin/leads/",
+      "role": "staff",
+      "state": "six leads at each stage with relabelled trial statuses",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-lead-detail",
+      "title": "School admin / Lead detail",
+      "path": "/schools/{enroll}/admin/leads/{lead}/",
+      "role": "staff",
+      "state": "trial booked, follow-up in two days",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-lead-new",
+      "title": "School admin / New lead",
+      "path": "/schools/{enroll}/admin/leads/new/",
+      "role": "staff",
+      "state": "empty lead form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-program-new",
+      "title": "School admin / New program",
+      "path": "/schools/{enroll}/admin/programs/new/",
+      "role": "staff",
+      "state": "empty program form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-program-edit",
+      "title": "School admin / Program edit",
+      "path": "/schools/{enroll}/admin/programs/{program}/edit/",
+      "role": "staff",
+      "state": "program with two sessions",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-session-new",
+      "title": "School admin / New session",
+      "path": "/schools/{enroll}/admin/programs/{program}/sessions/new/",
+      "role": "staff",
+      "state": "empty session form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-session-edit",
+      "title": "School admin / Session edit",
+      "path": "/schools/{enroll}/admin/programs/{program}/sessions/{session}/edit/",
+      "role": "staff",
+      "state": "dated session",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-email-template-new",
+      "title": "School admin / New email template",
+      "path": "/schools/{enroll}/admin/email-templates/new/",
+      "role": "staff",
+      "state": "empty template with token picker",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-email-template-edit",
+      "title": "School admin / Email template edit",
+      "path": "/schools/{enroll}/admin/email-templates/{template}/edit/",
+      "role": "staff",
+      "state": "template using merge tokens",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-reports",
+      "title": "School admin / Reports",
+      "path": "/schools/{enroll}/admin/reports/",
+      "role": "staff",
+      "state": "status and program breakdowns",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-settings-general",
+      "title": "School admin / Settings / General",
+      "path": "/schools/{enroll}/admin/settings/?tab=general",
+      "role": "staff",
+      "state": "embed snippet, tags, lead form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-settings-email",
+      "title": "School admin / Settings / Email",
+      "path": "/schools/{enroll}/admin/settings/?tab=email",
+      "role": "staff",
+      "state": "templates, custom token, email branding",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-settings-team",
+      "title": "School admin / Settings / Team",
+      "path": "/schools/{enroll}/admin/settings/?tab=team",
+      "role": "staff",
+      "state": "owner, editor and viewer",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-settings-billing",
+      "title": "School admin / Settings / Billing",
+      "path": "/schools/{enroll}/admin/settings/?tab=billing",
+      "role": "staff",
+      "state": "Pro plan",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-settings-forms",
+      "title": "School admin / Settings / Forms",
+      "path": "/schools/{enroll}/admin/settings/?tab=forms",
+      "role": "staff",
+      "state": "programs summary and form links",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-submission-detail-viewer",
+      "title": "School admin / Submission detail (viewer)",
+      "path": "/schools/{enroll}/admin/submissions/{submission}/",
+      "role": "staff",
+      "state": "viewer role: read-only, no edit, message or status actions",
+      "fixture": "admin",
+      "signedIn": "viewer",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-password",
+      "title": "School admin / Change password",
+      "path": "/schools/{enroll}/admin/password/",
+      "role": "staff",
+      "state": "empty password form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-billing",
+      "title": "School admin / Billing",
+      "path": "/schools/{enroll}/admin/billing/",
+      "role": "staff",
+      "state": "Pro plan, no Stripe customer",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-broadcast",
+      "title": "School admin / Broadcast compose",
+      "path": "/schools/{enroll}/admin/broadcast/",
+      "role": "staff",
+      "state": "compose with audience filters",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-broadcast-sent",
+      "title": "School admin / Broadcast sent list",
+      "path": "/schools/{enroll}/admin/broadcast/?tab=sent",
+      "role": "staff",
+      "state": "one sent broadcast",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-broadcast-detail",
+      "title": "School admin / Broadcast detail",
+      "path": "/schools/{enroll}/admin/broadcast/{broadcast}/",
+      "role": "staff",
+      "state": "two delivered recipients",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
     }
   ]
 }

@@ -1,5 +1,78 @@
 # Release Tracker
 
+### December 9 · Design system step 4: enrollment school admin (pushed to main Dec 9: demo after CI; production pending approval)
+
+- **Scope:** the enrollment school admin (dashboard, submissions, leads, programs and
+  sessions, templates, broadcast, reports, settings, billing, password). Same approach as
+  step 3: stylesheet-level contrast, touch-target and accessibility fixes, plus labels on
+  unlabelled form fields. No form, view, permission or JavaScript behaviour changed.
+- **Changes:**
+  - Contrast: canvas text uses secondary ink; status colours (KPI links, report deltas,
+    required markers, sent/skipped counts) use status tokens. Report session and past
+    rows use classes instead of row opacity, which failed contrast.
+  - Touch (≤1024px or coarse pointer): 44px controls and link hit areas (see
+    `docs/design-system.md`). Link rows in detail tables are 44px tall on touch; the copy
+    icons keep their size with a hit area.
+  - The Team settings page no longer widens the phone page to 609px (table scroll box
+    now contains its visually hidden "Actions" header).
+  - Status pipeline CSS moved from two templates into `dashboard.css`. Unavailable steps
+    are dashed, readable text instead of 35% opacity.
+  - Labels: status selects, template/message fields, lead interest and notes, internal
+    notes, and settings inputs now have accessible names.
+  - KPI link and generic touch rules moved from `admin-theme.css` into `dashboard.css`
+    (shared). Bookings captures are pixel-identical to step 3 (see evidence).
+- **Bug fixes found while capturing (app code):**
+  - Reports: programs and sources with equal counts were listed in database order;
+    now ordered by name (`core/views_school_common.py`, 2 tests).
+  - Plushie Studio Prep / reservation prep: reserved materials were listed in database
+    order, which can reshuffle after updates; now sorted by the displayed (frozen) name
+    (`scheduling/reservation_workspace.py`, 1 test that fails without the fix).
+- **CI #377 fix (failed on `a47e854`):** `test_location_inline_browser` read the room
+  form error's `text-align` once with `getComputedStyle`, before `location-editors.css`
+  had applied (the CI trace shows it arriving after `admin-theme.css`). It now uses
+  Playwright's retrying `to_have_css`. The assertion is unchanged, not loosened. Locally
+  the file passes 6/6.
+- **Local test setting:** `testing/settings.py` now serves source static files. The local
+  `staticfiles/` folder (Nov 15) was stale, so earlier local browser runs, including step
+  3's, styled pages with old CSS. CI was unaffected (it has no `staticfiles/`).
+- **Evidence (Chromium emulation):**
+  - New `admin` fixture: 30 screens × desktop/phone = 60 captures;
+    two "before" runs were pixel-identical. Before → after: axe nodes 191 → 0
+    (contrast 118, select-name 36, label 28, target-size 7, aria 2); phone controls
+    under 44px by visible box 216 → 102 (the rest are text links with hit areas, checked
+    with `elementFromPoint`); horizontal overflow 1 → 0.
+  - Tap-steal probe on the local server (school admin pages, 390×844, 768×1024,
+    1024×768): no visible control loses taps to another's hit area. The only reports were
+    fields inside closed `<details>`, identical before and after.
+  - Bookings fixture (128 captures): identical to step 3 except one screen whose
+    material order was random (fixed above). Bookings hit probe: 495 misses before and
+    after, 0 new.
+  - Shell fixture: axe 41 → 0; all 23 changed captures are school-admin frames (44px
+    controls on phone, token colours); bookings, teacher, ops and public frames unchanged.
+- **Known, not fixed (pre-existing):**
+  - `_settings_url` sends program list/save redirects to the General tab for schools
+    with DB programs but no scheduling (`core/views_school_programs.py:41-49`).
+  - The staff submission form has no radio branch: radio questions render as text
+    inputs.
+  - `STATICFILES_STORAGE` in `config/settings.py` has been ignored since Django 5.1, so
+    production static files are not hash-named; cache busting relies on the `?v=` strings.
+    A production config change; needs approval.
+  - Other one-shot `getComputedStyle` assertions remain in
+    `test_staff_notification_browser.py` (passing, but the same race pattern).
+  - Bookings tables keep the shared 44px link hit areas without the row height fix used
+    here; whether adjacent bookings rows overlap has not been measured.
+- **Tests (Dec 9, `a47e854` + working tree):** 40 targeted Python files (school admin,
+  leads, broadcast, reports, programs, sessions, tags, roles, inventory, reservations)
+  passed; 4 preparation files passed; 4 browser files (37 tests) passed; design-system
+  tests passed after the debt baseline was tightened (17 entries paid down).
+  Full regression `regression-20261209-step4-school-admin` (Dec 9, 21:57–22:13 UTC, on
+  `a47e854` + working tree, fingerprint 09a2bdf9…, source unchanged): PASSED.
+  Application 3,901 + 3,901, migrations 38, browser 87, all 0 failures; JavaScript,
+  visual JavaScript, test inventory, migration drift and the module coverage floor
+  passed. Only this tracker entry changed after the run; the local-only design-review
+  middleware (`config/settings.py`, `core/local_design_review.py`) is not committed.
+- **Not verified:** physical phones and tablets, Safari.
+
 ### December 9 · Design system step 3: Plushie staff screens and booking flow (pushed to main Dec 9: demo after CI; production pending approval)
 
 - **Scope (owner decision):** Plushie tests on demo (main); UI changes are fine if

@@ -3,22 +3,7 @@
 
 {% block extra_css %}
 <style>
-  /* ── Pipeline breadcrumb ─────────────────────────────────────── */
-  .sub-pipeline { display:flex; align-items:center; gap:0; flex-wrap:wrap; margin-top:8px; }
-  .sub-pipeline__step {
-    font-size:12px; padding:3px 10px; background:#f1f5f9;
-    color:var(--dash-muted); border-radius:4px; white-space:nowrap;
-  }
-  .sub-pipeline__step--active {
-    background:var(--dash-primary,#2563eb); color:#fff; font-weight:600;
-  }
-  .sub-pipeline__step--clickable {
-    cursor:pointer; background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe;
-    font-size:12px; padding:3px 10px; border-radius:4px; white-space:nowrap;
-    font-family:inherit; transition:background 0.1s;
-  }
-  .sub-pipeline__step--clickable:hover { background:#bfdbfe; }
-  .sub-pipeline__arrow { font-size:12px; color:var(--dash-muted); padding:0 3px; }
+  /* Pipeline breadcrumb: admin/dashboard.css (shared with the other record page). */
 
   /* ── Snapshot table ──────────────────────────────────────────── */
   .snapshot-table { width:100%; border-collapse:collapse; }
@@ -129,7 +114,7 @@
               <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ step.label }}</span>
             {% elif step.value == "enrolled" or step.value == "application_submitted" %}
               {# Enrolled is system-only — set when the lead submits the enrollment form #}
-              <span class="sub-pipeline__step" style="opacity:0.35;cursor:default;" title="{% if requires_enrollment_approval %}Managed by the linked application{% else %}Set automatically when the family submits the enrollment form{% endif %}">{{ step.label }}</span>
+              <span class="sub-pipeline__step sub-pipeline__step--unavailable" title="{% if requires_enrollment_approval %}Managed by the linked application{% else %}Set automatically when the family submits the enrollment form{% endif %}">{{ step.label }}</span>
             {% else %}
               <button type="submit" name="new_status" value="{{ step.value }}"
                       class="sub-pipeline__step--clickable" title="Move to {{ step.label }}">{{ step.label }}</button>
@@ -144,7 +129,7 @@
           {% if step.value == lead_status_value %}
             <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ step.label }}</span>
           {% else %}
-            <span class="sub-pipeline__step" style="opacity:0.35;cursor:default;">{{ step.label }}</span>
+            <span class="sub-pipeline__step sub-pipeline__step--unavailable">{{ step.label }}</span>
           {% endif %}
         {% endfor %}
       </div>
@@ -375,7 +360,7 @@
             Copy and send to the family, or email it directly below.
           </p>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input id="resume-link" type="text" readonly value="{{ resume_url }}"
+            <input id="resume-link" type="text" readonly value="{{ resume_url }}" aria-label="Enrollment link"
                    style="flex:1;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
                           border-radius:6px;font-size:11px;font-family:monospace;
                           color:var(--dash-text);background:#f8fafc;min-width:0;"
@@ -430,7 +415,7 @@
 
           {% if email_templates_json != "[]" %}
           <div style="margin-bottom:8px;">
-            <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Template</label>
+            <label for="lead-tmpl-select" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Template</label>
             <select id="lead-tmpl-select"
                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
                            border-radius:6px;font-size:13px;background:var(--dash-bg);color:var(--dash-text);"
@@ -448,13 +433,13 @@
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
             <div>
-              <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">To</label>
-              <input type="email" name="to_email" value="{{ lead.email }}"
+              <label for="lead-msg-to" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">To</label>
+              <input type="email" name="to_email" id="lead-msg-to" value="{{ lead.email }}"
                      style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
                             border-radius:6px;font-size:13px;box-sizing:border-box;">
             </div>
             <div>
-              <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Subject</label>
+              <label for="lead-msg-subject" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Subject</label>
               <input type="text" name="subject" id="lead-msg-subject"
                      value="Regarding your inquiry"
                      style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);

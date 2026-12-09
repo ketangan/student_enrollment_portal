@@ -86,8 +86,10 @@ function captureFixture(options) {
   const python = process.env.VISUAL_PYTHON || path.resolve("venv/bin/python");
   const result = spawnSync(
     python,
+    // A fixed port: pages print absolute local links (status pages, embed snippets) that
+    // must read the same in every run. Captures never overlap (regression lock).
     ["-m", "pytest", `tests/visual/capture_${fixture}.py`, "-p", "testing.browser",
-      "-p", "no:cacheprovider", "--reuse-db", "--maxfail=1"],
+      "-p", "no:cacheprovider", "--reuse-db", "--maxfail=1", "--liveserver=localhost:8765"],
     {
       stdio: "inherit",
       env: {

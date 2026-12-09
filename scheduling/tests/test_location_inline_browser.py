@@ -88,7 +88,9 @@ def test_inline_location_and_room_workflow(stock, live_server, browser_page, wid
     page.screenshot(path=str(output / f'add-room-clean-{width}.png'), full_page=True)
     page.get_by_role('button', name='Save', exact=True).tap()
     expect(page.get_by_role('alert')).to_contain_text('Please correct')
-    assert page.locator('.room-inline-form .errorlist').first.evaluate('(el) => getComputedStyle(el).textAlign') == 'left'
+    # Retrying assertion: the error list is parsed before every stylesheet has applied (CI #377
+    # read it in that gap and saw the table cell's inherited centring); first paint waits for them.
+    expect(page.locator('.room-inline-form .errorlist').first).to_have_css('text-align', 'left')
     page.get_by_label('Room name', exact=True).fill('Added inline')
     page.get_by_label('Room capacity', exact=True).fill('6')
     assert_fits(page)

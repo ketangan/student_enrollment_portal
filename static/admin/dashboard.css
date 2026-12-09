@@ -68,7 +68,8 @@
 
 .dash-greeting-sub {
   font-size: 14px;
-  color: var(--dash-muted);
+  /* On the page canvas: muted grey fails contrast there. */
+  color: var(--pt-ink-secondary);
   margin: 0;
 }
 
@@ -323,12 +324,14 @@
   text-decoration: none;
 }
 
-.dash-kpi-link--red    { color: #dc2626; }
-.dash-kpi-link--orange { color: #ea580c; }
-.dash-kpi-link--amber  { color: #d97706; }
-.dash-kpi-link--green  { color: #16a34a; }
-.dash-kpi-link--gray   { color: #6b7280; }
-.dash-kpi-link--blue   { color: #2563eb; }
+/* Status tokens keep 4.5:1 on the white cards. Scoped to .dash-body so they outrank the
+   bookings shell's generic link colour (.booking-admin a:where(...)). */
+.dash-body .dash-kpi-link--red    { color: var(--pt-danger); }
+.dash-body .dash-kpi-link--orange,
+.dash-body .dash-kpi-link--amber  { color: var(--pt-warning); }
+.dash-body .dash-kpi-link--green  { color: var(--pt-success); }
+.dash-body .dash-kpi-link--gray   { color: var(--pt-ink-muted); }
+.dash-body .dash-kpi-link--blue   { color: var(--pt-accent); }
 
 /* Tooltip (info icon + hover card) */
 .dash-tip-wrap {
@@ -800,6 +803,75 @@
   margin-bottom: 16px;
 }
 
+/* ── Status pipeline (submission and lead records) ───────────────────── */
+
+.sub-pipeline { display: flex; align-items: center; gap: 4px 0; flex-wrap: wrap; margin-top: 8px; }
+.sub-pipeline__step,
+.sub-pipeline__step--clickable {
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 24px;
+  font-size: 12px; padding: 3px 10px; border-radius: 4px; white-space: nowrap;
+}
+.sub-pipeline__step { background: var(--pt-subtle); color: var(--pt-ink-secondary); }
+.sub-pipeline__step--active { background: var(--pt-accent); color: var(--pt-on-accent); font-weight: 600; }
+.sub-pipeline__step--clickable {
+  cursor: pointer; background: var(--pt-accent-soft); color: var(--pt-info); border: 1px solid var(--pt-info-line);
+  font-family: inherit; transition: background 0.1s;
+}
+.sub-pipeline__step--clickable:hover { background: var(--pt-info-line); }
+.sub-pipeline__step--clickable:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
+/* A stage this user cannot pick: outlined rather than faded, so its name stays readable. */
+.sub-pipeline__step--unavailable { background: transparent; color: var(--pt-ink-muted); border: 1px dashed var(--dash-border); cursor: default; }
+.sub-pipeline__arrow { font-size: 12px; color: var(--pt-ink-muted); padding: 0 3px; }
+@media (max-width: 1024px), (pointer: coarse) {
+  .sub-pipeline { row-gap: 8px; }
+  .sub-pipeline :is(.sub-pipeline__step, .sub-pipeline__step--clickable) { min-height: 44px; min-width: 44px; justify-content: center; }
+}
+
+/* ── Touch targets (phones, tablets, narrow windows) ──────────────────────
+   Every target reaches 44px. Links get an invisible hit area (::after), so text
+   and row heights stay put; controls grow. Bookings adds its own in admin-theme.css. */
+@media (max-width: 1024px), (pointer: coarse) {
+  .dash-body :is(td, th, dd) > a:not([class]),
+  .dash-body :is(.dash-kpi-link, .dash-card-link, .dash-student-name) { position: relative; }
+  .dash-body :is(td, th, dd) > a:not([class])::after,
+  .dash-body :is(.dash-kpi-link, .dash-card-link, .dash-student-name)::after { content: ""; position: absolute; inset: -14px 0; }
+  /* A link alone in its cell, and an activity row's name, take the whole cell or row: no overlap
+     between short rows, and no clipping by the name's ellipsis box. */
+  .dash-body :is(td, th):has(> a:not([class]):only-child), .dash-body .dash-activity-item { position: relative; }
+  .dash-body :is(td, th) > a:not([class]):only-child { position: static; }
+  .dash-body :is(td, th) > a:not([class]):only-child::after, .dash-body .dash-activity-who a::after { content: ""; position: absolute; inset: 0; }
+  .dash-body :is(.dash-wq-tab, select[name="new_status"]) { min-height: 44px; }
+
+  /* Enrollment admin pages (settings pages size their own controls in settings.css):
+     controls and buttons grow to 44px, since min-height wins over their inline heights;
+     text links get a hit area. Visually hidden elements keep their 1px box. */
+  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page, .bc-page)
+      :is(button, select, .dash-action-btn,
+          input:not([type=checkbox], [type=radio], [type=hidden], [type=range], [type=color], [type=file])):not(.sr-only, .copy-btn) {
+    min-height: 44px; box-sizing: border-box;
+  }
+  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page, .bc-page) button:not(.sr-only, .copy-btn) { min-width: 44px; }
+  .dash-body:not(.booking-admin) .dash-main:not(.settings-page) .dash-action-btn { display: inline-flex; align-items: center; justify-content: center; }
+  /* A row holding a text link is 44px tall, so the link's 44px hit area stays inside its own row:
+     with shorter rows the next row's hit area would cover the bottom of this row's link text. */
+  .dash-body:not(.booking-admin) .dash-main:not(.settings-page) tr:has(> td > a:not([class])) > td {
+    height: 44px; box-sizing: border-box; vertical-align: middle;
+  }
+  .dash-body:not(.booking-admin) :is(.back-link, .record-back-link, .col-sort-link, .rp-range-btn, .rp-export-btn,
+      .full-app > summary, .copy-btn),
+  .dash-body:not(.booking-admin) .dash-main:not(.settings-page) :is(p, div, h2) > a:not([class]) { position: relative; }
+  .dash-body:not(.booking-admin) :is(.back-link, .record-back-link, .col-sort-link, .rp-range-btn, .rp-export-btn)::after,
+  .dash-body:not(.booking-admin) .dash-main:not(.settings-page) :is(p, div, h2) > a:not([class])::after { content: ""; position: absolute; inset: -14px 0; }
+  .dash-body:not(.booking-admin) .full-app > summary::after { content: ""; position: absolute; inset: -9px 0; }
+  /* The copy icon sits inline after an email or phone link: growing it would wrap it onto its own
+     line, so its hit area grows instead, rightwards only, clear of the link it follows. */
+  .dash-body:not(.booking-admin) .copy-btn::after { content: ""; position: absolute; inset: -16px -20px -16px -4px; }
+  /* Checkbox answers: the label is the tap target. */
+  .dash-body:not(.booking-admin) .dash-main:not(.settings-page) :is(input[type=checkbox] + label[for], label:has(> input[type=checkbox])) {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+}
+
 /* ── Mobile hamburger button (hidden on desktop) ─────────────────────── */
 
 /* ── Responsive ──────────────────────────────────────────────────────── */
@@ -808,7 +880,7 @@
   display: inline-flex;
   align-items: center;
   margin-bottom: 16px;
-  color: var(--dash-muted);
+  color: var(--pt-ink-secondary);
   font-size: 13px;
   text-decoration: none;
 }

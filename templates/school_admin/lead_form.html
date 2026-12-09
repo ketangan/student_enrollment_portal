@@ -159,10 +159,10 @@
 
         {% if program_options %}
         <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
+          <label for="lead-interest" style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
             Program Interest
           </label>
-          <select name="interested_in_value"
+          <select name="interested_in_value" id="lead-interest"
                   style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);
                          border-radius:6px;font-size:13px;background:#fff;color:var(--dash-text);
                          box-sizing:border-box;">
@@ -181,10 +181,10 @@
 
       {# Notes — admin-only field always shown #}
       <div style="margin-bottom:20px;">
-        <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
+        <label for="lead-notes" style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
           Notes
         </label>
-        <textarea name="notes" rows="4"
+        <textarea name="notes" id="lead-notes" rows="4"
                   style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);
                          border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;
                          box-sizing:border-box;">{{ values.notes|default:'' }}</textarea>
