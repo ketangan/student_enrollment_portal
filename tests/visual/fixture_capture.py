@@ -8,7 +8,9 @@ fails is recorded as failed, never as a match.
 import fcntl
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
+from unittest import mock
 from urllib.parse import urlsplit
 
 import pytest
@@ -29,6 +31,58 @@ def regression_lock():
         except BlockingIOError:
             pytest.fail("A regression run is using the test database. Capture after it finishes.")
         yield
+
+
+@contextmanager
+def frozen_clock(now):
+    """Server time fixed at the fixture's moment, including the timesince filter, which reads the wall clock."""
+    from django.template import defaultfilters
+    timesince = defaultfilters.timesince
+    with mock.patch("django.utils.timezone.now", return_value=now), \
+            mock.patch.object(defaultfilters, "timesince", lambda d, other=None, *args, **kwargs:
+                              timesince(d, other or now, *args, **kwargs)):
+        yield
+
+
+def config_base_dir(root, configs, booking_demos=None):
+    """A BASE_DIR whose school configs are the fixture's own; templates and static come from the repository."""
+    import yaml
+    root.mkdir(parents=True)
+    for name in ("templates", "static"):
+        (root / name).symlink_to(ROOT / name)
+    (root / "configs/schools").mkdir(parents=True)
+    (root / "configs/booking_demos").mkdir()
+    (root / "configs/customer_terms").symlink_to(ROOT / "configs/customer_terms")
+    for slug, config in configs.items():
+        (root / f"configs/schools/{slug}.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    for slug, config in (booking_demos or {}).items():
+        (root / f"configs/booking_demos/{slug}.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    return root
+
+
+def messages_cookie(messages):
+    """A signed messages cookie: flash messages without a write on the server."""
+    from django.contrib.messages.storage.base import Message
+    from django.contrib.messages.storage.cookie import CookieStorage
+    from django.test import RequestFactory
+
+    storage = CookieStorage(RequestFactory().get("/"))
+    return storage._encode([Message(level, text) for level, text in messages])
+
+
+def session_for(user, *, demo_token=None):
+    """A signed-in session key; demo_token adds the marker a demo-link visit leaves behind."""
+    from django.test import Client
+    client = Client()
+    client.force_login(user)
+    key = client.cookies["sessionid"].value
+    if demo_token is not None:
+        from django.contrib.sessions.backends.db import SessionStore
+        from core.views_login import DEMO_SESSION_TOKEN_KEY
+        session = SessionStore(session_key=key)
+        session[DEMO_SESSION_TOKEN_KEY] = demo_token
+        session.save()
+    return key
 
 
 def selected_screens(fixture):

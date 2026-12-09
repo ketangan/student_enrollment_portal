@@ -367,3 +367,9 @@ button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" p
 .booking-admin .recurring-recipients {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
 .booking-admin .recurring-recipients span {background:#f1f3f6;padding:4px 8px;border-radius:12px;font-size:12px;overflow-wrap:anywhere;}
 .booking-admin .recurring-session-editor > .actions {justify-content:flex-end;border-top:1px solid var(--dash-border);padding-top:16px;margin-top:16px;}
+
+/* Touch screens: the guest row's icon-only remove button and back links reach 44px. */
+@media (pointer: coarse) {
+  [data-remove-guest] { min-width: 44px; min-height: 44px; }
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; }
+}

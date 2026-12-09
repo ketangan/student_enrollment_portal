@@ -1,5 +1,52 @@
 # Release Tracker
 
+### December 9 · Design system step 3: Plushie staff screens and booking flow (pushed to main Dec 9: demo after CI; production pending approval)
+
+- **Scope (owner decision):** Plushie tests on demo (main); UI changes are fine if
+  functionality is preserved; tablet verification is required. Plushie's screens were
+  already Pontora-shaped, so step 3 fixes contrast, touch targets and accessibility at the
+  stylesheet level, without changing template structure, JavaScript hooks or forms.
+  Moving the markup to `pt-` classes and deleting legacy CSS remains for step 6.
+- **Changes:**
+  - `--dash-*` variables are aliases of the Pontora tokens. Same values, so no visual
+    change, confirmed on school-admin captures.
+  - Bookings workspace text on the canvas uses secondary ink; KPI links use status
+    tokens.
+  - Touch-only 44px targets: hit areas for text links without moving layout; control
+    height for back links, filters and menu items.
+  - Scrollable preparation and stock tables are labelled, keyboard-focusable regions.
+  - The session-prep roster link is underlined (`pt-link`).
+  - Booking flow greys (steps, eyebrow, availability, preview note) and the guest
+    remove button use tokens or 44px on touch.
+  - The Plushie seed command's workshop setup moved to
+    `scheduling/experience_demo/workshop_setup.py`, shared with the new fixture.
+    Behaviour is unchanged.
+- **Evidence:**
+  - New `bookings` visual fixture: 32 screens × 4 viewports = 128 captures; two "before"
+    runs were pixel-identical. Before → after: axe nodes 394 → 16; non-inline tap targets
+    under 44px at tablet 99 → 1 (a checkbox wrapped in its label); overflow 0 → 0;
+    style leaks 0.
+  - A touch probe hit-tested 111 enlarged links at 768×1024, 1024×768 and 390×844:
+    all pass.
+  - Page heights change only where intended, on touch: back links +26/27px, small
+    disclosure headers, filter pills, guest remove buttons.
+  - Shell fixture (70 captures, all schools): axe 108 → 41, no new findings. Its
+    school-admin diffs were only the wall-clock `timesince` text, now pinned.
+- **Known, not fixed:** the inventory catalog's "Edit design" link sits inside its
+  `<summary>` (axe nested-interactive, 4 rows). Moving it needs a layout change that was
+  not safe to rush; low-traffic settings screen.
+- **Tests (Dec 9, `50964f1` + working tree):**
+  - 53 targeted Python files passed after the design-debt baseline was tightened
+    (debt paid down in 4 stylesheets).
+  - Design-system tests passed. JavaScript 351/351.
+  - Full regression `regression-20261209-step3-plushie` (Dec 9, 20:02–20:18 UTC, on
+    `50964f1` + working tree, fingerprint d271a2e1…, source unchanged): PASSED.
+    Application 3,900 + 3,899, migrations 38, browser 87, all 0 failures; JavaScript,
+    visual JavaScript, test inventory, migration drift and the module coverage floor
+    passed.
+- **Not verified:** physical iPad/Android tablets and Safari (Chromium touch emulation
+  only). Plushie should check on their own tablet after demo deploys.
+
 ### December 9 · Design system step 2: page frames on `pt-` components (pushed to main Dec 9: demo after CI; production pending approval)
 
 - **Staff:** one AppHeader (`ui/app_header.html`) for Ops, school admin (incl. settings and

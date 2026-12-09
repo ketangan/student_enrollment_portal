@@ -18,7 +18,7 @@
 .tint{position:absolute;inset:0;z-index:1;background:var(--color,#fff);mix-blend-mode:color;opacity:.8}
 .selection-preview:has(.tint[hidden]) .preview-note{display:none}
 .selection-preview figcaption{display:grid;gap:5px;margin-top:10px;font-size:13px}
-.selection-preview span{font-size:10px;color:#777}
+.selection-preview span{font-size:10px;color:var(--pt-ink-muted)}
 
 .visual-picker button {white-space:normal}
 @media(max-width:640px){.designs{grid-template-columns:repeat(3,minmax(0,1fr))}.color-preview{grid-template-columns:minmax(0,1fr) 120px;gap:12px}.colors{grid-template-columns:repeat(auto-fit,48px)}}

@@ -91,6 +91,19 @@ Rules for every frame:
 - A child's `{% block %}` can feed a component through `{% pt_capture as name %}`
   (`public_base` uses it for each page's home link).
 
+## Legacy staff stylesheets (until step 6)
+
+- `dashboard.css` keeps its `--dash-*` names as aliases of the Pontora tokens, so the
+  tokens stay the one source of truth for the bookings, school-admin and teacher pages.
+- On the bookings workspace (`.booking-admin`), text on the canvas uses
+  `--pt-ink-secondary`, and KPI status links use the status tokens.
+- Touch targets there (`@media (pointer: coarse)`, end of `admin-theme.css`): controls
+  (back links, quick filters, menu items) take the control height; text links get a
+  positioned `::after` hit area, so no layout moves. A link alone in its table cell, and
+  an activity row's name, stretch over the whole cell or row. Do not change a link's
+  `display` or margins for this: flex items and sized controls collapse. Captures still
+  report these links at their visible size; verify them with `elementFromPoint`.
+
 ## School brand values (YAML)
 
 ```yaml
@@ -161,6 +174,13 @@ node scripts/visual_compare.cjs --fixture ops --label after --screens ops-users,
 
 - Screens with `"fixture": "shell"` (`tests/visual/shell_fixture.py`) cover the page frames:
   five fictional schools with the states each frame can show.
+- Screens with `"fixture": "bookings"` (`tests/visual/bookings_fixture.py`) cover the
+  bookings workspace and customer flow of a Plushie-shaped school (fictional Stitch &
+  Story Studio) at desktop, phone and both tablet orientations. Its records are made
+  through the app's own services (workshop setup, inventory, reservations, payments,
+  party inquiry and review), with UUIDs from a seeded generator.
+- `frozen_clock()` in `tests/visual/fixture_capture.py` also pins the `timesince`
+  filter, which reads the wall clock rather than `timezone.now`.
 - Each capture also records `styleLeaks`: the frame (AppHeader, notices, brand bar,
   footer) is cloned into a clean same-origin frame with only Pontora's CSS and the
   school's brand values, and any computed-style difference is listed. It must be empty.

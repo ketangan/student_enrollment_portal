@@ -977,6 +977,480 @@
       "role": "public",
       "state": "done",
       "fixture": "shell"
+    },
+    {
+      "id": "bk-dashboard",
+      "title": "Bookings / Dashboard",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "calendar with paid, prepared, completed and canceled bookings at two locations",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-studio-prep",
+      "title": "Bookings / Studio prep",
+      "path": "/bookings/{bookings}/preparation/",
+      "role": "staff",
+      "state": "upcoming sessions with material needs",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-reservations",
+      "title": "Bookings / Reservations",
+      "path": "/bookings/{bookings}/reservations/",
+      "role": "staff",
+      "state": "list across locations and states",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-reservation-paid",
+      "title": "Bookings / Reservation (paid)",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
+      "role": "staff",
+      "state": "paid in full, not yet prepared",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-reservation-prepared",
+      "title": "Bookings / Reservation (prepared)",
+      "path": "/bookings/{bookings}/reservations/{reservation_prepared}/",
+      "role": "staff",
+      "state": "paid and prepared",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-reservation-closed",
+      "title": "Bookings / Reservation (closed)",
+      "path": "/bookings/{bookings}/reservations/{reservation_closed}/",
+      "role": "staff",
+      "state": "completed or canceled",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-reservation-workshop-prep",
+      "title": "Bookings / Reservation workshop prep",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/workshop-prep/",
+      "role": "staff",
+      "state": "participant selections",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-reservation-party",
+      "title": "Bookings / Reservation (party)",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/",
+      "role": "staff",
+      "state": "booked party: deposit paid, balance due, guest list",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-parties",
+      "title": "Bookings / Party inquiries",
+      "path": "/bookings/{bookings}/parties/",
+      "role": "staff",
+      "state": "one pending inquiry and one booked party",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-party-detail",
+      "title": "Bookings / Party inquiry",
+      "path": "/bookings/{bookings}/parties/{party_pending}/",
+      "role": "staff",
+      "state": "pending inquiry: review form",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-party-setup",
+      "title": "Bookings / Party setup",
+      "path": "/bookings/{bookings}/parties/setup/",
+      "role": "staff",
+      "state": "party packages",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-workshops",
+      "title": "Bookings / Workshop setup",
+      "path": "/bookings/{bookings}/workshops/",
+      "role": "staff",
+      "state": "workshops at two locations",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-workshop-detail",
+      "title": "Bookings / Workshop",
+      "path": "/bookings/{bookings}/workshops/{offering}/",
+      "role": "staff",
+      "state": "sessions and choices",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-session-prep",
+      "title": "Bookings / Session preparation",
+      "path": "/bookings/{bookings}/sessions/{session}/preparation/",
+      "role": "staff",
+      "state": "session with bookings",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-catalog",
+      "title": "Bookings / Catalog",
+      "path": "/bookings/{bookings}/catalog/",
+      "role": "staff",
+      "state": "design catalog",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-catalog-settings",
+      "title": "Bookings / Catalog settings",
+      "path": "/bookings/{bookings}/catalog/{catalog}/settings/",
+      "role": "staff",
+      "state": "choice groups",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-materials",
+      "title": "Bookings / Materials inventory",
+      "path": "/bookings/{bookings}/settings/",
+      "role": "staff",
+      "state": "materials and stock by location",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-inventory-catalog",
+      "title": "Bookings / Inventory catalog",
+      "path": "/bookings/{bookings}/settings/catalog/{catalog}/",
+      "role": "staff",
+      "state": "variants and recipes",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-stock",
+      "title": "Bookings / Stock level",
+      "path": "/bookings/{bookings}/settings/stock/{stock}/",
+      "role": "staff",
+      "state": "stock history",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-locations",
+      "title": "Bookings / Locations and rooms",
+      "path": "/bookings/{bookings}/locations/",
+      "role": "staff",
+      "state": "two locations",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-guest-communication",
+      "title": "Bookings / Guest communication",
+      "path": "/bookings/{bookings}/guest-communication/",
+      "role": "staff",
+      "state": "default guest messages",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-email-settings",
+      "title": "Bookings / Email settings",
+      "path": "/bookings/{bookings}/settings/email/",
+      "role": "staff",
+      "state": "default email settings",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-access",
+      "title": "Bookings / Team access",
+      "path": "/bookings/{bookings}/access/",
+      "role": "staff",
+      "state": "owner and scheduler",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-integrations",
+      "title": "Bookings / Integrations",
+      "path": "/bookings/{bookings}/integrations/",
+      "role": "staff",
+      "state": "nothing connected",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-billing",
+      "title": "Bookings / Billing",
+      "path": "/bookings/{bookings}/billing/",
+      "role": "staff",
+      "state": "subscription",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-dashboard-scheduler",
+      "title": "Bookings / Dashboard (scheduler)",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "scheduler role: no owner-only settings",
+      "fixture": "bookings",
+      "signedIn": "bookings_scheduler",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-experience-start",
+      "title": "Bookings / Booking flow start",
+      "path": "/bookings/{bookings}/experience/",
+      "role": "public",
+      "state": "location and date selection",
+      "fixture": "bookings",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-experience-choose",
+      "title": "Bookings / Booking flow session",
+      "path": "/bookings/{bookings}/experience/session/{session}/",
+      "role": "public",
+      "state": "participants and choices",
+      "fixture": "bookings",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-public-schedule",
+      "title": "Bookings / Public schedule",
+      "path": "/bookings/{bookings}/schedule/",
+      "role": "public",
+      "state": "published sessions",
+      "fixture": "bookings",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-party-start",
+      "title": "Bookings / Party start",
+      "path": "/bookings/{bookings}/party/",
+      "role": "public",
+      "state": "party packages",
+      "fixture": "bookings",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-party-inquiry",
+      "title": "Bookings / Party inquiry",
+      "path": "/bookings/{bookings}/workshops/{offering}/party/",
+      "role": "public",
+      "state": "inquiry form",
+      "fixture": "bookings",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-workshop-request",
+      "title": "Bookings / Workshop request",
+      "path": "/bookings/{bookings}/sessions/{session}/request/",
+      "role": "public",
+      "state": "request form",
+      "fixture": "bookings",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
     }
   ]
 }

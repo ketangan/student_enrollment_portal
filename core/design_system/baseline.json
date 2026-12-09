@@ -1,19 +1,19 @@
 {
  "counts": {
   "color_literal": {
-   "static/admin/dashboard.css": 81,
+   "static/admin/dashboard.css": 73,
    "static/admin/reports.css": 66,
    "static/admin/settings.css": 7,
    "static/admin/student_tags.css": 10,
    "static/admin/submission_yaml_form.css": 18,
    "static/admin/tag-settings.css": 1,
-   "static/scheduling/admin-theme.css": 99,
+   "static/scheduling/admin-theme.css": 96,
    "static/scheduling/booking-document.css": 12,
    "static/scheduling/calendar.css": 96,
-   "static/scheduling/catalog-picker.css": 10,
+   "static/scheduling/catalog-picker.css": 9,
    "static/scheduling/date-picker.css": 26,
    "static/scheduling/email-settings.css": 58,
-   "static/scheduling/experience.css": 75,
+   "static/scheduling/experience.css": 72,
    "static/scheduling/family.css": 5,
    "static/scheduling/guest-communication.css": 2,
    "static/scheduling/integrations/accounts.css": 4,

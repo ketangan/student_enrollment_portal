@@ -18,10 +18,10 @@ strong{font-weight:700}
 .muted,.lead{color:#686868}
 .tiny{font-size:12px}
 .lead{margin-top:0}
-.eyebrow{text-transform:uppercase;font-size:11px;font-weight:700;margin-bottom:12px;color:#787878}
+.eyebrow{text-transform:uppercase;font-size:11px;font-weight:700;margin-bottom:12px;color:var(--pt-ink-muted)}
 .skip{position:absolute;left:-9999px}
 .skip:focus{left:10px;top:10px;z-index:10;background:white;padding:8px}
-.steps{display:flex;justify-content:center;list-style:none;gap:34px;padding:20px 16px;border-bottom:1px solid #ececec;margin:0;font-size:12px;color:#888}
+.steps{display:flex;justify-content:center;list-style:none;gap:34px;padding:20px 16px;border-bottom:1px solid #ececec;margin:0;font-size:12px;color:var(--pt-ink-muted)}
 .steps li{display:flex;align-items:center;gap:8px}
 .steps b{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;border:1px solid #ccc;font-size:12px}
 .steps b .lucide{width:14px;height:14px}
@@ -61,7 +61,7 @@ main{max-width:1280px;padding:38px 46px 48px;margin:auto}
 .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:260px}
 .times button{width:100%;min-height:44px;padding:9px 6px;font-size:13px;font-variant-numeric:tabular-nums}
 .times [aria-pressed=true]{background:var(--pt-brand-selected);border-color:var(--pt-brand-strong);box-shadow:inset 0 0 0 1px var(--pt-brand-strong);font-weight:700}
-#availability{font-size:11px;color:#777}
+#availability{font-size:11px;color:var(--pt-ink-muted)}
 .summary{border-left:1px solid #e4e4e4;padding:0 0 0 28px;align-self:start}
 .summary h2{font-size:21px}
 .summary h3{margin-bottom:8px}
@@ -231,3 +231,6 @@ td{overflow-wrap:anywhere}
 .calendar-choices summary::-webkit-details-marker { display: none; }
 .calendar-choices nav { display: flex; flex-direction: column; padding: 6px 0; }
 .calendar-choices nav a { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; }
+
+/* Touch screens: text links among the step actions reach 44px. */
+@media (pointer:coarse){.bottom-actions a{display:inline-flex;align-items:center;min-height:44px}}
