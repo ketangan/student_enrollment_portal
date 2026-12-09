@@ -129,6 +129,8 @@ jobs:
           node-version: '22'
       - name: Test scheduling browser controls
         run: node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=90 scripts/tests/*.test.cjs
+      - name: Test visual comparison contract
+        run: node --test tests/visual/*.test.cjs
       - name: Download coverage partitions
         uses: actions/download-artifact@v4
         with:

@@ -8,6 +8,7 @@ from django.db.models import F
 from django.shortcuts import redirect
 from django.urls import reverse
 
+from core.design_system.forms import PontoraFormRenderer
 from core.models import AdminAuditLog, School
 from . import square
 from .accounts import validate_scope
@@ -16,8 +17,8 @@ from .providers import ready
 
 
 class BookingPaymentForm(forms.Form):
-    provider = forms.ChoiceField(label="Payment provider", choices=PaymentAccount.Provider.choices,
-                                widget=forms.Select(attrs={"class": "dash-select"}))
+    default_renderer = PontoraFormRenderer  # rendered on the Ops school page
+    provider = forms.ChoiceField(label="Payment provider", choices=PaymentAccount.Provider.choices)
     expected_provider = forms.ChoiceField(choices=PaymentAccount.Provider.choices, widget=forms.HiddenInput)
 
 

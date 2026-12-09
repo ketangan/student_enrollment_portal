@@ -1,151 +1,72 @@
-{% load static visual_baselines %}
-<!doctype html>
+{% load static pontora visual_baselines %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>{% block page_title %}Ops{% endblock %} — Ops Portal</title>
+  <title>{% block page_title %}Ops{% endblock %} — Ops portal</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
   <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
   {% include 'partials/pwa_head.html' %}
-  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261115-select-controls">
+  {% pontora_tokens %}{% pontora_components %}
   {% block extra_css %}{% endblock %}
+  <script defer src="{% static 'pontora/disclosure.js' %}"></script>
+  <script defer src="{% static 'pontora/dialog.js' %}"></script>
+  <script defer src="{% static 'pontora/copy.js' %}"></script>
 </head>
-<body class="dash-body">
-
-  <header class="dash-header">
-    <div class="dash-header-left">
-      <div class="dash-school-name" style="font-weight:800;letter-spacing:-.01em;">
-        ⚙ Ops Portal
-      </div>
-    </div>
-
-    <nav class="dash-nav">
-      <a href="{% url 'ops_dashboard' %}"
-         class="dash-nav-link{% if active_nav == 'dashboard' %} dash-nav-link--active{% endif %}">
-        Dashboard
-      </a>
-      <a href="{% url 'ops_mocks' %}"
-         class="dash-nav-link{% if active_nav == 'mocks' %} dash-nav-link--active{% endif %}">
-        Mocks
-      </a>
-      <a href="{% url 'ops_schools_list' %}"
-         class="dash-nav-link{% if active_nav == 'schools' %} dash-nav-link--active{% endif %}">
-        Schools
-      </a>
-      <a href="{% url 'ops_users_list' %}"
-         class="dash-nav-link{% if active_nav == 'users' %} dash-nav-link--active{% endif %}">
-        Users
-      </a>
-      <a href="{% url 'ops_submissions' %}"
-         class="dash-nav-link{% if active_nav == 'submissions' %} dash-nav-link--active{% endif %}">
-        Submissions
-      </a>
-      <a href="{% url 'ops_leads' %}"
-         class="dash-nav-link{% if active_nav == 'leads' %} dash-nav-link--active{% endif %}">
-        Leads
-      </a>
-      <a href="{% url 'ops_reports' %}"
-         class="dash-nav-link{% if active_nav == 'reports' %} dash-nav-link--active{% endif %}">
-        Reports
-      </a>
-      <a href="{% url 'ops_audit_log' %}"
-         class="dash-nav-link{% if active_nav == 'audit' %} dash-nav-link--active{% endif %}">
-        Audit Log
-      </a>
-      <a href="{% url 'ops_incidents_list' %}"
-         class="dash-nav-link{% if active_nav == 'incidents' %} dash-nav-link--active{% endif %}">
-        Incidents
-      </a>
-      <a href="{% url 'ops_diagnostics' %}"
-         class="dash-nav-link{% if active_nav == 'diagnostics' %} dash-nav-link--active{% endif %}">
-        Diagnostics
-      </a>
+<body class="pt-page">
+  <a class="pt-skip-link" href="#main">Skip to content</a>
+  <header class="pt-appbar pt-appbar--wide-nav">
+    <a class="pt-appbar__brand" href="{% url 'ops_dashboard' %}">Ops portal</a>
+    <nav class="pt-appbar__nav" id="ops-nav" aria-label="Ops" data-pt-dismiss>
+      <a class="pt-appbar__link" href="{% url 'ops_dashboard' %}"{% if active_nav == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+      <a class="pt-appbar__link" href="{% url 'ops_mocks' %}"{% if active_nav == 'mocks' %} aria-current="page"{% endif %}>Mocks</a>
+      <a class="pt-appbar__link" href="{% url 'ops_schools_list' %}"{% if active_nav == 'schools' %} aria-current="page"{% endif %}>Schools</a>
+      <a class="pt-appbar__link" href="{% url 'ops_users_list' %}"{% if active_nav == 'users' %} aria-current="page"{% endif %}>Users</a>
+      <a class="pt-appbar__link" href="{% url 'ops_submissions' %}"{% if active_nav == 'submissions' %} aria-current="page"{% endif %}>Submissions</a>
+      <a class="pt-appbar__link" href="{% url 'ops_leads' %}"{% if active_nav == 'leads' %} aria-current="page"{% endif %}>Leads</a>
+      <a class="pt-appbar__link" href="{% url 'ops_reports' %}"{% if active_nav == 'reports' %} aria-current="page"{% endif %}>Reports</a>
+      <a class="pt-appbar__link" href="{% url 'ops_audit_log' %}"{% if active_nav == 'audit' %} aria-current="page"{% endif %}>Audit log</a>
+      <a class="pt-appbar__link" href="{% url 'ops_incidents_list' %}"{% if active_nav == 'incidents' %} aria-current="page"{% endif %}>Incidents</a>
+      <a class="pt-appbar__link" href="{% url 'ops_diagnostics' %}"{% if active_nav == 'diagnostics' %} aria-current="page"{% endif %}>Diagnostics</a>
       {% local_visual_baselines as show_visual_baselines %}
-      {% if show_visual_baselines %}
-      <a href="{% url 'ops_visual_baselines' %}" class="dash-nav-link{% if active_nav == 'visual_baselines' %} dash-nav-link--active{% endif %}">UI Baselines</a>
-      {% endif %}
+      {% if show_visual_baselines %}<a class="pt-appbar__link" href="{% url 'ops_visual_baselines' %}"{% if active_nav == 'visual_baselines' %} aria-current="page"{% endif %}>UI baselines</a>{% endif %}
     </nav>
-
-    <div class="dash-header-right">
-      <button id="mobile-nav-btn" type="button" class="dash-mobile-menu-btn"
-              aria-label="Open navigation" aria-expanded="false">&#9776;</button>
-      <div style="position:relative;">
-        <button id="user-menu-btn"
-                style="width:32px;height:32px;border-radius:50%;background:var(--dash-primary,#4f46e5);
-                       color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer;
-                       display:flex;align-items:center;justify-content:center;"
-                aria-label="User menu"
-                onclick="(function(){var d=document.getElementById('user-menu-dropdown');d.style.display=d.style.display==='block'?'none':'block';})()">
-          {{ request.user.username|slice:":1"|upper }}
+    <div class="pt-appbar__end">
+      <button id="mobile-nav-btn" class="pt-icon-btn pt-appbar__menu" type="button" data-pt-toggle="ops-nav"
+              aria-controls="ops-nav" aria-expanded="false" aria-label="Open navigation">{% pt_icon "menu" %}</button>
+      <div class="pt-menu-anchor">
+        <button id="user-menu-btn" class="pt-icon-btn" type="button" data-pt-toggle="user-menu-dropdown"
+                aria-controls="user-menu-dropdown" aria-expanded="false" aria-label="Account menu">
+          <span class="pt-avatar pt-avatar--account" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span>
         </button>
-        <div id="user-menu-dropdown"
-             style="display:none;position:absolute;right:0;top:40px;min-width:200px;
-                    background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);
-                    border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:200;padding:6px 0;">
-          <div style="padding:8px 14px;font-size:12px;color:var(--dash-muted);
-                      border-bottom:1px solid var(--dash-border);margin-bottom:4px;">
-            {{ request.user.get_full_name|default:request.user.username }}
-            <div style="font-size:10px;color:#7c3aed;font-weight:700;margin-top:2px;">SUPERADMIN</div>
+        <div class="pt-menu pt-menu--popover" id="user-menu-dropdown" data-pt-dismiss>
+          <div class="pt-menu__header">
+            <p class="pt-title-3">{{ request.user.get_full_name|default:request.user.username }}</p>
+            <span class="pt-caption">Superadmin</span>
           </div>
-          <a href="{% url 'admin:index' %}" class="dash-menu-item" target="_blank">
-            Django Admin ↗
-          </a>
-          <div style="height:1px;background:var(--dash-border);margin:2px 0;"></div>
-          <form method="post" action="{% url 'logout' %}" style="margin:0;">
+          <a class="pt-menu__item" href="{% url 'admin:index' %}" target="_blank" rel="noopener">{% pt_icon "external-link" %}Django admin<span class="pt-sr-only"> (opens in a new tab)</span></a>
+          <div class="pt-menu__sep"></div>
+          <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
-            <button type="submit" class="dash-menu-item dash-menu-item--danger">
-              Sign out
-            </button>
+            <button type="submit" class="pt-menu__item">{% pt_icon "log-out" %}Sign out</button>
           </form>
         </div>
       </div>
     </div>
   </header>
 
-  <script>
-  (function () {
-    document.addEventListener('click', function(e) {
-      var btn = document.getElementById('user-menu-btn');
-      var dd  = document.getElementById('user-menu-dropdown');
-      if (btn && dd && !btn.contains(e.target) && !dd.contains(e.target)) {
-        dd.style.display = 'none';
-      }
-      var mBtn = document.getElementById('mobile-nav-btn');
-      var nav  = document.querySelector('.dash-nav');
-      if (mBtn && nav && !mBtn.contains(e.target) && !nav.contains(e.target)) {
-        nav.classList.remove('dash-nav--mobile-open');
-        mBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    (function() {
-      var mBtn = document.getElementById('mobile-nav-btn');
-      var nav  = document.querySelector('.dash-nav');
-      if (!mBtn || !nav) return;
-      mBtn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        var open = nav.classList.toggle('dash-nav--mobile-open');
-        mBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      });
-    }());
-  }());
-  </script>
-
-  {% if messages %}
-  <div style="padding:12px 20px 0;">
-    {% for message in messages %}
-    <div style="margin-bottom:8px;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:500;
-      {% if message.level_tag == 'error' %}background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;
-      {% elif message.level_tag == 'success' %}background:#f0fdf4;border:1px solid #86efac;color:#166534;
-      {% elif message.level_tag == 'warning' %}background:#fffbeb;border:1px solid #fcd34d;color:#92400e;
-      {% else %}background:#f0f7ff;border:1px solid #dbeafe;color:#1e40af;{% endif %}">
-      {{ message }}
+  <main id="main" class="pt-main{% block main_class %}{% endblock %}">
+    {% if messages %}
+    <div class="pt-flash">
+      {% for message in messages %}
+      {% if message.level_tag == 'error' %}{% include "ui/alert.html" with variant="danger" message=message %}
+      {% elif message.level_tag == 'success' or message.level_tag == 'warning' %}{% include "ui/alert.html" with variant=message.level_tag message=message %}
+      {% else %}{% include "ui/alert.html" with message=message %}{% endif %}
+      {% endfor %}
     </div>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  {% block content %}{% endblock %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
   {% block extra_js %}{% endblock %}
-
 </body>
 </html>

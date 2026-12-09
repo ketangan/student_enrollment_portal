@@ -174,8 +174,9 @@ def test_demo_checklist_visible_with_production_controls_disabled(client, launch
     assert b"Not required for this setup" in response.content
     assert response.context["checklist_done"] == 0
     assert b"This checkbox does not activate" in response.content
-    assert b"assets/lucide.js" in response.content
-    assert b"window.lucide?.createIcons()" in response.content
+    # Ticks are design-system toggle buttons with inline icons; no icon script loads.
+    assert b'class="pt-tick" type="submit" disabled' in response.content
+    assert b"lucide" not in response.content
 
 
 def test_checklist_and_completion_are_school_scoped(client, launch):

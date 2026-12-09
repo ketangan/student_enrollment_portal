@@ -1,127 +1,103 @@
 {% extends "ops/base.html" %}
+{% load pontora %}
 {% block page_title %}Schools{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
-    <div>
-      <h1 style="font-size:20px;font-weight:700;margin:0 0 4px;">Schools</h1>
-      <p style="font-size:13px;color:var(--dash-muted);margin:0;">{{ schools|length }} school{{ schools|length|pluralize }}</p>
-    </div>
-    <a href="{% url 'ops_school_create' %}" class="dash-action-btn dash-action-btn--primary">+ New School</a>
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Schools</h1>
+    <p class="pt-page-header__sub">{{ schools|length }} school{{ schools|length|pluralize }}</p>
   </div>
+  <div class="pt-btn-group">
+    <a class="pt-btn pt-btn--primary" href="{% url 'ops_school_create' %}">{% pt_icon "plus" %}New school</a>
+  </div>
+</div>
 
-  <!-- Filters -->
-  <div class="dash-card" style="padding:14px 18px;margin-bottom:16px;">
-    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-      <input type="text" name="q" value="{{ q }}" placeholder="Search name or slug…"
-             style="flex:1;min-width:180px;padding:7px 12px;border:1px solid var(--dash-border);border-radius:8px;font-size:13px;">
-      <select name="environment" aria-label="Environment" class="dash-select" style="width:auto;padding:7px 28px 7px 10px;">
+<div class="pt-stack">
+  <form method="get" class="pt-card pt-filters" role="search" aria-label="Filter schools">
+    <div class="pt-field">
+      <label class="pt-label" for="school-q">Search</label>
+      <input class="pt-input" type="search" id="school-q" name="q" value="{{ q }}" placeholder="Name or slug">
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="school-environment">Environment</label>
+      <select class="pt-select" id="school-environment" name="environment">
         <option value="">All environments</option>
         <option value="production" {% if environment_filter == 'production' %}selected{% endif %}>Production</option>
         <option value="demo" {% if environment_filter == 'demo' %}selected{% endif %}>Demo</option>
       </select>
-      <select name="plan" class="dash-select" style="width:auto;padding:7px 28px 7px 10px;">
-        <option value="">All Plans</option>
-        {% for val, label in plan_choices %}
-        <option value="{{ val }}" {% if val == plan_filter %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="school-plan">Plan</label>
+      <select class="pt-select" id="school-plan" name="plan">
+        <option value="">All plans</option>
+        {% for val, label in plan_choices %}<option value="{{ val }}" {% if val == plan_filter %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
-      <select name="status" class="dash-select" style="width:auto;padding:7px 28px 7px 10px;">
-        <option value="">All Status</option>
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="school-status">Status</label>
+      <select class="pt-select" id="school-status" name="status">
+        <option value="">All statuses</option>
         <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
         <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
       </select>
-      <button type="submit" style="padding:7px 16px;background:var(--dash-primary);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Filter</button>
+    </div>
+    <div class="pt-btn-group">
+      <button type="submit" class="pt-btn pt-btn--secondary">{% pt_icon "filter" %}Filter</button>
+      {% if q or plan_filter or status_filter or environment_filter %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_schools_list' %}">Clear filters</a>{% endif %}
+    </div>
+  </form>
+
+  {% if schools %}
+  <div class="pt-table-wrap" role="region" aria-label="Schools" tabindex="0">
+    <table class="pt-table">
+      <thead>
+        <tr>
+          <th scope="col">School</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Trial ends</th>
+          <th scope="col" class="is-num">Submissions</th><th scope="col" class="is-num">Leads</th><th scope="col" class="is-num">Admins</th>
+          <th scope="col">Created</th><th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schools %}
+        <tr>
+          <th scope="row"><a class="pt-link" href="{{ s.ops_detail_url }}">{{ s.display_name|default:s.slug }}</a><span class="pt-cell-sub"><span class="pt-mono">{{ s.slug }}</span> · {% if s.is_demo %}Demo{% else %}Production{% endif %}</span></th>
+          <td>{{ s.get_plan_display }}</td>
+          <td>{% if s.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</td>
+          <td class="pt-num">
+            {% if s.is_trial_plan and s.trial_ends_at %}
+              {% if s.trial_days_left == 0 %}{% include "ui/badge.html" with tone="danger" label="Expired" %}
+              {% elif s.trial_days_left <= 7 %}{{ s.trial_ends_at|date:"M j" }} {% include "ui/badge.html" with tone="warning" label=s.trial_days_left|stringformat:"s"|add:"d left" %}
+              {% else %}{{ s.trial_ends_at|date:"M j, Y" }}{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td class="is-num">{{ s.submission_count }}</td>
+          <td class="is-num">{{ s.lead_count }}</td>
+          <td class="is-num">{{ s.member_count }}</td>
+          <td class="pt-num">{{ s.created_at|date:"M j, Y" }}</td>
+          <td class="is-actions">
+            <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ s.ops_detail_url }}">Edit<span class="pt-sr-only"> {{ s.display_name|default:s.slug }}</span></a>
+            <a class="pt-btn pt-btn--tertiary pt-btn--sm" href="{{ s.admin_url }}" target="_blank" rel="noopener">Open{% pt_icon "external-link" "sm" %}<span class="pt-sr-only"> {{ s.display_name|default:s.slug }} school admin (opens in a new tab)</span></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="pt-card">
+    <div class="pt-empty">
+      {% pt_icon "search" %}
+      <h2 class="pt-title-3">No schools found</h2>
       {% if q or plan_filter or status_filter or environment_filter %}
-      <a href="{% url 'ops_schools_list' %}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;padding:7px 4px;">Clear</a>
+      <p>No schools match the current filters.</p>
+      <a class="pt-btn pt-btn--secondary" href="{% url 'ops_schools_list' %}">Clear filters</a>
+      {% else %}
+      <p>Create the first school to get started.</p>
+      <a class="pt-btn pt-btn--primary" href="{% url 'ops_school_create' %}">{% pt_icon "plus" %}New school</a>
       {% endif %}
-    </form>
-  </div>
-
-  <div class="dash-card">
-    {% if schools %}
-    <div class="dash-table-scroll">
-      <table class="dash-table">
-        <thead>
-          <tr>
-            <th>School</th>
-            <th>Slug</th>
-            <th>Plan</th>
-            <th>Status</th>
-            <th>Trial Ends</th>
-            <th>Submissions</th>
-            <th>Leads</th>
-            <th>Admins</th>
-            <th>Created</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for s in schools %}
-          <tr>
-            <td style="font-weight:600;">
-              <a href="{{ s.ops_detail_url }}" style="color:var(--dash-text);text-decoration:none;">
-                {{ s.display_name|default:s.slug }}
-              </a>
-              <div style="font-size:11px;font-weight:400;color:var(--dash-muted);margin-top:4px;">{% if s.is_demo %}Demo{% else %}Production{% endif %}</div>
-            </td>
-            <td style="font-family:monospace;font-size:11px;color:var(--dash-muted);">{{ s.slug }}</td>
-            <td style="text-transform:capitalize;font-size:12px;">{{ s.plan }}</td>
-            <td>
-              {% if s.is_active %}
-                <span style="color:#059669;font-size:12px;font-weight:600;">Active</span>
-              {% else %}
-                <span style="color:#dc2626;font-size:12px;font-weight:600;">Inactive</span>
-              {% endif %}
-            </td>
-            <td style="font-size:12px;color:var(--dash-muted);">
-              {% if s.is_trial_plan and s.trial_ends_at %}
-                {% if s.trial_days_left == 0 %}
-                  <span style="color:#dc2626;font-weight:600;">Expired</span>
-                {% elif s.trial_days_left <= 7 %}
-                  <span style="color:#d97706;font-weight:600;">{{ s.trial_ends_at|date:"M j" }} ({{ s.trial_days_left }}d)</span>
-                {% else %}
-                  {{ s.trial_ends_at|date:"M j, Y" }}
-                {% endif %}
-              {% else %}—{% endif %}
-            </td>
-            <td style="font-size:13px;color:var(--dash-muted);">{{ s.submission_count }}</td>
-            <td style="font-size:13px;color:var(--dash-muted);">{{ s.lead_count }}</td>
-            <td style="font-size:13px;color:var(--dash-muted);">{{ s.member_count }}</td>
-            <td style="font-size:12px;color:var(--dash-muted);">{{ s.created_at|date:"M j, Y" }}</td>
-            <td style="white-space:nowrap;">
-              <a href="{{ s.ops_detail_url }}"
-                 class="dash-action-btn dash-action-btn--secondary" style="font-size:11px;padding:3px 10px;">
-                Edit
-              </a>
-              <a href="{{ s.admin_url }}"
-                 class="dash-action-btn dash-action-btn--secondary" style="font-size:11px;padding:3px 10px;margin-left:4px;"
-                 target="_blank">
-                Open ↗
-              </a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
     </div>
-    {% else %}
-    <div class="dash-empty">
-      <div class="dash-empty-icon">🏫</div>
-      <div class="dash-empty-title">No schools found</div>
-      <div class="dash-empty-sub">
-        {% if q or plan_filter or status_filter or environment_filter %}
-          No schools match the current filters.
-          <a href="{% url 'ops_schools_list' %}" style="color:var(--dash-primary);">Clear filters</a>
-        {% else %}
-          <a href="{% url 'ops_school_create' %}" style="color:var(--dash-primary);">Create your first school →</a>
-        {% endif %}
-      </div>
-    </div>
-    {% endif %}
   </div>
-
-</main>
+  {% endif %}
+</div>
 {% endblock %}

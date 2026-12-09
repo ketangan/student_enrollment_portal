@@ -423,7 +423,7 @@ def test_convert_view_get(client, ops_user, demo_school, demo_admin):
     client.force_login(ops_user)
     resp = client.get(f"/ops/schools/{demo_school.slug}/convert/")
     assert resp.status_code == 200
-    assert b"Convert to Customer" in resp.content
+    assert b"Convert to customer" in resp.content
 
 
 @pytest.mark.django_db
@@ -492,7 +492,7 @@ def test_school_detail_shows_convert_button_for_demo(client, ops_user, demo_scho
     client.force_login(ops_user)
     resp = client.get(f"/ops/schools/{demo_school.slug}/")
     assert resp.status_code == 200
-    assert b"Convert to Customer" in resp.content
+    assert b"Convert to customer" in resp.content
 
 
 @pytest.mark.django_db
@@ -501,7 +501,7 @@ def test_school_detail_no_convert_button_for_non_demo(client, ops_user):
     client.force_login(ops_user)
     resp = client.get(f"/ops/schools/{school.slug}/")
     assert resp.status_code == 200
-    assert b"Convert to Customer" not in resp.content
+    assert b"Convert to customer" not in resp.content
 
 
 @pytest.mark.django_db

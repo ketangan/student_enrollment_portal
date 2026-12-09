@@ -9,6 +9,8 @@ def prepare(root, capture):
     if capture['image'].endswith('-redacted.png'):
         return Image.open(root / capture['image']).convert('RGB')
     image = Image.open(root / capture['image']).convert('RGB')
+    if not any(r['width'] > 0 and r['height'] > 0 for r in capture.get('masks', [])):
+        return image  # Nothing to redact: keep the original file, no PNG copy.
     scale = image.width / capture['viewport']['width']
     draw = ImageDraw.Draw(image)
     for r in capture.get('masks', []):
@@ -22,8 +24,14 @@ def prepare(root, capture):
 
 def compare(root, left, right, filename):
     a, b = prepare(root, left), prepare(root, right)
-    if a.size != b.size:
-        return {'reason': 'Screenshot dimensions differ; pixel comparison is not comparable.'}
+    sizes = {'before': list(a.size), 'after': list(b.size)}
+    if a.width != b.width:
+        return {'reason': 'Screenshot widths differ; pixel comparison is not comparable.', 'sizes': sizes}
+    if a.height != b.height:
+        # Full-page captures: a taller or shorter page is itself a change. Pad
+        # with a colour no page uses so the extra area always counts as changed.
+        height = max(a.height, b.height)
+        a, b = (pad(image, height) for image in (a, b))
     delta = ImageChops.difference(a, b).convert('L')
     mask = delta.point(lambda p: 255 if p > 20 else 0)
     changed = sum(mask.histogram()[1:])
@@ -31,7 +39,15 @@ def compare(root, left, right, filename):
     overlay.paste(Image.new('RGB', b.size, '#e11d48'), mask=mask)
     overlay.save(root / filename)
     return {'image': filename, 'changedPixels': changed,
-            'fraction': changed / (a.width * a.height), 'threshold': 20}
+            'fraction': changed / (a.width * a.height), 'threshold': 20, 'sizes': sizes}
+
+
+def pad(image, height):
+    if image.height == height:
+        return image
+    canvas = Image.new('RGB', (image.width, height), '#ff00ff')
+    canvas.paste(image, (0, 0))
+    return canvas
 
 
 def regions(root, capture):

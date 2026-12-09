@@ -1,111 +1,84 @@
 {% extends "ops/base.html" %}
+{% load pontora %}
 {% block page_title %}Users{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
-    <div>
-      <h1 style="font-size:20px;font-weight:700;margin:0 0 4px;">Users</h1>
-      <p style="font-size:13px;color:var(--dash-muted);margin:0;">{{ users|length }} user{{ users|length|pluralize }}</p>
-    </div>
-    <a href="{% url 'ops_user_create' %}" class="dash-action-btn dash-action-btn--primary">+ New User</a>
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Users</h1>
+    <p class="pt-page-header__sub">{{ users|length }} user{{ users|length|pluralize }}</p>
   </div>
+  <div class="pt-btn-group">
+    <a class="pt-btn pt-btn--primary" href="{% url 'ops_user_create' %}">{% pt_icon "plus" %}New user</a>
+  </div>
+</div>
 
-  <!-- Filters -->
-  <div class="dash-card" style="padding:14px 18px;margin-bottom:16px;">
-    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-      <input type="text" name="q" value="{{ q }}" placeholder="Search email, name, username…"
-             style="flex:1;min-width:200px;padding:7px 12px;border:1px solid var(--dash-border);border-radius:8px;font-size:13px;">
-      <select name="role" class="dash-select" style="width:auto;padding:7px 28px 7px 10px;">
-        <option value="">All Roles</option>
+<div class="pt-stack">
+  <form method="get" class="pt-card pt-filters" role="search" aria-label="Filter users">
+    <div class="pt-field">
+      <label class="pt-label" for="user-q">Search</label>
+      <input class="pt-input" type="search" id="user-q" name="q" value="{{ q }}" placeholder="Email, name or username">
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="user-role">Role</label>
+      <select class="pt-select" id="user-role" name="role">
+        <option value="">All roles</option>
         <option value="superuser" {% if role_filter == 'superuser' %}selected{% endif %}>Superuser</option>
         <option value="staff" {% if role_filter == 'staff' %}selected{% endif %}>Staff</option>
-        <option value="school_admin" {% if role_filter == 'school_admin' %}selected{% endif %}>School Admin</option>
+        <option value="school_admin" {% if role_filter == 'school_admin' %}selected{% endif %}>School admin</option>
       </select>
-      <select name="status" class="dash-select" style="width:auto;padding:7px 28px 7px 10px;">
-        <option value="">All Status</option>
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="user-status">Status</label>
+      <select class="pt-select" id="user-status" name="status">
+        <option value="">All statuses</option>
         <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
         <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
       </select>
-      <button type="submit" style="padding:7px 16px;background:var(--dash-primary);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Filter</button>
+    </div>
+    <div class="pt-btn-group">
+      <button type="submit" class="pt-btn pt-btn--secondary">{% pt_icon "filter" %}Filter</button>
+      {% if q or role_filter or status_filter %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_users_list' %}">Clear filters</a>{% endif %}
+    </div>
+  </form>
+
+  {% if users %}
+  <div class="pt-table-wrap" role="region" aria-label="Users" tabindex="0">
+    <table class="pt-table">
+      <thead>
+        <tr><th scope="col">User</th><th scope="col">School</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <th scope="row"><a class="pt-link" href="{% url 'ops_user_detail' u.pk %}">{{ u.email|default:u.username }}</a><span class="pt-cell-sub">{{ u.username }}{% if u.get_full_name %} · {{ u.get_full_name }}{% endif %}</span></th>
+          <td>
+            {% with memberships=u.school_memberships.all %}
+            {% for m in memberships %}<a class="pt-link" href="{% url 'ops_school_detail' m.school.slug %}">{{ m.school.display_name|default:m.school.slug }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+            {% endwith %}
+          </td>
+          <td>{% if u.is_superuser %}{% include "ui/badge.html" with tone="info" label="Superuser" %}{% elif u.is_staff %}{% include "ui/badge.html" with label="Staff" %}{% else %}Standard{% endif %}</td>
+          <td>{% if u.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</td>
+          <td class="pt-num">{{ u.date_joined|date:"M j, Y" }}</td>
+          <td class="is-actions"><a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'ops_user_detail' u.pk %}">Edit<span class="pt-sr-only"> {{ u.email|default:u.username }}</span></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="pt-card">
+    <div class="pt-empty">
+      {% pt_icon "users" %}
+      <h2 class="pt-title-3">No users found</h2>
       {% if q or role_filter or status_filter %}
-      <a href="{% url 'ops_users_list' %}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;padding:7px 4px;">Clear</a>
+      <p>No users match the current filters.</p>
+      <a class="pt-btn pt-btn--secondary" href="{% url 'ops_users_list' %}">Clear filters</a>
+      {% else %}
+      <a class="pt-btn pt-btn--primary" href="{% url 'ops_user_create' %}">{% pt_icon "plus" %}New user</a>
       {% endif %}
-    </form>
-  </div>
-
-  <div class="dash-card">
-    {% if users %}
-    <div class="dash-table-scroll">
-      <table class="dash-table">
-        <thead>
-          <tr>
-            <th>Email</th>
-            <th>Username</th>
-            <th>Name</th>
-            <th>School</th>
-            <th>Role</th>
-            <th>Status</th>
-            <th>Joined</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for u in users %}
-          <tr>
-            <td style="font-weight:600;">{{ u.email|default:"—" }}</td>
-            <td style="font-size:12px;color:var(--dash-muted);">{{ u.username }}</td>
-            <td style="font-size:12px;">{{ u.get_full_name|default:"—" }}</td>
-            <td style="font-size:12px;">
-              {% with memberships=u.school_memberships.all %}
-              {% if memberships %}
-                {% for m in memberships %}
-                  <a href="{% url 'ops_school_detail' m.school.slug %}"
-                     style="color:var(--dash-primary);">{{ m.school.display_name|default:m.school.slug }}</a>{% if not forloop.last %}, {% endif %}
-                {% endfor %}
-              {% else %}—{% endif %}
-              {% endwith %}
-            </td>
-            <td style="font-size:11px;">
-              {% if u.is_superuser %}<span style="background:#ede9fe;color:#6d28d9;padding:2px 6px;border-radius:4px;font-weight:700;">Superuser</span>
-              {% elif u.is_staff %}<span style="background:#dbeafe;color:#1d4ed8;padding:2px 6px;border-radius:4px;">Staff</span>
-              {% else %}<span style="color:var(--dash-muted);">Standard</span>{% endif %}
-            </td>
-            <td>
-              {% if u.is_active %}
-                <span style="color:#059669;font-size:12px;font-weight:600;">Active</span>
-              {% else %}
-                <span style="color:#dc2626;font-size:12px;font-weight:600;">Inactive</span>
-              {% endif %}
-            </td>
-            <td style="font-size:12px;color:var(--dash-muted);">{{ u.date_joined|date:"M j, Y" }}</td>
-            <td>
-              <a href="{% url 'ops_user_detail' u.pk %}"
-                 class="dash-action-btn dash-action-btn--secondary" style="font-size:11px;padding:3px 10px;">
-                Edit
-              </a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
     </div>
-    {% else %}
-    <div class="dash-empty">
-      <div class="dash-empty-icon">👤</div>
-      <div class="dash-empty-title">No users found</div>
-      <div class="dash-empty-sub">
-        {% if q or role_filter or status_filter %}
-          No users match the current filters.
-          <a href="{% url 'ops_users_list' %}" style="color:var(--dash-primary);">Clear</a>
-        {% else %}
-          <a href="{% url 'ops_user_create' %}" style="color:var(--dash-primary);">Create a user →</a>
-        {% endif %}
-      </div>
-    </div>
-    {% endif %}
   </div>
-
-</main>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,115 +1,64 @@
 {% extends "ops/base.html" %}
+{% load pontora %}
 {% block page_title %}Incidents{% endblock %}
 
 {% block content %}
-<div style="padding:24px 20px;max-width:1200px;margin:0 auto;">
-
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
-    <div>
-      <h1 style="font-size:20px;font-weight:700;color:var(--dash-text,#0f172a);margin:0;">Incident Log</h1>
-      <p style="font-size:12px;color:var(--dash-muted);margin:2px 0 0;">{{ total_count }} incident{{ total_count|pluralize }}</p>
-    </div>
-    <a href="{% url 'ops_incident_create' %}"
-       style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--dash-primary,#4f46e5);
-              color:#fff;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;">
-      + Log Incident
-    </a>
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Incident log</h1>
+    <p class="pt-page-header__sub">{{ total_count }} incident{{ total_count|pluralize }}</p>
   </div>
+  <div class="pt-btn-group">
+    <a class="pt-btn pt-btn--primary" href="{% url 'ops_incident_create' %}">{% pt_icon "plus" %}Log incident</a>
+  </div>
+</div>
 
-  <!-- Search + Filters -->
-  <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
-    <input type="text" name="q" value="{{ q }}" placeholder="Search title, symptoms, cause, resolution…"
-           style="flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--dash-border,#e2e8f0);
-                  border-radius:8px;font-size:13px;background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">
-    <select name="status" style="padding:8px 12px;border:1px solid var(--dash-border,#e2e8f0);border-radius:8px;font-size:13px;background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">
-      <option value="">All statuses</option>
-      {% for val, label in status_choices %}
-      <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <select name="severity" style="padding:8px 12px;border:1px solid var(--dash-border,#e2e8f0);border-radius:8px;font-size:13px;background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">
-      <option value="">All severities</option>
-      {% for val, label in severity_choices %}
-      <option value="{{ val }}" {% if severity_filter == val %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <button type="submit" style="padding:8px 16px;background:var(--dash-primary,#4f46e5);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Filter</button>
-    {% if q or status_filter or severity_filter %}
-    <a href="{% url 'ops_incidents_list' %}" style="padding:8px 14px;border:1px solid var(--dash-border,#e2e8f0);border-radius:8px;font-size:13px;color:var(--dash-muted);text-decoration:none;display:inline-flex;align-items:center;">Clear</a>
-    {% endif %}
+<div class="pt-stack">
+  <form method="get" class="pt-card pt-filters" role="search" aria-label="Filter incidents">
+    <div class="pt-field">
+      <label class="pt-label" for="incident-q">Search</label>
+      <input class="pt-input" type="search" id="incident-q" name="q" value="{{ q }}" placeholder="Title, symptoms, cause or resolution">
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="incident-status">Status</label>
+      <select class="pt-select" id="incident-status" name="status">
+        <option value="">All statuses</option>
+        {% for val, label in status_choices %}<option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="incident-severity">Severity</label>
+      <select class="pt-select" id="incident-severity" name="severity">
+        <option value="">All severities</option>
+        {% for val, label in severity_choices %}<option value="{{ val }}" {% if severity_filter == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="pt-btn-group">
+      <button type="submit" class="pt-btn pt-btn--secondary">{% pt_icon "filter" %}Filter</button>
+      {% if q or status_filter or severity_filter %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_incidents_list' %}">Clear filters</a>{% endif %}
+    </div>
   </form>
 
-  <!-- Table -->
-  <div style="background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;overflow:hidden;">
-    {% if page_obj.object_list %}
-    <div style="overflow-x:auto;">
-      <table style="width:100%;border-collapse:collapse;font-size:13px;">
-        <thead>
-          <tr style="background:var(--dash-sidebar,#f8fafc);border-bottom:1px solid var(--dash-border,#e2e8f0);">
-            <th style="padding:10px 14px;text-align:left;font-weight:600;color:var(--dash-muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;">Severity</th>
-            <th style="padding:10px 14px;text-align:left;font-weight:600;color:var(--dash-muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;">Title</th>
-            <th style="padding:10px 14px;text-align:left;font-weight:600;color:var(--dash-muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;">Status</th>
-            <th style="padding:10px 14px;text-align:left;font-weight:600;color:var(--dash-muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;">Occurred</th>
-            <th style="padding:10px 14px;text-align:left;font-weight:600;color:var(--dash-muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;">School</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for incident in page_obj %}
-          <tr onclick="window.location='{% url 'ops_incident_detail' incident.pk %}'"
-              style="border-bottom:1px solid var(--dash-border,#e2e8f0);cursor:pointer;transition:background .1s;"
-              onmouseover="this.style.background='var(--dash-sidebar,#f8fafc)'"
-              onmouseout="this.style.background=''">
-            <td style="padding:10px 14px;">
-              <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;
-                           background:{{ incident.severity_bg }};color:{{ incident.severity_color }};">
-                {{ incident.get_severity_display }}
-              </span>
-            </td>
-            <td style="padding:10px 14px;font-weight:500;color:var(--dash-text,#0f172a);">
-              {{ incident.title }}
-              {% if incident.symptoms %}
-              <div style="font-size:11px;color:var(--dash-muted);margin-top:2px;">{{ incident.symptoms|truncatechars:80 }}</div>
-              {% endif %}
-            </td>
-            <td style="padding:10px 14px;">
-              <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;
-                           background:{{ incident.status_bg }};color:{{ incident.status_color }};">
-                {{ incident.get_status_display }}
-              </span>
-            </td>
-            <td style="padding:10px 14px;color:var(--dash-muted);white-space:nowrap;font-size:12px;">
-              {{ incident.occurred_at|date:"M j, Y" }}
-            </td>
-            <td style="padding:10px 14px;color:var(--dash-muted);font-size:12px;">
-              {% if incident.affected_school %}{{ incident.affected_school.display_name|default:incident.affected_school.slug }}{% else %}—{% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Pagination -->
-    {% if page_obj.has_other_pages %}
-    <div style="padding:12px 16px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--dash-border,#e2e8f0);font-size:12px;">
-      {% if page_obj.has_previous %}
-      <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if severity_filter %}&severity={{ severity_filter }}{% endif %}"
-         style="padding:4px 10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;text-decoration:none;color:var(--dash-text,#0f172a);">‹ Prev</a>
-      {% endif %}
-      <span style="color:var(--dash-muted);">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-      {% if page_obj.has_next %}
-      <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if severity_filter %}&severity={{ severity_filter }}{% endif %}"
-         style="padding:4px 10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;text-decoration:none;color:var(--dash-text,#0f172a);">Next ›</a>
-      {% endif %}
-    </div>
-    {% endif %}
-
-    {% else %}
-    <div style="padding:48px;text-align:center;color:var(--dash-muted);">
-      {% if q or status_filter or severity_filter %}No incidents match your filters.{% else %}No incidents logged yet.{% endif %}
-    </div>
-    {% endif %}
+  {% if page_obj.object_list %}
+  <div class="pt-table-wrap" role="region" aria-label="Incidents" tabindex="0">
+    <table class="pt-table">
+      <thead><tr><th scope="col">Incident</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Occurred</th><th scope="col">School</th></tr></thead>
+      <tbody>
+        {% for incident in page_obj %}
+        <tr>
+          <th scope="row"><a class="pt-link" href="{% url 'ops_incident_detail' incident.pk %}">{{ incident.title }}</a>{% if incident.symptoms %}<span class="pt-cell-sub">{{ incident.symptoms|truncatechars:80 }}</span>{% endif %}</th>
+          <td>{% include "ui/badge.html" with tone=incident.severity_tone label=incident.get_severity_display %}</td>
+          <td>{% include "ui/badge.html" with tone=incident.status_tone label=incident.get_status_display %}</td>
+          <td class="pt-num">{{ incident.occurred_at|date:"M j, Y" }}</td>
+          <td>{% if incident.affected_school %}{{ incident.affected_school.display_name|default:incident.affected_school.slug }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
-
+  {% include "ops/_pagination.html" %}
+  {% else %}
+  <div class="pt-card"><div class="pt-empty">{% pt_icon "search" %}<p>{% if q or status_filter or severity_filter %}No incidents match your filters.{% else %}No incidents logged yet.{% endif %}</p></div></div>
+  {% endif %}
 </div>
 {% endblock %}

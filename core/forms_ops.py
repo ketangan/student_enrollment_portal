@@ -7,35 +7,16 @@ import json
 from django import forms
 from django.contrib.auth.models import User
 
+from core.design_system.forms import PontoraFormRenderer
 from core.models import OpsIncident, School
 from core.services.billing_stripe import FOUNDER_PRICING_FLAG
 
-_INPUT_STYLE = (
-    "width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);"
-    "border-radius:6px;font-size:13px;box-sizing:border-box;"
-    "background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);"
-)
-_TEXTAREA_STYLE = _INPUT_STYLE + "resize:vertical;"
-_SELECT_CLASS = "dash-select"
+class OpsForm(forms.ModelForm):
+    """Ops portal forms render Pontora FormField markup (templates/ui/forms/)."""
+    default_renderer = PontoraFormRenderer
 
 
-def _apply_dash_attrs(form):
-    """Apply consistent dash styling to all visible widgets after form init."""
-    for name, field in form.fields.items():
-        w = field.widget
-        if isinstance(w, forms.CheckboxInput):
-            continue
-        elif isinstance(w, forms.Textarea):
-            existing = w.attrs.get("style", "")
-            w.attrs["style"] = _TEXTAREA_STYLE + existing
-        elif isinstance(w, (forms.Select, forms.SelectMultiple)):
-            w.attrs["class"] = w.attrs.get("class", "") + " " + _SELECT_CLASS
-            w.attrs["style"] = "width:100%;box-sizing:border-box;"
-        else:
-            w.attrs["style"] = _INPUT_STYLE
-
-
-class OpsSchoolCreateForm(forms.ModelForm):
+class OpsSchoolCreateForm(OpsForm):
     class Meta:
         model = School
         fields = [
@@ -45,7 +26,7 @@ class OpsSchoolCreateForm(forms.ModelForm):
             "feature_flags",
         ]
         widgets = {
-            "feature_flags": forms.Textarea(attrs={"rows": 6, "style": "font-family:monospace;font-size:12px;"}),
+            "feature_flags": forms.Textarea(attrs={"rows": 6, "class": "pt-mono"}),
             "trial_end_date": forms.DateInput(attrs={"type": "date"}),
         }
         help_texts = {
@@ -53,10 +34,6 @@ class OpsSchoolCreateForm(forms.ModelForm):
             "feature_flags": "JSON overrides on top of plan defaults. Leave {} unless you need per-school overrides.",
             "trial_end_date": "Override the default trial length for this school.",
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _apply_dash_attrs(self)
 
     def clean_slug(self):
         slug = self.cleaned_data.get("slug", "").strip().lower()
@@ -80,7 +57,7 @@ class OpsSchoolCreateForm(forms.ModelForm):
         return v
 
 
-class OpsSchoolEditForm(forms.ModelForm):
+class OpsSchoolEditForm(OpsForm):
     founder_pricing_enabled = forms.BooleanField(
         required=False,
         label="Founder pricing enabled",
@@ -103,7 +80,7 @@ class OpsSchoolEditForm(forms.ModelForm):
             "smtp_from_email", "smtp_use_tls",
         ]
         widgets = {
-            "feature_flags": forms.Textarea(attrs={"rows": 8, "style": "font-family:monospace;font-size:12px;"}),
+            "feature_flags": forms.Textarea(attrs={"rows": 8, "class": "pt-mono"}),
             "trial_end_date": forms.DateInput(attrs={"type": "date"}),
             "stripe_current_period_end": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "app_fee_stripe_secret_key": forms.PasswordInput(render_value=True),
@@ -136,7 +113,6 @@ class OpsSchoolEditForm(forms.ModelForm):
         self.fields["stripe_subscription_status"].help_text = "Synced from Stripe. A manual correction here does not change the subscription in Stripe."
         self.fields["stripe_cancel_at_period_end"].help_text = "Stored Stripe state. Checking this does not request cancellation in Stripe."
         self.fields["stripe_current_period_end"].help_text = "Stored Stripe billing-period end, not the school's trial end date."
-        _apply_dash_attrs(self)
 
     def field_groups(self):
         """Group existing controls without changing how the school form saves."""
@@ -192,7 +168,7 @@ class OpsSchoolEditForm(forms.ModelForm):
         return instance
 
 
-class OpsUserCreateForm(forms.ModelForm):
+class OpsUserCreateForm(OpsForm):
     password = forms.CharField(
         widget=forms.PasswordInput,
         min_length=8,
@@ -223,7 +199,6 @@ class OpsUserCreateForm(forms.ModelForm):
         self.fields["school"].label_from_instance = lambda s: (
             f"{s.display_name} ({s.slug})" if s.display_name else s.slug
         )
-        _apply_dash_attrs(self)
 
     def clean(self):
         cleaned = super().clean()
@@ -234,7 +209,7 @@ class OpsUserCreateForm(forms.ModelForm):
         return cleaned
 
 
-class OpsIncidentForm(forms.ModelForm):
+class OpsIncidentForm(OpsForm):
     class Meta:
         model = OpsIncident
         fields = [
@@ -273,10 +248,9 @@ class OpsIncidentForm(forms.ModelForm):
         for fname in ("occurred_at", "resolved_at"):
             if self.instance and getattr(self.instance, fname):
                 self.initial[fname] = getattr(self.instance, fname).strftime("%Y-%m-%dT%H:%M")
-        _apply_dash_attrs(self)
 
 
-class OpsUserEditForm(forms.ModelForm):
+class OpsUserEditForm(OpsForm):
     class Meta:
         model = User
         fields = ["username", "email", "first_name", "last_name", "is_active", "is_staff", "is_superuser"]
@@ -285,7 +259,3 @@ class OpsUserEditForm(forms.ModelForm):
             "is_superuser": "Full access to everything including the ops portal.",
             "is_active": "Uncheck to deactivate (block login) without deleting.",
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _apply_dash_attrs(self)

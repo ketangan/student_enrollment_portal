@@ -1,4 +1,4 @@
-{% load static pontora %}<!doctype html>
+{% load static pontora visual_baselines %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -14,7 +14,8 @@
   <div class="pt-page-header">
     <div><h1 class="pt-title-1">Pontora design system</h1>
       <p class="pt-page-header__sub">Components rendered by the product's own templates and CSS · staff theme · docs/design-system.md</p></div>
-    <div class="pt-btn-group"><a class="pt-btn pt-btn--secondary" href="{% url 'ops_dashboard' %}">{% pt_icon "arrow-left" %}Back to Ops</a></div>
+    {% local_visual_baselines as show_visual_baselines %}
+    <div class="pt-btn-group">{% if show_visual_baselines %}<a class="pt-btn pt-btn--secondary" href="{% url 'ops_visual_baselines' %}">UI Baselines</a>{% endif %}<a class="pt-btn pt-btn--secondary" href="{% url 'ops_dashboard' %}">{% pt_icon "arrow-left" %}Back to Ops</a></div>
   </div>
 
   <section class="gallery-section" aria-labelledby="g-buttons"><h2 class="pt-title-2" id="g-buttons">Buttons</h2>

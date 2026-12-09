@@ -1,5 +1,0 @@
-.baseline-toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
-.baseline-toolbar select { box-sizing:border-box; min-height:44px; max-width:100%; padding:8px 12px; border:1px solid var(--dash-border); border-radius:6px; background:var(--dash-card); color:var(--dash-text); font:inherit; }
-.baseline-toolbar button, .baseline-toolbar a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; box-sizing:border-box; }
-.baseline-toolbar a { color:var(--dash-primary); }
-@media(max-width:600px) { .baseline-toolbar label, .baseline-toolbar select { width:100%; } }

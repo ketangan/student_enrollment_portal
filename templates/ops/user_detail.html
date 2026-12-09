@@ -1,178 +1,142 @@
 {% extends "ops/base.html" %}
+{% load pontora %}
 {% block page_title %}{{ target_user.email|default:target_user.username }}{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <div style="margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <a href="{% url 'ops_users_list' %}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;">← Users</a>
-    <h1 style="font-size:20px;font-weight:700;margin:0;flex:1;">{{ target_user.get_full_name|default:target_user.username }}</h1>
-    <form method="post" action="{% url 'ops_user_toggle_active' target_user.pk %}" style="margin:0;">
-      {% csrf_token %}
-      {% if target_user.is_active %}
-      <button type="submit" class="dash-action-btn dash-action-btn--secondary"
-              style="font-size:12px;color:#dc2626;border-color:#fca5a5;"
-              onclick="return confirm('Deactivate this user?')">
-        Deactivate
-      </button>
-      {% else %}
-      <button type="submit" class="dash-action-btn dash-action-btn--secondary"
-              style="font-size:12px;color:#059669;border-color:#86efac;">
-        Reactivate
-      </button>
-      {% endif %}
-    </form>
+<a class="pt-back" href="{% url 'ops_users_list' %}">{% pt_icon "arrow-left" "sm" %}Users</a>
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">{{ target_user.get_full_name|default:target_user.username }}</h1>
+    <p class="pt-page-header__sub">{{ target_user.email|default:target_user.username }}</p>
   </div>
+  <form method="post" action="{% url 'ops_user_toggle_active' target_user.pk %}" class="pt-btn-group" id="toggle-active-form">
+    {% csrf_token %}
+    {% if target_user.is_active %}
+    <button type="button" class="pt-btn pt-btn--danger-secondary" data-pt-dialog-open="confirm-deactivate">Deactivate user</button>
+    {% else %}
+    <button type="submit" class="pt-btn pt-btn--secondary">Reactivate user</button>
+    {% endif %}
+  </form>
+</div>
+{% if target_user.is_active %}
+{% pt_dialog "confirm-deactivate" title="Deactivate this user?" danger=True %}
+  <p>{{ target_user.email|default:target_user.username }} will no longer be able to sign in. The account is kept and can be reactivated.</p>
+{% pt_dialog_footer %}
+  <button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-close autofocus>Keep active</button>
+  <button class="pt-btn pt-btn--danger" type="submit" form="toggle-active-form">Deactivate user</button>
+{% endpt_dialog %}
+{% endif %}
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
-
-    <!-- Edit form -->
-    <div class="dash-card" style="padding:24px;">
-      <h2 style="font-size:14px;font-weight:700;margin:0 0 20px;">Edit User</h2>
-
-      {% if form.non_field_errors %}
-      <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 14px;font-size:13px;color:#991b1b;margin-bottom:16px;">
-        {% for e in form.non_field_errors %}{{ e }}{% endfor %}
-      </div>
-      {% endif %}
-
+<div class="pt-stack">
+  <div class="pt-columns">
+    <section class="pt-card" aria-labelledby="edit-user-title">
+      <div class="pt-section-header"><h2 class="pt-title-3" id="edit-user-title">Edit user</h2></div>
       <form method="post">
         {% csrf_token %}
-        {% include "ops/_form_fields.html" %}
-        <button type="submit" class="dash-action-btn dash-action-btn--primary" style="margin-top:8px;">Save</button>
+        {{ form }}
+        <div class="pt-form-actions"><button type="submit" class="pt-btn pt-btn--primary">Save user</button></div>
       </form>
-    </div>
+    </section>
 
-    <!-- Info sidebar -->
-    <div>
-      <!-- Password reset -->
-      <div class="dash-card" style="padding:20px 24px;margin-bottom:16px;">
-        <h2 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin:0 0 14px;">Reset Password</h2>
-        <form method="post" action="{% url 'ops_user_reset_password' target_user.pk %}">
+    <div class="pt-stack">
+      <section class="pt-card" aria-labelledby="reset-title">
+        <div class="pt-section-header"><h2 class="pt-title-3" id="reset-title">Reset password</h2></div>
+        <form method="post" action="{% url 'ops_user_reset_password' target_user.pk %}" id="reset-password-form">
           {% csrf_token %}
-          <div style="margin-bottom:10px;">
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">New password</label>
-            <input type="password" name="new_password" minlength="8" required
-                   style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">
+          <div class="pt-field">
+            <label class="pt-label" for="new-password">New password<span class="pt-req" aria-hidden="true">*</span></label>
+            <input class="pt-input" type="password" id="new-password" name="new_password" minlength="8" required autocomplete="new-password">
           </div>
-          <div style="margin-bottom:12px;">
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">Confirm password</label>
-            <input type="password" name="confirm_password" minlength="8" required
-                   style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">
+          <div class="pt-field">
+            <label class="pt-label" for="confirm-password">Confirm password<span class="pt-req" aria-hidden="true">*</span></label>
+            <input class="pt-input" type="password" id="confirm-password" name="confirm_password" minlength="8" required autocomplete="new-password">
           </div>
-          <button type="submit" class="dash-action-btn dash-action-btn--secondary"
-                  style="font-size:12px;color:#dc2626;border-color:#fca5a5;"
-                  onclick="return confirm('Reset password for {{ target_user.email|default:target_user.username }}?')">
-            Reset Password
-          </button>
+          <button type="button" class="pt-btn pt-btn--danger-secondary" data-pt-dialog-open="confirm-reset" data-pt-dialog-validate="reset-password-form">Reset password</button>
         </form>
-      </div>
-      <div class="dash-card" style="padding:20px 24px;margin-bottom:16px;">
-        <h2 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin:0 0 12px;">Account Info</h2>
-        <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
-          <div>
-            <span style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);display:block;margin-bottom:2px;">Status</span>
-            {% if target_user.is_active %}<span style="color:#059669;font-weight:700;">Active</span>
-            {% else %}<span style="color:#dc2626;font-weight:700;">Inactive</span>{% endif %}
-          </div>
-          <div>
-            <span style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);display:block;margin-bottom:2px;">Joined</span>
-            {{ target_user.date_joined|date:"M j, Y H:i" }}
-          </div>
-          <div>
-            <span style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);display:block;margin-bottom:2px;">Last login</span>
-            {{ target_user.last_login|date:"M j, Y H:i"|default:"Never" }}
-          </div>
-          <div>
-            <span style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);display:block;margin-bottom:2px;">School</span>
-            {% if membership %}
-              <a href="{% url 'ops_school_detail' membership.school.slug %}" style="color:var(--dash-primary);">
-                {{ membership.school.display_name|default:membership.school.slug }}
-              </a>
-            {% else %}None{% endif %}
-          </div>
-        </div>
-      </div>
+        {% pt_dialog "confirm-reset" title="Reset this password?" danger=True %}
+          <p>{{ target_user.email|default:target_user.username }} will need the new password to sign in.</p>
+        {% pt_dialog_footer %}
+          <button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-close autofocus>Keep current password</button>
+          <button class="pt-btn pt-btn--danger" type="submit" form="reset-password-form">Reset password</button>
+        {% endpt_dialog %}
+      </section>
+
+      <section class="pt-card" aria-labelledby="account-title">
+        <div class="pt-section-header"><h2 class="pt-title-3" id="account-title">Account info</h2></div>
+        <dl class="pt-dl">
+          <dt>Status</dt><dd>{% if target_user.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</dd>
+          <dt>Joined</dt><dd>{{ target_user.date_joined|date:"M j, Y H:i" }}</dd>
+          <dt>Last login</dt><dd>{{ target_user.last_login|date:"M j, Y H:i"|default:"Never" }}</dd>
+          <dt>School</dt><dd>{% if membership %}<a class="pt-link" href="{% url 'ops_school_detail' membership.school.slug %}">{{ membership.school.display_name|default:membership.school.slug }}</a>{% else %}None{% endif %}</dd>
+        </dl>
+      </section>
 
       {% if membership %}
-      <div class="dash-card" style="padding:20px 24px;margin-bottom:16px;">
-        <h2 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin:0 0 12px;">School Access</h2>
-        <p style="font-size:13px;margin:0 0 12px;">
-          Admin of <strong>{{ membership.school.display_name|default:membership.school.slug }}</strong>
-        </p>
-        <form method="post" action="{% url 'ops_school_member_remove' membership.school.slug target_user.pk %}"
-              onsubmit="return confirm('Remove school access for {{ target_user.email }}?')">
+      <section class="pt-card" aria-labelledby="access-title">
+        <div class="pt-section-header"><h2 class="pt-title-3" id="access-title">School access</h2></div>
+        <form method="post" action="{% url 'ops_school_member_remove' membership.school.slug target_user.pk %}" class="pt-col" id="remove-access-form">
           {% csrf_token %}
-          <button type="submit" style="font-size:12px;color:#dc2626;background:none;border:1px solid #fca5a5;padding:5px 12px;border-radius:6px;cursor:pointer;">
-            Remove School Access
-          </button>
+          <p>Admin of <strong>{{ membership.school.display_name|default:membership.school.slug }}</strong></p>
+          <div><button type="button" class="pt-btn pt-btn--danger-secondary" data-pt-dialog-open="confirm-remove-access">Remove school access</button></div>
         </form>
-      </div>
+        {% pt_dialog "confirm-remove-access" title="Remove school access?" danger=True %}
+          <p>{{ target_user.email|default:target_user.username }} will lose access to {{ membership.school.display_name|default:membership.school.slug }}. The account is not deleted.</p>
+        {% pt_dialog_footer %}
+          <button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-close autofocus>Keep access</button>
+          <button class="pt-btn pt-btn--danger" type="submit" form="remove-access-form">Remove access</button>
+        {% endpt_dialog %}
+      </section>
       {% endif %}
     </div>
-
   </div>
 
-  <!-- Login history -->
-  <div class="dash-card" style="padding:24px;margin-bottom:16px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 14px;">Login History</h2>
+  <section class="pt-card pt-card--flush" aria-labelledby="logins-title">
+    <div class="pt-card__header"><h2 class="pt-title-3" id="logins-title">Login history</h2></div>
     {% if login_history %}
-    <table class="dash-table">
-      <thead><tr><th>When</th><th>Outcome</th><th>IP</th><th>Attempted as</th></tr></thead>
-      <tbody>
-        {% for log in login_history %}
-        <tr>
-          <td style="font-size:11px;color:var(--dash-muted);white-space:nowrap;">{{ log.created_at|date:"M j, Y H:i" }}</td>
-          <td style="font-size:12px;">
-            {% if log.extra.name == "login_ok" %}
-              <span style="color:#059669;font-weight:600;">Success</span>
-            {% else %}
-              <span style="color:#dc2626;font-weight:600;">Failed</span>
-            {% endif %}
-          </td>
-          <td style="font-size:12px;color:var(--dash-muted);font-family:monospace;">{{ log.ip_address|default:"—" }}</td>
-          <td style="font-size:12px;">
-            {% if log.extra.username_attempted %}{{ log.extra.username_attempted }}
-            {% elif log.actor %}{{ log.actor.username }}
-            {% else %}—{% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="pt-table-scroll" role="region" aria-labelledby="logins-title" tabindex="0">
+      <table class="pt-table">
+        <thead><tr><th scope="col">When</th><th scope="col">Outcome</th><th scope="col">IP</th><th scope="col">Attempted as</th></tr></thead>
+        <tbody>
+          {% for log in login_history %}
+          <tr>
+            <td class="pt-num">{{ log.created_at|date:"M j, Y H:i" }}</td>
+            <td>{% if log.extra.name == "login_ok" %}{% include "ui/badge.html" with tone="success" label="Success" %}{% else %}{% include "ui/badge.html" with tone="danger" label="Failed" %}{% endif %}</td>
+            <td class="pt-mono">{{ log.ip_address|default:"—" }}</td>
+            <td>{% if log.extra.username_attempted %}{{ log.extra.username_attempted }}{% elif log.actor %}{{ log.actor.username }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">No login attempts recorded yet.</p>
+    <div class="pt-card__body"><p class="pt-small">No login attempts recorded yet.</p></div>
     {% endif %}
-  </div>
+  </section>
 
-  <!-- Audit log -->
-  <div class="dash-card" style="padding:24px;margin-bottom:24px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 14px;">Recent Changes</h2>
+  <section class="pt-card pt-card--flush" aria-labelledby="user-changes-title">
+    <div class="pt-card__header"><h2 class="pt-title-3" id="user-changes-title">Recent changes</h2></div>
     {% if recent_audit %}
-    <table class="dash-table">
-      <thead><tr><th>When</th><th>By</th><th>Action</th><th>Detail</th></tr></thead>
-      <tbody>
-        {% for log in recent_audit %}
-        <tr>
-          <td style="font-size:11px;color:var(--dash-muted);white-space:nowrap;">{{ log.created_at|date:"M j H:i" }}</td>
-          <td style="font-size:12px;">{{ log.actor.username|default:"—" }}</td>
-          <td style="font-size:12px;text-transform:capitalize;">{{ log.action }}</td>
-          <td style="font-size:12px;color:var(--dash-muted);">
-            {% if log.extra.name %}{{ log.extra.name }}{% endif %}
-            {% if log.extra.changes %}
-              {% for field, diff in log.extra.changes.items %}
-              <div>{{ field }}: <span style="color:#dc2626;">{{ diff.old|truncatechars:30 }}</span> → <span style="color:#059669;">{{ diff.new|truncatechars:30 }}</span></div>
-              {% endfor %}
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="pt-table-scroll" role="region" aria-labelledby="user-changes-title" tabindex="0">
+      <table class="pt-table">
+        <thead><tr><th scope="col">When</th><th scope="col">By</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+        <tbody>
+          {% for log in recent_audit %}
+          <tr>
+            <td class="pt-num">{{ log.created_at|date:"M j H:i" }}</td>
+            <td>{{ log.actor.username|default:"—" }}</td>
+            <td>{% include "ops/_audit_action.html" with entry=log %}</td>
+            <td class="pt-diff">
+              {% if log.extra.name %}{{ log.extra.name }}{% endif %}
+              {% for field, diff in log.extra.changes.items %}<div>{{ field }}: <del>{{ diff.old|truncatechars:30 }}</del> → <ins>{{ diff.new|truncatechars:30 }}</ins></div>{% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">No changes recorded yet.</p>
+    <div class="pt-card__body"><p class="pt-small">No changes recorded yet.</p></div>
     {% endif %}
-  </div>
-
-</main>
+  </section>
+</div>
 {% endblock %}

@@ -15,10 +15,13 @@ gallery rendered by the real templates and CSS is at **`/ops/design-system/`**
 | Components | `static/pontora/components.css` | Every selector starts with a `pt-` class, so it changes nothing until markup opts in. |
 | School brand values | school YAML `branding.tokens` and `branding.fonts` | Emitted by `{% pontora_brand school %}`; validated, see below. |
 | Template tags | `{% load pontora %}` | `pontora_tokens`, `pontora_components`, `pontora_brand`, `pt_icon`, `pt_dialog` |
-| Partials | `templates/ui/` | `alert.html`, `dialog.html` (via `pt_dialog`), `forms/` |
+| Partials | `templates/ui/` | `alert.html`, `badge.html` (`tone` success/info/warning/danger/neutral; warning and danger add their icon), `dialog.html` (via `pt_dialog`), `forms/` |
 | Forms | `core/design_system/forms.py` | `default_renderer = PontoraFormRenderer` on a form renders FormField markup |
-| Dialog behaviour | `static/pontora/dialog.js` | `data-pt-dialog-open="id"` opens, `data-pt-dialog-close` closes |
-| Icons | `core/design_system/icons/` | Approved Lucide subset (ISC). `{% pt_icon "trash-2" %}`, `size="sm"` for 16px |
+| Dialog behaviour | `static/pontora/dialog.js` | `data-pt-dialog-open="id"` opens, `data-pt-dialog-close` closes; `data-pt-dialog-validate="form-id"` runs that form's browser validation before opening |
+| Disclosure behaviour | `static/pontora/disclosure.js` | `data-pt-toggle="id"` toggles `data-open` on the target and keeps `aria-expanded` in step. A target with `data-pt-dismiss` also closes on outside click or Escape (focus returns to the trigger). Used by the app header menus and expandable table rows (`tr.pt-collapsible`). |
+| Copy behaviour | `static/pontora/copy.js` | `data-pt-copy="id"` copies the target's value or text; `[data-pt-copy-label]` inside the button reads "Copied" for 1.5s |
+| Page layout | `components.css` | `pt-main` (`--form`, `--wide`), `pt-stack`, `pt-columns` (`--aside`), collapsing to one column at 900px; `pt-appbar--wide-nav` collapses a long nav at 1180px |
+| Icons | `core/design_system/icons/` | Approved Lucide subset (ISC). `{% pt_icon "trash-2" %}`, `size="sm"` for 16px. Added in Ops migration: `menu`, `external-link`, `copy`, `log-out` |
 
 ## Using it on a page
 
@@ -40,6 +43,18 @@ gallery rendered by the real templates and CSS is at **`/ops/design-system/`**
 
 `pontora_brand` must come after `pontora_tokens`. Destructive actions always go through a
 danger dialog with `autofocus` on the safe button.
+
+Touch and layout rules built into the components (do not re-implement per page):
+
+- Under `pointer: coarse`, a `.pt-link` that leads a table cell or a `<dd>` grows to 44px
+  using the cell padding. Give every table row an identity link to its detail page (as
+  the Ops tables do), so phones never depend on an action column scrolled off-screen.
+- `.pt-table-scroll` and `.pt-table-wrap` are positioned, so they also clip `.pt-sr-only`
+  text in cells; an unpositioned scroll wrapper lets that text widen the whole page.
+- `.pt-tick` is 24px visually with a 44px hit area (`::after`, inset from the padding box).
+  Capture reports still list it at 24px because they measure the visible box.
+- Muted ink (`--pt-ink-muted`) passes contrast only on `surface`. Text on the canvas or
+  on `accent-soft` uses `--pt-ink-secondary` (tabs, pagination status, selected list rows).
 
 ## School brand values (YAML)
 
@@ -93,3 +108,37 @@ stylesheets (`forms.css`, `static/schools/`), email bodies, demo website mocks u
 3. Add retired class names to `LEGACY_CLASSES` so they cannot return.
 4. Run `design_system audit --tighten` and commit the smaller baseline.
 5. Compare before and after for every affected screen in `tests/visual/inventory.json`.
+
+## Before and after captures
+
+Screens with `"fixture": "ops"` in `tests/visual/inventory.json` are captured from fixed,
+fictional data (`tests/visual/ops_fixture.py`). The server and browser clocks are frozen,
+the disposable test database is used, and GitHub, Google Sheets and local report sources
+are stubbed. Two captures of the same code therefore match pixel for pixel, so any
+difference between "before" and "after" comes from the code.
+
+```
+node scripts/visual_compare.cjs --fixture ops --label before        # before migrating
+node scripts/visual_compare.cjs --fixture ops --label after         # after migrating
+node scripts/visual_compare.cjs --compare local-artifacts/ui-baselines/<before run> local-artifacts/ui-baselines/<after run>
+node scripts/visual_compare.cjs --fixture ops --label after --screens ops-users,ops-incidents
+```
+
+- Each capture is a full-page JPEG at desktop 1280px and phone 390px (touch, mobile).
+  Every capture also records axe-core WCAG 2.2 AA results and tap targets under 44px,
+  shown per screen and as run totals. Links inside running text are counted separately.
+- A taller or shorter page counts as changed. Pixel and control differences need
+  review; they are not automatically regressions, and nothing is auto-approved.
+- Reports open at `/ops/ui-baselines/` (local, DEBUG, superuser) and stay in the ignored
+  `local-artifacts/` folder. They contain fixture data only, but are not committed.
+- The capture refuses to start while a regression run holds `test-results/regression.lock`.
+  It flushes and reseeds the test database, the same one targeted test runs use.
+- Desktop and phone here are Chromium emulation. Physical phone and tablet checks stay
+  pending until done on a device.
+- New state: add an inventory entry with `actions` (`click`, or `submitInvalid` for
+  server-side errors on the page's own form), or a stubbed `fixtureState`. A `click`
+  action only reveals UI (menus, dialogs, row details): the capture refuses to click a
+  link or submit button, and selectors may not mention sign-out, delete or remove.
+- A capture counts as "inaccessible" (sign-in page) only when a form has a
+  `current-password` field beside a visible username field. Create-user, SMTP and
+  set-password forms, and dialogs that mention signing in, are not sign-in pages.

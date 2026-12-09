@@ -1,209 +1,117 @@
 {% extends "ops/base.html" %}
-{% block page_title %}Convert {{ school.display_name|default:school.slug }} to Customer{% endblock %}
+{% load pontora %}
+{% block page_title %}Convert {{ school.display_name|default:school.slug }} to customer{% endblock %}
+{% block main_class %} pt-main--form{% endblock %}
 
 {% block content %}
-<main class="dash-main">
+<a class="pt-back" href="{% url 'ops_school_detail' school.slug %}">{% pt_icon "arrow-left" "sm" %}{{ school.display_name|default:school.slug }}</a>
+<div class="pt-page-header"><h1 class="pt-title-1">Convert to customer</h1></div>
 
-  <div style="margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <a href="{% url 'ops_school_detail' school.slug %}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;">← {{ school.display_name|default:school.slug }}</a>
-    <h1 style="font-size:20px;font-weight:700;margin:0;flex:1;">Convert to Customer</h1>
-  </div>
-
-  {% if conversion_result %}
-  {# ── Success: Onboarding Summary ─────────────────────────────────────────── #}
-  <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:10px;padding:24px;margin-bottom:20px;">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
-      <span style="font-size:22px;">✓</span>
-      <h2 style="font-size:16px;font-weight:700;margin:0;color:#166534;">{{ school.display_name|default:school.slug }} converted successfully</h2>
-    </div>
-
-    <!-- Key details grid -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px;">
-      <div style="background:#fff;border:1px solid #bbf7d0;border-radius:6px;padding:12px 14px;">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:4px;">Admin Email</div>
-        <div style="font-size:13px;font-weight:600;">{{ conversion_result.user.email }}</div>
+{% if conversion_result %}
+<div class="pt-stack">
+  <section class="pt-card" aria-labelledby="converted-title">
+    <div class="pt-section-header"><h2 class="pt-title-3 pt-row" id="converted-title">{% pt_icon "circle-check" %}{{ school.display_name|default:school.slug }} converted successfully</h2></div>
+    <div class="pt-col">
+      <dl class="pt-dl">
+        <dt>Admin email</dt><dd>{{ conversion_result.user.email }}</dd>
+        <dt>Plan</dt><dd>{{ school.get_plan_display }}</dd>
+        {% if school.trial_pending_activation %}<dt>Trial</dt><dd>{{ school.trial_duration_days }}-day trial awaiting written go-live. No trial days used.</dd>
+        {% elif school.trial_end_date %}<dt>Trial ends</dt><dd>{{ school.trial_end_date|date:"M j, Y" }}</dd>{% endif %}
+        <dt>Demo data</dt><dd>{{ conversion_result.deleted_submissions }} submissions removed<br>{{ conversion_result.deleted_leads }} leads removed</dd>
+      </dl>
+      <div class="pt-field">
+        <label class="pt-label" for="magic-link-input">Onboarding magic link (7 days)</label>
+        <div class="pt-input-row">
+          <input class="pt-input pt-mono" type="text" id="magic-link-input" readonly value="{{ magic_link }}" aria-describedby="magic-link-help">
+          <button type="button" class="pt-btn pt-btn--secondary" data-pt-copy="magic-link-input">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> onboarding magic link</span></button>
+        </div>
+        <p class="pt-help" id="magic-link-help">Send this to the school admin. One click signs them in, with no password needed yet.</p>
       </div>
-      <div style="background:#fff;border:1px solid #bbf7d0;border-radius:6px;padding:12px 14px;">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:4px;">Plan</div>
-        <div style="font-size:13px;font-weight:600;text-transform:capitalize;">{{ school.plan }}</div>
-      </div>
-      {% if school.trial_pending_activation %}
-      <p>{{ school.trial_duration_days }}-day trial awaiting written go-live. No trial days used.</p>
-      {% elif school.trial_end_date %}
-      <div style="background:#fff;border:1px solid #bbf7d0;border-radius:6px;padding:12px 14px;">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:4px;">Trial Ends</div>
-        <div style="font-size:13px;font-weight:600;">{{ school.trial_end_date|date:"M j, Y" }}</div>
-      </div>
-      {% endif %}
-      <div style="background:#fff;border:1px solid #bbf7d0;border-radius:6px;padding:12px 14px;">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:4px;">Demo Data</div>
-        <div style="font-size:13px;">
-          {{ conversion_result.deleted_submissions }} submissions removed<br>
-          {{ conversion_result.deleted_leads }} leads removed
+      <div class="pt-field">
+        <label class="pt-label" for="enroll-url-input">Hosted enrollment form</label>
+        <div class="pt-input-row">
+          <input class="pt-input pt-mono" type="text" id="enroll-url-input" readonly value="{{ enrollment_url }}">
+          <button type="button" class="pt-btn pt-btn--secondary" data-pt-copy="enroll-url-input">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> hosted enrollment form URL</span></button>
         </div>
       </div>
-    </div>
-
-    <!-- Magic link -->
-    <div style="margin-bottom:16px;">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:6px;">Onboarding Magic Link (7 days)</div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="text" id="magic-link-input" readonly value="{{ magic_link }}"
-               style="flex:1;font-size:11px;font-family:monospace;padding:8px 10px;
-                      border:1px solid #bbf7d0;border-radius:4px;background:#fff;color:#111;min-width:0;">
-        <button onclick="navigator.clipboard.writeText(document.getElementById('magic-link-input').value).then(function(){var b=this;b.textContent='Copied!';setTimeout(function(){b.textContent='Copy'},1500)}.bind(this))"
-                style="font-size:12px;padding:8px 14px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap;font-weight:600;">
-          Copy
-        </button>
+      <div class="pt-field">
+        <label class="pt-label" for="iframe-snippet-input">iframe embed snippet</label>
+        <div class="pt-input-row">
+          <textarea class="pt-textarea pt-mono" id="iframe-snippet-input" readonly rows="2">{{ iframe_snippet }}</textarea>
+          <button type="button" class="pt-btn pt-btn--secondary" data-pt-copy="iframe-snippet-input">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> iframe embed snippet</span></button>
+        </div>
       </div>
-      <div style="font-size:11px;color:#4b5563;margin-top:5px;">Send this to the school admin — one click signs them in, no password needed yet.</div>
-    </div>
-
-    <!-- Enrollment URL -->
-    <div style="margin-bottom:16px;">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:6px;">Hosted Enrollment Form</div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="text" id="enroll-url-input" readonly value="{{ enrollment_url }}"
-               style="flex:1;font-size:11px;font-family:monospace;padding:8px 10px;
-                      border:1px solid #bbf7d0;border-radius:4px;background:#fff;color:#111;min-width:0;">
-        <button onclick="navigator.clipboard.writeText(document.getElementById('enroll-url-input').value).then(function(){var b=this;b.textContent='Copied!';setTimeout(function(){b.textContent='Copy'},1500)}.bind(this))"
-                style="font-size:12px;padding:8px 14px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap;font-weight:600;">
-          Copy
-        </button>
+      <div class="pt-form-actions">
+        <form method="post" action="{% url 'ops_school_welcome_email' school.slug %}">
+          {% csrf_token %}
+          <button type="submit" class="pt-btn pt-btn--secondary">{% pt_icon "mail" %}Send welcome email</button>
+        </form>
+        <a class="pt-btn pt-btn--primary" href="{% url 'ops_school_detail' school.slug %}">Go to school detail</a>
       </div>
     </div>
+  </section>
+</div>
 
-    <!-- iframe snippet -->
-    <div style="margin-bottom:20px;">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:6px;">iframe Embed Snippet</div>
-      <div style="display:flex;gap:8px;align-items:flex-start;">
-        <textarea id="iframe-snippet-input" readonly rows="2"
-                  style="flex:1;font-size:11px;font-family:monospace;padding:8px 10px;
-                         border:1px solid #bbf7d0;border-radius:4px;background:#fff;color:#111;
-                         resize:none;min-width:0;">{{ iframe_snippet }}</textarea>
-        <button onclick="navigator.clipboard.writeText(document.getElementById('iframe-snippet-input').value).then(function(){var b=this;b.textContent='Copied!';setTimeout(function(){b.textContent='Copy'},1500)}.bind(this))"
-                style="font-size:12px;padding:8px 14px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap;font-weight:600;margin-top:0;">
-          Copy
-        </button>
-      </div>
-    </div>
-
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <a href="{% url 'ops_school_detail' school.slug %}" class="dash-action-btn dash-action-btn--primary">Go to School Detail →</a>
-      <form method="post" action="{% url 'ops_school_welcome_email' school.slug %}">
-        {% csrf_token %}
-        <button type="submit" class="dash-action-btn dash-action-btn--secondary">Send Welcome Email</button>
-      </form>
-    </div>
-  </div>
-
-  {% else %}
-  {# ── Conversion Form ──────────────────────────────────────────────────────── #}
-
-  <!-- Warning banner -->
-  <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:14px 18px;margin-bottom:20px;font-size:13px;color:#92400e;">
-    <strong>Before you convert:</strong> This action will expire all demo access links, remove demo admin membership, and convert the school to a paid plan. Demo data removal is optional but irreversible. A rollback archive is saved first.
-  </div>
+{% else %}
+<div class="pt-stack">
+  <div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<div><p class="pt-alert__title">Before you convert</p><p>This expires all demo access links, removes demo admin membership and converts the school to a paid plan. Demo data removal is optional but irreversible. A rollback archive is saved first.</p></div></div>
 
   {% if errors %}
-  <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:12px 16px;margin-bottom:16px;">
-    {% for e in errors %}
-    <div style="font-size:13px;color:#991b1b;{% if not forloop.last %}margin-bottom:4px;{% endif %}">{{ e }}</div>
-    {% endfor %}
-  </div>
+  <div class="pt-alert pt-alert--danger" role="alert">{% pt_icon "circle-alert" %}<div>{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div></div>
   {% endif %}
 
-  <div class="dash-card" style="padding:24px;margin-bottom:16px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 20px;">Customer Setup</h2>
-
-    <form method="post">
-      {% csrf_token %}
-
-      <!-- Admin user -->
-      <fieldset style="border:none;padding:0;margin:0 0 24px;">
-        <legend style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:12px;display:block;">Real Admin User</legend>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
-          <div style="grid-column:1/-1;">
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">
-              Email <span style="color:#dc2626;">*</span>
-            </label>
-            <input type="email" name="admin_email" required
-                   value="{{ post.admin_email|default:'' }}"
-                   placeholder="admin@theirschool.com"
-                   style="width:100%;padding:8px 10px;border:1px solid var(--dash-border);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--dash-bg);color:var(--dash-text);">
-            <div style="font-size:11px;color:var(--dash-muted);margin-top:4px;">If this email already has an account, we'll reuse it. Otherwise a new account is created.</div>
-          </div>
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">First Name</label>
-            <input type="text" name="admin_first_name" value="{{ post.admin_first_name|default:'' }}"
-                   style="width:100%;padding:8px 10px;border:1px solid var(--dash-border);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--dash-bg);color:var(--dash-text);">
-          </div>
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">Last Name</label>
-            <input type="text" name="admin_last_name" value="{{ post.admin_last_name|default:'' }}"
-                   style="width:100%;padding:8px 10px;border:1px solid var(--dash-border);border-radius:6px;font-size:13px;box-sizing:border-box;background:var(--dash-bg);color:var(--dash-text);">
-          </div>
+  <form method="post" class="pt-card">
+    {% csrf_token %}
+    <h2 class="pt-title-3 pt-eyebrow">Customer setup</h2>
+    <fieldset class="pt-fieldset">
+      <legend class="pt-label">Real admin user</legend>
+      <div class="pt-fields">
+        <div class="pt-field pt-fields__full">
+          <label class="pt-label" for="admin-email">Email<span class="pt-req" aria-hidden="true">*</span></label>
+          <input class="pt-input" type="email" id="admin-email" name="admin_email" required value="{{ post.admin_email|default:'' }}" placeholder="admin@theirschool.com" aria-describedby="admin-email-help">
+          <p class="pt-help" id="admin-email-help">If this email already has an account, it is reused. Otherwise a new account is created.</p>
         </div>
-      </fieldset>
-
-      <!-- Plan -->
-      <fieldset style="border:none;padding:0;margin:0 0 24px;">
-        <legend style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:12px;display:block;">Plan</legend>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-          {% for val, label in plan_choices %}
-          <label style="display:flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--dash-border);border-radius:6px;cursor:pointer;font-size:13px;">
-            <input type="radio" name="plan" value="{{ val }}"
-                   {% if post.plan == val or not post and val == 'trial' %}checked{% endif %}
-                   onchange="document.getElementById('trial-days-row').style.display=this.value==='trial'?'flex':'none'">
-            {{ label }}
-          </label>
-          {% endfor %}
+        <div class="pt-field">
+          <label class="pt-label" for="admin-first-name">First name</label>
+          <input class="pt-input" type="text" id="admin-first-name" name="admin_first_name" value="{{ post.admin_first_name|default:'' }}">
         </div>
-        <div id="trial-days-row" style="display:{% if not post or post.plan == 'trial' or not post.plan %}flex{% else %}none{% endif %};align-items:center;gap:10px;">
-          <label style="font-size:13px;white-space:nowrap;">Trial length:</label>
-          <input type="number" name="trial_days" min="1" max="365"
-                 value="{{ post.trial_days|default:school.trial_duration_days }}"
-                 style="width:80px;padding:7px 10px;border:1px solid var(--dash-border);border-radius:6px;font-size:13px;background:var(--dash-bg);color:var(--dash-text);">
-          <span style="font-size:13px;color:var(--dash-muted);">days</span>
+        <div class="pt-field">
+          <label class="pt-label" for="admin-last-name">Last name</label>
+          <input class="pt-input" type="text" id="admin-last-name" name="admin_last_name" value="{{ post.admin_last_name|default:'' }}">
         </div>
-        {% if school.trial_requires_activation %}<p>The trial stays unstarted during setup. Record the written go-live notice separately when the school is ready.</p>{% endif %}
-      </fieldset>
-
-      <!-- Demo data cleanup -->
-      <fieldset style="border:none;padding:0;margin:0 0 24px;">
-        <legend style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:12px;display:block;">Demo Data Cleanup (optional)</legend>
-        <div style="font-size:12px;color:var(--dash-muted);margin-bottom:12px;">A full archive is saved before any deletion. You can safely check these.</div>
-
-        {% if sub_count > 0 %}
-        <label style="display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;cursor:pointer;">
-          <input type="checkbox" name="delete_submissions" value="1" checked
-                 style="width:16px;height:16px;cursor:pointer;">
-          Delete {{ sub_count }} demo submission{{ sub_count|pluralize }}
-        </label>
-        {% else %}
-        <div style="font-size:13px;color:var(--dash-muted);margin-bottom:10px;">No submissions to delete.</div>
-        {% endif %}
-
-        {% if lead_count > 0 %}
-        <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;">
-          <input type="checkbox" name="delete_leads" value="1" checked
-                 style="width:16px;height:16px;cursor:pointer;">
-          Delete {{ lead_count }} demo lead{{ lead_count|pluralize }}
-        </label>
-        {% else %}
-        <div style="font-size:13px;color:var(--dash-muted);">No leads to delete.</div>
-        {% endif %}
-      </fieldset>
-
-      <div style="display:flex;gap:12px;padding-top:4px;">
-        <button type="submit" class="dash-action-btn dash-action-btn--primary">
-          Convert to Customer →
-        </button>
-        <a href="{% url 'ops_school_detail' school.slug %}" class="dash-action-btn dash-action-btn--secondary">Cancel</a>
       </div>
-    </form>
-  </div>
-  {% endif %}
+    </fieldset>
 
-</main>
+    <fieldset class="pt-fieldset">
+      <legend class="pt-label">Plan</legend>
+      <div class="pt-choices">
+        {% for val, label in plan_choices %}
+        <label class="pt-choice"><input type="radio" name="plan" value="{{ val }}" {% if post.plan == val or not post and val == 'trial' %}checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="pt-field">
+      <label class="pt-label" for="trial-days">Trial length in days</label>
+      <input class="pt-input pt-num" type="number" id="trial-days" name="trial_days" min="1" max="365" value="{{ post.trial_days|default:school.trial_duration_days }}" aria-describedby="trial-days-help">
+      <p class="pt-help" id="trial-days-help">Used only for the Trial plan.{% if school.trial_requires_activation %} The trial stays unstarted during setup. Record the written go-live notice separately when the school is ready.{% endif %}</p>
+    </div>
+
+    <fieldset class="pt-fieldset">
+      <legend class="pt-label">Demo data cleanup (optional)</legend>
+      <p class="pt-help">A full archive is saved before any deletion.</p>
+      {% if sub_count > 0 %}
+      <label class="pt-check"><input type="checkbox" name="delete_submissions" value="1" checked><span>Delete {{ sub_count }} demo submission{{ sub_count|pluralize }}</span></label>
+      {% else %}<p class="pt-small">No submissions to delete.</p>{% endif %}
+      {% if lead_count > 0 %}
+      <label class="pt-check"><input type="checkbox" name="delete_leads" value="1" checked><span>Delete {{ lead_count }} demo lead{{ lead_count|pluralize }}</span></label>
+      {% else %}<p class="pt-small">No leads to delete.</p>{% endif %}
+    </fieldset>
+
+    <div class="pt-form-actions">
+      <a class="pt-btn pt-btn--secondary" href="{% url 'ops_school_detail' school.slug %}">Cancel</a>
+      <button type="submit" class="pt-btn pt-btn--primary">Convert to customer</button>
+    </div>
+  </form>
+</div>
+{% endif %}
 {% endblock %}

@@ -290,6 +290,14 @@ def test_gallery_is_ops_only(client, django_user_model):
     page = client.get(url).content.decode()
     assert '<body class="pt-page">' in page and 'aria-invalid="true"' in page
     assert page.count("<dialog") == 2 and "/static/pontora/dialog.js" in page
+    assert 'href="/ops/ui-baselines/"' not in page  # hosted: local evidence stays hidden
+
+
+def test_gallery_links_local_ui_baselines(client, django_user_model, settings):
+    settings.DEBUG = True
+    client.force_login(django_user_model.objects.create_superuser("root", password="pw"))
+    page = client.get("/ops/design-system/", HTTP_HOST="127.0.0.1", REMOTE_ADDR="127.0.0.1").content.decode()
+    assert 'href="/ops/ui-baselines/">UI Baselines</a>' in page
 
 
 # ── Audit and ratchet ──────────────────────────────────────────────────

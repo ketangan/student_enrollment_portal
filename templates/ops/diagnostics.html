@@ -1,225 +1,130 @@
 {% extends "ops/base.html" %}
+{% load pontora %}
 {% block page_title %}Diagnostics{% endblock %}
 
-{% block extra_css %}
-<style>
-.diag-result h2 {
-  font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
-  color:var(--dash-muted);margin:18px 0 6px;
-}
-.diag-result h2:first-child { margin-top:0; }
-.diag-result p, .diag-result li { font-size:13px;line-height:1.7;margin:0 0 6px; }
-.diag-result ul, .diag-result ol { padding-left:18px;margin:4px 0 8px; }
-.diag-result code {
-  font-family:monospace;font-size:12px;background:var(--dash-sidebar,#f8fafc);
-  padding:1px 5px;border-radius:3px;border:1px solid var(--dash-border,#e2e8f0);
-}
-.diag-result pre {
-  background:var(--dash-sidebar,#f8fafc);border:1px solid var(--dash-border,#e2e8f0);
-  border-radius:8px;padding:12px;overflow-x:auto;
-  font-size:12px;line-height:1.6;margin:8px 0;
-}
-.diag-result pre code { background:none;border:none;padding:0; }
-</style>
-{% endblock %}
-
 {% block content %}
-<div style="padding:24px 20px;max-width:1000px;margin:0 auto;">
-
-  <div style="margin-bottom:20px;">
-    <h1 style="font-size:20px;font-weight:700;color:var(--dash-text,#0f172a);margin:0 0 4px;">AI Diagnostics</h1>
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">
-      Paste an error log, user email, or stack trace. Claude analyzes it against the Pontora codebase and recent incidents.
-    </p>
-  </div>
-
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
-
-    <!-- Left: input form -->
-    <div>
-      <form method="post">
-        {% csrf_token %}
-
-        <!-- Render log fetch (if available) -->
-        {% if render_available %}
-        <div style="background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;padding:16px;margin-bottom:16px;">
-          <div style="font-size:12px;font-weight:600;color:var(--dash-text,#0f172a);margin-bottom:10px;">Fetch Render Logs</div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <select id="render-hours" style="padding:7px 10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;font-size:12px;background:var(--dash-bg,#fff);">
-              <option value="1">Last 1 hour</option>
-              <option value="3">Last 3 hours</option>
-              <option value="6">Last 6 hours</option>
-              <option value="24">Last 24 hours</option>
-            </select>
-            <button type="button" id="fetch-render-btn"
-                    style="padding:7px 14px;background:#0284c7;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">
-              Fetch Logs
-            </button>
-            <span id="render-status" style="font-size:11px;color:var(--dash-muted);"></span>
-          </div>
-        </div>
-        {% else %}
-        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#92400e;">
-          Render log fetch unavailable — set <code>RENDER_API_KEY</code> and <code>RENDER_SERVICE_ID</code> env vars.
-        </div>
-        {% endif %}
-
-        <!-- Paste input -->
-        <div style="background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;padding:16px;margin-bottom:16px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-text,#0f172a);margin-bottom:8px;">
-            Log / Email / Error to Analyze
-          </label>
-          <textarea id="input-text" name="input_text" rows="14"
-                    placeholder="Paste error message, stack trace, support email, or Render log lines here…"
-                    style="width:100%;padding:10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:8px;font-size:12px;
-                           font-family:monospace;line-height:1.6;resize:vertical;box-sizing:border-box;
-                           background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">{{ form_input }}</textarea>
-        </div>
-
-        <!-- Additional instructions -->
-        <div style="background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;padding:16px;margin-bottom:16px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-text,#0f172a);margin-bottom:6px;">
-            Additional Instructions <span style="font-weight:400;color:var(--dash-muted);">(optional — focus, hypotheses, extra context)</span>
-          </label>
-          <textarea name="extra_instructions" rows="3"
-                    placeholder="e.g. Focus on the 500 errors around 14:32. I think this might be related to a recent Stripe webhook change."
-                    style="width:100%;padding:10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:8px;font-size:13px;
-                           line-height:1.6;resize:vertical;box-sizing:border-box;
-                           background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">{{ extra_instructions }}</textarea>
-        </div>
-
-        <!-- Optional school context -->
-        <div style="background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;padding:16px;margin-bottom:16px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-text,#0f172a);margin-bottom:6px;">
-            School Context <span style="font-weight:400;color:var(--dash-muted);">(optional — adds recent audit log)</span>
-          </label>
-          <select name="affected_school"
-                  style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;font-size:13px;background:var(--dash-bg,#fff);">
-            <option value="">— No specific school —</option>
-            {% for school in schools %}
-            <option value="{{ school.pk }}" {% if selected_school_id == school.pk|stringformat:"s" %}selected{% endif %}>
-              {{ school.display_name|default:school.slug }} ({{ school.slug }})
-            </option>
-            {% endfor %}
-          </select>
-        </div>
-
-        {% if error %}
-        <div style="margin-bottom:12px;padding:10px 16px;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;font-size:13px;color:#991b1b;">
-          {{ error }}
-        </div>
-        {% endif %}
-
-        <button type="submit"
-                style="width:100%;padding:10px;background:var(--dash-primary,#4f46e5);color:#fff;border:none;
-                       border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">
-          Analyze with Claude
-        </button>
-      </form>
-
-      <!-- Recent incidents sidebar -->
-      {% if recent_incidents %}
-      <div style="margin-top:20px;background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;padding:16px;">
-        <div style="font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Recent Incidents</div>
-        {% for inc in recent_incidents %}
-        <a href="{% url 'ops_incident_detail' inc.pk %}"
-           style="display:block;padding:8px 0;border-bottom:1px solid var(--dash-border,#e2e8f0);text-decoration:none;color:var(--dash-text,#0f172a);">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span style="display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;
-                         background:{{ inc.severity_bg }};color:{{ inc.severity_color }};">{{ inc.get_severity_display }}</span>
-            <span style="font-size:12px;font-weight:500;">{{ inc.title|truncatechars:50 }}</span>
-          </div>
-          <div style="font-size:11px;color:var(--dash-muted);margin-top:2px;">{{ inc.occurred_at|date:"M j, Y" }}</div>
-        </a>
-        {% endfor %}
-        <a href="{% url 'ops_incidents_list' %}" style="display:block;margin-top:8px;font-size:12px;color:var(--dash-primary,#4f46e5);text-decoration:none;">View all →</a>
-      </div>
-      {% endif %}
-    </div>
-
-    <!-- Right: result -->
-    <div>
-      {% if result %}
-      <div style="background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;padding:20px 24px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dash-muted);">Claude Analysis</div>
-          <button type="button" onclick="copyAnalysis()"
-                  style="padding:4px 12px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;font-size:11px;cursor:pointer;background:var(--dash-bg,#fff);color:var(--dash-text,#0f172a);">
-            Copy
-          </button>
-        </div>
-        <div class="diag-result" id="analysis-output">
-          {% autoescape off %}{{ result|linebreaks }}{% endautoescape %}
-        </div>
-
-        <!-- Log as incident -->
-        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--dash-border,#e2e8f0);">
-          <a href="{% url 'ops_incident_create' %}"
-             style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--dash-border,#e2e8f0);
-                    border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;color:var(--dash-text,#0f172a);">
-            + Log as Incident
-          </a>
-        </div>
-      </div>
-      {% else %}
-      <div style="background:var(--dash-card,#fff);border:1px solid var(--dash-border,#e2e8f0);border-radius:12px;padding:40px 24px;text-align:center;color:var(--dash-muted);">
-        <div style="font-size:32px;margin-bottom:12px;">🔍</div>
-        <div style="font-size:14px;font-weight:600;margin-bottom:6px;">Paste something to analyze</div>
-        <div style="font-size:12px;">Error logs, stack traces, support emails — Claude will identify root cause and next steps.</div>
-      </div>
-      {% endif %}
-    </div>
-
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">AI diagnostics</h1>
+    <p class="pt-page-header__sub">Paste an error log, user email or stack trace. Claude analyzes it against the Pontora codebase and recent incidents.</p>
   </div>
 </div>
 
+<div class="pt-columns">
+  <div class="pt-stack">
+    <form method="post" class="pt-card">
+      {% csrf_token %}
+      {% if render_available %}
+      <div class="pt-field">
+        <label class="pt-label" for="render-hours">Fetch Render logs</label>
+        <div class="pt-input-row">
+          <select class="pt-select" id="render-hours">
+            <option value="1">Last 1 hour</option>
+            <option value="3">Last 3 hours</option>
+            <option value="6">Last 6 hours</option>
+            <option value="24">Last 24 hours</option>
+          </select>
+          <button type="button" class="pt-btn pt-btn--secondary" id="fetch-render-btn">Fetch logs</button>
+        </div>
+        <p class="pt-help" id="render-status" aria-live="polite"></p>
+      </div>
+      {% else %}
+      <div class="pt-alert pt-alert--warning pt-eyebrow" role="status">{% pt_icon "triangle-alert" %}<p>Render log fetch is unavailable. Set <code class="pt-mono">RENDER_API_KEY</code> and <code class="pt-mono">RENDER_SERVICE_ID</code>.</p></div>
+      {% endif %}
+
+      <div class="pt-field">
+        <label class="pt-label" for="input-text">Log, email or error to analyze</label>
+        <textarea class="pt-textarea pt-mono" id="input-text" name="input_text" rows="14" placeholder="Paste an error message, stack trace, support email or Render log lines">{{ form_input }}</textarea>
+      </div>
+      <div class="pt-field">
+        <label class="pt-label" for="extra-instructions">Additional instructions<span class="pt-opt">(optional)</span></label>
+        <textarea class="pt-textarea" id="extra-instructions" name="extra_instructions" rows="3" aria-describedby="extra-instructions-help" placeholder="e.g. Focus on the 500 errors around 14:32.">{{ extra_instructions }}</textarea>
+        <p class="pt-help" id="extra-instructions-help">Focus, hypotheses or extra context.</p>
+      </div>
+      <div class="pt-field">
+        <label class="pt-label" for="affected-school">School context<span class="pt-opt">(optional)</span></label>
+        <select class="pt-select" id="affected-school" name="affected_school" aria-describedby="affected-school-help">
+          <option value="">No specific school</option>
+          {% for school in schools %}<option value="{{ school.pk }}" {% if selected_school_id == school.pk|stringformat:"s" %}selected{% endif %}>{{ school.display_name|default:school.slug }} ({{ school.slug }})</option>{% endfor %}
+        </select>
+        <p class="pt-help" id="affected-school-help">Adds the school's recent audit log.</p>
+      </div>
+      {% if error %}<div class="pt-field">{% include "ui/alert.html" with variant="danger" message=error %}</div>{% endif %}
+      <button type="submit" class="pt-btn pt-btn--primary pt-btn--block">Analyze with Claude</button>
+    </form>
+
+    {% if recent_incidents %}
+    <section class="pt-card pt-card--flush" aria-labelledby="recent-incidents-title">
+      <div class="pt-card__header">
+        <h2 class="pt-title-3" id="recent-incidents-title">Recent incidents</h2>
+        <a class="pt-link pt-link--quiet" href="{% url 'ops_incidents_list' %}">View all incidents {% pt_icon "arrow-right" "sm" %}</a>
+      </div>
+      <ul class="pt-list">
+        {% for inc in recent_incidents %}
+        <li><a class="pt-list__link" href="{% url 'ops_incident_detail' inc.pk %}"><span class="pt-row">{% include "ui/badge.html" with tone=inc.severity_tone label=inc.get_severity_display %}<strong>{{ inc.title|truncatechars:50 }}</strong></span><span class="pt-caption">{{ inc.occurred_at|date:"M j, Y" }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <div>
+    {% if result %}
+    <section class="pt-card pt-card--flush" aria-labelledby="analysis-title">
+      <div class="pt-card__header">
+        <h2 class="pt-title-3" id="analysis-title">Claude analysis</h2>
+        <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" data-pt-copy="analysis-output">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> analysis</span></button>
+      </div>
+      <div class="pt-card__body pt-prose" id="analysis-output">{{ result|linebreaks }}</div>
+      <div class="pt-card__footer">
+        <a class="pt-btn pt-btn--secondary" href="{% url 'ops_incident_create' %}">{% pt_icon "plus" %}Log as incident</a>
+      </div>
+    </section>
+    {% else %}
+    <div class="pt-card">
+      <div class="pt-empty">
+        {% pt_icon "search" %}
+        <h2 class="pt-title-3">Paste something to analyze</h2>
+        <p>Error logs, stack traces and support emails. Claude identifies the root cause and next steps.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
 {% block extra_js %}
-<script>
 {% if render_available %}
-document.getElementById('fetch-render-btn').addEventListener('click', function() {
+<script>
+document.getElementById('fetch-render-btn').addEventListener('click', function () {
   var btn = this;
   var status = document.getElementById('render-status');
   var hours = document.getElementById('render-hours').value;
   btn.disabled = true;
-  btn.textContent = 'Fetching…';
+  btn.setAttribute('aria-busy', 'true');
   status.textContent = '';
-
-  fetch('{% url "ops_fetch_render_logs" %}?hours=' + hours, {
-    headers: {'X-Requested-With': 'XMLHttpRequest'}
-  })
-  .then(function(r) { return r.json(); })
-  .then(function(data) {
-    if (data.logs) {
-      var ta = document.getElementById('input-text');
-      ta.value = (ta.value ? ta.value + '\n\n' : '') + data.logs;
-      status.textContent = 'Logs loaded.';
-      status.style.color = '#059669';
-    } else {
-      status.textContent = data.error || 'Failed to fetch logs.';
-      status.style.color = '#dc2626';
-    }
-  })
-  .catch(function(e) {
-    status.textContent = 'Network error.';
-    status.style.color = '#dc2626';
-  })
-  .finally(function() {
-    btn.disabled = false;
-    btn.textContent = 'Fetch Logs';
-  });
+  status.className = 'pt-help';
+  fetch('{% url "ops_fetch_render_logs" %}?hours=' + encodeURIComponent(hours), {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (data.logs) {
+        var ta = document.getElementById('input-text');
+        ta.value = (ta.value ? ta.value + '\n\n' : '') + data.logs;
+        status.textContent = 'Logs loaded.';
+      } else {
+        status.textContent = data.error || 'Could not fetch logs.';
+        status.className = 'pt-error';
+      }
+    })
+    .catch(function () {
+      status.textContent = 'Network error. Try again.';
+      status.className = 'pt-error';
+    })
+    .finally(function () {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    });
 });
-{% endif %}
-
-function copyAnalysis() {
-  var el = document.getElementById('analysis-output');
-  if (!el) return;
-  var text = el.innerText || el.textContent;
-  navigator.clipboard.writeText(text).then(function() {
-    var btn = event.target;
-    btn.textContent = 'Copied!';
-    setTimeout(function() { btn.textContent = 'Copy'; }, 1500);
-  });
-}
 </script>
-{% endblock %}
+{% endif %}
 {% endblock %}

@@ -1,6 +1,8 @@
 from django import forms
 from django.utils import timezone
 
+from core.design_system.forms import PontoraFormRenderer
+
 
 def validate_deferred_trial_edit(instance, values):
     """Keep ordinary settings edits out of the explicit conversion/go-live workflow."""
@@ -18,14 +20,12 @@ def validate_deferred_trial_edit(instance, values):
 
 
 class TrialActivationForm(forms.Form):
+    default_renderer = PontoraFormRenderer
     notice_sent_at = forms.DateTimeField(
         label="Written go-live notice sent at",
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "class": "dash-input"}),
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
     )
-    notice_reference = forms.CharField(
-        label="Sent email or notice reference", max_length=500,
-        widget=forms.TextInput(attrs={"class": "dash-input"}),
-    )
+    notice_reference = forms.CharField(label="Sent email or notice reference", max_length=500)
     confirmed = forms.BooleanField(label="The agreed workflow is live and written notice has been sent")
 
     def __init__(self, *args, **kwargs):

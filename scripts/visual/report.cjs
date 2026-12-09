@@ -10,6 +10,22 @@ const escape = (s) =>
         c
       ],
   );
+// Fixture runs cover only their own screens; live runs never include fixture screens.
+function screensFor(inventory, meta = {}) {
+  return inventory.screens.filter(
+    (s) =>
+      (meta.fixture ? s.fixture === meta.fixture : !s.fixture) &&
+      (!meta.partial || meta.partial.includes(s.id)),
+  );
+}
+function viewportsFor(screen, inventory) {
+  return (
+    screen.viewports ||
+    Object.keys(inventory.viewports).filter(
+      (v) => screen.plushie || !v.startsWith("tablet"),
+    )
+  );
+}
 function classify(screen, a, b, changes, pixels, meta = {}) {
   if (a?.health === "failed" || b?.health === "failed")
     return {
@@ -33,6 +49,20 @@ function classify(screen, a, b, changes, pixels, meta = {}) {
         ? "Plushie has no SBMC production counterpart; demo reference retained."
         : "Production scheduling is disabled; demo reference retained.",
     };
+  // Fixture runs record candidate: null until a second capture is paired with them.
+  if (meta.candidate === null)
+    return a?.health === "captured"
+      ? {
+          status: "baseline",
+          reason:
+            "Reference capture only. Compare it with a later capture of the same fixture.",
+        }
+      : {
+          status: a ? "non-comparable" : "pending",
+          reason: a
+            ? "Login or permissions prevented the capture."
+            : "Not captured in this run.",
+        };
   if (!a || !b)
     return {
       status: "pending",
@@ -87,11 +117,42 @@ function classify(screen, a, b, changes, pixels, meta = {}) {
         : "No differences detected in the captured viewport and control inventory.",
   };
 }
+// Accessibility (axe, WCAG 2.2 AA tags) and tap targets under 44px, per capture.
+function quality(capture) {
+  if (!capture?.accessibility && !capture?.smallTargets) return "";
+  const violations = capture.accessibility || [];
+  const targets = capture.smallTargets || [];
+  const inline = targets.filter((t) => t.inline).length;
+  const impacts = violations.reduce(
+    (n, v) => ((n[v.impact || "unknown"] = (n[v.impact || "unknown"] || 0) + v.nodes), n),
+    {},
+  );
+  return `<ul class="quality"><li>Accessibility: ${violations.length ? escape(Object.entries(impacts).map(([k, n]) => `${n} ${k}`).join(", ")) + ` across ${violations.length} rules` : "no WCAG 2.2 AA violations detected"}</li>
+<li>Tap targets under 44px: ${targets.length - inline} controls${inline ? `, ${inline} links in text` : ""}</li>
+<li${capture.overflow ? ' class="failed"' : ""}>Horizontal overflow: ${capture.overflow ? `yes, page is ${escape(capture.documentWidth || "wider than the")}px wide` : "none"}</li></ul>
+${violations.length ? `<details><summary>Accessibility details</summary><pre>${escape(violations.map((v) => `${v.impact}: ${v.id} (${v.nodes}) ${v.help}\n  ${v.targets.join("\n  ")}`).join("\n"))}</pre></details>` : ""}
+${targets.length ? `<details><summary>Small tap targets</summary><pre>${escape(targets.map((t) => `${t.box.width}x${t.box.height} ${t.tag}${t.inline ? " (in text)" : ""}: ${t.name}`).join("\n"))}</pre></details>` : ""}`;
+}
+function totals(rows) {
+  const captures = rows
+    .flatMap((r) => [r.reference, r.candidate])
+    .filter((c) => c?.accessibility);
+  if (!captures.length) return "";
+  const sum = (label, pick) =>
+    `<span><strong>${captures.filter((c) => c.environment === label).reduce((n, c) => n + pick(c), 0)}</strong> ${escape(label)}</span>`;
+  const labels = [...new Set(captures.map((c) => c.environment))];
+  return `<h2>Accessibility and touch totals</h2>
+<p>Accessibility counts are affected elements reported by axe-core for WCAG 2.2 AA. Tap targets exclude links inside running text.</p>
+<div class="counts">Accessibility issues: ${labels.map((l) => sum(l, (c) => c.accessibility.reduce((n, v) => n + v.nodes, 0))).join("")}</div>
+<div class="counts">Tap targets under 44px: ${labels.map((l) => sum(l, (c) => (c.smallTargets || []).filter((t) => !t.inline).length)).join("")}</div>
+<div class="counts">Captures with horizontal overflow: ${labels.map((l) => sum(l, (c) => (c.overflow ? 1 : 0))).join("")}</div>`;
+}
 function buildReport(root, inventory, meta) {
   const captures = fs
     .readdirSync(root)
-    .filter((n) => /-(production|demo|local)\.json$/.test(n))
-    .map((n) => JSON.parse(fs.readFileSync(path.join(root, n))));
+    .filter((n) => n.endsWith(".json") && !["meta.json", "report.json"].includes(n))
+    .map((n) => JSON.parse(fs.readFileSync(path.join(root, n))))
+    .filter((c) => c && c.screen && c.viewportName && c.environment);
   const rows = [];
   const python = process.env.VISUAL_PYTHON || path.resolve("venv/bin/python");
   const image = (req) => {
@@ -103,10 +164,8 @@ function buildReport(root, inventory, meta) {
       throw Error(result.stderr || "Image comparison failed");
     return JSON.parse(result.stdout);
   };
-  for (const screen of inventory.screens)
-    for (const viewport of Object.keys(inventory.viewports).filter(
-      (v) => screen.plushie || !v.startsWith("tablet"),
-    )) {
+  for (const screen of screensFor(inventory, meta))
+    for (const viewport of viewportsFor(screen, inventory)) {
       const a = captures.find(
         (c) =>
           c.screen === screen.id &&
@@ -162,8 +221,9 @@ function buildReport(root, inventory, meta) {
   );
   const picture = (capture, label) =>
     capture?.image
-      ? `<figure><figcaption>${escape(label)}: ${escape(capture.health)}</figcaption><a href="${escape(capture.image)}"><img loading="lazy" src="${escape(capture.image)}" alt="${escape(label)} reference screenshot"></a>${(capture.regionImages || []).map((region) => `<details><summary>${escape(region.name)}</summary><img loading="lazy" src="${escape(region.image)}" alt="${escape(region.name)}"></details>`).join("")}</figure>`
-      : `<figure><figcaption>${escape(label)}: not captured</figcaption></figure>`;
+      ? `<figure><figcaption>${escape(label)}: ${escape(capture.health)}</figcaption><a href="${escape(capture.image)}"><img loading="lazy" src="${escape(capture.image)}" alt="${escape(label)} screenshot"></a>${quality(capture)}${(capture.regionImages || []).map((region) => `<details><summary>${escape(region.name)}</summary><img loading="lazy" src="${escape(region.image)}" alt="${escape(region.name)}"></details>`).join("")}</figure>`
+      : `<figure><figcaption>${escape(label)}: ${capture ? escape(capture.reason || capture.health) : "not captured"}</figcaption></figure>`;
+  const columns = meta.candidate ? 3 : 1;
   const findings = (meta.findings || [])
     .map(
       (f) =>
@@ -177,12 +237,16 @@ function buildReport(root, inventory, meta) {
       <summary class="${escape(r.status)}">${escape(r.title)} / ${escape(r.viewport)}: ${escape(r.status)}</summary>
       <p>${escape(r.reason)} Role: ${escape(r.role)}. State: ${escape(r.state)}.</p>
       <div class="images">
-        ${picture(r.reference, meta.reference)}${picture(r.candidate, meta.candidate)}
+        ${picture(r.reference, meta.reference)}${meta.candidate ? picture(r.candidate, meta.candidate) : ""}
         ${r.pixels.image ? picture({ image: r.pixels.image, health: "highlighted pixel differences" }, "Diff") : ""}
       </div>
-      <details><summary>${r.changes.length} control/layout differences</summary>
+      ${
+        meta.candidate
+          ? `<details><summary>${r.changes.length} control/layout differences</summary>
         <pre>${escape(JSON.stringify(r.changes, null, 2))}</pre>
-      </details>
+      </details>`
+          : ""
+      }
     </details>`,
     )
     .join("");
@@ -193,16 +257,18 @@ function buildReport(root, inventory, meta) {
   *{box-sizing:border-box}body{font:14px system-ui,sans-serif;margin:24px;color:#17212b;background:#f7f8fa;letter-spacing:0}
   h1{font-size:24px}h2{font-size:18px}p{line-height:1.5}table{border-collapse:collapse;width:100%;background:white}
   td,th{text-align:left;padding:12px;border-bottom:1px solid #d7dce1;vertical-align:top;overflow-wrap:anywhere}
-  .images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}figure{margin:0;min-width:0}
-  img{width:100%;height:auto;border:1px solid #ccd2d9}figcaption{font-weight:600;padding:10px 0}
+  .images{display:grid;grid-template-columns:repeat(${columns},minmax(0,1fr));gap:12px}
+  .quality{margin:8px 0;padding:0;list-style:none}.quality li{padding:2px 0}figure{margin:0;min-width:0}
+  img{max-width:100%;height:auto;border:1px solid #ccd2d9}figcaption{font-weight:600;padding:10px 0}
   details{border-top:1px solid #ccd2d9;padding:10px 0}summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}
-  .failed{color:#b42318}.pending,.non-comparable{color:#76510c}.changed{color:#174db0}
+  .failed{color:#b42318}.baseline{color:#17212b}.pending,.non-comparable{color:#76510c}.changed{color:#174db0}
   code{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
   .counts{display:flex;gap:16px;flex-wrap:wrap;padding:12px 0}.counts strong{font-size:18px}a{color:#174db0}
   @media(max-width:700px){body{margin:12px}.images{grid-template-columns:1fr}thead{display:none}tr,td{display:block}td{padding:8px 12px}tr{border-bottom:2px solid #d7dce1}}
 </style></head><body>
 <h1>${escape(meta.title)}</h1>
-<p>${escape(meta.reference)} versus ${escape(meta.candidate)}. Not release approval.</p>
+<p>${meta.candidate ? `${escape(meta.reference)} versus ${escape(meta.candidate)}` : `Baseline capture: ${escape(meta.reference)}`}. Not release approval.</p>
+${totals(rows)}
 <div class="counts">${Object.entries(report.summary)
     .map(
       ([label, count]) =>
@@ -220,4 +286,4 @@ function buildReport(root, inventory, meta) {
   fs.writeFileSync(path.join(root, "index.html"), html);
   return report;
 }
-module.exports = { classify, buildReport };
+module.exports = { classify, buildReport, screensFor, viewportsFor, quality, totals };

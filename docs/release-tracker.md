@@ -1,5 +1,76 @@
 # Release Tracker
 
+### December 9 · Design system step 1, part 2: Ops portal on `pt-` components (local only)
+
+- Every Ops template now uses `pt-` components and tokens: 0 inline styles, 0 `<style>`
+  blocks, 0 colour literals, no inline event handlers. New shared shell in
+  `templates/ops/base.html` (app header, phone/tablet menu, account menu, skip link).
+  Ops forms render through `PontoraFormRenderer` (`OpsForm`); the same switch applies to
+  the pricing, trial activation, booking calendar and booking payment forms shown in Ops.
+  `templates/ops/_form_fields.html` and `static/admin/visual-baselines.css` removed.
+  Design-debt baseline tightened.
+- **Security fix:** the diagnostics page rendered Claude's analysis with
+  `{% autoescape off %}`; it is escaped now.
+- Behaviour changes operators will notice: filter dropdowns no longer auto-submit (use
+  Filter); confirm() prompts became confirm dialogs (deactivate user, reset password,
+  remove school access, remove school admin, delete click rows, expire checkout); audit
+  rows expand with a button instead of a row click; incidents open from the title link;
+  "Hide page views" survives filtering; Convert always shows trial length ("Used only for
+  the Trial plan"); every table row's name links to its detail page; labels are sentence
+  case ("Convert to customer", "Save incident").
+- `OpsIncident` colour methods replaced by `severity_tone()`/`status_tone()` (no migration).
+- New components/behaviour: `ui/badge.html`, `disclosure.js`, `copy.js`, dialog
+  `data-pt-dialog-validate`, layout primitives, `--pt-font-mono`, icons menu,
+  external-link, copy, log-out. Component fixes: contrast of tabs, pagination status and
+  selected list captions; scroll wrappers clip screen-reader text (it widened phone
+  pages); tick hit area corrected from 42px to 44px; 44px table/value links on touch.
+- Capture tooling fixes: sign-in detection now needs a `current-password` + username form
+  (copy and create-user forms caused false "inaccessible"); `click` capture actions
+  refuse links and submit buttons. Inventory: 3 new states (remove-admin dialog,
+  deactivate dialog, audit row expanded) → 42 Ops states, 83 captures.
+- Before → after (fixed fixture, same 77 captures): axe-flagged elements 635 → 0;
+  controls under 44px 1,294 → 653 (desktop mouse targets; on phone only the 44px-hit
+  ticks and one inline-link gallery sample remain); phone overflow 8 → 0. Report:
+  `local-artifacts/ui-baselines/ops-before-vs-after-2026-12-09T04-27-46-399Z`
+  (69 changed, 8 non-comparable = the old overflowing phone widths, 6 new states pending).
+- Tests: 675 targeted Python tests and 12 visual contract tests passed. Phone (390px),
+  tablet 768×1024 / 1024×768 and desktop checked in Chromium emulation against the dev
+  server; physical phone/tablet checks pending.
+- Full regression `test-results/regression-20261209-ops-pt-migration` **failed** (4 tests):
+  the Cancel-link styling check did not know `pt-btn`; two opt-in pricing browser tests
+  (a button overflowing at 320px, and a native confirm() the dialog replaced); a dialog
+  script test whose fake ignored the attribute name. Fixed: `pt-btn` may wrap but never
+  shrinks beside a field (all 83 Ops captures pixel-identical at 1280/390), test
+  updates, and new tests for dialog validation, `disclosure.js` and `copy.js` (100%
+  coverage; copy now reports "Copy failed"). Re-run pending.
+- Not yet reflected in the design-system artifact: mono font token, the four new icons,
+  `ink-secondary` for tabs/pagination. No SBMC, Stripe, enrollment or school-facing
+  behaviour changed. Not committed or pushed.
+
+### December 9 · Design system step 1, part 1: Ops "before" baseline (local only)
+
+- Fixed-data visual capture for Ops: 39 screens and states in
+  `tests/visual/inventory.json` (`"fixture": "ops"`) at desktop 1280px and phone 390px,
+  77 full-page captures. Seed: `tests/visual/ops_fixture.py` (fictional `.test` data).
+  Capture: `tests/visual/capture_ops.py`. Server and browser clocks are frozen at
+  2026-11-10 18:00 UTC; GitHub, Google Sheets and report sources are stubbed. Runs in
+  the disposable test database (flushed first) and refuses to run during a regression.
+- Commands: `node scripts/visual_compare.cjs --fixture ops --label before|after` and
+  `--compare <run> <run>` (see `docs/design-system.md`). Reports record axe-core
+  WCAG 2.2 AA results, tap targets under 44px and phone overflow per capture.
+- Determinism: two independent captures compared 77/77 unchanged.
+- Baseline kept locally: `local-artifacts/ui-baselines/ops-before-2026-12-09T01-42-19-614Z`
+  (not committed; open at `/ops/ui-baselines/`).
+- Before-state findings (to fix in part 2, not fixed here): 635 axe-flagged elements
+  across 4 rules (color-contrast, label, select-name, scrollable-region-focusable);
+  1,294 controls under 44px; phone overflow on the dashboard (625px wide), demo school
+  (480), user detail (431) and incident form/edit (393).
+- Also: "Design system gallery" link at the top of UI Baselines, with a link back from
+  the gallery (local only). The comparison contract tests (`tests/visual/*.test.cjs`)
+  now run in CI and in the regression runner; previously neither ran them.
+- Chromium emulation only; physical phone checks pending. No migrations or data
+  changes; no SBMC, Stripe or enrollment behaviour touched. Not committed or pushed.
+
 ### December 8 · Light-only UI and retired demos (decisions 1 and 3)
 
 - Theme switching removed everywhere: account-menu Clean/Midnight/Mint, its CSS,
@@ -14,8 +85,11 @@
 - Added `manage.py retire_school_rows <slugs> [--apply]` (dry run by default; refuses
   configured, non-demo, Stripe-linked or payment-protected schools). **Not run anywhere.**
 - Multi-form tests now use a test-owned fixture config; TS e2e specs retargeted to
-  `maplewood-learning` but not run. Committed with step 0; full regression pending;
-  push after it passes. Production remains pinned.
+  `maplewood-learning` but not run. Committed with step 0 as `7917863`. Full regression
+  `test-results/regression-20261208-design-foundation` passed on that revision (7,898
+  Python tests, coverage 91.99%, JavaScript 97.88% lines). Pushed to main; CI run
+  48189204941 passed; demo serves the new static files (checked December 9 ~01:50 UTC).
+  Production remains pinned; promotion needs separate approval.
 
 ### December 8 · Design system step 0 (foundation, no visible change)
 

@@ -20,6 +20,7 @@ def test_release_runner_includes_browser_and_all_coverage_partitions(tmp_path):
         assert ('--create-db' in steps[name]) == (name == 'migrations')
     assert steps['module-floor'][-1] == str(tmp_path / 'coverage-established.json')
     assert '--test-coverage-branches=90' in steps['javascript']
+    assert any(arg.endswith('tests/visual/comparison.test.cjs') for arg in steps['visual-javascript'])
 
 
 @pytest.mark.parametrize('step_exit,changed,expected', [(0, False, 0), (1, False, 1), (0, True, 1)])

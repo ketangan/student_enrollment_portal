@@ -37,6 +37,7 @@ def test_local_report(evidence):
     assert response.status_code == 200
     assert b'Baseline' in response.content
     assert response['Cache-Control'] == 'private, no-store'
+    assert b'href="/ops/design-system/">Design system gallery' in response.content
 
 
 @pytest.mark.parametrize('host,remote', [('demo.mypontora.com', '127.0.0.1'), ('127.0.0.1', '10.0.0.2')])

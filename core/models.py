@@ -1575,29 +1575,15 @@ class OpsIncident(models.Model):
     def __str__(self):
         return f"[{self.severity}] {self.title}"
 
-    SEV_COLORS = {
-        SEV_CRITICAL: ("#fef2f2", "#dc2626"),
-        SEV_HIGH: ("#fff7ed", "#ea580c"),
-        SEV_MEDIUM: ("#fffbeb", "#d97706"),
-        SEV_LOW: ("#f0f9ff", "#0284c7"),
-    }
-    STATUS_COLORS = {
-        STATUS_OPEN: ("#fef2f2", "#dc2626"),
-        STATUS_MONITORING: ("#fffbeb", "#d97706"),
-        STATUS_RESOLVED: ("#f0fdf4", "#059669"),
-    }
+    # StatusBadge tones (templates/ui/badge.html); colours live in the design-system tokens.
+    SEVERITY_TONES = {SEV_CRITICAL: "danger", SEV_HIGH: "danger", SEV_MEDIUM: "warning", SEV_LOW: "info"}
+    STATUS_TONES = {STATUS_OPEN: "warning", STATUS_MONITORING: "info", STATUS_RESOLVED: "success"}
 
-    def severity_bg(self):
-        return self.SEV_COLORS.get(self.severity, ("#f8fafc", "#64748b"))[0]
+    def severity_tone(self):
+        return self.SEVERITY_TONES.get(self.severity, "")
 
-    def severity_color(self):
-        return self.SEV_COLORS.get(self.severity, ("#f8fafc", "#64748b"))[1]
-
-    def status_bg(self):
-        return self.STATUS_COLORS.get(self.status, ("#f8fafc", "#64748b"))[0]
-
-    def status_color(self):
-        return self.STATUS_COLORS.get(self.status, ("#f8fafc", "#64748b"))[1]
+    def status_tone(self):
+        return self.STATUS_TONES.get(self.status, "")
 
 
 # ── Broadcast ─────────────────────────────────────────────────────────────────

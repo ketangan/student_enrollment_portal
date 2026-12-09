@@ -129,8 +129,10 @@ def test_pricing_desktop_mobile_flow(live_server, settings, stripe):
             page.set_viewport_size({"width": width, "height": 1000})
             page.locator("#subscription-pricing").screenshot(path=str(output / f"recovery-{width}.png"))
         stripe.checkout.Session.retrieve.side_effect = [recovery_session(attempt), recovery_session(attempt, status="expired")]
-        page.once("dialog", lambda dialog: dialog.accept())
         page.get_by_role("button", name="Expire unpaid checkout", exact=True).click()
+        confirm = page.get_by_role("alertdialog", name="Expire this unpaid checkout?")
+        expect(confirm.get_by_role("button", name="Keep checkout")).to_be_focused()
+        confirm.get_by_role("button", name="Expire checkout", exact=True).click()
         expect(page.get_by_text("Checkout expired.", exact=False)).to_be_visible()
         expect(page.get_by_role("button", name="Expire unpaid checkout", exact=True)).to_have_count(0)
         stripe.checkout.Session.retrieve.side_effect = None

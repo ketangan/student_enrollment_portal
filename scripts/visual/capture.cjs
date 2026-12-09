@@ -86,9 +86,39 @@ function inspectDOM() {
       name: el.id || `${el.tagName.toLowerCase()}-${i}`,
       box: box(el),
     }));
+  // Touch targets under 44 CSS pixels. Links inside running text are reported
+  // separately: WCAG 2.5.8 exempts them, but they still matter on phones.
+  const targets = [
+    ...document.querySelectorAll(
+      'a[href],button,input:not([type="hidden"]),select,textarea,summary,[role="button"],[role="switch"],[role="tab"]',
+    ),
+  ]
+    .filter(visible)
+    .map((el) => {
+      const r = box(el);
+      const label = el.labels && el.labels[0] ? el.labels[0].getBoundingClientRect() : null;
+      return {
+        tag: el.tagName.toLowerCase(),
+        name: clean(
+          el.getAttribute("aria-label") ||
+            el.textContent ||
+            el.getAttribute("name") ||
+            el.getAttribute("type"),
+        ).slice(0, 80),
+        box: r,
+        inline:
+          getComputedStyle(el).display === "inline" &&
+          !!el.parentElement &&
+          clean(el.parentElement.textContent).length > clean(el.textContent).length,
+        // A small checkbox or radio wrapped in a large label is still easy to tap.
+        labelled: !!label && label.width >= 44 && label.height >= 44,
+      };
+    })
+    .filter((t) => (t.box.width < 44 || t.box.height < 44) && !t.labelled);
   return {
     title: document.title,
     controls,
+    smallTargets: targets,
     masks,
     regions,
     structure: {
@@ -102,9 +132,18 @@ function inspectDOM() {
       /^(Server Error|Internal Server Error|Not Found|Page not found)/i.test(
         document.title,
       ) || /Server Error \(500\)/.test(document.body.innerText),
-    login:
-      !!document.querySelector('input[type="password"]') &&
-      /sign in|log in/i.test(document.body.innerText),
+    // A sign-in form asks for the current password beside a visible username.
+    // Copy and field types are not evidence: create-user, SMTP and set-password
+    // forms also hold passwords, and confirm dialogs mention signing in.
+    login: [
+      ...document.querySelectorAll('input[autocomplete="current-password"]'),
+    ].some(
+      (input) =>
+        input.form &&
+        input.form.querySelector(
+          'input[name="username"]:not([type="hidden"]), input[autocomplete="username"]:not([type="hidden"])',
+        ),
+    ),
   };
 }
 
@@ -155,4 +194,5 @@ function compareControls(a, b) {
   }
   return changes;
 }
-module.exports = { inspectDOM, compareControls };
+// Also injected into pages as a classic script, where `module` does not exist.
+if (typeof module !== "undefined") module.exports = { inspectDOM, compareControls };

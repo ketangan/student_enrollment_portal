@@ -3,8 +3,7 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto");
-const { execFileSync } = require("node:child_process");
-const { chromium } = require("@playwright/test");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { inspectDOM } = require("./visual/capture.cjs");
 const { buildReport } = require("./visual/report.cjs");
 const inventory = require("../tests/visual/inventory.json");
@@ -25,8 +24,116 @@ function permitted(url, method, origin) {
     !/\/(logout|delete|remove|bypass|confirm)\/?$/.test(u.pathname)
   );
 }
+function revision() {
+  return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+}
+// Revision plus working-tree fingerprint: a capture is tied to the exact code.
+function fingerprint() {
+  const hash = crypto
+    .createHash("sha256")
+    .update(execFileSync("git", ["diff", "HEAD", "--", ".", "!test-results"]));
+  for (const file of execFileSync(
+    "git",
+    ["ls-files", "--others", "--exclude-standard", "-z"],
+    { encoding: "utf8" },
+  )
+    .split("\0")
+    .filter(Boolean)
+    .sort())
+    hash.update(file).update(fs.readFileSync(file));
+  return hash.digest("hex");
+}
+const runId = (...parts) =>
+  [...parts, new Date().toISOString().replace(/[:.]/g, "-")].join("-");
+function checkLabel(label) {
+  if (!/^[a-z][a-z0-9-]{0,23}$/.test(String(label)))
+    throw Error("Labels are lowercase letters, digits and hyphens, e.g. before");
+  return String(label);
+}
+// Fixed-data captures run in the disposable test database through pytest.
+function captureFixture(options) {
+  const fixture = String(options.fixture);
+  const screens = inventory.screens.filter((s) => s.fixture === fixture);
+  if (!screens.length) throw Error(`No screens use fixture ${fixture}`);
+  const selected = options.screens ? String(options.screens).split(",") : [];
+  if (selected.some((id) => !screens.some((s) => s.id === id)))
+    throw Error("Unknown scenario for this fixture");
+  const label = checkLabel(options.label || "before");
+  const root = path.resolve("local-artifacts/ui-baselines", runId(fixture, label));
+  fs.mkdirSync(root, { recursive: true });
+  const meta = {
+    title: `${fixture[0].toUpperCase()}${fixture.slice(1)} fixture capture: ${label}`,
+    fixture,
+    reference: label,
+    candidate: null,
+    revisions: { [label]: revision() },
+    fingerprints: { [label]: fingerprint() },
+    scope: `Fixed fictional data (tests/visual/${fixture}_fixture.py), frozen server and browser clocks, disposable test database, stubbed external services. Desktop ${inventory.viewports.desktop.width}px and phone ${inventory.viewports.phone.width}px Chromium emulation only: not a physical-device check.`,
+    findings: [],
+    ...(selected.length ? { partial: selected } : {}),
+  };
+  fs.writeFileSync(path.join(root, "meta.json"), JSON.stringify(meta, null, 2));
+  const python = process.env.VISUAL_PYTHON || path.resolve("venv/bin/python");
+  const result = spawnSync(
+    python,
+    ["-m", "pytest", `tests/visual/capture_${fixture}.py`, "-p", "testing.browser",
+      "-p", "no:cacheprovider", "--reuse-db", "--maxfail=1"],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        PONTORA_VISUAL_OUTPUT: root,
+        PONTORA_VISUAL_LABEL: label,
+        PONTORA_VISUAL_SCREENS: selected.join(","),
+      },
+    },
+  );
+  const report = buildReport(root, inventory, meta);
+  console.log(JSON.stringify({ report: path.join(root, "index.html"), summary: report.summary }));
+  // Failed captures are recorded in the report; the exit code still reports them.
+  if (result.status !== 0) process.exitCode = 1;
+}
+// Pair two saved fixture runs (e.g. before and after) into one comparison.
+function compareRuns(first, second) {
+  const runs = [first, second].map((dir) => {
+    const root = path.resolve(dir);
+    return { root, meta: JSON.parse(fs.readFileSync(path.join(root, "meta.json"))) };
+  });
+  const [a, b] = runs.map((r) => r.meta);
+  if (!a.fixture || a.fixture !== b.fixture || a.candidate || b.candidate)
+    throw Error("Compare two single-label captures of the same fixture");
+  if (a.reference === b.reference) throw Error("The two runs need different labels");
+  const root = path.resolve("local-artifacts/ui-baselines", runId(a.fixture, a.reference, "vs", b.reference));
+  fs.mkdirSync(root, { recursive: true });
+  for (const { root: source, meta } of runs)
+    for (const name of fs.readdirSync(source))
+      if (new RegExp(`-${meta.reference}\\.(json|jpg)$`).test(name))
+        fs.copyFileSync(path.join(source, name), path.join(root, name));
+  const meta = {
+    title: `${a.fixture[0].toUpperCase()}${a.fixture.slice(1)} fixture: ${a.reference} versus ${b.reference}`,
+    fixture: a.fixture,
+    reference: a.reference,
+    candidate: b.reference,
+    revisions: { ...a.revisions, ...b.revisions },
+    fingerprints: { ...a.fingerprints, ...b.fingerprints },
+    sources: runs.map((r) => path.basename(r.root)),
+    scope: a.scope,
+    findings: [],
+  };
+  fs.writeFileSync(path.join(root, "meta.json"), JSON.stringify(meta, null, 2));
+  const report = buildReport(root, inventory, meta);
+  console.log(JSON.stringify({ report: path.join(root, "index.html"), summary: report.summary }));
+  if (report.rows.some((r) => r.status !== "unchanged")) process.exitCode = 1;
+}
 async function main() {
-  const options = args(process.argv.slice(2));
+  const rest = process.argv.slice(2);
+  if (rest[0] === "--compare") {
+    if (rest.length !== 3 || rest.slice(1).some((r) => r.startsWith("--")))
+      throw Error("Use --compare <first run folder> <second run folder>");
+    return compareRuns(rest[1], rest[2]);
+  }
+  const options = args(rest);
+  if (options.fixture) return captureFixture(options);
   if (options.report) {
     const root = path.resolve(options.report);
     const meta = JSON.parse(fs.readFileSync(path.join(root, "meta.json")));
@@ -48,41 +155,25 @@ async function main() {
     throw Error(
       "Production requires explicit --allow-production-readonly approval",
     );
+  const live = inventory.screens.filter((s) => !s.fixture);
   const selected = options.screens
     ? String(options.screens).split(",")
-    : inventory.screens.map((s) => s.id);
-  if (selected.some((id) => !inventory.screens.some((s) => s.id === id)))
-    throw Error("Unknown scenario");
+    : live.map((s) => s.id);
+  if (selected.some((id) => !live.some((s) => s.id === id)))
+    throw Error("Unknown scenario (fixture screens use --fixture)");
   const id = new Date().toISOString().replace(/[:.]/g, "-");
   const root = path.resolve("local-artifacts/ui-baselines", id);
   fs.mkdirSync(root, { recursive: true });
-  const revision = execFileSync("git", ["rev-parse", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
-  const fingerprintHash = crypto
-    .createHash("sha256")
-    .update(execFileSync("git", ["diff", "HEAD", "--", ".", "!test-results"]));
-  for (const file of execFileSync(
-    "git",
-    ["ls-files", "--others", "--exclude-standard", "-z"],
-    { encoding: "utf8" },
-  )
-    .split("\0")
-    .filter(Boolean)
-    .sort()) {
-    fingerprintHash.update(file).update(fs.readFileSync(file));
-  }
-  const fingerprint = fingerprintHash.digest("hex");
   const meta = {
     title: "Pontora visual comparison",
     reference,
     candidate,
     revisions: {
-      local: revision,
+      local: revision(),
       demo: process.env.VISUAL_DEMO_REVISION || "unverified",
       production: process.env.VISUAL_PRODUCTION_REVISION || "unverified",
     },
-    fingerprint,
+    fingerprint: fingerprint(),
     configurations: Object.fromEntries(
       [reference, candidate].map((e) => [
         e,
@@ -102,6 +193,8 @@ async function main() {
     ),
   };
   fs.writeFileSync(path.join(root, "meta.json"), JSON.stringify(meta, null, 2));
+  // Loaded here so the pure helpers stay testable without node_modules.
+  const { chromium } = require("@playwright/test");
   const browser = await chromium.launch({ headless: true });
   try {
     for (const envName of [reference, candidate])
@@ -253,4 +346,4 @@ if (require.main === module)
     console.error(e.message);
     process.exitCode = 2;
   });
-module.exports = { permitted };
+module.exports = { permitted, checkLabel };

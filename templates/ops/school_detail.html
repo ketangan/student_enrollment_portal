@@ -1,520 +1,360 @@
 {% extends "ops/base.html" %}
-{% load static %}
+{% load pontora %}
 {% block page_title %}{{ school.display_name|default:school.slug }}{% endblock %}
-{% block extra_css %}
-{{ block.super }}
-<style>
-  .school-edit-group { border:0; border-top:1px solid var(--dash-border); padding:20px 0 0; margin:24px 0 0; min-width:0; }
-  .school-edit-group legend { font-size:14px; font-weight:700; padding:0 12px 0 0; }
-  .school-edit-description { font-size:12px; color:var(--dash-muted); margin:0 0 16px; line-height:1.5; }
-  .school-edit-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
-  .school-edit-fields > div { min-width:0; }
-  .launch-checklist { margin:24px 0; border-top:1px solid var(--dash-border); padding-top:24px; }
-  .launch-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
-  .launch-heading h2 { font-size:18px; margin:0; }
-  .launch-checklist progress { appearance:none; border:0; width:100%; height:6px; accent-color:#16a34a; background:var(--dash-border); margin:16px 0; border-radius:3px; overflow:hidden; }
-  .launch-checklist progress::-webkit-progress-bar { background:var(--dash-border); }
-  .launch-checklist progress::-webkit-progress-value { background:#16a34a; }
-  .launch-checklist progress::-moz-progress-bar { background:#16a34a; }
-  .launch-checklist h3 { font-size:14px; margin:24px 0 8px; }
-  .launch-step { display:grid; grid-template-columns:44px minmax(0,1fr); align-items:start; gap:8px; border-bottom:1px solid var(--dash-border); padding:6px 0; }
-  .launch-step form { margin:0; }
-  .launch-check { width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:4px; color:var(--dash-text); background:transparent; cursor:pointer; }
-  .launch-check:hover { background:var(--dash-bg); }
-  .launch-check:disabled { cursor:default; opacity:.45; }
-  .launch-check svg { width:22px; height:22px; }
-  .launch-check[aria-pressed="true"] { color:#15803d; }
-  .launch-step summary { min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; }
-  .launch-step summary svg { width:16px; height:16px; flex-shrink:0; }
-  .launch-step details[open] summary svg { transform:rotate(90deg); }
-  .launch-step p, .launch-guide p, .launch-guide li { font-size:13px; line-height:1.6; margin:0 0 12px; }
-  .launch-muted { font-size:12px; color:var(--dash-muted); }
-  .launch-guide summary, .launch-excluded summary { min-height:44px; cursor:pointer; display:flex; align-items:center; gap:8px; }
-  .launch-guide svg, .launch-excluded svg { width:16px; height:16px; }
-  .launch-excluded { margin-top:16px; font-size:13px; color:var(--dash-muted); }
-  .launch-excluded li { margin:8px 0; }
-  @media(max-width:640px) { .school-edit-fields { grid-template-columns:minmax(0,1fr); } }
-</style>
-{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <div style="margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <a href="{% url 'ops_schools_list' %}" style="font-size:13px;color:var(--dash-muted);text-decoration:none;">← Schools</a>
-    <h1 style="font-size:20px;font-weight:700;margin:0;flex:1;">
-      {{ school.display_name|default:school.slug }}
-      {% if school.is_demo %}<span style="font-size:12px;font-weight:600;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:4px;margin-left:8px;">Demo</span>{% endif %}
-    </h1>
-    <a href="#subscription-pricing" class="dash-action-btn dash-action-btn--secondary">Subscription pricing</a>
-    <a href="{{ school_admin_url }}"
-       class="dash-action-btn dash-action-btn--secondary" style="font-size:12px;" target="_blank">
-      Open School Admin ↗
-    </a>
+<a class="pt-back" href="{% url 'ops_schools_list' %}">{% pt_icon "arrow-left" "sm" %}Schools</a>
+<div class="pt-page-header">
+  <div>
+    <div class="pt-row">
+      <h1 class="pt-title-1">{{ school.display_name|default:school.slug }}</h1>
+      {% if school.is_demo %}{% include "ui/badge.html" with tone="info" label="Demo" %}{% endif %}
+    </div>
+    <p class="pt-page-header__sub"><span class="pt-mono">{{ school.slug }}</span> · {{ school.get_plan_display }}</p>
+  </div>
+  <div class="pt-btn-group">
+    <a class="pt-btn pt-btn--secondary" href="#subscription-pricing">Subscription pricing</a>
+    <a class="pt-btn pt-btn--secondary" href="{{ school_admin_url }}" target="_blank" rel="noopener">{% pt_icon "external-link" %}Open school admin<span class="pt-sr-only"> (opens in a new tab)</span></a>
     {% if school.is_demo and can_convert_in_place %}
-    <a href="{% url 'ops_school_convert' school.slug %}"
-       class="dash-action-btn dash-action-btn--primary" style="font-size:12px;background:#16a34a;border-color:#16a34a;">
-      Convert to Customer →
-    </a>
+    <a class="pt-btn pt-btn--primary" href="{% url 'ops_school_convert' school.slug %}">Convert to customer</a>
     {% endif %}
   </div>
+</div>
 
+<div class="pt-stack">
   {% if not school.is_demo %}
-  {# ── Onboarding Summary (non-demo schools) ────────────────────────────────── #}
-  <div class="dash-card" style="padding:24px;margin-bottom:16px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
-      <h2 style="font-size:14px;font-weight:700;margin:0;">Onboarding Summary</h2>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:13px;color:var(--dash-muted);">{{ checklist_done }}/{{ checklist_total }} checklist items</span>
+  <section class="pt-card pt-card--flush" aria-labelledby="onboarding-title">
+    <div class="pt-card__header">
+      <h2 class="pt-title-3" id="onboarding-title">Onboarding summary</h2>
+      <div class="pt-row">
+        <span class="pt-caption">{{ checklist_done }}/{{ checklist_total }} checklist items</span>
         {% if not welcome_sent %}
-        <form method="post" action="{% url 'ops_school_welcome_email' school.slug %}" style="display:inline;">
+        <form method="post" action="{% url 'ops_school_welcome_email' school.slug %}">
           {% csrf_token %}
-          <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:12px;">Send Welcome Email</button>
+          <button type="submit" class="pt-btn pt-btn--primary pt-btn--sm">{% pt_icon "mail" "sm" %}Send welcome email</button>
         </form>
         {% else %}
-        <span style="font-size:12px;color:#059669;font-weight:600;">✓ Welcome email sent</span>
+        {% include "ui/badge.html" with tone="success" label="Welcome email sent" %}
         {% endif %}
       </div>
     </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
-      <!-- Enrollment URL -->
-      <div>
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">Enrollment Form URL</div>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="enroll-url" readonly value="{{ enrollment_url }}"
-                 style="flex:1;font-size:11px;font-family:monospace;padding:7px 9px;
-                        border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);color:var(--dash-text);min-width:0;">
-          <button onclick="navigator.clipboard.writeText(document.getElementById('enroll-url').value).then(function(){var b=this;b.textContent='✓';setTimeout(function(){b.textContent='Copy'},1500)}.bind(this))"
-                  style="font-size:11px;padding:6px 10px;background:var(--dash-surface);border:1px solid var(--dash-border);border-radius:4px;cursor:pointer;white-space:nowrap;color:var(--dash-text);">
-            Copy
-          </button>
+    <div class="pt-card__body">
+      <div class="pt-fields">
+        <div class="pt-field">
+          <label class="pt-label" for="enroll-url">Enrollment form URL</label>
+          <div class="pt-input-row">
+            <input class="pt-input pt-mono" type="text" id="enroll-url" readonly value="{{ enrollment_url }}">
+            <button type="button" class="pt-btn pt-btn--secondary" data-pt-copy="enroll-url">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> enrollment form URL</span></button>
+          </div>
         </div>
-      </div>
-      <!-- Onboarding link (if active) -->
-      {% if onboarding_link %}
-      <div>
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">
-          Onboarding Magic Link
-          {% if demo_token.days_remaining > 0 %}
-          <span style="font-weight:400;color:#d97706;margin-left:4px;">({{ demo_token.days_remaining }}d left)</span>
-          {% else %}
-          <span style="font-weight:400;color:#dc2626;margin-left:4px;">(expired)</span>
-          {% endif %}
-        </div>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="onboard-link" readonly value="{{ onboarding_link }}"
-                 style="flex:1;font-size:11px;font-family:monospace;padding:7px 9px;
-                        border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);color:var(--dash-text);min-width:0;">
-          <button onclick="navigator.clipboard.writeText(document.getElementById('onboard-link').value).then(function(){var b=this;b.textContent='✓';setTimeout(function(){b.textContent='Copy'},1500)}.bind(this))"
-                  style="font-size:11px;padding:6px 10px;background:var(--dash-surface);border:1px solid var(--dash-border);border-radius:4px;cursor:pointer;white-space:nowrap;color:var(--dash-text);">
-            Copy
-          </button>
-        </div>
-      </div>
-      {% endif %}
-    </div>
-
-    <!-- iframe snippet -->
-    <div style="margin-bottom:4px;">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">iframe Embed Snippet</div>
-      <div style="display:flex;gap:6px;align-items:flex-start;">
-        <textarea id="iframe-snippet" readonly rows="2"
-                  style="flex:1;font-size:11px;font-family:monospace;padding:7px 9px;
-                         border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);
-                         color:var(--dash-text);resize:none;min-width:0;">{{ iframe_snippet }}</textarea>
-        <button onclick="navigator.clipboard.writeText(document.getElementById('iframe-snippet').value).then(function(){var b=this;b.textContent='✓';setTimeout(function(){b.textContent='Copy'},1500)}.bind(this))"
-                style="font-size:11px;padding:6px 10px;background:var(--dash-surface);border:1px solid var(--dash-border);border-radius:4px;cursor:pointer;white-space:nowrap;color:var(--dash-text);margin-top:0;">
-          Copy
-        </button>
-      </div>
-    </div>
-  </div>
-
-  {% endif %}
-
-  <section class="launch-checklist" id="go-live-checklist" aria-labelledby="go-live-title">
-    <div class="launch-heading">
-      <h2 id="go-live-title">Go-live checklist</h2>
-      <span class="launch-muted">{{ checklist_done }}/{{ checklist_total }} complete</span>
-    </div>
-    {% if school.is_demo %}
-    <p class="launch-muted">Demo preparation only. Production checks must be completed in the real school's app workspace.</p>
-    {% endif %}
-    <progress value="{{ checklist_done }}" max="{{ checklist_total }}" aria-label="Go-live checklist completion"></progress>
-    <details class="launch-guide">
-      <summary><i data-lucide="book-open" aria-hidden="true"></i>Demo to production process</summary>
-      <ol>
-        <li>Develop and test locally. Deploy the tested commit to demo and obtain acceptance.</li>
-        <li>Create the customer separately in app. Apply approved configuration and verified real-data imports, never the demo database or demo access credentials.</li>
-        <li>Connect production email, payment accounts and website links for the enabled workflows. Keep demo payments in sandbox.</li>
-        <li>Promote the same tested commit to app. Verify migrations, backups, scoped background jobs, monitoring and rollback before opening intake.</li>
-        <li>Record customer approval and any required written go-live notice. Start the agreed trial only through its explicit activation action, then verify the first real activity.</li>
-      </ol>
-      <p>These are operator checks, not automatic activation. Completing a checkbox does not publish a program, start billing or certify a payment integration.</p>
-    </details>
-    {% for group in checklist_groups %}
-    <h3>{{ group.title }}</h3>
-    {% for step in group.steps %}
-    <div class="launch-step">
-      <form method="post" action="{% url 'ops_checklist_toggle' school.slug step.record.item %}">
-        {% csrf_token %}
-        <button class="launch-check" type="submit" {% if step.blocked %}disabled{% endif %}
-                aria-label="{{ step.record.get_item_display }}" title="{{ step.record.get_item_display }}"
-                aria-pressed="{% if step.record.completed_at and not step.blocked %}true{% else %}false{% endif %}">
-          <i data-lucide="{% if step.record.completed_at and not step.blocked %}square-check{% else %}square{% endif %}" aria-hidden="true"></i>
-        </button>
-      </form>
-      <details>
-        <summary><i data-lucide="chevron-right" aria-hidden="true"></i>{{ step.record.get_item_display }}</summary>
-        <p>{{ step.guidance }}</p>
-        {% if step.blocked %}<p class="launch-muted">Complete in production.</p>
-        {% elif step.record.completed_at %}<p class="launch-muted">Completed {{ step.record.completed_at|date:"M j, Y" }}{% if step.record.completed_by %} by {{ step.record.completed_by.get_username }}{% endif %}.</p>{% endif %}
-      </details>
-    </div>
-    {% endfor %}
-    {% endfor %}
-    {% if checklist_excluded %}
-    <details class="launch-excluded">
-      <summary><i data-lucide="chevron-right" aria-hidden="true"></i>Not required for this setup ({{ checklist_excluded|length }})</summary>
-      <ul>{% for step in checklist_excluded %}<li><strong>{{ step.record.get_item_display }}</strong>: {{ step.not_needed }}</li>{% endfor %}</ul>
-    </details>
-    {% endif %}
-  </section>
-
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
-
-    <!-- Quick stats -->
-    <div class="dash-card" style="padding:18px 24px;">
-      <h2 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin:0 0 14px;">Overview</h2>
-      <div style="display:flex;gap:28px;flex-wrap:wrap;">
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Slug</div>
-          <div style="font-family:monospace;font-size:13px;">{{ school.slug }}</div>
-        </div>
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Submissions</div>
-          <div style="font-size:20px;font-weight:700;">{{ submission_count }}</div>
-        </div>
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Leads</div>
-          <div style="font-size:20px;font-weight:700;">{{ lead_count }}</div>
-        </div>
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Created</div>
-          <div style="font-size:13px;">{{ school.created_at|date:"M j, Y" }}</div>
-        </div>
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Status</div>
-          {% if school.is_active %}
-            <span style="color:#059669;font-weight:700;font-size:13px;">Active</span>
-          {% else %}
-            <span style="color:#dc2626;font-weight:700;font-size:13px;">Inactive</span>
-          {% endif %}
-        </div>
-        {% if school.stripe_subscription_status %}
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Stripe Status</div>
-          <div style="font-size:13px;text-transform:capitalize;">{{ school.stripe_subscription_status }}</div>
+        {% if onboarding_link %}
+        <div class="pt-field">
+          <label class="pt-label" for="onboard-link">Onboarding magic link</label>
+          <div class="pt-input-row">
+            <input class="pt-input pt-mono" type="text" id="onboard-link" readonly value="{{ onboarding_link }}" aria-describedby="onboard-link-help">
+            <button type="button" class="pt-btn pt-btn--secondary" data-pt-copy="onboard-link">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> onboarding magic link</span></button>
+          </div>
+          <p class="pt-help" id="onboard-link-help">{% if demo_token.days_remaining > 0 %}{{ demo_token.days_remaining }} day{{ demo_token.days_remaining|pluralize }} left{% else %}Expired{% endif %}</p>
         </div>
         {% endif %}
-      </div>
-    </div>
-
-    <!-- Trial info (if applicable) -->
-    {% if school.is_trial_plan %}
-    <div class="dash-card" style="padding:18px 24px;">
-      <h2 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin:0 0 14px;">Trial</h2>
-      {% if school.is_demo %}
-      <p>Demo workspace. No customer trial is running.</p>
-      {% if school.trial_requires_activation %}<p>{{ school.trial_duration_days }}-day customer trial starts at written go-live, after customer setup.</p>{% endif %}
-      {% elif school.trial_pending_activation %}
-      <p>Awaiting written go-live. All {{ school.trial_duration_days }} trial days remain.</p>
-      <a class="dash-action-btn dash-action-btn--primary" href="{% url 'ops_trial_start' school.slug %}">Record go-live &amp; start trial</a>
-      {% else %}
-      <div style="display:flex;gap:28px;flex-wrap:wrap;">
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Started</div>
-          <div style="font-size:13px;">{{ school.trial_started_at|date:"M j, Y" }}</div>
-        </div>
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Ends</div>
-          <div style="font-size:13px;font-weight:600;">{{ school.trial_ends_at|date:"M j, Y" }}{% if school.trial_end_date %} <span style="font-size:11px;color:var(--dash-muted);font-weight:400;">(extended)</span>{% endif %}</div>
-        </div>
-        <div>
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin-bottom:3px;">Days Left</div>
-          <div style="font-size:20px;font-weight:700;{% if school.trial_days_left == 0 %}color:#dc2626;{% elif school.trial_days_left <= 7 %}color:#d97706;{% endif %}">
-            {% if school.trial_days_left > 0 %}{{ school.trial_days_left }}{% else %}Expired{% endif %}
+        <div class="pt-field pt-fields__full">
+          <label class="pt-label" for="iframe-snippet">iframe embed snippet</label>
+          <div class="pt-input-row">
+            <textarea class="pt-textarea pt-mono" id="iframe-snippet" readonly rows="2">{{ iframe_snippet }}</textarea>
+            <button type="button" class="pt-btn pt-btn--secondary" data-pt-copy="iframe-snippet">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> iframe embed snippet</span></button>
           </div>
         </div>
       </div>
-      {% endif %}
     </div>
-    {% else %}
-    <div class="dash-card" style="padding:18px 24px;">
-      <h2 style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted);margin:0 0 14px;">Plan</h2>
-      <div style="font-size:20px;font-weight:700;text-transform:capitalize;">{{ school.plan }}</div>
-      {% if school.stripe_current_period_end %}
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:8px;">
-        {% if school.stripe_cancel_at_period_end %}Cancels{% else %}Renews{% endif %}
-        {{ school.stripe_current_period_end|date:"M j, Y" }}
-      </div>
-      {% endif %}
-    </div>
-    {% endif %}
+  </section>
+  {% endif %}
 
+  <section class="pt-card" id="go-live-checklist" aria-labelledby="go-live-title">
+    <div class="pt-section-header">
+      <h2 class="pt-title-2" id="go-live-title">Go-live checklist</h2>
+    </div>
+    <div class="pt-col">
+      {% if school.is_demo %}{% include "ui/alert.html" with message="Demo preparation only. Production checks must be completed in the real school's app workspace." %}{% endif %}
+      <div class="pt-progress">
+        <span class="pt-progress__label"><strong>{{ checklist_done }} of {{ checklist_total }}</strong> complete</span>
+        <div class="pt-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="{{ checklist_total }}" aria-valuenow="{{ checklist_done }}" aria-label="Go-live checklist completion">
+          <div class="pt-progress__bar" style="--pt-value: {% widthratio checklist_done checklist_total 100 %}%"></div>
+        </div>
+      </div>
+      <details class="pt-disclosure">
+        <summary>{% pt_icon "chevron-right" "sm" %}Demo to production process</summary>
+        <div class="pt-prose">
+          <ol>
+            <li>Develop and test locally. Deploy the tested commit to demo and obtain acceptance.</li>
+            <li>Create the customer separately in app. Apply approved configuration and verified real-data imports, never the demo database or demo access credentials.</li>
+            <li>Connect production email, payment accounts and website links for the enabled workflows. Keep demo payments in sandbox.</li>
+            <li>Promote the same tested commit to app. Verify migrations, backups, scoped background jobs, monitoring and rollback before opening intake.</li>
+            <li>Record customer approval and any required written go-live notice. Start the agreed trial only through its explicit activation action, then verify the first real activity.</li>
+          </ol>
+          <p>These are operator checks, not automatic activation. Completing a checkbox does not publish a program, start billing or certify a payment integration.</p>
+        </div>
+      </details>
+      {% for group in checklist_groups %}
+      <h3 class="pt-title-3">{{ group.title }}</h3>
+      <ul class="pt-list">
+        {% for step in group.steps %}
+        {% with done=step.record.completed_at %}
+        <li class="pt-list__row pt-list__row--detail{% if done and not step.blocked %} is-done{% endif %}">
+          <form method="post" action="{% url 'ops_checklist_toggle' school.slug step.record.item %}">
+            {% csrf_token %}
+            <button class="pt-tick" type="submit" {% if step.blocked %}disabled{% endif %}
+                    aria-label="{{ step.record.get_item_display }}"
+                    aria-pressed="{% if done and not step.blocked %}true{% else %}false{% endif %}">{% pt_icon "check" "sm" %}</button>
+          </form>
+          <details class="pt-disclosure">
+            <summary>{% pt_icon "chevron-right" "sm" %}<span class="pt-list__title">{{ step.record.get_item_display }}</span></summary>
+            <div class="pt-prose">
+              <p>{{ step.guidance }}</p>
+              {% if step.blocked %}<p class="pt-small">Complete in production.</p>
+              {% elif done %}<p class="pt-small">Completed {{ step.record.completed_at|date:"M j, Y" }}{% if step.record.completed_by %} by {{ step.record.completed_by.get_username }}{% endif %}.</p>{% endif %}
+            </div>
+          </details>
+        </li>
+        {% endwith %}
+        {% endfor %}
+      </ul>
+      {% endfor %}
+      {% if checklist_excluded %}
+      <details class="pt-disclosure">
+        <summary>{% pt_icon "chevron-right" "sm" %}Not required for this setup ({{ checklist_excluded|length }})</summary>
+        <ul class="pt-prose">{% for step in checklist_excluded %}<li><strong>{{ step.record.get_item_display }}</strong>: {{ step.not_needed }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="pt-columns">
+    <section class="pt-card" aria-labelledby="overview-title">
+      <div class="pt-section-header"><h2 class="pt-title-3" id="overview-title">Overview</h2></div>
+      <dl class="pt-dl">
+        <dt>Slug</dt><dd class="pt-mono">{{ school.slug }}</dd>
+        <dt>Submissions</dt><dd class="pt-num">{{ submission_count }}</dd>
+        <dt>Leads</dt><dd class="pt-num">{{ lead_count }}</dd>
+        <dt>Created</dt><dd>{{ school.created_at|date:"M j, Y" }}</dd>
+        <dt>Status</dt><dd>{% if school.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</dd>
+        {% if school.stripe_subscription_status %}<dt>Stripe status</dt><dd>{{ school.stripe_subscription_status|capfirst }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    {% if school.is_trial_plan %}
+    <section class="pt-card" aria-labelledby="trial-title">
+      <div class="pt-section-header"><h2 class="pt-title-3" id="trial-title">Trial</h2></div>
+      {% if school.is_demo %}
+      <div class="pt-prose">
+        <p>Demo workspace. No customer trial is running.</p>
+        {% if school.trial_requires_activation %}<p>{{ school.trial_duration_days }}-day customer trial starts at written go-live, after customer setup.</p>{% endif %}
+      </div>
+      {% elif school.trial_pending_activation %}
+      <div class="pt-col">
+        <p class="pt-prose">Awaiting written go-live. All {{ school.trial_duration_days }} trial days remain.</p>
+        <div><a class="pt-btn pt-btn--primary" href="{% url 'ops_trial_start' school.slug %}">Record go-live and start trial</a></div>
+      </div>
+      {% else %}
+      <dl class="pt-dl">
+        <dt>Started</dt><dd>{{ school.trial_started_at|date:"M j, Y" }}</dd>
+        <dt>Ends</dt><dd>{{ school.trial_ends_at|date:"M j, Y" }}{% if school.trial_end_date %} <span class="pt-small">(extended)</span>{% endif %}</dd>
+        <dt>Days left</dt><dd>{% if school.trial_days_left == 0 %}{% include "ui/badge.html" with tone="danger" label="Expired" %}{% elif school.trial_days_left <= 7 %}{% include "ui/badge.html" with tone="warning" label=school.trial_days_left %}{% else %}<span class="pt-num">{{ school.trial_days_left }}</span>{% endif %}</dd>
+      </dl>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="pt-card" aria-labelledby="plan-title">
+      <div class="pt-section-header"><h2 class="pt-title-3" id="plan-title">Plan</h2></div>
+      <dl class="pt-dl">
+        <dt>Plan</dt><dd>{{ school.get_plan_display }}</dd>
+        {% if school.stripe_current_period_end %}<dt>{% if school.stripe_cancel_at_period_end %}Cancels{% else %}Renews{% endif %}</dt><dd>{{ school.stripe_current_period_end|date:"M j, Y" }}</dd>{% endif %}
+      </dl>
+    </section>
+    {% endif %}
   </div>
 
-  <!-- Edit form -->
-  <div class="dash-card" style="padding:24px;margin-bottom:16px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 20px;">Edit School</h2>
-
-    {% if form.non_field_errors %}
-    <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 14px;font-size:13px;color:#991b1b;margin-bottom:16px;">
-      {% for e in form.non_field_errors %}{{ e }}{% endfor %}
-    </div>
-    {% endif %}
-
-    <form method="post">
+  <section aria-labelledby="edit-title">
+    <div class="pt-section-header"><h2 class="pt-title-2" id="edit-title">Edit school</h2></div>
+    <form method="post" class="pt-stack">
       {% csrf_token %}
+      {% if form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" " %}{% endif %}
       {% for group in form.field_groups %}
-      <fieldset class="school-edit-group">
-        <legend>{{ group.title }}</legend>
-        {% if group.description %}<p class="school-edit-description">{{ group.description }}</p>{% endif %}
-      <div class="school-edit-fields">
-        {% for field in group.fields %}
-        <div style="{% if field.name == 'feature_flags' or field.name == 'website_url' or field.name == 'app_fee_stripe_public_key' or field.name == 'app_fee_stripe_secret_key' %}grid-column:1/-1;{% endif %}">
-          {% if field.field.widget.input_type == 'checkbox' %}
-            <div style="display:flex;align-items:center;gap:10px;padding-top:20px;">
-              {{ field }}
-              <label for="{{ field.id_for_label }}" style="font-size:13px;cursor:pointer;">
-                {{ field.label }}{% if field.field.required %}<span style="color:#dc2626;margin-left:2px;">*</span>{% endif %}
-              </label>
-            </div>
-          {% else %}
-            <label for="{{ field.id_for_label }}"
-                   style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                          letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">
-              {{ field.label }}{% if field.field.required %}<span style="color:#dc2626;margin-left:2px;">*</span>{% endif %}
-            </label>
-            {{ field }}
-          {% endif %}
-          {% if field.help_text %}<div style="font-size:11px;color:var(--dash-muted);margin-top:4px;">{{ field.help_text }}</div>{% endif %}
-          {% for e in field.errors %}<div style="color:#dc2626;font-size:12px;margin-top:4px;">{{ e }}</div>{% endfor %}
+      <fieldset class="pt-form-section">
+        <legend class="pt-title-3">{{ group.title }}</legend>
+        {% if group.description %}<p class="pt-help pt-eyebrow">{{ group.description }}</p>{% endif %}
+        <div class="pt-fields">
+          {% for field in group.fields %}
+          {% if field.name == 'feature_flags' or field.name == 'website_url' or field.name == 'app_fee_stripe_public_key' or field.name == 'app_fee_stripe_secret_key' %}<div class="pt-fields__full">{{ field.as_field_group }}</div>{% else %}{{ field.as_field_group }}{% endif %}
+          {% endfor %}
         </div>
-        {% endfor %}
-      </div>
       </fieldset>
       {% endfor %}
-      <div style="display:flex;gap:12px;margin-top:20px;">
-        <button type="submit" class="dash-action-btn dash-action-btn--primary">Save Changes</button>
+      <div class="pt-btn-group pt-btn-group--end">
+        <button type="submit" class="pt-btn pt-btn--primary">Save changes</button>
       </div>
     </form>
-  </div>
+  </section>
 
   {% include "ops/school_pricing.html" with form=subscription_pricing.form offer=subscription_pricing.offer verified=subscription_pricing.verified total=subscription_pricing.total billing_mode=subscription_pricing.billing_mode history=subscription_pricing.history pending_checkouts=subscription_pricing.pending_checkouts location_change=subscription_pricing.location_change pending_location_change=subscription_pricing.pending_location_change accepted_offer=subscription_pricing.accepted_offer billing_review=subscription_pricing.billing_review renewal=subscription_pricing.renewal change_error=subscription_pricing.change_error %}
 
   {% if booking_calendar %}
-  <section class="dash-card" id="booking-calendar" style="padding:24px;margin-bottom:16px;scroll-margin-top:88px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 16px;">Booking Dashboard</h2>
+  <section class="pt-card" id="booking-calendar" aria-labelledby="booking-calendar-title">
+    <div class="pt-section-header"><h2 class="pt-title-3" id="booking-calendar-title">Booking dashboard</h2></div>
     <form method="post">
       {% csrf_token %}{{ booking_calendar.form.edit_revision }}
-      {{ booking_calendar.form.non_field_errors }}{{ booking_calendar.form.edit_revision.errors }}
-      <p><label>{{ booking_calendar.form.calendar_enabled }} {{ booking_calendar.form.calendar_enabled.label }}</label>{{ booking_calendar.form.calendar_enabled.errors }}</p>
-      <p><label for="{{ booking_calendar.form.default_dashboard_view.id_for_label }}" style="display:block;margin-bottom:6px;">Default dashboard view</label> {{ booking_calendar.form.default_dashboard_view }}{{ booking_calendar.form.default_dashboard_view.errors }}</p>
-      <button type="submit" name="action" value="save_booking_calendar" class="dash-action-btn dash-action-btn--primary">Save dashboard settings</button>
+      {% if booking_calendar.form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=booking_calendar.form.non_field_errors|join:" " %}{% endif %}
+      {% if booking_calendar.form.edit_revision.errors %}{% include "ui/alert.html" with variant="danger" message=booking_calendar.form.edit_revision.errors|join:" " %}{% endif %}
+      {{ booking_calendar.form.calendar_enabled.as_field_group }}
+      {% if "default_dashboard_view" in booking_calendar.form.fields %}{{ booking_calendar.form.default_dashboard_view.as_field_group }}{% endif %}
+      <button type="submit" name="action" value="save_booking_calendar" class="pt-btn pt-btn--primary">Save dashboard settings</button>
     </form>
   </section>
   {% endif %}
-  <!-- Booking payment provider -->
+
   {% if booking_payments %}
-  <section id="booking-payments" class="dash-card" style="padding:24px;margin-bottom:16px;scroll-margin-top:88px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 12px;">Booking Payments <span style="font-weight:400;color:var(--dash-muted);">&middot; {{ booking_payments.environment }}</span></h2>
-    <p class="school-edit-description">New bookings use {{ booking_payments.provider }}. Existing reservations and refunds keep their original provider. Pontora subscription billing and enrollment payments are unchanged.</p>
-    <form method="post">
+  <section class="pt-card" id="booking-payments" aria-labelledby="booking-payments-title">
+    <div class="pt-section-header">
+      <h2 class="pt-title-3" id="booking-payments-title">Booking payments</h2>
+      {% include "ui/badge.html" with label=booking_payments.environment %}
+    </div>
+    <form method="post" class="pt-col">
       {% csrf_token %}{{ booking_payments.form.expected_provider }}
-      {{ booking_payments.form.non_field_errors }}
-      <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;">
-        <div><label for="{{ booking_payments.form.provider.id_for_label }}" style="display:block;margin-bottom:6px;">{{ booking_payments.form.provider.label }}</label>
-          {{ booking_payments.form.provider }}{{ booking_payments.form.provider.errors }}</div>
-        <button name="action" value="save_booking_provider" class="dash-action-btn dash-action-btn--primary" type="submit">Verify &amp; save</button>
+      <p class="pt-help">New bookings use {{ booking_payments.provider }}. Existing reservations and refunds keep their original provider. Pontora subscription billing and enrollment payments are unchanged.</p>
+      {% if booking_payments.form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=booking_payments.form.non_field_errors|join:" " %}{% endif %}
+      <div class="pt-search">
+        {{ booking_payments.form.provider.as_field_group }}
+        <button name="action" value="save_booking_provider" class="pt-btn pt-btn--primary" type="submit">Verify and save</button>
       </div>
     </form>
   </section>
   {% endif %}
 
-  <!-- School Admin Memberships -->
-  <div class="dash-card" style="padding:24px;margin-bottom:16px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 16px;">School Admins</h2>
-
+  <section class="pt-card pt-card--flush" aria-labelledby="admins-title">
+    <div class="pt-card__header"><h2 class="pt-title-3" id="admins-title">School admins</h2></div>
     {% if members %}
-    <table class="dash-table" style="margin-bottom:16px;">
-      <thead><tr><th>Email</th><th>Username</th><th>Name</th><th></th></tr></thead>
-      <tbody>
-        {% for m in members %}
-        <tr>
-          <td>{{ m.user.email }}</td>
-          <td style="font-size:12px;color:var(--dash-muted);">{{ m.user.username }}</td>
-          <td style="font-size:12px;color:var(--dash-muted);">{{ m.user.get_full_name|default:"—" }}</td>
-          <td>
-            <form method="post" action="{% url 'ops_school_member_remove' school.slug m.user.pk %}"
-                  style="display:inline;"
-                  onsubmit="return confirm('Remove {{ m.user.email }} from this school?')">
-              {% csrf_token %}
-              <button type="submit"
-                      style="font-size:11px;color:#dc2626;background:none;border:none;cursor:pointer;padding:3px 6px;">
-                Remove
-              </button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="pt-table-scroll" role="region" aria-labelledby="admins-title" tabindex="0">
+      <table class="pt-table">
+        <thead><tr><th scope="col">Email</th><th scope="col">Username</th><th scope="col">Name</th><th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {% for m in members %}
+          {% with pk=m.user.pk|stringformat:"s" %}{% with dialog_id="remove-member-"|add:pk %}
+          <tr>
+            <th scope="row">{{ m.user.email }}</th>
+            <td>{{ m.user.username }}</td>
+            <td>{{ m.user.get_full_name|default:"—" }}</td>
+            <td class="is-actions">
+              <form method="post" action="{% url 'ops_school_member_remove' school.slug m.user.pk %}" id="{{ dialog_id }}-form">{% csrf_token %}</form>
+              <button type="button" class="pt-btn pt-btn--danger-secondary pt-btn--sm" data-pt-dialog-open="{{ dialog_id }}">Remove<span class="pt-sr-only"> {{ m.user.email }}</span></button>
+              {% pt_dialog dialog_id title="Remove this school admin?" danger=True %}
+                <p>{{ m.user.email }} will lose access to {{ school.display_name|default:school.slug }}. Their account is not deleted.</p>
+              {% pt_dialog_footer %}
+                <button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-close autofocus>Keep admin</button>
+                <button class="pt-btn pt-btn--danger" type="submit" form="{{ dialog_id }}-form">Remove admin</button>
+              {% endpt_dialog %}
+            </td>
+          </tr>
+          {% endwith %}{% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <p style="font-size:13px;color:var(--dash-muted);margin:0 0 16px;">No school admins yet.</p>
+    <div class="pt-card__body"><p class="pt-small">No school admins yet.</p></div>
     {% endif %}
-
-    <form method="post" action="{% url 'ops_school_member_add' school.slug %}"
-          style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
-      {% csrf_token %}
-      <div style="flex:1;min-width:220px;">
-        <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                      letter-spacing:.05em;color:var(--dash-muted);margin-bottom:5px;">Add Admin by Email</label>
-        <input type="email" name="email" placeholder="user@example.com" required
-               style="width:100%;padding:8px 10px;border:1px solid var(--dash-border);border-radius:6px;
-                      font-size:13px;box-sizing:border-box;background:var(--dash-bg);color:var(--dash-text);">
-      </div>
-      <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:12px;">Add</button>
-    </form>
-  </div>
-
-  <!-- Activity Tracking -->
-  <div class="dash-card" style="padding:20px 24px;margin-bottom:16px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
-      <div>
-        <h2 style="font-size:14px;font-weight:700;margin:0 0 4px;">Activity Tracking</h2>
-        <p style="font-size:12px;color:var(--dash-muted);margin:0;">
-          {% if school.activity_tracking_enabled %}
-            Page views by the school admin are being logged to the audit trail.
-          {% else %}
-            Off — enable to record page views for this school's admin portal.
-          {% endif %}
-        </p>
-      </div>
-      <form method="post" action="{% url 'ops_activity_tracking_toggle' school.slug %}" style="flex-shrink:0;">
+    <div class="pt-card__footer">
+      <form method="post" action="{% url 'ops_school_member_add' school.slug %}" class="pt-search">
         {% csrf_token %}
-        <button type="submit" class="dash-action-btn {% if school.activity_tracking_enabled %}dash-action-btn--danger{% else %}dash-action-btn--primary{% endif %}"
-                style="font-size:12px;white-space:nowrap;">
-          {% if school.activity_tracking_enabled %}Disable Tracking{% else %}Enable Tracking{% endif %}
-        </button>
+        <div class="pt-field">
+          <label class="pt-label" for="member-email">Add admin by email</label>
+          <input class="pt-input" type="email" id="member-email" name="email" placeholder="user@example.com" required>
+        </div>
+        <button type="submit" class="pt-btn pt-btn--primary">{% pt_icon "plus" %}Add admin</button>
       </form>
     </div>
-  </div>
+  </section>
 
-  <!-- Demo Access Link (only shown for demo schools) -->
-  {% if school.is_demo %}
-  <div class="dash-card" style="padding:24px;margin-bottom:16px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 16px;">Demo Access Link</h2>
-
-    {% if demo_token and demo_link and not demo_token.is_expired %}
-    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:14px 16px;margin-bottom:16px;">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#166534;margin-bottom:10px;">Active Link</div>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
-        <input type="text" id="demo-link-input" readonly value="{{ demo_link }}"
-               style="flex:1;font-size:11px;font-family:monospace;padding:7px 10px;
-                      border:1px solid #bbf7d0;border-radius:4px;background:#fff;color:#111;min-width:0;">
-        <button onclick="navigator.clipboard.writeText(document.getElementById('demo-link-input').value).then(function(){var b=this;b.textContent='Copied!';setTimeout(function(){b.textContent='Copy'},1500)}.bind(this))"
-                style="font-size:12px;padding:7px 14px;background:#16a34a;color:#fff;
-                       border:none;border-radius:4px;cursor:pointer;white-space:nowrap;font-weight:600;">
-          Copy
-        </button>
+  <section class="pt-card" aria-labelledby="tracking-title">
+    <div class="pt-section-header">
+      <div>
+        <h2 class="pt-title-3" id="tracking-title">Activity tracking</h2>
+        <p class="pt-help">{% if school.activity_tracking_enabled %}Page views by the school admin are being logged to the audit trail.{% else %}Off. Turn it on to record page views for this school's admin portal.{% endif %}</p>
       </div>
-      <div style="display:flex;gap:20px;font-size:12px;color:var(--dash-muted);flex-wrap:wrap;">
-        {% if demo_token.recipient %}<span>{{ demo_token.get_destination_display }} access: <strong>{{ demo_token.recipient.username }}</strong></span>{% endif %}
-        <span>Login link expires <strong style="color:var(--dash-text);">{{ demo_token.expires_at|date:"M j, Y" }}</strong></span>
-        <span>
-          <strong style="color:{% if demo_token.days_remaining <= 3 %}#dc2626{% elif demo_token.days_remaining <= 7 %}#d97706{% else %}var(--dash-text){% endif %};">
-            {{ demo_token.days_remaining }} day{{ demo_token.days_remaining|pluralize }}
-          </strong> remaining
-        </span>
-        {% if demo_token.last_used_at %}
-        <span>Last opened <strong style="color:var(--dash-text);">{{ demo_token.last_used_at|date:"M j, Y" }}</strong></span>
-        {% else %}
-        <span style="color:#d97706;font-weight:600;">Not opened yet</span>
-        {% endif %}
-        {% if demo_token.pages_visited %}
-        <span>Viewed: <strong style="color:var(--dash-text);">{{ demo_token.pages_visited|join:", " }}</strong></span>
-        {% endif %}
-      </div>
+      <form method="post" action="{% url 'ops_activity_tracking_toggle' school.slug %}">
+        {% csrf_token %}
+        <button type="submit" class="pt-btn {% if school.activity_tracking_enabled %}pt-btn--secondary{% else %}pt-btn--primary{% endif %}">{% if school.activity_tracking_enabled %}Turn off tracking{% else %}Turn on tracking{% endif %}</button>
+      </form>
     </div>
+  </section>
 
-    <form method="post" action="{% url 'ops_demo_token_extend' school.slug %}" style="display:inline;margin-right:8px;">
-      {% csrf_token %}
-      <button type="submit" class="dash-action-btn dash-action-btn--secondary" style="font-size:12px;">Extend login link 14 days</button>
-    </form>
-
-    {% elif demo_token and demo_token.is_expired %}
-    <p style="font-size:13px;color:#dc2626;margin:0 0 14px;">
-      Last link expired {{ demo_token.expires_at|date:"M j, Y" }}.
-      {% if demo_token.last_used_at %}Prospect opened it on {{ demo_token.last_used_at|date:"M j, Y" }}.{% else %}Never opened.{% endif %}
-    </p>
-
-    {% else %}
-    <p style="font-size:13px;color:var(--dash-muted);margin:0 0 14px;">No demo link yet.</p>
-    {% endif %}
-
-    <form method="post" action="{% url 'ops_demo_token_generate' school.slug %}">
-      {% csrf_token %}
-      {% if demo_destinations|length > 1 %}
-      <label for="demo-destination">Open after login</label>
-      <select id="demo-destination" name="destination" class="dash-select">
-        {% for value, label in demo_destinations %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-      </select>
+  {% if school.is_demo %}
+  <section class="pt-card" aria-labelledby="demo-link-title">
+    <div class="pt-section-header"><h2 class="pt-title-3" id="demo-link-title">Demo access link</h2></div>
+    <div class="pt-col">
+      {% if demo_token and demo_link and not demo_token.is_expired %}
+      <div class="pt-field">
+        <label class="pt-label" for="demo-link-input">Active link</label>
+        <div class="pt-input-row">
+          <input class="pt-input pt-mono" type="text" id="demo-link-input" readonly value="{{ demo_link }}">
+          <button type="button" class="pt-btn pt-btn--secondary" data-pt-copy="demo-link-input">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy</span><span class="pt-sr-only"> demo access link</span></button>
+        </div>
+      </div>
+      <dl class="pt-dl">
+        {% if demo_token.recipient %}<dt>{{ demo_token.get_destination_display }} access</dt><dd>{{ demo_token.recipient.username }}</dd>{% endif %}
+        <dt>Login link expires</dt><dd>{{ demo_token.expires_at|date:"M j, Y" }}</dd>
+        <dt>Days remaining</dt><dd>{% with days=demo_token.days_remaining %}{% if days <= 3 %}{% include "ui/badge.html" with tone="danger" label=days %}{% elif days <= 7 %}{% include "ui/badge.html" with tone="warning" label=days %}{% else %}<span class="pt-num">{{ days }}</span>{% endif %}{% endwith %}</dd>
+        <dt>Last opened</dt><dd>{% if demo_token.last_used_at %}{{ demo_token.last_used_at|date:"M j, Y" }}{% else %}{% include "ui/badge.html" with tone="warning" label="Not opened yet" %}{% endif %}</dd>
+        {% if demo_token.pages_visited %}<dt>Viewed</dt><dd>{{ demo_token.pages_visited|join:", " }}</dd>{% endif %}
+      </dl>
+      <form method="post" action="{% url 'ops_demo_token_extend' school.slug %}">
+        {% csrf_token %}
+        <button type="submit" class="pt-btn pt-btn--secondary">Extend login link 14 days</button>
+      </form>
+      {% elif demo_token and demo_token.is_expired %}
+      <div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<p>Last link expired {{ demo_token.expires_at|date:"M j, Y" }}. {% if demo_token.last_used_at %}Prospect opened it on {{ demo_token.last_used_at|date:"M j, Y" }}.{% else %}Never opened.{% endif %}</p></div>
+      {% else %}
+      <p class="pt-small">No demo link yet.</p>
       {% endif %}
-      <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:12px;">
-        {% if demo_token %}Generate New Link (14 days){% else %}Generate Demo Link{% endif %}
-      </button>
-    </form>
-  </div>
+
+      <form method="post" action="{% url 'ops_demo_token_generate' school.slug %}" class="pt-search">
+        {% csrf_token %}
+        {% if demo_destinations|length > 1 %}
+        <div class="pt-field">
+          <label class="pt-label" for="demo-destination">Open after login</label>
+          <select class="pt-select" id="demo-destination" name="destination">
+            {% for value, label in demo_destinations %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <button type="submit" class="pt-btn pt-btn--primary">{% if demo_token %}Generate new link (14 days){% else %}Generate demo link{% endif %}</button>
+      </form>
+    </div>
+  </section>
   {% endif %}
 
-  <!-- Audit log -->
-  <div class="dash-card" style="padding:24px;margin-bottom:24px;">
-    <h2 style="font-size:14px;font-weight:700;margin:0 0 14px;">Recent Changes</h2>
+  <section class="pt-card pt-card--flush" aria-labelledby="changes-title">
+    <div class="pt-card__header"><h2 class="pt-title-3" id="changes-title">Recent changes</h2></div>
     {% if recent_audit %}
-    <div style="overflow-x:auto;" role="region" aria-label="Recent school changes" tabindex="0">
-    <table class="dash-table">
-      <thead><tr><th>When</th><th>By</th><th>Action</th><th>Detail</th></tr></thead>
-      <tbody>
-        {% for log in recent_audit %}
-        <tr>
-          <td style="font-size:11px;color:var(--dash-muted);white-space:nowrap;">{{ log.created_at|date:"M j H:i" }}</td>
-          <td style="font-size:12px;">{{ log.actor.username }}</td>
-          <td style="font-size:12px;text-transform:capitalize;">{{ log.action }}</td>
-          <td style="font-size:12px;color:var(--dash-muted);">
-            {% if log.extra.name %}{{ log.extra.name }}{% endif %}
-            {% if log.extra.changes %}
-              {% for field, diff in log.extra.changes.items %}
-              <div>{{ field }}: <span style="color:#dc2626;">{{ diff.old|truncatechars:30 }}</span> → <span style="color:#059669;">{{ diff.new|truncatechars:30 }}</span></div>
-              {% endfor %}
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="pt-table-scroll" role="region" aria-labelledby="changes-title" tabindex="0">
+      <table class="pt-table">
+        <thead><tr><th scope="col">When</th><th scope="col">By</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+        <tbody>
+          {% for log in recent_audit %}
+          <tr>
+            <td class="pt-num">{{ log.created_at|date:"M j H:i" }}</td>
+            <td>{{ log.actor.username|default:"—" }}</td>
+            <td>{% include "ops/_audit_action.html" with entry=log %}</td>
+            <td class="pt-diff">
+              {% if log.extra.name %}{{ log.extra.name }}{% endif %}
+              {% for field, diff in log.extra.changes.items %}<div>{{ field }}: <del>{{ diff.old|truncatechars:30 }}</del> → <ins>{{ diff.new|truncatechars:30 }}</ins></div>{% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
     {% else %}
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">No changes recorded yet.</p>
+    <div class="pt-card__body"><p class="pt-small">No changes recorded yet.</p></div>
     {% endif %}
-  </div>
-
-</main>
-{% endblock %}
-
-{% block extra_js %}
-{{ block.super }}
-<script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script>
-<script>document.addEventListener('DOMContentLoaded', function () { window.lucide?.createIcons(); });</script>
+  </section>
+</div>
 {% endblock %}

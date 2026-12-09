@@ -227,7 +227,7 @@ def test_summary_and_operator_page(stock):
     s.client.force_login(admin)
     path=reverse("ops_school_detail",kwargs={"slug":s.school.slug})
     response=s.client.get(path)
-    assert response.status_code==200 and b"Booking Dashboard" in response.content
+    assert response.status_code==200 and b"Booking dashboard" in response.content
     form=response.context["booking_calendar"]["form"]
     response=s.client.post(path,{"action":"save_booking_calendar","calendar_enabled":"on","default_dashboard_view":"calendar", "edit_revision":form["edit_revision"].value()})
     assert response.status_code==302

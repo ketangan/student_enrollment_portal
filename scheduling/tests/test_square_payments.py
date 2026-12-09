@@ -275,7 +275,7 @@ def test_settings_save_validates_square_without_charging_and_protects_permission
     monkeypatch.setattr(square, "request", call)
     url = reverse("ops_school_detail", args=[school.slug])
     client.force_login(actor)
-    assert b"Booking Payments" in client.get(url).content
+    assert b"Booking payments" in client.get(url).content
     response = client.post(url, {"action": "save_booking_provider", "provider": "square", "expected_provider": "stripe"})
     assert response.status_code == 302 and response.url.endswith("#booking-payments")
     assert call.call_args.args == ("GET", "/locations/LTEST")

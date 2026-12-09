@@ -43,3 +43,23 @@ def test_different_dimensions_are_not_a_match(tmp_path):
     b = capture(tmp_path, 'b.png', 'Bob')
     Image.new('RGB', (150, 100), 'white').save(tmp_path / 'b.png')
     assert 'reason' in module.compare(tmp_path, a, b, 'diff.png')
+
+
+def test_taller_page_is_a_change_not_a_match(tmp_path):
+    a = capture(tmp_path, 'a.png', 'Alice')
+    b = capture(tmp_path, 'b.png', 'Alice')
+    image = Image.new('RGB', (200, 130), 'white')
+    image.paste(Image.open(tmp_path / 'b.png'), (0, 0))
+    image.save(tmp_path / 'b.png')
+    result = module.compare(tmp_path, a, b, 'diff.png')
+    assert result['sizes'] == {'before': [200, 100], 'after': [200, 130]}
+    assert result['changedPixels'] >= 200 * 30
+    assert Image.open(tmp_path / 'diff.png').size == (200, 130)
+
+
+def test_unmasked_capture_keeps_original_file(tmp_path):
+    a = capture(tmp_path, 'a.png', 'Alice')
+    a['masks'] = []
+    module.prepare(tmp_path, a)
+    assert a['image'] == 'a.png'
+    assert not (tmp_path / 'a-redacted.png').exists()

@@ -1,9 +1,10 @@
 from django import forms
 
-from core.forms_ops import _apply_dash_attrs
+from core.design_system.forms import PontoraFormRenderer
 
 
 class SchoolPricingForm(forms.Form):
+    default_renderer = PontoraFormRenderer
     label = forms.CharField(label="Agreement name", max_length=100)
     base_price_id = forms.CharField(label="Base subscription Price ID", max_length=255)
     included_locations = forms.IntegerField(min_value=1, max_value=999, initial=1)
@@ -11,10 +12,6 @@ class SchoolPricingForm(forms.Form):
     additional_locations = forms.IntegerField(label="Additional locations to bill", min_value=0, max_value=999, initial=0)
     expected_offer_id = forms.CharField(required=False, widget=forms.HiddenInput)
     verification = forms.CharField(required=False, widget=forms.HiddenInput)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        _apply_dash_attrs(self)
 
     def clean(self):
         cleaned = super().clean()

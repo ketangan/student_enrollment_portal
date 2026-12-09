@@ -1,152 +1,101 @@
 {% extends "ops/base.html" %}
-{% block page_title %}Email Clicks{% endblock %}
+{% load pontora %}
+{% block page_title %}Email clicks{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
-    <div>
-      <h1 style="font-size:20px;font-weight:700;margin:0 0 4px;">Email Clicks</h1>
-      <p style="font-size:13px;color:var(--dash-muted);margin:0;">
-        {{ total_count }} matching row{{ total_count|pluralize }} from {{ source_tab }}
-        {% if sheet_total_count != total_count %} · {{ sheet_total_count }} total{% endif %}
-      </p>
-    </div>
-    <a href="{% url 'ops_audit_clicks' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}"
-       class="dash-action-btn dash-action-btn--secondary"
-       style="height:36px;padding:0 14px;display:flex;align-items:center;">Refresh</a>
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Email clicks</h1>
+    <p class="pt-page-header__sub">{{ total_count }} matching row{{ total_count|pluralize }} from {{ source_tab }}{% if sheet_total_count != total_count %} · {{ sheet_total_count }} total{% endif %}</p>
   </div>
-
-  <div style="display:flex;gap:8px;margin-bottom:16px;">
-    <a href="{% url 'ops_audit_log' %}" class="dash-action-btn dash-action-btn--secondary" style="height:32px;padding:0 14px;display:flex;align-items:center;">Internal Audit</a>
-    <a href="{% url 'ops_audit_clicks' %}" class="dash-action-btn" style="height:32px;padding:0 14px;display:flex;align-items:center;">Email Clicks</a>
+  <div class="pt-btn-group">
+    <a class="pt-btn pt-btn--secondary" href="{% url 'ops_audit_clicks' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}">Refresh</a>
   </div>
+</div>
+
+<div class="pt-stack">
+  {% include "ops/_audit_tabs.html" with current="clicks" %}
 
   {% if error %}
-  <div class="dash-card" style="padding:14px 18px;margin-bottom:20px;border-left:4px solid #dc2626;">
-    <div style="font-size:13px;font-weight:700;color:#991b1b;margin-bottom:4px;">Click log unavailable</div>
-    <div style="font-size:12px;color:var(--dash-muted);">{{ error }}</div>
-  </div>
+  <div class="pt-alert pt-alert--danger" role="alert">{% pt_icon "circle-alert" %}<div><p class="pt-alert__title">Click log unavailable</p><p>{{ error }}</p></div></div>
   {% endif %}
 
-  <div class="dash-card" style="padding:16px 20px;margin-bottom:20px;">
-    <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
-      <div style="flex:1;min-width:220px;">
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">Search</label>
-        <input type="text" name="q" value="{{ q }}" placeholder="school, website, path, campaign..."
-               class="dash-input" style="width:100%;">
+  <div class="pt-card pt-col">
+    <form method="get" class="pt-filters" role="search" aria-label="Filter email clicks">
+      <div class="pt-field">
+        <label class="pt-label" for="clicks-q">Search</label>
+        <input class="pt-input" type="search" id="clicks-q" name="q" value="{{ q }}" placeholder="School, website, path or campaign">
       </div>
-      <div style="min-width:140px;">
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">Gesture</label>
-        <select name="gesture" class="dash-input">
+      <div class="pt-field">
+        <label class="pt-label" for="clicks-gesture">Gesture</label>
+        <select class="pt-select" id="clicks-gesture" name="gesture">
           <option value="">All gestures</option>
-          {% for gesture in gesture_choices %}
-          <option value="{{ gesture }}" {% if gesture_filter == gesture %}selected{% endif %}>{{ gesture }}</option>
-          {% endfor %}
+          {% for gesture in gesture_choices %}<option value="{{ gesture }}" {% if gesture_filter == gesture %}selected{% endif %}>{{ gesture }}</option>{% endfor %}
         </select>
       </div>
-      <div style="min-width:110px;">
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">Rows</label>
-        <select name="limit" class="dash-input">
-          {% for option in limit_options %}
-          <option value="{{ option }}" {% if limit == option %}selected{% endif %}>{{ option }}</option>
-          {% endfor %}
+      <div class="pt-field">
+        <label class="pt-label" for="clicks-limit">Rows</label>
+        <select class="pt-select" id="clicks-limit" name="limit">
+          {% for option in limit_options %}<option value="{{ option }}" {% if limit == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
         </select>
       </div>
-      <div style="display:flex;gap:8px;">
-        <button type="submit" class="dash-action-btn" style="height:36px;padding:0 16px;">Filter</button>
-        {% if q or gesture_filter %}
-        <a href="{% url 'ops_audit_clicks' %}" class="dash-action-btn dash-action-btn--secondary" style="height:36px;padding:0 14px;display:flex;align-items:center;">Clear</a>
-        {% endif %}
+      <div class="pt-btn-group">
+        <button type="submit" class="pt-btn pt-btn--secondary">{% pt_icon "filter" %}Filter</button>
+        {% if q or gesture_filter %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_audit_clicks' %}">Clear filters</a>{% endif %}
       </div>
     </form>
-    <div style="margin-top:10px;font-size:11px;color:var(--dash-muted);">
-      Last loaded {{ loaded_at }}. Refresh pulls the latest values from Google Sheets.
-    </div>
+    <p class="pt-help">Last loaded {{ loaded_at }}. Refresh pulls the latest values from Google Sheets.</p>
   </div>
 
-  <div class="dash-card" style="padding:0;overflow:hidden;">
-    {% if rows %}
-    <form method="post"
-          action="{% url 'ops_audit_clicks_delete' %}"
-          onsubmit="return confirm('Delete the selected click rows from the raw Google Sheet? This cannot be undone from the ops portal.');">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <div style="padding:12px 20px;border-bottom:1px solid var(--dash-border);display:flex;justify-content:space-between;align-items:center;gap:12px;">
-        <label style="font-size:12px;color:var(--dash-muted);display:flex;align-items:center;gap:8px;">
-          <input type="checkbox" id="select-all-clicks">
-          Select visible rows
-        </label>
-        <button type="submit" class="dash-action-btn dash-action-btn--danger" style="height:32px;padding:0 12px;">
-          Delete selected
-        </button>
-      </div>
-    <div style="overflow-x:auto;">
-      <table class="dash-table" style="margin:0;">
+  {% if rows %}
+  <form method="post" action="{% url 'ops_audit_clicks_delete' %}" class="pt-card pt-card--flush" id="clicks-delete-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="pt-card__header">
+      <label class="pt-check"><input type="checkbox" id="select-all-clicks"><span>Select visible rows</span></label>
+      <button type="button" class="pt-btn pt-btn--danger-secondary pt-btn--sm" data-pt-dialog-open="confirm-delete-clicks">{% pt_icon "trash-2" "sm" %}Delete selected</button>
+    </div>
+    <div class="pt-table-scroll" role="region" aria-label="Email click rows" tabindex="0">
+      <table class="pt-table">
         <thead>
           <tr>
-            <th style="padding-left:20px;width:44px;"></th>
-            <th style="width:170px;">Pacific Time</th>
-            <th style="width:220px;">School</th>
-            <th style="width:260px;">Website</th>
-            <th style="width:220px;">Path</th>
-            <th style="width:100px;">Gesture</th>
-            <th style="width:160px;">Campaign</th>
-            <th style="width:90px;">Kind</th>
+            <th scope="col"><span class="pt-sr-only">Select</span></th><th scope="col">Pacific time</th><th scope="col">School</th><th scope="col">Website</th>
+            <th scope="col">Path</th><th scope="col">Gesture</th><th scope="col">Campaign</th><th scope="col">Kind</th>
           </tr>
         </thead>
         <tbody>
           {% for row in rows %}
           <tr>
-            <td style="padding-left:20px;">
+            <td>
               {% if row.delete_token %}
-              <input type="checkbox" class="click-row-checkbox" name="delete_rows" value="{{ row.delete_token }}"
-                     aria-label="Select click row {{ row.raw_sheet_row }}">
+              <label class="pt-check pt-check--box"><input type="checkbox" class="click-row-checkbox" name="delete_rows" value="{{ row.delete_token }}"><span class="pt-sr-only">Select click row {{ row.raw_sheet_row }}</span></label>
               {% else %}
-              <span title="This view row could not be matched to a raw Click_Log row." style="color:var(--dash-muted);">—</span>
+              <span title="This view row could not be matched to a raw Click_Log row.">—<span class="pt-sr-only"> Not matched to a raw Click_Log row</span></span>
               {% endif %}
             </td>
-            <td style="font-size:11px;color:var(--dash-muted);white-space:nowrap;" title="{{ row.timestamp_raw }}">
-              {{ row.timestamp_pacific|default:"—" }}
-            </td>
-            <td style="font-size:12px;">
-              <div style="font-weight:600;">{{ row.school_name|default:"—" }}</div>
-              {% if row.lead_id %}
-              <div style="font-size:10px;color:var(--dash-muted);font-family:monospace;margin-top:2px;">{{ row.lead_id }}</div>
-              {% endif %}
-            </td>
-            <td style="font-size:12px;max-width:260px;word-break:break-word;">
-              {% if row.website %}
-              <a href="{{ row.website }}" target="_blank" rel="noopener">{{ row.website }}</a>
-              {% else %}
-              —
-              {% endif %}
-            </td>
-            <td style="font-size:11px;max-width:220px;word-break:break-all;font-family:monospace;">{{ row.path|default:"—" }}</td>
-            <td style="font-size:11px;font-weight:700;color:#4f46e5;">{{ row.gesture_type|default:"—" }}</td>
-            <td style="font-size:11px;">
-              <div>{{ row.utm_campaign|default:"—" }}</div>
-              {% if row.utm_source or row.utm_medium %}
-              <div style="color:var(--dash-muted);margin-top:2px;">
-                {{ row.utm_source }}{% if row.utm_source and row.utm_medium %} / {% endif %}{{ row.utm_medium }}
-              </div>
-              {% endif %}
-            </td>
-            <td style="font-size:11px;color:var(--dash-muted);">{{ row.tracking_kind|default:"—" }}</td>
+            <td class="pt-num" title="{{ row.timestamp_raw }}">{{ row.timestamp_pacific|default:"—" }}</td>
+            <th scope="row">{{ row.school_name|default:"—" }}{% if row.lead_id %}<span class="pt-cell-sub pt-mono">{{ row.lead_id }}</span>{% endif %}</th>
+            <td>{% if row.website %}<a class="pt-link" href="{{ row.website }}" target="_blank" rel="noopener">{{ row.website }}</a>{% else %}—{% endif %}</td>
+            <td class="pt-mono">{{ row.path|default:"—" }}</td>
+            <td>{% if row.gesture_type %}{% include "ui/badge.html" with label=row.gesture_type %}{% else %}—{% endif %}</td>
+            <td>{{ row.utm_campaign|default:"—" }}{% if row.utm_source or row.utm_medium %}<span class="pt-cell-sub">{{ row.utm_source }}{% if row.utm_source and row.utm_medium %} / {% endif %}{{ row.utm_medium }}</span>{% endif %}</td>
+            <td>{{ row.tracking_kind|default:"—" }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    </form>
-    {% else %}
-    <div style="padding:32px 24px;text-align:center;color:var(--dash-muted);font-size:13px;">
-      {% if error %}Fix the Google Sheets configuration above, then refresh.{% else %}No email click rows match your filters.{% endif %}
-    </div>
-    {% endif %}
-  </div>
-
-</main>
+  </form>
+  {% pt_dialog "confirm-delete-clicks" title="Delete the selected click rows?" danger=True %}
+    <p>They are removed from the raw Google Sheet. This cannot be undone from the ops portal.</p>
+  {% pt_dialog_footer %}
+    <button class="pt-btn pt-btn--secondary" type="button" data-pt-dialog-close autofocus>Keep rows</button>
+    <button class="pt-btn pt-btn--danger" type="submit" form="clicks-delete-form">Delete rows</button>
+  {% endpt_dialog %}
+  {% else %}
+  <div class="pt-card"><div class="pt-empty">{% pt_icon "search" %}<p>{% if error %}Fix the Google Sheets configuration above, then refresh.{% else %}No email click rows match your filters.{% endif %}</p></div></div>
+  {% endif %}
+</div>
 {% endblock %}
 
 {% block extra_js %}

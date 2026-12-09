@@ -53,6 +53,7 @@
   --pt-event-trial: #0f766e;
   --pt-overlay: #00000066;
   --pt-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --pt-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --pt-font-text: var(--pt-font-ui);
   --pt-space-1: 4px;
   --pt-space-2: 8px;

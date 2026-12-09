@@ -1,284 +1,138 @@
 {% extends "ops/base.html" %}
-{% block page_title %}Audit Log{% endblock %}
+{% load pontora %}
+{% block page_title %}Audit log{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
-    <div>
-      <h1 style="font-size:20px;font-weight:700;margin:0 0 4px;">Audit Log</h1>
-      <p style="font-size:13px;color:var(--dash-muted);margin:0;">
-        {{ total_count }} entr{{ total_count|pluralize:"y,ies" }} total
-      </p>
-    </div>
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Audit log</h1>
+    <p class="pt-page-header__sub">{{ total_count }} entr{{ total_count|pluralize:"y,ies" }} total</p>
   </div>
+</div>
 
-  <div style="display:flex;gap:8px;margin-bottom:16px;">
-    <a href="{% url 'ops_audit_log' %}" class="dash-action-btn" style="height:32px;padding:0 14px;display:flex;align-items:center;">Internal Audit</a>
-    <a href="{% url 'ops_audit_clicks' %}" class="dash-action-btn dash-action-btn--secondary" style="height:32px;padding:0 14px;display:flex;align-items:center;">Email Clicks</a>
-  </div>
+<div class="pt-stack">
+  {% include "ops/_audit_tabs.html" with current="audit" %}
 
-  <!-- Filters -->
-  <div class="dash-card" style="padding:16px 20px;margin-bottom:20px;">
-    <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
-      <div style="flex:1;min-width:160px;">
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">Search</label>
-        <input type="text" name="q" value="{{ search_q }}" placeholder="object, actor, path…"
-               class="dash-input" style="width:100%;">
+  <div class="pt-card pt-col">
+    <form method="get" class="pt-filters" role="search" aria-label="Filter audit log">
+      <div class="pt-field">
+        <label class="pt-label" for="audit-q">Search</label>
+        <input class="pt-input" type="search" id="audit-q" name="q" value="{{ search_q }}" placeholder="Object, actor or path">
       </div>
-      <div style="min-width:130px;">
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">Actor</label>
-        <select name="actor" class="dash-input">
+      <div class="pt-field">
+        <label class="pt-label" for="audit-actor">Actor</label>
+        <select class="pt-select" id="audit-actor" name="actor">
           <option value="">All actors</option>
-          {% for u in actor_choices %}
-          <option value="{{ u }}" {% if actor_filter == u %}selected{% endif %}>{{ u }}</option>
-          {% endfor %}
+          {% for u in actor_choices %}<option value="{{ u }}" {% if actor_filter == u %}selected{% endif %}>{{ u }}</option>{% endfor %}
         </select>
       </div>
-      <div style="min-width:120px;">
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">Action</label>
-        <select name="action" class="dash-input">
+      <div class="pt-field">
+        <label class="pt-label" for="audit-action">Action</label>
+        <select class="pt-select" id="audit-action" name="action">
           <option value="">All actions</option>
-          {% for val, label in action_choices %}
-          <option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
+          {% for val, label in action_choices %}<option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </div>
-      <div style="min-width:140px;">
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">Resource</label>
-        <input type="text" name="model" value="{{ model_filter }}" placeholder="e.g. core.submission"
-               class="dash-input">
+      <div class="pt-field">
+        <label class="pt-label" for="audit-model">Resource</label>
+        <input class="pt-input" type="text" id="audit-model" name="model" value="{{ model_filter }}" placeholder="e.g. core.submission">
       </div>
-      <div>
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">From</label>
-        <input type="date" name="date_from" value="{{ date_from }}" class="dash-input">
+      <div class="pt-field">
+        <label class="pt-label" for="audit-from">From</label>
+        <input class="pt-input" type="date" id="audit-from" name="date_from" value="{{ date_from }}">
       </div>
-      <div>
-        <label style="display:block;font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:4px;">To</label>
-        <input type="date" name="date_to" value="{{ date_to }}" class="dash-input">
+      <div class="pt-field">
+        <label class="pt-label" for="audit-to">To</label>
+        <input class="pt-input" type="date" id="audit-to" name="date_to" value="{{ date_to }}">
       </div>
-      <div style="display:flex;gap:8px;">
-        <button type="submit" class="dash-action-btn" style="height:36px;padding:0 16px;">Filter</button>
-        {% if actor_filter or action_filter or model_filter or date_from or date_to or search_q %}
-        <a href="{% url 'ops_audit_log' %}" class="dash-action-btn dash-action-btn--secondary" style="height:36px;padding:0 14px;display:flex;align-items:center;">Clear</a>
-        {% endif %}
+      {% if hide_page_views %}<input type="hidden" name="hide_page_views" value="1">{% endif %}
+      <div class="pt-btn-group">
+        <button type="submit" class="pt-btn pt-btn--secondary">{% pt_icon "filter" %}Filter</button>
+        {% if actor_filter or action_filter or model_filter or date_from or date_to or search_q or hide_page_views %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_audit_log' %}">Clear filters</a>{% endif %}
       </div>
     </form>
-    <!-- Quick filters -->
-    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
-      <span style="font-size:11px;color:var(--dash-muted);line-height:26px;">Quick:</span>
-      <a href="?q=page_view" class="dash-action-btn dash-action-btn--secondary"
-         style="font-size:11px;padding:2px 10px;height:26px;display:flex;align-items:center;">Page views only</a>
-      <a href="{% url 'ops_audit_log' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}&{% else %}?{% endif %}hide_page_views=1"
-         class="dash-action-btn dash-action-btn--secondary"
-         style="font-size:11px;padding:2px 10px;height:26px;display:flex;align-items:center;">
-        {% if hide_page_views %}✓ {% endif %}Hide page views
-      </a>
-      <a href="?action=action" class="dash-action-btn dash-action-btn--secondary"
-         style="font-size:11px;padding:2px 10px;height:26px;display:flex;align-items:center;">Actions only</a>
-      <a href="?action=change" class="dash-action-btn dash-action-btn--secondary"
-         style="font-size:11px;padding:2px 10px;height:26px;display:flex;align-items:center;">Edits only</a>
+    <div class="pt-row" role="group" aria-labelledby="quick-filters-label">
+      <span class="pt-small" id="quick-filters-label">Quick filters</span>
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?q=page_view">Page views only</a>
+      {% if hide_page_views %}
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring hide_page_views=None page=None %}" aria-current="true">{% pt_icon "check" "sm" %}Hide page views</a>
+      {% else %}
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring hide_page_views=1 page=None %}">Hide page views</a>
+      {% endif %}
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?action=action">Actions only</a>
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?action=change">Edits only</a>
     </div>
   </div>
 
-  <!-- Table -->
-  <div class="dash-card" style="padding:0;overflow:hidden;">
-    {% if page_obj.object_list %}
-    <div style="overflow-x:auto;">
-      <table class="dash-table" style="margin:0;" id="audit-table">
-        <thead>
-          <tr>
-            <th style="padding-left:20px;width:140px;">When</th>
-            <th style="width:110px;">Actor</th>
-            <th style="width:70px;">Action</th>
-            <th style="width:110px;">Resource</th>
-            <th style="width:200px;">Object</th>
-            <th>What happened</th>
-            <th style="width:110px;">IP</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for entry in page_obj %}
-          {# Main row #}
-          <tr class="audit-main-row" data-pk="{{ entry.pk }}" style="cursor:pointer;" title="Click to expand">
-            <td style="padding-left:20px;font-size:11px;color:var(--dash-muted);white-space:nowrap;">
-              {{ entry.created_at|date:"M j, Y H:i:s" }}
-            </td>
-            <td style="font-size:12px;font-weight:600;">
-              {{ entry.actor.username|default:"—" }}
-            </td>
-            <td>
-              <span style="font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.03em;
-                {% if entry.action == 'add' %}color:#059669;
-                {% elif entry.action == 'delete' %}color:#dc2626;
-                {% elif entry.action == 'change' %}color:#d97706;
-                {% else %}color:#6366f1;{% endif %}">
-                {{ entry.get_action_display }}
-              </span>
-            </td>
-            <td style="font-size:11px;color:var(--dash-muted);">
-              {{ entry.human_model_label }}
-            </td>
-            <td style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
-                title="{{ entry.object_repr }}">
-              {{ entry.object_repr|default:"—"|truncatechars:45 }}
-            </td>
-            <td style="font-size:12px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-              {{ entry.human_summary }}
-            </td>
-            <td style="font-size:11px;color:var(--dash-muted);font-family:monospace;">
-              {{ entry.ip_address|default:"—" }}
-            </td>
-          </tr>
-          {# Expandable detail row — hidden by default #}
-          <tr class="audit-detail-row" id="detail-{{ entry.pk }}" style="display:none;background:#f8f9fc;">
-            <td colspan="7" style="padding:12px 20px 16px 36px;border-bottom:2px solid var(--dash-border);">
-              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;">
-
-                {# Event context #}
-                {% if entry.extra %}
-                <div>
-                  <div style="font-size:10px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Context</div>
-                  <table style="font-size:11px;border-collapse:collapse;width:100%;">
-                    {% for k, v in entry.extra.items %}
-                    {% if k != 'name' and v %}
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;vertical-align:top;font-weight:500;">{{ k }}</td>
-                      <td style="padding:2px 0;word-break:break-word;max-width:260px;">
-                        {% if v|length > 200 %}
-                          <span title="{{ v }}">{{ v|truncatechars:200 }}</span>
-                        {% else %}
-                          {{ v }}
-                        {% endif %}
-                      </td>
-                    </tr>
-                    {% endif %}
-                    {% endfor %}
-                  </table>
-                </div>
-                {% endif %}
-
-                {# Field-level diffs from extra.changed (lead_update style) #}
-                {% if entry.extra.changed %}
-                <div>
-                  <div style="font-size:10px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Fields changed</div>
-                  <table style="font-size:11px;border-collapse:collapse;width:100%;">
-                    {% for c in entry.extra.changed %}
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;vertical-align:top;font-weight:500;">{{ c.field }}</td>
-                      <td style="padding:2px 0;word-break:break-word;">
-                        {% if c.from %}
-                          <span style="color:#dc2626;text-decoration:line-through;margin-right:4px;">{{ c.from }}</span>
-                        {% else %}
-                          <span style="color:var(--dash-muted);margin-right:4px;">(empty)</span>
-                        {% endif %}
-                        →
-                        <span style="color:#059669;margin-left:4px;">{{ c.to|default:"(empty)" }}</span>
-                      </td>
-                    </tr>
-                    {% endfor %}
-                  </table>
-                </div>
-                {% endif %}
-
-                {# Model-level changes (change action) #}
-                {% if entry.changes %}
-                <div>
-                  <div style="font-size:10px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Fields changed</div>
-                  <table style="font-size:11px;border-collapse:collapse;width:100%;">
-                    {% for field, diff in entry.changes.items %}
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;vertical-align:top;font-weight:500;">{{ field }}</td>
-                      <td style="padding:2px 0;word-break:break-word;">
-                        {% if diff.from %}
-                          <span style="color:#dc2626;text-decoration:line-through;margin-right:4px;">{{ diff.from }}</span>
-                        {% else %}
-                          <span style="color:var(--dash-muted);margin-right:4px;">(empty)</span>
-                        {% endif %}
-                        →
-                        <span style="color:#059669;margin-left:4px;">{{ diff.to|default:"(empty)" }}</span>
-                      </td>
-                    </tr>
-                    {% endfor %}
-                  </table>
-                </div>
-                {% endif %}
-
-                {# Request metadata #}
-                <div>
-                  <div style="font-size:10px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Request</div>
-                  <table style="font-size:11px;border-collapse:collapse;width:100%;">
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;font-weight:500;">Time</td>
-                      <td>{{ entry.created_at|date:"N j, Y, g:i:s a" }}</td>
-                    </tr>
-                    {% if entry.path %}
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;font-weight:500;">Path</td>
-                      <td style="word-break:break-all;font-family:monospace;font-size:10px;">{{ entry.path }}</td>
-                    </tr>
-                    {% endif %}
-                    {% if entry.ip_address %}
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;font-weight:500;">IP</td>
-                      <td style="font-family:monospace;">{{ entry.ip_address }}</td>
-                    </tr>
-                    {% endif %}
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;font-weight:500;">Object ID</td>
-                      <td style="font-family:monospace;">{{ entry.object_id|default:"—" }}</td>
-                    </tr>
-                    <tr>
-                      <td style="padding:2px 10px 2px 0;color:var(--dash-muted);white-space:nowrap;font-weight:500;">Model</td>
-                      <td style="font-family:monospace;font-size:10px;">{{ entry.model_label }}</td>
-                    </tr>
-                  </table>
-                </div>
-
+  {% if page_obj.object_list %}
+  <div class="pt-table-wrap" role="region" aria-label="Audit entries" tabindex="0">
+    <table class="pt-table" id="audit-table">
+      <thead>
+        <tr>
+          <th scope="col"><span class="pt-sr-only">Details</span></th>
+          <th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Resource</th>
+          <th scope="col">Object</th><th scope="col">What happened</th><th scope="col">IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in page_obj %}
+        <tr>
+          <td><button type="button" class="pt-icon-btn" data-pt-toggle="detail-{{ entry.pk }}" aria-controls="detail-{{ entry.pk }}" aria-expanded="false" aria-label="Details for {{ entry.created_at|date:'M j, Y H:i:s' }} {{ entry.get_action_display }}">{% pt_icon "chevron-down" "sm" %}</button></td>
+          <td class="pt-num">{{ entry.created_at|date:"M j, Y H:i:s" }}</td>
+          <td>{{ entry.actor.username|default:"—" }}</td>
+          <td>{% include "ops/_audit_action.html" %}</td>
+          <td>{{ entry.human_model_label }}</td>
+          <td title="{{ entry.object_repr }}">{{ entry.object_repr|default:"—"|truncatechars:45 }}</td>
+          <td>{{ entry.human_summary|truncatechars:90 }}</td>
+          <td class="pt-mono">{{ entry.ip_address|default:"—" }}</td>
+        </tr>
+        <tr class="pt-collapsible" id="detail-{{ entry.pk }}">
+          <td colspan="8">
+            <div class="pt-columns">
+              {% if entry.extra %}
+              <div>
+                <h3 class="pt-overline pt-eyebrow">Context</h3>
+                <dl class="pt-dl">
+                  {% for k, v in entry.extra.items %}{% if k != 'name' and v %}<dt>{{ k }}</dt><dd>{% if v|length > 200 %}<span title="{{ v }}">{{ v|truncatechars:200 }}</span>{% else %}{{ v }}{% endif %}</dd>{% endif %}{% endfor %}
+                </dl>
               </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Pagination -->
-    {% if page_obj.has_other_pages %}
-    <div style="padding:14px 20px;border-top:1px solid var(--dash-border);display:flex;gap:8px;align-items:center;font-size:13px;">
-      {% if page_obj.has_previous %}
-      <a href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if actor_filter %}actor={{ actor_filter }}&{% endif %}{% if action_filter %}action={{ action_filter }}&{% endif %}{% if model_filter %}model={{ model_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}{% if hide_page_views %}hide_page_views=1&{% endif %}page={{ page_obj.previous_page_number }}"
-         class="dash-action-btn dash-action-btn--secondary" style="font-size:12px;padding:4px 12px;">← Prev</a>
-      {% endif %}
-      <span style="color:var(--dash-muted);">
-        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-      </span>
-      {% if page_obj.has_next %}
-      <a href="?{% if search_q %}q={{ search_q }}&{% endif %}{% if actor_filter %}actor={{ actor_filter }}&{% endif %}{% if action_filter %}action={{ action_filter }}&{% endif %}{% if model_filter %}model={{ model_filter }}&{% endif %}{% if date_from %}date_from={{ date_from }}&{% endif %}{% if date_to %}date_to={{ date_to }}&{% endif %}{% if hide_page_views %}hide_page_views=1&{% endif %}page={{ page_obj.next_page_number }}"
-         class="dash-action-btn dash-action-btn--secondary" style="font-size:12px;padding:4px 12px;">Next →</a>
-      {% endif %}
-    </div>
-    {% endif %}
-
-    {% else %}
-    <div style="padding:32px 24px;text-align:center;color:var(--dash-muted);font-size:13px;">
-      No audit log entries match your filters.
-    </div>
-    {% endif %}
+              {% endif %}
+              {% if entry.extra.changed %}
+              <div>
+                <h3 class="pt-overline pt-eyebrow">Fields changed</h3>
+                <dl class="pt-dl pt-diff">
+                  {% for c in entry.extra.changed %}<dt>{{ c.field }}</dt><dd>{% if c.from %}<del>{{ c.from }}</del>{% else %}(empty){% endif %} → <ins>{{ c.to|default:"(empty)" }}</ins></dd>{% endfor %}
+                </dl>
+              </div>
+              {% endif %}
+              {% if entry.changes %}
+              <div>
+                <h3 class="pt-overline pt-eyebrow">Fields changed</h3>
+                <dl class="pt-dl pt-diff">
+                  {% for field, diff in entry.changes.items %}<dt>{{ field }}</dt><dd>{% if diff.from %}<del>{{ diff.from }}</del>{% else %}(empty){% endif %} → <ins>{{ diff.to|default:"(empty)" }}</ins></dd>{% endfor %}
+                </dl>
+              </div>
+              {% endif %}
+              <div>
+                <h3 class="pt-overline pt-eyebrow">Request</h3>
+                <dl class="pt-dl">
+                  <dt>Time</dt><dd>{{ entry.created_at|date:"N j, Y, g:i:s a" }}</dd>
+                  {% if entry.path %}<dt>Path</dt><dd class="pt-mono">{{ entry.path }}</dd>{% endif %}
+                  {% if entry.ip_address %}<dt>IP</dt><dd class="pt-mono">{{ entry.ip_address }}</dd>{% endif %}
+                  <dt>Object ID</dt><dd class="pt-mono">{{ entry.object_id|default:"—" }}</dd>
+                  <dt>Model</dt><dd class="pt-mono">{{ entry.model_label }}</dd>
+                </dl>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
-
-</main>
-
-<script>
-document.querySelectorAll('.audit-main-row').forEach(function(row) {
-  row.addEventListener('click', function() {
-    var pk = this.dataset.pk;
-    var detail = document.getElementById('detail-' + pk);
-    if (!detail) return;
-    var isOpen = detail.style.display !== 'none';
-    detail.style.display = isOpen ? 'none' : 'table-row';
-    this.style.background = isOpen ? '' : '#f0f3ff';
-  });
-});
-</script>
+  {% include "ops/_pagination.html" %}
+  {% else %}
+  <div class="pt-card"><div class="pt-empty">{% pt_icon "search" %}<h2 class="pt-title-3">No matching entries</h2><p>No audit log entries match your filters.</p></div></div>
+  {% endif %}
+</div>
 {% endblock %}

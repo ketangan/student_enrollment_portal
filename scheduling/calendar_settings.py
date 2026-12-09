@@ -7,6 +7,8 @@ from django.forms.models import model_to_dict
 from django.http import Http404
 from django.shortcuts import redirect
 
+from core.design_system.forms import PontoraFormRenderer
+
 from .capabilities import has_capability
 from .editing import protect_edit
 from .features import operator_profile
@@ -15,11 +17,12 @@ from .setup import _audit
 
 
 class CalendarSettingsForm(forms.ModelForm):
+    default_renderer = PontoraFormRenderer  # rendered on the Ops school page
+
     class Meta:
         model = SchedulingProfile
         fields = ["calendar_enabled", "default_dashboard_view"]
         labels = {"calendar_enabled": "Enable booking calendar", "default_dashboard_view": "Default dashboard view"}
-        widgets = {"default_dashboard_view": forms.Select(attrs={"class": "dash-select"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

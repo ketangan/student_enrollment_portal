@@ -173,14 +173,6 @@
       "dataDependent": true
     },
     {
-      "id": "design-system",
-      "title": "Ops design-system gallery",
-      "path": "/ops/design-system/",
-      "role": "operator",
-      "state": "component gallery with form errors; dialogs closed",
-      "pending": "New local-only screen: local capture done; demo comparison pending until deployed."
-    },
-    {
       "id": "enrollment-request-submissions",
       "title": "Enrollment Request Demo / Shared admin actions",
       "path": "/schools/enrollment-request-demo/admin/submissions/",
@@ -234,6 +226,409 @@
       "role": "operator",
       "state": "scheduling disabled",
       "pending": "Hosted scheduling must not be toggled. Separate local configuration verification remains pending."
+    },
+    {
+      "id": "ops-dashboard",
+      "title": "Ops / Dashboard",
+      "path": "/ops/",
+      "role": "operator",
+      "state": "populated: trial expiring in 5 days, expired trial, recent schools and activity",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-dashboard-user-menu",
+      "title": "Ops / Account menu",
+      "path": "/ops/",
+      "role": "operator",
+      "state": "account menu open",
+      "fixture": "ops",
+      "actions": [
+        {
+          "click": "#user-menu-btn"
+        }
+      ]
+    },
+    {
+      "id": "ops-dashboard-mobile-nav",
+      "title": "Ops / Phone navigation",
+      "path": "/ops/",
+      "role": "operator",
+      "state": "phone navigation open",
+      "fixture": "ops",
+      "actions": [
+        {
+          "click": "#mobile-nav-btn"
+        }
+      ],
+      "viewports": [
+        "phone"
+      ]
+    },
+    {
+      "id": "ops-mocks",
+      "title": "Ops / Website mocks",
+      "path": "/ops/mocks/",
+      "role": "operator",
+      "state": "template sources listed",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-mock-template",
+      "title": "Ops / Mock template source",
+      "path": "/ops/mocks/templates/mock-page-generator/",
+      "role": "operator",
+      "state": "source loaded (GitHub stubbed)",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-mock-template-error",
+      "title": "Ops / Mock template source error",
+      "path": "/ops/mocks/templates/mock-page-generator/",
+      "role": "operator",
+      "state": "GitHub unavailable message",
+      "fixture": "ops",
+      "fixtureState": [
+        "mock-source-error"
+      ]
+    },
+    {
+      "id": "ops-schools",
+      "title": "Ops / Schools",
+      "path": "/ops/schools/",
+      "role": "operator",
+      "state": "six schools: customer, demo, trials (active, expired, awaiting activation), inactive",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-schools-empty",
+      "title": "Ops / Schools no results",
+      "path": "/ops/schools/?q=no-such-school",
+      "role": "operator",
+      "state": "search with no results",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-create",
+      "title": "Ops / Create school",
+      "path": "/ops/schools/new/",
+      "role": "operator",
+      "state": "blank form",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-create-errors",
+      "title": "Ops / Create school errors",
+      "path": "/ops/schools/new/",
+      "role": "operator",
+      "state": "server-side required-field errors",
+      "fixture": "ops",
+      "actions": [
+        {
+          "submitInvalid": "button[type=\"submit\"]:has-text(\"Create\")"
+        }
+      ]
+    },
+    {
+      "id": "ops-school-customer",
+      "title": "Ops / Customer school",
+      "path": "/ops/schools/{customer}/",
+      "role": "operator",
+      "state": "production customer: subscription, booking settings, members, checklist, audit",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-remove-member",
+      "title": "Ops / Remove school admin dialog",
+      "path": "/ops/schools/{customer}/",
+      "role": "operator",
+      "state": "confirm dialog for removing a school admin",
+      "fixture": "ops",
+      "actions": [
+        {
+          "click": "section[aria-labelledby=\"admins-title\"] [data-pt-dialog-open]"
+        }
+      ]
+    },
+    {
+      "id": "ops-school-demo",
+      "title": "Ops / Demo school",
+      "path": "/ops/schools/{demo}/",
+      "role": "operator",
+      "state": "demo with active demo link, recipient and visited pages",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-pending-trial",
+      "title": "Ops / School awaiting trial start",
+      "path": "/ops/schools/{pending_trial}/",
+      "role": "operator",
+      "state": "customer trial waiting for the written go-live notice",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-convert",
+      "title": "Ops / Convert demo",
+      "path": "/ops/schools/{demo}/convert/",
+      "role": "operator",
+      "state": "conversion form",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-convert-errors",
+      "title": "Ops / Convert demo errors",
+      "path": "/ops/schools/{demo}/convert/",
+      "role": "operator",
+      "state": "missing admin email error",
+      "fixture": "ops",
+      "actions": [
+        {
+          "submitInvalid": "button[type=\"submit\"]:has-text(\"Convert to customer\")"
+        }
+      ]
+    },
+    {
+      "id": "ops-trial-start",
+      "title": "Ops / Start customer trial",
+      "path": "/ops/schools/{pending_trial}/trial/start/",
+      "role": "operator",
+      "state": "notice form",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-trial-start-errors",
+      "title": "Ops / Start customer trial errors",
+      "path": "/ops/schools/{pending_trial}/trial/start/",
+      "role": "operator",
+      "state": "required-field errors",
+      "fixture": "ops",
+      "actions": [
+        {
+          "submitInvalid": "button[type=\"submit\"]:has-text(\"-day trial\")"
+        }
+      ]
+    },
+    {
+      "id": "ops-users",
+      "title": "Ops / Users",
+      "path": "/ops/users/",
+      "role": "operator",
+      "state": "superuser, staff, school admins and an inactive user",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-user-create",
+      "title": "Ops / Create user",
+      "path": "/ops/users/new/",
+      "role": "operator",
+      "state": "blank form",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-user-create-errors",
+      "title": "Ops / Create user errors",
+      "path": "/ops/users/new/",
+      "role": "operator",
+      "state": "server-side required-field errors",
+      "fixture": "ops",
+      "actions": [
+        {
+          "submitInvalid": "button[type=\"submit\"]:has-text(\"Create\")"
+        }
+      ]
+    },
+    {
+      "id": "ops-user-detail",
+      "title": "Ops / User detail",
+      "path": "/ops/users/{user}/",
+      "role": "operator",
+      "state": "school owner with membership, audit and login history",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-user-deactivate",
+      "title": "Ops / Deactivate user dialog",
+      "path": "/ops/users/{user}/",
+      "role": "operator",
+      "state": "confirm dialog for deactivating a user",
+      "fixture": "ops",
+      "actions": [
+        {
+          "click": "[data-pt-dialog-open=\"confirm-deactivate\"]"
+        }
+      ]
+    },
+    {
+      "id": "ops-submissions",
+      "title": "Ops / Submissions",
+      "path": "/ops/submissions/",
+      "role": "operator",
+      "state": "submissions across schools and statuses",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-submissions-empty",
+      "title": "Ops / Submissions no results",
+      "path": "/ops/submissions/?school=riverside-dance",
+      "role": "operator",
+      "state": "filtered with no results",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-leads",
+      "title": "Ops / Leads",
+      "path": "/ops/leads/",
+      "role": "operator",
+      "state": "leads across statuses and sources, one converted",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-reports",
+      "title": "Ops / Reports",
+      "path": "/ops/reports/",
+      "role": "operator",
+      "state": "per-school funnel with totals",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-audit",
+      "title": "Ops / Audit log",
+      "path": "/ops/audit/",
+      "role": "operator",
+      "state": "59 entries over two pages: changes, logins, page views",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-audit-expanded",
+      "title": "Ops / Audit log entry expanded",
+      "path": "/ops/audit/",
+      "role": "operator",
+      "state": "first entry details expanded",
+      "fixture": "ops",
+      "actions": [
+        {
+          "click": "button[aria-controls^=\"detail-\"]"
+        }
+      ]
+    },
+    {
+      "id": "ops-audit-filtered",
+      "title": "Ops / Audit log without page views",
+      "path": "/ops/audit/?hide_page_views=1",
+      "role": "operator",
+      "state": "page views hidden",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-audit-clicks",
+      "title": "Ops / Outreach clicks",
+      "path": "/ops/audit/clicks/",
+      "role": "operator",
+      "state": "click log loaded (Google Sheets stubbed)",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-audit-clicks-error",
+      "title": "Ops / Outreach clicks error",
+      "path": "/ops/audit/clicks/",
+      "role": "operator",
+      "state": "Google Sheets unavailable message",
+      "fixture": "ops",
+      "fixtureState": [
+        "click-log-error"
+      ]
+    },
+    {
+      "id": "ops-incidents",
+      "title": "Ops / Incidents",
+      "path": "/ops/incidents/",
+      "role": "operator",
+      "state": "open, monitoring and resolved incidents",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-incident-create",
+      "title": "Ops / Log incident",
+      "path": "/ops/incidents/new/",
+      "role": "operator",
+      "state": "blank form with current time",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-incident-create-errors",
+      "title": "Ops / Log incident errors",
+      "path": "/ops/incidents/new/",
+      "role": "operator",
+      "state": "server-side required-field errors",
+      "fixture": "ops",
+      "actions": [
+        {
+          "submitInvalid": "button[type=\"submit\"]:has-text(\"Save incident\")"
+        }
+      ]
+    },
+    {
+      "id": "ops-incident-detail",
+      "title": "Ops / Incident detail",
+      "path": "/ops/incidents/{incident}/",
+      "role": "operator",
+      "state": "monitoring incident with cause, resolution and prevention",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-incident-edit",
+      "title": "Ops / Edit incident",
+      "path": "/ops/incidents/{incident}/edit/",
+      "role": "operator",
+      "state": "populated form",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-diagnostics",
+      "title": "Ops / Diagnostics",
+      "path": "/ops/diagnostics/",
+      "role": "operator",
+      "state": "blank analysis form with recent incidents; Render logs unavailable",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-diagnostics-error",
+      "title": "Ops / Diagnostics error",
+      "path": "/ops/diagnostics/",
+      "role": "operator",
+      "state": "empty submission error; no provider call",
+      "fixture": "ops",
+      "actions": [
+        {
+          "submitInvalid": "button[type=\"submit\"]:has-text(\"Analyze with Claude\")"
+        }
+      ]
+    },
+    {
+      "id": "design-system",
+      "title": "Ops / Design-system gallery",
+      "path": "/ops/design-system/",
+      "role": "operator",
+      "state": "component gallery with form errors; dialogs closed",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-ui-baselines",
+      "title": "Ops / UI Baselines",
+      "path": "/ops/ui-baselines/",
+      "role": "operator",
+      "state": "saved comparison open",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-ui-baselines-empty",
+      "title": "Ops / UI Baselines empty",
+      "path": "/ops/ui-baselines/",
+      "role": "operator",
+      "state": "no saved comparisons",
+      "fixture": "ops",
+      "fixtureState": [
+        "baselines-empty"
+      ]
     }
   ]
 }

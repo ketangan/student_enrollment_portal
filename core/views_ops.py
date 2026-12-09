@@ -214,8 +214,8 @@ def ops_school_create_view(request):
     return render(request, "ops/school_form.html", {
         "active_nav": "schools",
         "form": form,
-        "form_title": "Create School",
-        "submit_label": "Create",
+        "form_title": "New school",
+        "submit_label": "Create school",
     })
 
 
@@ -483,8 +483,8 @@ def ops_user_create_view(request):
     return render(request, "ops/user_form.html", {
         "active_nav": "users",
         "form": form,
-        "form_title": "Create User",
-        "submit_label": "Create",
+        "form_title": "New user",
+        "submit_label": "Create user",
     })
 
 
@@ -1102,8 +1102,8 @@ def ops_incident_create_view(request):
     return render(request, "ops/incident_form.html", {
         "active_nav": "incidents",
         "form": form,
-        "form_title": "Log Incident",
-        "submit_label": "Save Incident",
+        "form_title": "Log incident",
+        "submit_label": "Save incident",
     })
 
 
@@ -1123,8 +1123,8 @@ def ops_incident_edit_view(request, pk):
         "active_nav": "incidents",
         "form": form,
         "incident": incident,
-        "form_title": "Edit Incident",
-        "submit_label": "Save Changes",
+        "form_title": "Edit incident",
+        "submit_label": "Save changes",
     })
 
 

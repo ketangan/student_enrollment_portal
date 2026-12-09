@@ -55,6 +55,10 @@ def commands(output, workers=2):
         ('javascript', [shutil.which('node') or 'node', '--test', '--experimental-test-coverage',
             '--test-coverage-lines=90', '--test-coverage-branches=90', '--test-coverage-functions=90',
             *[str(path) for path in sorted((ROOT / 'scripts/tests').glob('*.test.cjs'))]]),
+        # Visual-comparison contract. Its browser driver is exercised by real
+        # captures, so it stays outside the unit-coverage thresholds above.
+        ('visual-javascript', [shutil.which('node') or 'node', '--test',
+            *[str(path) for path in sorted((ROOT / 'tests/visual').glob('*.test.cjs'))]]),
         ('test-inventory', [python, '-m', 'testing.partition_check',
             *[str(output / (name + '.json')) for name in names]]),
         ('coverage-combine', [python, '-m', 'coverage', 'combine', '--keep',

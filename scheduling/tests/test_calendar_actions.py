@@ -210,7 +210,7 @@ def test_cancel_links_use_existing_button_styles_across_templates():
     missing = []
     for path in (Path(settings.BASE_DIR) / "templates").rglob("*.html"):
         for opening in re.findall(r'(<a\b[^>]*>)\s*Cancel\s*</a>', path.read_text()):
-            if not re.search(r'class="[^"]*\b(?:button|dash-action-btn)\b', opening):
+            if not re.search(r'class="[^"]*\b(?:button|dash-action-btn|pt-btn)\b', opening):
                 missing.append(str(path.relative_to(settings.BASE_DIR)))
     assert not missing, f"Cancel links need shared button styling: {missing}"
 

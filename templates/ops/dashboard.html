@@ -1,184 +1,123 @@
 {% extends "ops/base.html" %}
+{% load pontora %}
 {% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <div style="margin-bottom:24px;">
-    <h1 style="font-size:20px;font-weight:700;margin:0 0 4px;">Operations Dashboard</h1>
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">Platform health at a glance.</p>
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Operations dashboard</h1>
+    <p class="pt-page-header__sub">Platform health at a glance.</p>
   </div>
+</div>
 
-  <!-- KPI cards -->
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:24px;">
-    <div class="dash-card" style="padding:18px 20px;text-align:center;">
-      <div style="font-size:28px;font-weight:700;">{{ total_schools }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:3px;">Total Schools</div>
-    </div>
-    <div class="dash-card" style="padding:18px 20px;text-align:center;">
-      <div style="font-size:28px;font-weight:700;color:#059669;">{{ active_schools }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:3px;">Active</div>
-    </div>
-    <div class="dash-card" style="padding:18px 20px;text-align:center;">
-      <div style="font-size:28px;font-weight:700;color:{% if inactive_schools %}#dc2626{% else %}var(--dash-text){% endif %};">{{ inactive_schools }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:3px;">Inactive</div>
-    </div>
-    <div class="dash-card" style="padding:18px 20px;text-align:center;">
-      <div style="font-size:28px;font-weight:700;color:{% if expiring_soon %}#d97706{% else %}var(--dash-text){% endif %};">{{ expiring_soon|length }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:3px;">Trials Expiring ≤7d</div>
-    </div>
-    <div class="dash-card" style="padding:18px 20px;text-align:center;">
-      <div style="font-size:28px;font-weight:700;color:{% if expired_trials %}#dc2626{% else %}var(--dash-text){% endif %};">{{ expired_trials|length }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:3px;">Expired Trials</div>
-    </div>
-    <div class="dash-card" style="padding:18px 20px;text-align:center;">
-      <div style="font-size:28px;font-weight:700;">{{ total_users }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:3px;">Active Users</div>
-    </div>
-  </div>
+<div class="pt-stack">
+  <section class="pt-stats" aria-label="Platform totals">
+    <div class="pt-stat"><span class="pt-overline">Total schools</span><span class="pt-stat__value">{{ total_schools }}</span></div>
+    <div class="pt-stat"><span class="pt-overline">Active</span><span class="pt-stat__value">{{ active_schools }}</span></div>
+    <div class="pt-stat"><span class="pt-overline">Inactive</span><span class="pt-stat__value">{{ inactive_schools }}</span></div>
+    <div class="pt-stat"><span class="pt-overline">Trials ending in 7 days</span><span class="pt-stat__value{% if expiring_soon %} pt-stat__value--warning{% endif %}">{{ expiring_soon|length }}</span></div>
+    <div class="pt-stat"><span class="pt-overline">Expired trials</span><span class="pt-stat__value{% if expired_trials %} pt-stat__value--danger{% endif %}">{{ expired_trials|length }}</span></div>
+    <div class="pt-stat"><span class="pt-overline">Active users</span><span class="pt-stat__value">{{ total_users }}</span></div>
+  </section>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
-
-    <!-- Trials expiring soon -->
-    <div class="dash-card" style="padding:20px 24px;">
-      <h2 style="font-size:14px;font-weight:700;margin:0 0 14px;color:var(--dash-text);">
-        ⚠ Trials Expiring Soon
-        {% if expiring_soon %}<span style="font-size:11px;font-weight:400;color:var(--dash-muted);margin-left:6px;">(next 7 days)</span>{% endif %}
-      </h2>
+  <div class="pt-columns">
+    <section class="pt-card pt-card--flush" aria-labelledby="expiring-title">
+      <div class="pt-card__header"><h2 class="pt-title-3" id="expiring-title">Trials ending soon</h2>{% if expiring_soon %}<span class="pt-caption">Next 7 days</span>{% endif %}</div>
       {% if expiring_soon %}
-      <table class="dash-table">
-        <thead><tr><th>School</th><th>Plan</th><th>Ends</th><th>Days Left</th></tr></thead>
-        <tbody>
-          {% for s in expiring_soon %}
-          <tr>
-            <td><a href="{% url 'ops_school_detail' s.slug %}" style="color:var(--dash-primary);font-weight:600;">{{ s.display_name|default:s.slug }}</a></td>
-            <td><span style="font-size:11px;text-transform:uppercase;color:var(--dash-muted);">{{ s.plan }}</span></td>
-            <td style="font-size:12px;color:var(--dash-muted);">{{ s.trial_ends_at|date:"M j, Y" }}</td>
-            <td>
-              <span style="font-size:12px;font-weight:700;color:#d97706;">
-                {{ s.trial_days_left }}d
-              </span>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="pt-table-scroll">
+        <table class="pt-table">
+          <thead><tr><th scope="col">School</th><th scope="col">Plan</th><th scope="col">Ends</th><th scope="col" class="is-num">Days left</th></tr></thead>
+          <tbody>
+            {% for s in expiring_soon %}
+            <tr>
+              <th scope="row"><a class="pt-link" href="{% url 'ops_school_detail' s.slug %}">{{ s.display_name|default:s.slug }}</a></th>
+              <td>{{ s.get_plan_display }}</td>
+              <td>{{ s.trial_ends_at|date:"M j, Y" }}</td>
+              <td class="is-num">{% include "ui/badge.html" with tone="warning" label=s.trial_days_left %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}
-      <p style="font-size:13px;color:var(--dash-muted);margin:0;">No trials expiring in the next 7 days.</p>
+      <div class="pt-card__body"><p class="pt-small">No trials end in the next 7 days.</p></div>
       {% endif %}
-    </div>
+    </section>
 
-    <!-- Expired trials -->
-    <div class="dash-card" style="padding:20px 24px;">
-      <h2 style="font-size:14px;font-weight:700;margin:0 0 14px;color:var(--dash-text);">
-        🚨 Expired Trials
-      </h2>
+    <section class="pt-card pt-card--flush" aria-labelledby="expired-title">
+      <div class="pt-card__header"><h2 class="pt-title-3" id="expired-title">Expired trials</h2></div>
       {% if expired_trials %}
-      <table class="dash-table">
-        <thead><tr><th>School</th><th>Expired</th></tr></thead>
-        <tbody>
-          {% for s in expired_trials %}
-          <tr>
-            <td><a href="{% url 'ops_school_detail' s.slug %}" style="color:var(--dash-primary);font-weight:600;">{{ s.display_name|default:s.slug }}</a></td>
-            <td style="font-size:12px;color:#dc2626;">{{ s.trial_ends_at|date:"M j, Y" }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="pt-table-scroll">
+        <table class="pt-table">
+          <thead><tr><th scope="col">School</th><th scope="col">Expired</th></tr></thead>
+          <tbody>
+            {% for s in expired_trials %}
+            <tr>
+              <th scope="row"><a class="pt-link" href="{% url 'ops_school_detail' s.slug %}">{{ s.display_name|default:s.slug }}</a></th>
+              <td>{{ s.trial_ends_at|date:"M j, Y" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}
-      <p style="font-size:13px;color:var(--dash-muted);margin:0;">No expired trials.</p>
+      <div class="pt-card__body"><p class="pt-small">No expired trials.</p></div>
       {% endif %}
-    </div>
-
+    </section>
   </div>
 
-  <!-- Recently added schools -->
-  <div class="dash-card" style="padding:20px 24px;margin-bottom:16px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <h2 style="font-size:14px;font-weight:700;margin:0;">Recently Added Schools</h2>
-      <a href="{% url 'ops_schools_list' %}" style="font-size:12px;color:var(--dash-primary);">View all →</a>
+  <section class="pt-card pt-card--flush" aria-labelledby="recent-schools-title">
+    <div class="pt-card__header">
+      <h2 class="pt-title-3" id="recent-schools-title">Recently added schools</h2>
+      <a class="pt-link pt-link--quiet" href="{% url 'ops_schools_list' %}">View all schools {% pt_icon "arrow-right" "sm" %}</a>
     </div>
     {% if recent_schools %}
-    <table class="dash-table">
-      <thead><tr><th>School</th><th>Slug</th><th>Plan</th><th>Status</th><th>Created</th><th></th></tr></thead>
-      <tbody>
-        {% for s in recent_schools %}
-        <tr>
-          <td style="font-weight:600;">{{ s.display_name|default:s.slug }}</td>
-          <td style="font-family:monospace;font-size:11px;color:var(--dash-muted);">{{ s.slug }}</td>
-          <td><span style="font-size:11px;text-transform:capitalize;color:var(--dash-muted);">{{ s.plan }}</span></td>
-          <td>
-            {% if s.is_active %}
-              <span style="color:#059669;font-size:12px;font-weight:600;">Active</span>
-            {% else %}
-              <span style="color:#dc2626;font-size:12px;font-weight:600;">Inactive</span>
-            {% endif %}
-          </td>
-          <td style="font-size:12px;color:var(--dash-muted);">{{ s.created_at|date:"M j, Y" }}</td>
-          <td>
-            <a href="{% url 'ops_school_detail' s.slug %}"
-               class="dash-action-btn dash-action-btn--secondary" style="font-size:11px;padding:3px 10px;">
-              Edit
-            </a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="pt-table-scroll" role="region" aria-labelledby="recent-schools-title" tabindex="0">
+      <table class="pt-table">
+        <thead><tr><th scope="col">School</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {% for s in recent_schools %}
+          <tr>
+            <th scope="row"><a class="pt-link" href="{% url 'ops_school_detail' s.slug %}">{{ s.display_name|default:s.slug }}</a><span class="pt-cell-sub pt-mono">{{ s.slug }}</span></th>
+            <td>{{ s.get_plan_display }}</td>
+            <td>{% if s.is_active %}{% include "ui/badge.html" with tone="success" label="Active" %}{% else %}{% include "ui/badge.html" with label="Inactive" %}{% endif %}</td>
+            <td>{{ s.created_at|date:"M j, Y" }}</td>
+            <td class="is-actions"><a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'ops_school_detail' s.slug %}" aria-label="Edit {{ s.display_name|default:s.slug }}">Edit</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">No schools yet.</p>
+    <div class="pt-card__body"><p class="pt-small">No schools yet.</p></div>
     {% endif %}
-  </div>
+  </section>
 
-  <!-- Recent Activity -->
-  <div class="dash-card" style="padding:20px 24px;margin-bottom:24px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <h2 style="font-size:14px;font-weight:700;margin:0;">Recent Activity</h2>
-      <a href="{% url 'ops_audit_log' %}" style="font-size:12px;color:var(--dash-primary);">View all →</a>
+  <section class="pt-card pt-card--flush" aria-labelledby="activity-title">
+    <div class="pt-card__header">
+      <h2 class="pt-title-3" id="activity-title">Recent activity</h2>
+      <a class="pt-link pt-link--quiet" href="{% url 'ops_audit_log' %}">View audit log {% pt_icon "arrow-right" "sm" %}</a>
     </div>
     {% if recent_activity %}
-    <table class="dash-table">
-      <thead>
-        <tr>
-          <th>When</th>
-          <th>Actor</th>
-          <th>Action</th>
-          <th>Object</th>
-          <th>Detail</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for entry in recent_activity %}
-        <tr>
-          <td style="font-size:11px;color:var(--dash-muted);white-space:nowrap;">
-            {{ entry.created_at|date:"M j, H:i" }}
-          </td>
-          <td style="font-size:12px;font-weight:600;">
-            {{ entry.actor.username|default:"—" }}
-          </td>
-          <td>
-            <span style="font-size:11px;text-transform:uppercase;font-weight:700;
-              {% if entry.action == 'add' %}color:#059669;
-              {% elif entry.action == 'delete' %}color:#dc2626;
-              {% elif entry.action == 'change' %}color:#d97706;
-              {% else %}color:#6366f1;{% endif %}">
-              {{ entry.get_action_display }}
-            </span>
-          </td>
-          <td style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-            {{ entry.object_repr|default:entry.model_label }}
-          </td>
-          <td style="font-size:11px;color:var(--dash-muted);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-            {% if entry.extra.name %}{{ entry.extra.name }}{% elif entry.changes %}{{ entry.changes|length }} field(s) changed{% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="pt-table-scroll" role="region" aria-labelledby="activity-title" tabindex="0">
+      <table class="pt-table">
+        <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Detail</th></tr></thead>
+        <tbody>
+          {% for entry in recent_activity %}
+          <tr>
+            <td class="pt-num">{{ entry.created_at|date:"M j, H:i" }}</td>
+            <td>{{ entry.actor.username|default:"—" }}</td>
+            <td>{% include "ops/_audit_action.html" %}</td>
+            <td>{{ entry.object_repr|default:entry.model_label|truncatechars:40 }}</td>
+            <td>{% if entry.extra.name %}{{ entry.extra.name }}{% elif entry.changes %}{{ entry.changes|length }} field{{ entry.changes|length|pluralize }} changed{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <p style="font-size:13px;color:var(--dash-muted);margin:0;">No activity logged yet.</p>
+    <div class="pt-card__body"><p class="pt-small">No activity logged yet.</p></div>
     {% endif %}
-  </div>
-
-</main>
+  </section>
+</div>
 {% endblock %}

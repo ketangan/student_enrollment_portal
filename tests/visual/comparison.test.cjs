@@ -1,8 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { compareControls } = require("../../scripts/visual/capture.cjs");
-const { classify } = require("../../scripts/visual/report.cjs");
-const { permitted } = require("../../scripts/visual_compare.cjs");
+const {
+  classify,
+  screensFor,
+  viewportsFor,
+  quality,
+  totals,
+} = require("../../scripts/visual/report.cjs");
+const { permitted, checkLabel } = require("../../scripts/visual_compare.cjs");
+const inventory = require("./inventory.json");
 const control = (name = "Search", width = 80) => ({
   tag: "button",
   name,
@@ -105,4 +112,84 @@ test("capture guard rejects business writes and dangerous GET routes", () => {
     ),
     false,
   );
+});
+
+test("fixture and live runs never mix screens", () => {
+  const live = screensFor(inventory, { reference: "demo", candidate: "local" });
+  const ops = screensFor(inventory, { fixture: "ops", candidate: null });
+  assert.ok(live.length && ops.length);
+  assert.ok(live.every((s) => !s.fixture));
+  assert.ok(ops.every((s) => s.fixture === "ops"));
+  assert.deepEqual(
+    screensFor(inventory, { fixture: "ops", partial: ["ops-users"] }).map((s) => s.id),
+    ["ops-users"],
+  );
+});
+test("screens choose their viewports; tablets only where established", () => {
+  assert.deepEqual(viewportsFor({}, inventory), ["desktop", "phone"]);
+  assert.equal(viewportsFor({ plushie: true }, inventory).length, 4);
+  assert.deepEqual(viewportsFor({ viewports: ["phone"] }, inventory), ["phone"]);
+});
+test("a single fixture capture is a baseline, never a match", () => {
+  const baseline = { fixture: "ops", reference: "before", candidate: null };
+  assert.equal(classify({}, capture(), undefined, [], {}, baseline).status, "baseline");
+  assert.equal(classify({}, undefined, undefined, [], {}, baseline).status, "pending");
+  assert.equal(
+    classify({}, { ...capture(), health: "inaccessible" }, undefined, [], {}, baseline).status,
+    "non-comparable",
+  );
+  assert.equal(
+    classify({}, { ...capture(), health: "failed" }, undefined, [], {}, baseline).status,
+    "failed",
+  );
+});
+test("accessibility and tap-target evidence is summarised per capture and run", () => {
+  const evidence = {
+    ...capture(),
+    environment: "before",
+    accessibility: [{ id: "color-contrast", impact: "serious", help: "Contrast", nodes: 3, targets: ["h1"] }],
+    smallTargets: [
+      { tag: "a", name: "Edit", box: { width: 30, height: 20 }, inline: false },
+      { tag: "a", name: "docs", box: { width: 30, height: 16 }, inline: true },
+    ],
+  };
+  const html = quality(evidence);
+  assert.match(html, /3 serious across 1 rules/);
+  assert.match(html, /1 controls, 1 links in text/);
+  assert.match(html, /Horizontal overflow: none/);
+  assert.match(quality({ ...evidence, overflow: true, documentWidth: 625 }), /page is 625px wide/);
+  assert.equal(quality(capture()), "");
+  assert.match(quality({ accessibility: [], smallTargets: [] }), /no WCAG 2.2 AA violations/);
+  const summary = totals([{ reference: evidence, candidate: { ...evidence, environment: "after", accessibility: [] } }]);
+  assert.match(summary, /<strong>3<\/strong> before/);
+  assert.match(summary, /<strong>0<\/strong> after/);
+  assert.match(summary, /horizontal overflow: <span><strong>0<\/strong> before/);
+  assert.equal(totals([{ reference: capture() }]), "");
+});
+test("run labels are safe folder and file names", () => {
+  assert.equal(checkLabel("before"), "before");
+  for (const bad of ["Before", "../x", "a b", "", "x".repeat(30)])
+    assert.throws(() => checkLabel(bad));
+});
+test("every Ops fixture screen is complete and cannot sign out or post elsewhere", () => {
+  const placeholders = new Set(["customer", "demo", "pending_trial", "user", "incident"]);
+  const ops = inventory.screens.filter((s) => s.fixture === "ops");
+  assert.equal(new Set(inventory.screens.map((s) => s.id)).size, inventory.screens.length);
+  for (const screen of ops) {
+    assert.match(screen.path, /^\/ops\//, screen.id);
+    for (const [, name] of screen.path.matchAll(/\{(\w+)\}/g))
+      assert.ok(placeholders.has(name), `${screen.id}: unknown placeholder ${name}`);
+    for (const viewport of viewportsFor(screen, inventory))
+      assert.ok(inventory.viewports[viewport], `${screen.id}: ${viewport}`);
+    for (const action of screen.actions || []) {
+      const [kind, selector] = Object.entries(action)[0];
+      assert.ok(["click", "submitInvalid"].includes(kind), screen.id);
+      assert.doesNotMatch(selector, /logout|sign out|delete|remove/i, screen.id);
+    }
+    for (const state of screen.fixtureState || [])
+      assert.ok(
+        ["mock-source-error", "click-log-error", "baselines-empty"].includes(state),
+        screen.id,
+      );
+  }
 });
