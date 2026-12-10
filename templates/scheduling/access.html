@@ -7,4 +7,4 @@
 {% if simplified_school %}{% url 'school_settings' business.slug as back_url %}{% include 'scheduling/school/back_link.html' with back_url=back_url|add:'?tab=scheduling' back_label='Settings' %}{% endif %}
 {% include "school_admin/team_panel.html" with members=memberships is_owner=True booking_team=True %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'scheduling/team-access.js' %}?v=20261129-team-dialogs" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'scheduling/team-access.js' %}?v=2" defer></script>{% endblock %}

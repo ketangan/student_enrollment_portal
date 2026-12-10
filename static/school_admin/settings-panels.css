@@ -1,0 +1,92 @@
+/* School admin settings panels (templates/school_admin/settings.html; the recipients card is also on
+   school_admin/email_workspace.html). Token-only: shared controls
+   come from components.css (pt-card, pt-field, pt-input, pt-btn, pt-badge, pt-table, pt-alert). */
+/* .settings-page keeps 13px text for the shared booking-styled partials; these panels use the Pontora body size. */
+.settings-panel { font-size: 14px; line-height: 20px; }
+.st-card-title { margin-bottom: var(--pt-space-4); }
+.st-card-head { display: flex; flex-direction: column; gap: var(--pt-space-1); margin-bottom: var(--pt-space-5); }
+.st-card-head--action { flex-direction: row; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--pt-space-3) var(--pt-space-5); }
+.st-card-head--action > div { display: flex; flex-direction: column; gap: var(--pt-space-1); flex: 1 1 280px; min-width: 0; }
+.st-gap { margin-bottom: var(--pt-space-4); }
+.st-inline { display: inline; margin: 0; }
+.st-panel-title { margin-bottom: var(--pt-space-4); }
+.st-narrow { max-width: 680px; }
+
+/* Read-only facts (school info, plan): label over value, wrapping in a row. */
+.st-facts { display: flex; flex-wrap: wrap; gap: var(--pt-space-4) var(--pt-space-8); margin: 0 0 var(--pt-space-5); }
+.st-facts:last-child { margin-bottom: 0; }
+.st-facts dt { margin-bottom: 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--pt-ink-muted); }
+.st-facts dd { margin: 0; overflow-wrap: anywhere; }
+.st-facts--plan dd { min-height: 22px; display: flex; align-items: center; }
+.st-plan { font-weight: 700; text-transform: capitalize; }
+.st-capitalize { text-transform: capitalize; }
+.st-facts--ids { margin: var(--pt-space-4) 0 0; padding-top: var(--pt-space-4); border-top: 1px solid var(--pt-border); }
+.st-billing-link { margin: var(--pt-space-3) 0 0; }
+.st-billing-link + .pt-alert { margin: var(--pt-space-4) 0 0; }
+.settings-page .pt-note + .st-billing-link { margin-top: var(--pt-space-2); }
+
+/* Editable school fields: two short forms side by side, stacking when narrow. */
+.settings-general-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0 var(--pt-space-5); max-width: 680px; }
+.settings-general-fields .pt-field { margin: 0; }
+.st-input-days { flex: 0 0 96px; width: 96px; }
+
+/* Plan features: a two-column checklist. */
+.st-features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); column-gap: var(--pt-space-6); }
+.st-features li { display: flex; align-items: center; justify-content: space-between; gap: var(--pt-space-3); min-height: 40px; border-bottom: 1px solid var(--pt-row-border); }
+.st-features li.is-off { color: var(--pt-ink-muted); }
+.st-feature-on { display: inline-flex; color: var(--pt-success); }
+
+/* Shareable form links: value, then Copy and Open; wraps under the field on phones. */
+.st-link-field:last-child { margin-bottom: 0; }
+.st-link-field + .st-link-field { padding-top: var(--pt-space-4); border-top: 1px solid var(--pt-border); }
+.st-copy-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--pt-space-2); }
+.st-copy-row > :is(.pt-input, .pt-textarea) { flex: 1 1 260px; width: auto; min-width: 0; }
+
+/* Tables inside cards */
+.settings-page .pt-card .pt-table-scroll { margin: 0 calc(-1 * var(--pt-space-5)); }
+.settings-page .pt-card .pt-table :is(th, td):first-child { padding-left: var(--pt-space-5); }
+.settings-page .pt-card .pt-table :is(th, td):last-child { padding-right: var(--pt-space-5); }
+.settings-page .pt-card--flush .pt-table-scroll { margin: 0; }
+.st-template-table tbody td:nth-child(2) { overflow-wrap: anywhere; }
+.st-inactive { margin-top: var(--pt-space-3); }
+.st-inactive > summary { color: var(--pt-ink-secondary); font-size: 13px; }
+.st-show-inactive { padding: 0; margin-bottom: var(--pt-space-2); align-items: center; font-size: 13px; color: var(--pt-ink-secondary); }
+
+/* Scheduling links */
+.st-link-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--pt-space-5); }
+.st-link-groups .pt-title-3 { margin-bottom: var(--pt-space-2); }
+.st-link-list { list-style: none; margin: 0; padding: 0; }
+.st-link-list a { display: flex; align-items: center; justify-content: space-between; gap: var(--pt-space-3); min-height: var(--pt-control-height); padding: var(--pt-space-2) 0; border-bottom: 1px solid var(--pt-row-border); color: var(--pt-link); font-weight: 500; text-decoration: none; }
+.st-link-list li:last-child a { border-bottom: 0; }
+.st-link-list a:hover { text-decoration: underline; }
+.st-link-list .pt-icon { color: var(--pt-ink-muted); }
+
+/* Email delivery: the shared partial (shared/email_delivery.html) inside a card. */
+.legacy-email-delivery .email-settings-section { border: 0; padding: 0; }
+.legacy-email-delivery .email-settings-section > h2 { margin: 0 0 var(--pt-space-2); font-size: 15px; line-height: 22px; font-weight: 600; }
+.legacy-email-delivery .email-settings-form { margin: 0; }
+
+/* Notification recipients (shared/email_recipients.html) */
+.st-recipients .pt-fieldset + .pt-fieldset { padding-top: var(--pt-space-4); border-top: 1px solid var(--pt-border); }
+.st-recipients .pt-fieldset > legend { font-size: 15px; line-height: 22px; font-weight: 600; margin-bottom: var(--pt-space-3); }
+.st-recipients .pt-field:last-child { margin-bottom: 0; }
+.st-recipients .pt-form-actions { justify-content: flex-start; }
+
+/* Form content overrides: label and hint beside the value; stacks on phones. */
+.st-override-head { flex-direction: column; align-items: flex-start; gap: var(--pt-space-1); }
+.settings-override-field { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: var(--pt-space-2) var(--pt-space-6); align-items: start; padding: var(--pt-space-4) var(--pt-space-5); }
+.settings-override-field:not(:last-of-type) { border-bottom: 1px solid var(--pt-row-border); }
+.settings-override-field .pt-label { display: block; padding-top: 10px; }
+.settings-override-field .pt-help { margin-top: 2px; font-size: 12px; line-height: 16px; }
+.st-override-control { display: flex; flex-direction: column; gap: var(--pt-space-2); min-width: 0; }
+.settings-override-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-2); min-width: 0; font-size: 12px; line-height: 16px; color: var(--pt-ink-muted); }
+.st-default-label { flex-shrink: 0; font-weight: 600; }
+.st-default-value { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; }
+.slot-field--modified { border-color: var(--pt-accent); background: var(--pt-accent-soft); }
+.st-override-foot { justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+@media (max-width: 600px) {
+  .settings-override-field { grid-template-columns: minmax(0, 1fr); padding: var(--pt-space-4); }
+  .settings-override-field .pt-label { padding-top: 0; }
+  .st-override-foot { flex-direction: column-reverse; align-items: stretch; }
+}

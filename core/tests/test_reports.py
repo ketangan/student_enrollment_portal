@@ -1,4 +1,5 @@
 import csv
+import re
 from datetime import timedelta
 
 import pytest
@@ -22,7 +23,7 @@ def test_report_tables_scroll_inside_shared_layout(client, slug):
     assert response.status_code == 200
     content = response.content.decode()
     for label in ('Period comparison', 'Program enrollment breakdown'):
-        assert f'class="dash-table-scroll" role="region" aria-label="{label}" tabindex="0"' in content
+        assert re.search(rf'class="pt-table-scroll[^"]*" role="region" aria-label="{label}" tabindex="0"', content)
 
 
 @pytest.mark.django_db

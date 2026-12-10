@@ -9,10 +9,12 @@
   <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
   {% include 'partials/pwa_head.html' %}
   {% pontora_tokens %}{% pontora_components %}
-  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261209-admin-touch">
-  {% if scheduling_entry.school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261209-school-a11y">{% endif %}
+  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261210-home">
+  {% if scheduling_entry.school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261210-home">{% endif %}
   {% block extra_css %}{% endblock %}
   <script defer src="{% static 'pontora/disclosure.js' %}"></script>
+  <script defer src="{% static 'pontora/tabs.js' %}"></script>
+  <script defer src="{% static 'pontora/copy.js' %}"></script>
 </head>
 <body class="dash-body{% if scheduling_entry.school_layout %} school-enrollment{% endif %}{% if scheduling_entry.simplified %} school-shell{% endif %}">
   <a class="pt-skip-link" href="#content">Skip to content</a>

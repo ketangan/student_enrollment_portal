@@ -1,0 +1,73 @@
+/* School admin dashboard (templates/dashboard.html and dashboard/_*.html). The two-column layout is the
+   shared .dash-grid (admin/dashboard.css), which the bookings workspace also uses until it migrates. */
+
+/* KPI cards */
+.home-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.home-kpi-link { display: inline-flex; align-items: center; gap: var(--pt-space-1); margin-top: var(--pt-space-2); font-size: 14px; font-weight: 600; }
+.home-define { font-size: 13px; color: var(--pt-ink-secondary); }
+.home-define > summary { min-height: var(--pt-control-height-sm); color: var(--pt-ink-muted); }
+.home-define p { margin: 0 0 var(--pt-space-2); line-height: 18px; }
+
+/* At a glance */
+.home-glance { padding-top: var(--pt-space-4); padding-bottom: var(--pt-space-4); }
+.home-glance-title, .home-glance .pt-overline { margin: 0 0 var(--pt-space-3); }
+.home-glance-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--pt-space-4); margin: 0; }
+.home-glance-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-glance-item + .home-glance-item { padding-left: var(--pt-space-4); border-left: 1px solid var(--pt-border); }
+.home-glance-item dt { display: flex; align-items: center; gap: var(--pt-space-2); font-size: 13px; font-weight: 600; color: var(--pt-ink-secondary); }
+.home-glance-item dd { margin: 0; }
+.home-glance-icon { display: inline-flex; color: var(--pt-ink-muted); }
+.home-glance-icon--success { color: var(--pt-success); }
+.home-glance-icon--accent { color: var(--pt-accent); }
+.home-glance-icon--warning { color: var(--pt-warning); }
+.home-glance-num { font-size: 22px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pt-ink); }
+.home-glance-num--success { color: var(--pt-success); }
+.home-glance-num--muted { color: var(--pt-ink-muted); }
+.home-glance-num--accent { color: var(--pt-accent); }
+.home-glance-num--warning { color: var(--pt-warning); }
+.home-glance-sub { font-size: 12px; color: var(--pt-ink-muted); }
+.home-glance-sub .pt-link { display: inline-flex; align-items: center; gap: var(--pt-space-1); font-weight: 600; }
+
+/* Work queue */
+.home-queue-tabs { padding: 0 var(--pt-space-5); }
+.home-queue-panel .pt-empty { padding: var(--pt-space-8) var(--pt-space-5); }
+.home-queue-panel .pt-empty h3 { margin: 0; }
+.home-queue-more { margin: 0; padding: var(--pt-space-3) var(--pt-space-5); border-top: 1px solid var(--pt-row-border); text-align: right; }
+.home-queue-more .pt-link, .pt-card__header .pt-link { display: inline-flex; align-items: center; gap: var(--pt-space-1); font-size: 14px; font-weight: 600; }
+.home-queue-table th:first-child { min-width: 180px; }
+.home-queue-table .pt-person { gap: var(--pt-space-2); }
+.home-queue-table .pt-person > .pt-link { font-weight: 600; white-space: nowrap; }
+.home-when { font-size: 13px; color: var(--pt-ink-muted); white-space: nowrap; }
+/* A new (unseen) submission: an accent bar on its first cell; the "New" status badge says it in words. */
+.home-row--new > th:first-child { box-shadow: inset 3px 0 0 var(--pt-accent); }
+
+/* Side column: the agenda (bookings markup until 6d) and Recent Activity stack with a gap. */
+.home .dash-grid-side { display: flex; flex-direction: column; gap: var(--pt-space-4); }
+.home .dash-grid-side > .dash-card + .pt-card { margin-top: 0; }
+
+/* Recent activity */
+.home-feed { margin: 0; padding: 0; list-style: none; }
+.home-feed > li { align-items: flex-start; padding: var(--pt-space-3) var(--pt-space-5); border-bottom: 1px solid var(--pt-row-border); }
+.home-feed > li:last-child { border-bottom: 0; }
+.home-feed > li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-feed-who { font-weight: 600; }
+.home-feed-what { font-size: 13px; color: var(--pt-ink-secondary); }
+.home-feed-empty { margin: 0; padding: var(--pt-space-6) var(--pt-space-5); font-size: 13px; color: var(--pt-ink-muted); text-align: center; }
+
+.home-tip { margin: 0; }
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .home-define > summary { min-height: var(--pt-control-height); }
+  /* Text links grow a hit area without moving layout (as the other staff pages do). */
+  .home :is(.home-kpi-link, .home-feed-who, .home-queue-more .pt-link, .pt-card__header .pt-link, .home-glance-sub .pt-link) { position: relative; }
+  .home :is(.home-kpi-link, .home-feed-who, .home-queue-more .pt-link, .pt-card__header .pt-link, .home-glance-sub .pt-link)::after { content: ""; position: absolute; inset: -12px 0; }
+  /* Row names: the link itself grows to the control height (as the submissions list). */
+  .home-queue-table .pt-person > .pt-link { display: inline-flex; align-items: center; min-height: var(--pt-control-height); margin-block: -6px; }
+  /* The agenda's location link (bookings markup until 6d) had this from the legacy .dash-main rule. */
+  .home .dash-no-data > a:not([class]) { position: relative; }
+  .home .dash-no-data > a:not([class])::after { content: ""; position: absolute; inset: -14px 0; }
+}
+@media (max-width: 600px) {
+  .home-glance-item + .home-glance-item { padding-left: 0; border-left: 0; }
+  .home-glance-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

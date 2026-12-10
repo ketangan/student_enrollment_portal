@@ -1,3 +1,4 @@
+import re
 from types import SimpleNamespace
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
@@ -116,7 +117,8 @@ def test_rendered_navigation_and_existing_links(client, booking_member, route, s
     elif route == "studio_preparation":
         assert b"<h1>Studio prep</h1>" in response.content
     else:
-        assert f"<h1>{section}</h1>".encode() in response.content
+        # Settings pages use the shared pt-page-header heading; Setup pages their own.
+        assert re.search(rf'<h1( class="pt-title-1")?>{re.escape(section)}</h1>'.encode(), response.content)
     assert b'id="dashboard-location-filter"' in response.content
     assert "/static/admin/dashboard.css" in parsed.stylesheets
     assert b'aria-controls="booking-nav" aria-expanded="false"' in response.content

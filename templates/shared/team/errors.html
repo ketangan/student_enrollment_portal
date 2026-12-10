@@ -1,4 +1,4 @@
-<div role="alert" class="errorlist">
+{% load pontora %}<div class="pt-alert pt-alert--danger team-errors" role="alert">{% pt_icon "circle-alert" %}<div>
   {% for field in member_form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
-  {{ member_form.non_field_errors }}
-</div>
+  {% for error in member_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+</div></div>

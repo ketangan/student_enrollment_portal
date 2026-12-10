@@ -1,0 +1,27 @@
+{% load pontora %}
+{# Checkout choices for one standard plan. Expects key (plan code), prices (pricing.<key>) and empty_note. #}
+<div class="billing-price-options">
+  {% if school.plan == key %}
+    <p class="billing-plan-current-note">{% pt_icon "check" "sm" %}You're on this plan</p>
+  {% elif billing_state == "custom" %}
+    <p class="billing-plan-current-note">Contact us to change plans</p>
+  {% elif billing_state == "active" or billing_state == "scheduled_cancel" %}
+    <p class="billing-plan-current-note">Use Manage Billing above to change plans</p>
+  {% elif stripe_configured %}
+    {% if prices.month %}
+    <form method="post" action="{{ checkout_url }}">
+      {% csrf_token %}
+      <input type="hidden" name="price_id" value="{{ prices.month.price_id }}">
+      <button type="submit" class="pt-btn pt-btn--secondary billing-price-btn"><span>Monthly</span><span class="price-amount">{{ prices.month.amount }}</span></button>
+    </form>
+    {% endif %}
+    {% if prices.year %}
+    <form method="post" action="{{ checkout_url }}">
+      {% csrf_token %}
+      <input type="hidden" name="price_id" value="{{ prices.year.price_id }}">
+      <button type="submit" class="pt-btn pt-btn--secondary billing-price-btn billing-price-btn--annual"><span>Annual <span class="pt-badge pt-badge--success">Save 17%</span></span><span class="price-amount">{{ prices.year.amount }}</span></button>
+    </form>
+    {% endif %}
+    {% if not prices %}<p class="billing-plan-current-note">{{ empty_note }}</p>{% endif %}
+  {% endif %}
+</div>

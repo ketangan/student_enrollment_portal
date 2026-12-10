@@ -1,6 +1,5 @@
 <form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_remove' school.slug m.id %}{% endif %}"
-
-                      onsubmit="return confirm('Remove {{ m.user.username|escapejs }} from the team?');">
-                  {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="remove"><input type="hidden" name="member" value="{{ m.pk }}">{{ m.access_form.edit_revision }}{% endif %}
-                  <button type="submit" class="dash-action-btn dash-action-btn--danger">Remove</button>
-                </form>
+      onsubmit="return confirm('Remove {{ m.user.username|escapejs }} from the team?');">
+  {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="remove"><input type="hidden" name="member" value="{{ m.pk }}">{{ m.access_form.edit_revision }}{% endif %}
+  <button type="submit" class="pt-btn pt-btn--danger-secondary">Remove from team</button>
+</form>

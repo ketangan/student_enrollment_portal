@@ -33,7 +33,7 @@
 .school-scheduling .school-agenda-table .status { white-space: nowrap; }
 .school-scheduling .school-agenda-table .button { white-space: nowrap; min-width: 72px; box-sizing: border-box; }
 @media (max-width: 1024px) {
-  .school-enrollment :is(.dash-action-btn, .dash-card-link, .dash-wq-tab, .dash-kpi-action) {
+  .school-enrollment :is(.dash-action-btn, .dash-card-link, .dash-kpi-action) {
     display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box;
   }
   .school-scheduling td a, .school-scheduling .session-row a,

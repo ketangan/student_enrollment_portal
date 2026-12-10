@@ -1,6 +1,134 @@
 # Release Tracker
 
-### December 9 · Design system step 6a: school admin cleanup (local; awaiting full regression and push approval)
+### December 10 · Design system step 6b: shared staff pages (in progress, not committed)
+
+- **Batch 1, settings (done, uncommitted):** `school_admin/settings.html` (all panels),
+  `shared/email_recipients.html`, the tag manager, the school admin section tabs, the shared
+  settings heading and frame, and the shared team panel and dialogs (school admin Team and
+  bookings Access). No inline styles, style blocks or colour literals remain in them; the
+  design baseline was tightened (8 entries, including a dead `.school-team` block in
+  `dashboard.css`).
+  - **Bug fix:** recipient validation ran on blur. The error line pushed Save down under the
+    pointer, so the first click on Save did nothing. It now validates on submit, focuses the
+    first invalid field, and re-checks a flagged field as it is edited. The same script now
+    also runs on the branded email workspace, which previously had no client-side check.
+  - **Bug fix:** settings panels were hidden until JavaScript ran (`.settings-panel {display:none}`);
+    the server now renders the requested section.
+  - **Accessibility:** labels tied to the Stripe key and team-add fields (they had none), named
+    Edit/Delete/Reactivate buttons, inactive programs and templates no longer faded with
+    `opacity` (contrast), plan features say "Included"/"Not included" to screen readers.
+  - **Owner-visible changes:** "Remove" in the member dialog reads "Remove from team"; settings
+    titles are 24px in school admin. Bookings settings pages keep their 20px title; their
+    subtitle uses secondary ink (about 1px shorter). The team table on bookings Access is now
+    `pt-table` but keeps bookings' table density until bookings migrate.
+  - **Shared side effect:** `.pt-input.pt-mono` now renders monospace, so the resume link on
+    submission and lead details changes font (intended).
+  - **Verification:** 624 settings, team, tag, email, program, role and design-system tests
+    (exit 0, one combined run on the final code), new `core/tests/test_settings_browser.py` (4 cases: mouse and touch, 1280 and 390), and 45
+    related browser tests including bookings' browser regression, all passing. Captures
+    (admin, bookings, school, shell versus end of 6a): changes only on settings, email
+    workspace, team and the mono field; no new accessibility findings or overflow; phone small
+    targets down (admin 53 to 51, school 68 to 67, shell 136 to 135). Not yet checked on a
+    physical tablet or Android Chrome.
+  - **Inventory:** added `adm-settings-team-add`, `adm-settings-team-member`, `bk-access-add`
+    (all four viewports).
+- **Process change (owner, Dec 10):** per-batch before/after captures dropped; browser tests per
+  batch and one comparison per slice before the push.
+- **Batch 2, billing (done, uncommitted):** `school_admin/billing.html` (style block, 19 inline
+  styles and 56 colour literals removed; new token-only `school_admin/billing.css`),
+  `billing_pending.html`, `billing_base.html`, `includes/agreed_billing.html`, the bookings
+  billing card (`shared/settings_billing_base.html`, `admin/billing-settings.css`) and
+  `feature_disabled.html`. The plan cards' price buttons are one shared include
+  (`includes/billing_price_options.html`) instead of three copies. Forms, `price_id`/`offer_id`
+  values and checkout/portal URLs are unchanged. Baseline tightened (7 entries); 14 class names
+  retired in batches 1 and 2 were added to `LEGACY_CLASSES` so they cannot return.
+  - **Owner-visible changes:** plans are `pt-card`s; the current plan has an accent ring and a
+    "Your Plan" badge instead of a coloured border, and the Pro card loses its purple accent.
+    "Back to settings" and a page header replace the old title row. The plan names are now
+    `h2` headings (each card is labelled by its name).
+  - **Feature-disabled page (403):** it was a bare standalone page; it now renders inside the
+    staff frame (app bar and navigation) as a centred card with "Upgrade plan" and "Back to
+    Dashboard". It still returns 403.
+  - **Flagged, not changed:** `templates/billing.html` (the Django-admin-mounted page at
+    `admin/billing/`, redirected for most schools) was not migrated; it is a removal
+    candidate under the no-Django-Admin rule. "Save 17%" and `mailto:ketan@mypontora.com` are
+    hardcoded in the billing template; they were already there and now live in one place each.
+  - **Verification:** 1322 tests across billing, plan gating, reports, trial, pricing,
+    bookings platform billing and workspace, settings and design system, including the
+    browser suites (new `core/tests/test_billing_browser.py`: Starter plan cards, price
+    buttons, axe, fit at 1280 and 390, mouse and touch; reports gated page with Upgrade
+    link), exit 0 on the final batch-2 code.
+  - **Not captured:** the feature-disabled page is reachable only when an operator switches a
+    feature off for a school (no plan below Starter gates reports or leads), and no visual
+    fixture school has that override. It is verified by `test_billing_browser.py` only; a
+    capture needs a fixture decision (an extra admin-fixture school with an override).
+- **Batch 3, reports and dashboard (done, uncommitted):**
+  - **Reports** (`templates/reports.html`, `admin/reports.css`, new `admin/reports.js`,
+    `school_admin/includes/report_program_bar.html`): 49 inline styles, a style block and 20
+    template colour literals removed. `pt-page-header`, `pt-segmented` date range (links with
+    `aria-current`), `pt-stat` tiles, `pt-card` sections, `pt-table` with `th scope=row` and
+    right-aligned numbers, `pt-badge` scope and change badges. The program bars are one
+    partial instead of four copies. The unused school brand-colour `<style>` (`--rp-accent`,
+    read by nothing) was removed.
+    - **Bug fix:** the chart used `preserveAspectRatio="none"`, so on phones its axis text
+      was squeezed to about 40% width. It is now drawn at its real width and redrawn on resize.
+    - **Bug fix:** program bar values wrapped onto two lines on phones.
+    - **Chart colours:** the design system has no data colours, and its status tokens are text
+      inks (as fills, warning and danger are almost the same brown-red). The five established
+      fills stay as report-local custom properties, checked with the dataviz palette validator
+      (colour-blind separation passes; green and amber are under 3:1 on white, so every bar has
+      its value beside it and the table lists them). Pending is now solid blue and declined
+      solid red (they were 55–60% opacity), with a 2px gap between stacked segments; lead
+      source bars are blue (were purple). **Decision for the owner:** add data tokens to the
+      Design System artifact, then replace these five values.
+  - **Dashboard** (`dashboard.html`, `dashboard/_*.html`, new `dashboard/_queue_table.html`,
+    new `school_admin/home.css`): `pt-stat` KPI cards, an "At a glance" card (`dl`), the work
+    queue as a real tablist (arrow keys, Home/End) with one shared table partial instead of
+    three copies, `pt-empty` states, Recent Activity list. The shared `.dash-grid` layout and
+    the scheduling agenda stay as they are (bookings markup, 6d).
+    - **Accessibility:** the "Overdue / Needs Follow-Up" definition was a hover-only tooltip; it
+      is now a "What counts?" disclosure (click, tap, keyboard). Row actions are named
+      ("Review Ava Lindqvist"). The empty leads card placeholder is gone.
+    - **Owner-visible:** KPI cards lose their coloured icon tiles and red/amber top bars
+      (the overdue count turns amber when above zero instead).
+  - **Shared scripts:** new `pontora/tabs.js` (any `role=tablist`); broadcast now uses it instead
+    of its own copy. `pontora/copy.js` is now loaded by the school admin frame; the settings copy
+    buttons use it, replacing a second copy handler added in batch 1 that reported "Copied!" even
+    when the browser refused the clipboard (it now says "Copy failed").
+  - **Regression found and fixed before reporting:** the dashboard CSS clean-up removed
+    `dash-kpi-card--*`, `dash-kpi-icon--*` and `dash-kpi-link--*`, which the bookings workspace
+    (Plushie) builds dynamically (`dash-kpi-icon--{{ item.color }}`), so a usage search missed
+    them. The capture comparison showed bookings' KPI cards losing their accent bar and icon
+    tiles; the rules were restored byte for byte and a re-capture shows the bookings dashboard,
+    scheduler, workspace, menu and phone nav unchanged from end of 6a.
+  - **Baseline correction (owner approved, Dec 10, option A):** the audit baseline for
+    `static/admin/dashboard.css` had been tightened to 33 colour literals while those rules were
+    wrongly deleted; it is set to the true count, 47 (HEAD: 62). The 14 bookings KPI colours move
+    to tokens with the bookings slice (6d).
+- **Verification (batches 1–3):** final combined run, 1534 tests across settings, billing,
+  reports, dashboard, broadcast, workspace, journey policy, navigation, design system and the
+  browser suites (dashboard, reports, settings, billing, broadcast, pricing, bookings browser
+  regression, payment/notification settings, trial journey), exit 0, working tree unchanged
+  during the run. That run predates the KPI rule restore and the inventory correction; after them,
+  321 affected tests (dashboard, reports, settings, broadcast and billing browser tests, bookings
+  browser regression, workspace, navigation, views, settings layout, design system) ran with one
+  failure, the expected `test_design_debt_never_grows_and_paid_debt_is_recorded` (baseline item
+  above; passes after the approved correction, design-system tests 101/101), and the visual harness
+  tests pass 14/14. Captures versus end of 6a: admin 18
+  screens changed (settings, email workspace, billing, dashboard, reports, and the record
+  details' mono field), school 7, shell 12 (school admin dashboard, settings, billing and the
+  bookings settings heading), bookings 7 (settings heading and team chrome only); no
+  accessibility findings, no overflow, every capture healthy. New pending screens:
+  `adm-dashboard-queue-overdue`, `adm-dashboard-define`, plus batch 1's three. Physical tablet,
+  Android Chrome and iOS checks: pending.
+- **Full regression:** started detached Dec 10 (`test-results/regression-20261210-step6b`); result
+  pending until checked.
+- **Remaining in 6b:** the regression result and the owner's review. Flagged follow-ups: `templates/billing.html` and `admin/reports_hub.html` (Django-admin
+  mounted, removal candidates); about 30 already-dead classes in `dashboard.css`
+  (`dash-insight-*`, `dash-bar*`, `dash-form-*` and others) predating this step. Bookings section tabs
+  and the email workspace (`email-settings.css`) move with the bookings slice (6d).
+
+### December 9 · Design system step 6a: school admin cleanup (pushed to main Dec 10 as 290c88b; regression-20261210-step6a passed, 7942 tests; demo after CI; production pending approval)
 
 - **Status:** the school admin's own screens are on `pt-` components with no inline
   styles, style blocks or colour literals: forms (lead, submission, program, session,

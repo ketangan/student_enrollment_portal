@@ -102,7 +102,7 @@ def test_opted_school_has_consistent_top_level_destinations(integrated, client):
         assert not re.search(rb"[A-Z][a-z]{2} \d{1,2}, \d{4}", header)  # staff header shows no date
         assert b'Public school page' not in page.content
         if endpoint.endswith("/reports/"):
-            assert b'class="dash-table-scroll" role="region" aria-label="Period comparison" tabindex="0"' in page.content
+            assert b'class="pt-table-scroll" role="region" aria-label="Period comparison" tabindex="0"' in page.content
         if endpoint.endswith("/submissions/"):
             assert b'>Submissions</h1>' in page.content
             assert b'>Applications</h1>' not in page.content
@@ -114,8 +114,8 @@ def test_simplified_settings_reuse_admin_components(integrated, client):
     client.force_login(user)
     response = client.get(reverse("school_settings", kwargs={"school_slug": profile.school.slug}))
     assert response.status_code == 200
-    assert b'dash-table school-settings-table' in response.content
-    assert b'class="settings-tab" href="' + path("school_programs").encode() in response.content
+    assert b'pt-table school-settings-table' in response.content
+    assert b'class="pt-tab" href="' + path("school_programs").encode() in response.content
     assert b'id="programs"' not in response.content
     assert b'Open family booking page' not in response.content
     assert [item["label"] for item in response.context["scheduling_entry"]["links"]] == ["Rooms", "Staff access"]

@@ -96,6 +96,7 @@ dialog.pt-dialog::backdrop { background: var(--pt-overlay); }
 .pt-input[readonly], .pt-textarea[readonly] { background: var(--pt-surface-sunken); }
 .pt-textarea[readonly] { resize: none; }
 .pt-select { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--pt-ink-muted) 50%), linear-gradient(135deg, var(--pt-ink-muted) 50%, transparent 50%); background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+:is(.pt-input, .pt-textarea).pt-mono { font-family: var(--pt-font-mono); } /* keys, links, snippets; size stays 14/16px */
 .pt-input-wrap { position: relative; display: flex; align-items: center; }
 .pt-input-wrap > .pt-icon { position: absolute; left: 12px; color: var(--pt-ink-muted); pointer-events: none; }
 .pt-input-wrap > .pt-input { padding-left: 40px; }
@@ -379,6 +380,7 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-empty > .pt-icon { width: 32px; height: 32px; color: var(--pt-ink-muted); margin-bottom: var(--pt-space-2); }
 .pt-empty .pt-title-3 { color: var(--pt-ink); }
 .pt-empty p { margin: 0 0 var(--pt-space-3); max-width: 380px; }
+.pt-empty .pt-btn-group { justify-content: center; }
 
 /* Rich text written elsewhere (incident notes, analysis); --pre keeps the author's line breaks */
 .pt-prose { font-size: 14px; line-height: 22px; color: var(--pt-ink); overflow-wrap: anywhere; }

@@ -1,419 +1,306 @@
 {% extends "school_admin/base.html" %}
-{% load static %}
+{% load static pontora %}
 
 {% block page_title %}Reports{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'admin/reports.css' %}?v=20261209-admin-touch">
-{% if school.theme_primary_color and school.features.custom_branding_enabled %}
-<style>:root { --rp-accent: {{ school.theme_primary_color }}; }</style>
-{% endif %}
+<link rel="stylesheet" href="{% static 'admin/reports.css' %}?v=20261210-reports">
 {% endblock %}
 
 {% block content %}
-<div class="rp-page">
+<main class="pt-main rp-page">
 
-  {# ── Header ──────────────────────────────────────────────────────────────── #}
-  <div class="rp-header">
+  <header class="pt-page-header">
     <div>
       <div class="rp-title-row">
-        <h1 class="rp-title">Reports</h1>
-        <span class="rp-badge">Analytics</span>
+        <h1 class="pt-title-1">Reports</h1>
+        <span class="pt-badge pt-badge--info">Analytics</span>
       </div>
-      <p class="rp-subtitle">Trends, rates and comparisons over time. To review individual submissions, use the Dashboard.</p>
+      <p class="pt-page-header__sub">Trends, rates and comparisons over time. To review individual submissions, use the Dashboard.</p>
     </div>
     <div class="rp-controls">
-      <div class="rp-range-btns">
+      <nav class="pt-segmented" aria-label="Date range">
         {% for d, lbl in range_options %}
-        <a href="?range={{ d }}" class="rp-range-btn{% if range_days == d %} rp-range-btn--active{% endif %}">{{ lbl }}</a>
+        <a class="pt-segment" href="?range={{ d }}"{% if range_days == d %} aria-current="page"{% endif %}>{{ lbl }}</a>
         {% endfor %}
-      </div>
+      </nav>
       {% if csv_export_enabled %}
-      <a href="?range={{ range_days }}&export=1" class="rp-export-btn">&#8595; Export CSV</a>
+      <a class="pt-btn pt-btn--secondary" href="?range={{ range_days }}&export=1">{% pt_icon "download" "sm" %}Export CSV</a>
       {% endif %}
     </div>
-  </div>
+  </header>
 
-  {# ── §4.1 KPI Row ──────────────────────────────────────────────────────── #}
-  <div class="rp-kpi-grid rp-kpi-grid--{{ kpi_tiles|length }}">
-    {% for tile in kpi_tiles %}
-    <div class="rp-kpi-card">
-      <div class="rp-kpi-label">{{ tile.label }}</div>
-      {% if tile.unavailable %}
-        <div class="rp-kpi-value rp-kpi-value--unavailable">— unavailable</div>
-        <div class="rp-kpi-meta">no enrollment timestamp</div>
-      {% elif tile.value %}
-        <div class="rp-kpi-value">{{ tile.value }}</div>
-        {% if tile.basis %}<div class="rp-kpi-basis">{{ tile.basis }}</div>{% endif %}
-        <div class="rp-kpi-meta">
-          {% if tile.delta_str %}
-            <span class="rp-inline-delta {% if tile.delta_up %}rp-delta--up{% else %}rp-delta--down{% endif %}">{{ tile.delta_str }}</span>
-            vs prior period &middot;
-          {% endif %}
-          {{ range_label }}
-        </div>
-      {% else %}
-        <div class="rp-kpi-value rp-kpi-value--empty">—</div>
-        <div class="rp-kpi-meta">no data yet &middot; {{ range_label }}</div>
-      {% endif %}
-    </div>
-    {% endfor %}
-  </div>
+  <div class="pt-stack">
 
-  {# ── §4.2 Comparison Table ──────────────────────────────────────────────── #}
-  <div class="rp-card">
-    <div class="rp-card-header">
-      <span class="rp-card-title">This Period vs Previous</span>
-      <span class="rp-scope-chip">{{ range_label }} vs prior {{ range_days }}-day period</span>
-    </div>
-    <div class="dash-table-scroll" role="region" aria-label="Period comparison" tabindex="0">
-    <table class="rp-table">
-      <thead>
-        <tr>
-          <th>Metric</th>
-          <th>This period</th>
-          <th>Previous period</th>
-          <th>Change</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in comparison_rows %}
-        <tr{% if row.unavailable %} class="rp-row--muted"{% endif %}>
-          <td class="rp-col-metric">{{ row.label }}</td>
-          <td class="rp-tabnum">{{ row.this_val }}</td>
-          <td class="rp-tabnum rp-tabnum--prev">{{ row.prev_val }}</td>
-          <td>
-            {% if row.delta_str %}
-              <span class="rp-delta-badge {% if row.delta_up %}rp-delta-badge--up{% else %}rp-delta-badge--down{% endif %}">{{ row.delta_str }}</span>
-            {% else %}
-              <span class="rp-muted-dash">—</span>
+    <div class="pt-stats rp-kpis">
+      {% for tile in kpi_tiles %}
+      <div class="pt-stat">
+        <span class="pt-overline">{{ tile.label }}</span>
+        {% if tile.unavailable %}
+          <span class="rp-kpi-empty">— unavailable</span>
+          <span class="pt-stat__meta">no enrollment timestamp</span>
+        {% elif tile.value %}
+          <span class="pt-stat__value">{{ tile.value }}</span>
+          {% if tile.basis %}<span class="pt-stat__meta">{{ tile.basis }}</span>{% endif %}
+          <span class="pt-stat__meta">
+            {% if tile.delta_str %}
+              <strong class="{% if tile.delta_up %}rp-up{% else %}rp-down{% endif %}">{{ tile.delta_str }}</strong>
+              vs prior period &middot;
             {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    </div>
-  </div>
-
-  {# ── §4.3 Time Series ───────────────────────────────────────────────────── #}
-  <div class="rp-card rp-card--chart">
-    <div class="rp-card-header">
-      <span class="rp-card-title">Applications &amp; Enrollments Over Time</span>
-      <span class="rp-scope-chip">{{ range_label }} &middot; by {{ ts_bucket_label }}</span>
-    </div>
-    <div class="rp-chart-legend">
-      <span class="rp-legend-item"><span class="rp-legend-dot rp-legend-dot--apps"></span>Applications</span>
-      <span class="rp-legend-item"><span class="rp-legend-dot rp-legend-dot--enrolled"></span>Enrolled</span>
-      {% if leads_enabled %}<span class="rp-legend-item"><span class="rp-legend-dot rp-legend-dot--leads"></span>Leads</span>{% endif %}
-    </div>
-    <div class="rp-chart-wrap">
-      <svg id="rp-ts-chart" viewBox="0 0 900 180" preserveAspectRatio="none" style="width:100%;height:200px;display:block;overflow:visible;"></svg>
-    </div>
-    <script id="rp-ts-data" type="application/json">{{ ts_json|safe }}</script>
-    <script>
-    (function(){
-      var el=document.getElementById('rp-ts-data');
-      if(!el)return;
-      var p=JSON.parse(el.textContent),d=p.data,M=p.max_y,L=p.leads_enabled;
-      var svg=document.getElementById('rp-ts-chart');
-      if(!svg||!d.length)return;
-      var W=900,H=180,PL=36,PR=10,PT=10,PB=26,cw=W-PL-PR,ch=H-PT-PB,n=d.length;
-      function px(i){return PL+(i/Math.max(n-1,1))*cw;}
-      function py(v){return PT+ch*(1-(v/M));}
-      function ns(t){return document.createElementNS('http://www.w3.org/2000/svg',t);}
-      function attr(e,a){for(var k in a)e.setAttribute(k,a[k]);return e;}
-      // Grid lines
-      [M,Math.round(M/2),0].forEach(function(v,i){
-        var y=py(v);
-        svg.appendChild(attr(ns('line'),{x1:PL,y1:y,x2:W-PR,y2:y,stroke:i===2?'#e5e7eb':'#f3f4f6','stroke-width':'1'}));
-        var t=attr(ns('text'),{'x':PL-4,'y':y+3.5,'text-anchor':'end','font-size':'10','fill':'#9ca3af'});
-        t.textContent=v;svg.appendChild(t);
-      });
-      // X-axis labels (first, mid, last)
-      [0,Math.floor((n-1)/2),n-1].forEach(function(i){
-        if(i>=d.length)return;
-        var t=attr(ns('text'),{'x':px(i).toFixed(1),'y':H-4,'text-anchor':'middle','font-size':'10','fill':'#9ca3af'});
-        t.textContent=d[i].date;svg.appendChild(t);
-      });
-      // Series helper
-      function polyline(vals,color,dash){
-        var pts=vals.map(function(v,i){return px(i).toFixed(1)+','+py(v).toFixed(1);}).join(' ');
-        var e=attr(ns('polyline'),{points:pts,fill:'none',stroke:color,'stroke-width':'2.5','stroke-linejoin':'round','stroke-linecap':'round'});
-        if(dash)e.setAttribute('stroke-dasharray',dash);
-        return e;
-      }
-      if(L)svg.appendChild(polyline(d.map(function(r){return r.leads;}),'#94a3b8','5 3'));
-      svg.appendChild(polyline(d.map(function(r){return r.apps;}),'#3b82f6',null));
-      svg.appendChild(polyline(d.map(function(r){return r.enrolled;}),'#10b981','6 3'));
-    })();
-    </script>
-  </div>
-
-  {# ── §4.4 Funnel + Program Mix ──────────────────────────────────────────── #}
-  <div class="rp-two-col">
-
-    {# Funnel — all-time #}
-    <div class="rp-card rp-two-col__item">
-      <div class="rp-card-header">
-        <span class="rp-card-title">Enrollment Funnel</span>
-        <span class="rp-scope-chip rp-scope-chip--alltime">All time</span>
-      </div>
-
-      {% if leads_enabled and funnel.leads %}
-      <div class="rp-funnel-stage">
-        <div class="rp-funnel-stage-header">
-          <span>Leads captured</span>
-          <span class="rp-tabnum">{{ funnel.leads }}</span>
-        </div>
-        <div class="rp-bar-track rp-bar-track--funnel">
-          <div class="rp-funnel-fill rp-funnel-fill--leads" style="width:{{ funnel.leads_w }}%"></div>
-        </div>
-      </div>
-      <div class="rp-funnel-connector">
-        &#x21b3; of which
-        {% if funnel.l2a_basis %}
-          <strong>{{ funnel.l2a_basis }}</strong> became applications ({{ funnel.l2a_rate }}%)
+            {{ range_label }}
+          </span>
         {% else %}
-          none converted yet
+          <span class="rp-kpi-empty">—</span>
+          <span class="pt-stat__meta">no data yet &middot; {{ range_label }}</span>
         {% endif %}
       </div>
-      {% endif %}
-
-      <div class="rp-funnel-stage">
-        <div class="rp-funnel-stage-header">
-          <span>Applications received</span>
-          <span class="rp-tabnum">{{ funnel.apps }}</span>
-        </div>
-        <div class="rp-bar-track rp-bar-track--funnel">
-          <div class="rp-funnel-fill rp-funnel-fill--apps" style="width:{{ funnel.apps_w }}%"></div>
-        </div>
-      </div>
-      <div class="rp-funnel-connector">
-        &#x21b3; of which
-        {% if funnel.a2e_basis %}
-          <strong>{{ funnel.a2e_basis }}</strong> enrolled ({{ funnel.a2e_rate }}%)
-        {% else %}
-          none enrolled yet
-        {% endif %}
-      </div>
-
-      <div class="rp-funnel-stage">
-        <div class="rp-funnel-stage-header">
-          <span>Enrolled</span>
-          <span class="rp-tabnum">{{ funnel.enrolled }}</span>
-        </div>
-        <div class="rp-bar-track rp-bar-track--funnel">
-          <div class="rp-funnel-fill rp-funnel-fill--enrolled" style="width:{{ funnel.enrolled_w }}%"></div>
-        </div>
-      </div>
-
-      {% if leads_enabled %}
-      <p class="rp-funnel-note">
-        Leads and applications are counted independently &#8212; a lead may or may not become an application, and applications may exist without a prior lead record.
-      </p>
-      {% endif %}
+      {% endfor %}
     </div>
 
-    {# Program Mix — scoped to date range #}
-    <div class="rp-card rp-two-col__item">
-      <div class="rp-card-header">
-        <span class="rp-card-title">Program Mix</span>
-        <span class="rp-scope-chip">{{ range_label }}</span>
+    <section class="pt-card pt-card--flush" aria-labelledby="rp-comparison">
+      <header class="pt-card__header rp-card-head">
+        <h2 class="pt-title-3" id="rp-comparison">This Period vs Previous</h2>
+        <span class="pt-badge">{{ range_label }} vs prior {{ range_days }}-day period</span>
+      </header>
+      <div class="pt-table-scroll" role="region" aria-label="Period comparison" tabindex="0">
+        <table class="pt-table rp-table">
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col" class="is-num">This period</th>
+              <th scope="col" class="is-num">Previous period</th>
+              <th scope="col" class="is-num">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in comparison_rows %}
+            <tr{% if row.unavailable %} class="rp-row--muted"{% endif %}>
+              <th scope="row">{{ row.label }}</th>
+              <td class="is-num">{{ row.this_val }}</td>
+              <td class="is-num rp-prev">{{ row.prev_val }}</td>
+              <td class="is-num">
+                {% if row.delta_str %}
+                  <span class="pt-badge {% if row.delta_up %}pt-badge--success{% else %}pt-badge--danger{% endif %}">{{ row.delta_str }}</span>
+                {% else %}
+                  <span class="rp-prev">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
-      {% if program_mix %}
-        {% for row in program_mix %}
-        <div class="rp-bar-row">
-          <div class="rp-bar-label" title="{{ row.label }}">{{ row.label }}</div>
-          <div class="rp-bar-track">
-            <div class="rp-bar-fill" style="width:{% if row.bar_w %}{{ row.bar_w }}{% else %}1{% endif %}%"></div>
+    </section>
+
+    <section class="pt-card" aria-labelledby="rp-trend">
+      <header class="pt-section-header">
+        <h2 class="pt-title-3" id="rp-trend">Applications &amp; Enrollments Over Time</h2>
+        <span class="pt-badge">{{ range_label }} &middot; by {{ ts_bucket_label }}</span>
+      </header>
+      <ul class="rp-legend">
+        <li><span class="rp-key rp-key--line rp-key--apps"></span>Applications</li>
+        <li><span class="rp-key rp-key--line rp-key--enrolled"></span>Enrolled</li>
+        {% if leads_enabled %}<li><span class="rp-key rp-key--line rp-key--leads"></span>Leads</li>{% endif %}
+      </ul>
+      <svg id="rp-ts-chart" class="rp-chart" viewBox="0 0 900 200" role="img"
+           aria-label="Applications{% if leads_enabled %}, leads{% endif %} and enrollments per {{ ts_bucket_label }}, {{ range_label }}. Totals are in the period comparison table."></svg>
+      <script id="rp-ts-data" type="application/json">{{ ts_json|safe }}</script>
+    </section>
+
+    <div class="rp-two-col">
+
+      <section class="pt-card" aria-labelledby="rp-funnel">
+        <header class="pt-section-header">
+          <h2 class="pt-title-3" id="rp-funnel">Enrollment Funnel</h2>
+          <span class="pt-badge pt-badge--warning">All time</span>
+        </header>
+
+        {% if leads_enabled and funnel.leads %}
+        <div class="rp-funnel-stage">
+          <div class="rp-funnel-head"><span>Leads captured</span><span class="pt-num">{{ funnel.leads }}</span></div>
+          <div class="rp-track rp-track--funnel" aria-hidden="true"><div class="rp-fill rp-fill--leads" style="--rp-w: {{ funnel.leads_w }}%"></div></div>
+        </div>
+        <p class="rp-funnel-connector">
+          &#x21b3; of which
+          {% if funnel.l2a_basis %}
+            <strong>{{ funnel.l2a_basis }}</strong> became applications ({{ funnel.l2a_rate }}%)
+          {% else %}
+            none converted yet
+          {% endif %}
+        </p>
+        {% endif %}
+
+        <div class="rp-funnel-stage">
+          <div class="rp-funnel-head"><span>Applications received</span><span class="pt-num">{{ funnel.apps }}</span></div>
+          <div class="rp-track rp-track--funnel" aria-hidden="true"><div class="rp-fill rp-fill--apps" style="--rp-w: {{ funnel.apps_w }}%"></div></div>
+        </div>
+        <p class="rp-funnel-connector">
+          &#x21b3; of which
+          {% if funnel.a2e_basis %}
+            <strong>{{ funnel.a2e_basis }}</strong> enrolled ({{ funnel.a2e_rate }}%)
+          {% else %}
+            none enrolled yet
+          {% endif %}
+        </p>
+
+        <div class="rp-funnel-stage">
+          <div class="rp-funnel-head"><span>Enrolled</span><span class="pt-num">{{ funnel.enrolled }}</span></div>
+          <div class="rp-track rp-track--funnel" aria-hidden="true"><div class="rp-fill rp-fill--enrolled" style="--rp-w: {{ funnel.enrolled_w }}%"></div></div>
+        </div>
+
+        {% if leads_enabled %}
+        <p class="rp-note rp-note--rule">
+          Leads and applications are counted independently &#8212; a lead may or may not become an application, and applications may exist without a prior lead record.
+        </p>
+        {% endif %}
+      </section>
+
+      <section class="pt-card" aria-labelledby="rp-mix">
+        <header class="pt-section-header">
+          <h2 class="pt-title-3" id="rp-mix">Program Mix</h2>
+          <span class="pt-badge">{{ range_label }}</span>
+        </header>
+        {% if program_mix %}
+          {% for row in program_mix %}
+          <div class="rp-bar-row">
+            <div class="rp-bar-label" title="{{ row.label }}">{{ row.label }}</div>
+            <div class="rp-track" aria-hidden="true"><div class="rp-fill rp-fill--apps" style="--rp-w: {% if row.bar_w %}{{ row.bar_w }}{% else %}1{% endif %}%"></div></div>
+            <div class="rp-bar-stat">{{ row.count }}<span class="rp-pct"> ({{ row.pct }}%)</span></div>
           </div>
-          <div class="rp-bar-stat">{{ row.count }}<span class="rp-bar-pct"> ({{ row.pct }}%)</span></div>
-        </div>
-        {% endfor %}
-        <p class="rp-card-note">{{ program_mix_total }} application{{ program_mix_total|pluralize }} &middot; {{ range_label }}</p>
-      {% else %}
-        <p class="rp-empty-state">No applications in this period.</p>
-      {% endif %}
+          {% endfor %}
+          <p class="rp-note">{{ program_mix_total }} application{{ program_mix_total|pluralize }} &middot; {{ range_label }}</p>
+        {% else %}
+          <p class="rp-empty">No applications in this period.</p>
+        {% endif %}
+      </section>
+
     </div>
 
-  </div>
-
-  {# ── §4.5 Lead Source Effectiveness ────────────────────────────────────── #}
-  {% if source_rows %}
-  <div class="rp-card">
-    <div class="rp-card-header">
-      <span class="rp-card-title">Lead Source Effectiveness</span>
-      <span class="rp-scope-chip rp-scope-chip--alltime">All time &middot; bar width = conversion rate</span>
-    </div>
     {% if source_rows %}
+    <section class="pt-card" aria-labelledby="rp-sources">
+      <header class="pt-section-header">
+        <h2 class="pt-title-3" id="rp-sources">Lead Source Effectiveness</h2>
+        <span class="pt-badge pt-badge--warning">All time &middot; bar width = conversion rate</span>
+      </header>
       {% for row in source_rows %}
       <div class="rp-bar-row rp-bar-row--source">
         <div class="rp-bar-label" title="{{ row.label }}">{{ row.label }}</div>
-        <div class="rp-bar-track">
-          <div class="rp-bar-fill rp-bar-fill--lead" style="width:{% if row.bar_w %}{{ row.bar_w }}{% else %}1{% endif %}%"></div>
-        </div>
+        <div class="rp-track" aria-hidden="true"><div class="rp-fill rp-fill--apps" style="--rp-w: {% if row.bar_w %}{{ row.bar_w }}{% else %}1{% endif %}%"></div></div>
         <div class="rp-bar-stat">
           {% if row.rate is not None %}
-            {{ row.rate }}%<span class="rp-bar-pct"> ({{ row.basis }})</span>
+            {{ row.rate }}%<span class="rp-pct"> ({{ row.basis }})</span>
           {% else %}
             —
           {% endif %}
         </div>
       </div>
       {% endfor %}
-      <p class="rp-card-note">&#8220;Converted&#8221; = lead submitted an application. {{ source_rows|length }} source{{ source_rows|length|pluralize }} tracked.</p>
-    {% else %}
-      <p class="rp-empty-state">No lead data yet.</p>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  {# ── §4.6 Program Enrollment Funnel ──────────────────────────────────────── #}
-  {% if program_funnel %}
-  <div class="rp-card">
-    <div class="rp-card-header">
-      <span class="rp-card-title">Program Enrollment Breakdown</span>
-      <span class="rp-scope-chip">{{ range_label }}</span>
-    </div>
-
-    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;font-size:12px;color:var(--dash-muted);">
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#10b981;margin-right:4px;vertical-align:middle;"></span>Enrolled</span>
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f59e0b;margin-right:4px;vertical-align:middle;"></span>Waitlisted</span>
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#3b82f6;margin-right:4px;vertical-align:middle;opacity:.65;"></span>Pending</span>
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#ef4444;margin-right:4px;vertical-align:middle;opacity:.65;"></span>Declined</span>
-    </div>
-
-    {% for row in program_funnel.active %}
-    <div class="rp-bar-row">
-      <div class="rp-bar-label" title="{{ row.name }}">{{ row.name }}</div>
-      <div class="rp-bar-track" style="position:relative;overflow:hidden;background:transparent;">
-        <div style="position:absolute;left:0;top:0;height:100%;width:{{ row.bar_w }}%;display:flex;">
-          {% if row.enrolled_pct %}<div style="width:{{ row.enrolled_pct }}%;background:#10b981;"></div>{% endif %}
-          {% if row.waitlisted_pct %}<div style="width:{{ row.waitlisted_pct }}%;background:#f59e0b;"></div>{% endif %}
-          {% if row.pending_pct %}<div style="width:{{ row.pending_pct }}%;background:#3b82f6;opacity:.55;"></div>{% endif %}
-          {% if row.declined_pct %}<div style="width:{{ row.declined_pct }}%;background:#ef4444;opacity:.6;"></div>{% endif %}
-        </div>
-      </div>
-      <div class="rp-bar-stat">{{ row.enrolled }}/{{ row.total }}<span class="rp-bar-pct"> ({{ row.conv_rate }}%)</span></div>
-    </div>
-    {# Session sub-bars indented below parent program #}
-    {% for s in row.sessions %}
-    <div class="rp-bar-row rp-bar-row--session{% if not s.is_active %} rp-bar-row--past{% endif %}">
-      <div class="rp-bar-label" title="{{ s.name }}">↳ {{ s.name }}</div>
-      <div class="rp-bar-track" style="position:relative;overflow:hidden;background:transparent;height:10px;">
-        <div style="position:absolute;left:0;top:0;height:100%;width:100%;display:flex;">
-          {% if s.enrolled_pct %}<div style="width:{{ s.enrolled_pct }}%;background:#10b981;"></div>{% endif %}
-          {% if s.waitlisted_pct %}<div style="width:{{ s.waitlisted_pct }}%;background:#f59e0b;"></div>{% endif %}
-          {% if s.pending_pct %}<div style="width:{{ s.pending_pct }}%;background:#3b82f6;opacity:.55;"></div>{% endif %}
-          {% if s.declined_pct %}<div style="width:{{ s.declined_pct }}%;background:#ef4444;opacity:.6;"></div>{% endif %}
-        </div>
-      </div>
-      <div class="rp-bar-stat" style="font-size:11px;">{{ s.enrolled }}/{{ s.total }}</div>
-    </div>
-    {% endfor %}
-    {% endfor %}
-
-    {% if program_funnel.inactive %}
-    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--dash-border);">
-      <div style="font-size:11px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Past Programs</div>
-      {% for row in program_funnel.inactive %}
-      <div class="rp-bar-row rp-bar-row--past">
-        <div class="rp-bar-label" title="{{ row.name }}">{{ row.name }}</div>
-        <div class="rp-bar-track" style="position:relative;overflow:hidden;background:transparent;">
-          <div style="position:absolute;left:0;top:0;height:100%;width:{{ row.bar_w }}%;display:flex;">
-            {% if row.enrolled_pct %}<div style="width:{{ row.enrolled_pct }}%;background:#10b981;"></div>{% endif %}
-            {% if row.waitlisted_pct %}<div style="width:{{ row.waitlisted_pct }}%;background:#f59e0b;"></div>{% endif %}
-            {% if row.pending_pct %}<div style="width:{{ row.pending_pct }}%;background:#3b82f6;opacity:.55;"></div>{% endif %}
-            {% if row.declined_pct %}<div style="width:{{ row.declined_pct }}%;background:#ef4444;opacity:.6;"></div>{% endif %}
-          </div>
-        </div>
-        <div class="rp-bar-stat">{{ row.enrolled }}/{{ row.total }}<span class="rp-bar-pct"> ({{ row.conv_rate }}%)</span></div>
-      </div>
-      {% for s in row.sessions %}
-      <div class="rp-bar-row rp-bar-row--session rp-bar-row--past">
-        <div class="rp-bar-label" title="{{ s.name }}">↳ {{ s.name }}</div>
-        <div class="rp-bar-track" style="position:relative;overflow:hidden;background:transparent;height:10px;">
-          <div style="position:absolute;left:0;top:0;height:100%;width:100%;display:flex;">
-            {% if s.enrolled_pct %}<div style="width:{{ s.enrolled_pct }}%;background:#10b981;"></div>{% endif %}
-            {% if s.waitlisted_pct %}<div style="width:{{ s.waitlisted_pct }}%;background:#f59e0b;"></div>{% endif %}
-            {% if s.pending_pct %}<div style="width:{{ s.pending_pct }}%;background:#3b82f6;opacity:.55;"></div>{% endif %}
-            {% if s.declined_pct %}<div style="width:{{ s.declined_pct }}%;background:#ef4444;opacity:.6;"></div>{% endif %}
-          </div>
-        </div>
-        <div class="rp-bar-stat" style="font-size:11px;">{{ s.enrolled }}/{{ s.total }}</div>
-      </div>
-      {% endfor %}
-      {% endfor %}
-    </div>
+      <p class="rp-note">&#8220;Converted&#8221; = lead submitted an application. {{ source_rows|length }} source{{ source_rows|length|pluralize }} tracked.</p>
+    </section>
     {% endif %}
 
-    <div class="dash-table-scroll" role="region" aria-label="Program enrollment breakdown" tabindex="0">
-    <table class="rp-table" style="margin-top:16px;">
-      <thead>
-        <tr>
-          <th>Program / Session</th>
-          <th>Submitted</th>
-          <th>Enrolled</th>
-          <th>Waitlisted</th>
-          <th>Pending</th>
-          <th>Declined</th>
-          <th>Conv. Rate</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in program_funnel.active %}
-        <tr>
-          <td style="font-weight:600;">{{ row.name }}</td>
-          <td class="rp-tabnum">{{ row.total }}</td>
-          <td class="rp-tabnum" style="color:var(--pt-success);">{{ row.enrolled }}</td>
-          <td class="rp-tabnum">{{ row.waitlisted }}</td>
-          <td class="rp-tabnum rp-tabnum--prev">{{ row.pending }}</td>
-          <td class="rp-tabnum rp-tabnum--prev">{{ row.declined }}</td>
-          <td class="rp-tabnum">{{ row.conv_rate }}%</td>
-        </tr>
+    {% if program_funnel %}
+    <section class="pt-card" aria-labelledby="rp-programs">
+      <header class="pt-section-header">
+        <h2 class="pt-title-3" id="rp-programs">Program Enrollment Breakdown</h2>
+        <span class="pt-badge">{{ range_label }}</span>
+      </header>
+
+      <ul class="rp-legend">
+        <li><span class="rp-key rp-key--enrolled"></span>Enrolled</li>
+        <li><span class="rp-key rp-key--waitlisted"></span>Waitlisted</li>
+        <li><span class="rp-key rp-key--pending"></span>Pending</li>
+        <li><span class="rp-key rp-key--declined"></span>Declined</li>
+      </ul>
+
+      {% for row in program_funnel.active %}
+        {% include "school_admin/includes/report_program_bar.html" with row=row %}
         {% for s in row.sessions %}
-        <tr style="{% if not s.is_active %}opacity:.5;{% endif %}">
-          <td style="padding-left:20px;font-size:12px;color:{% if s.is_synthetic %}var(--dash-muted){% else %}var(--dash-muted){% endif %};">
-            {% if s.is_synthetic %}⊙{% else %}↳{% endif %} {{ s.name }}
-          </td>
-          <td class="rp-tabnum">{{ s.total }}</td>
-          <td class="rp-tabnum" style="color:var(--pt-success);">{{ s.enrolled }}</td>
-          <td class="rp-tabnum">{{ s.waitlisted }}</td>
-          <td class="rp-tabnum rp-tabnum--prev">{{ s.pending }}</td>
-          <td class="rp-tabnum rp-tabnum--prev">{{ s.declined }}</td>
-          <td class="rp-tabnum">{{ s.conv_rate }}%</td>
-        </tr>
+          {% include "school_admin/includes/report_program_bar.html" with row=s session=True %}
         {% endfor %}
-        {% endfor %}
+      {% endfor %}
+
+      {% if program_funnel.inactive %}
+      <div class="rp-past">
+        <h3 class="pt-overline">Past Programs</h3>
         {% for row in program_funnel.inactive %}
-        <tr class="rp-row--muted">
-          <td style="font-weight:600;">{{ row.name }} <span class="rp-muted-dash" style="font-size:11px;">(inactive)</span></td>
-          <td class="rp-tabnum">{{ row.total }}</td>
-          <td class="rp-tabnum">{{ row.enrolled }}</td>
-          <td class="rp-tabnum">{{ row.waitlisted }}</td>
-          <td class="rp-tabnum">{{ row.pending }}</td>
-          <td class="rp-tabnum">{{ row.declined }}</td>
-          <td class="rp-tabnum">{{ row.conv_rate }}%</td>
-        </tr>
-        {% for s in row.sessions %}
-        <tr class="rp-row--muted" style="opacity:.5;">
-          <td style="padding-left:20px;font-size:12px;">{% if s.is_synthetic %}⊙{% else %}↳{% endif %} {{ s.name }}</td>
-          <td class="rp-tabnum">{{ s.total }}</td>
-          <td class="rp-tabnum">{{ s.enrolled }}</td>
-          <td class="rp-tabnum">{{ s.waitlisted }}</td>
-          <td class="rp-tabnum">{{ s.pending }}</td>
-          <td class="rp-tabnum">{{ s.declined }}</td>
-          <td class="rp-tabnum">{{ s.conv_rate }}%</td>
-        </tr>
+          {% include "school_admin/includes/report_program_bar.html" with row=row past=True %}
+          {% for s in row.sessions %}
+            {% include "school_admin/includes/report_program_bar.html" with row=s session=True past=True %}
+          {% endfor %}
         {% endfor %}
-        {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    <p class="rp-card-note">Conv. Rate = Enrolled / Submitted &middot; {{ range_label }}</p>
-  </div>
-  {% endif %}
+      </div>
+      {% endif %}
 
-</div>{# .rp-page #}
+      <div class="pt-table-scroll rp-breakdown" role="region" aria-label="Program enrollment breakdown" tabindex="0">
+        <table class="pt-table rp-table">
+          <thead>
+            <tr>
+              <th scope="col">Program / Session</th>
+              <th scope="col" class="is-num">Submitted</th>
+              <th scope="col" class="is-num">Enrolled</th>
+              <th scope="col" class="is-num">Waitlisted</th>
+              <th scope="col" class="is-num">Pending</th>
+              <th scope="col" class="is-num">Declined</th>
+              <th scope="col" class="is-num">Conv. Rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in program_funnel.active %}
+            <tr>
+              <th scope="row">{{ row.name }}</th>
+              <td class="is-num">{{ row.total }}</td>
+              <td class="is-num rp-up">{{ row.enrolled }}</td>
+              <td class="is-num">{{ row.waitlisted }}</td>
+              <td class="is-num rp-prev">{{ row.pending }}</td>
+              <td class="is-num rp-prev">{{ row.declined }}</td>
+              <td class="is-num">{{ row.conv_rate }}%</td>
+            </tr>
+            {% for s in row.sessions %}
+            <tr class="rp-session-row{% if not s.is_active %} rp-row--muted{% endif %}">
+              <th scope="row">{% if s.is_synthetic %}⊙{% else %}↳{% endif %} {{ s.name }}</th>
+              <td class="is-num">{{ s.total }}</td>
+              <td class="is-num{% if s.is_active %} rp-up{% endif %}">{{ s.enrolled }}</td>
+              <td class="is-num">{{ s.waitlisted }}</td>
+              <td class="is-num rp-prev">{{ s.pending }}</td>
+              <td class="is-num rp-prev">{{ s.declined }}</td>
+              <td class="is-num">{{ s.conv_rate }}%</td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+            {% for row in program_funnel.inactive %}
+            <tr class="rp-row--muted">
+              <th scope="row">{{ row.name }} <span class="rp-tag">(inactive)</span></th>
+              <td class="is-num">{{ row.total }}</td>
+              <td class="is-num">{{ row.enrolled }}</td>
+              <td class="is-num">{{ row.waitlisted }}</td>
+              <td class="is-num">{{ row.pending }}</td>
+              <td class="is-num">{{ row.declined }}</td>
+              <td class="is-num">{{ row.conv_rate }}%</td>
+            </tr>
+            {% for s in row.sessions %}
+            <tr class="rp-session-row rp-row--muted">
+              <th scope="row">{% if s.is_synthetic %}⊙{% else %}↳{% endif %} {{ s.name }}</th>
+              <td class="is-num">{{ s.total }}</td>
+              <td class="is-num">{{ s.enrolled }}</td>
+              <td class="is-num">{{ s.waitlisted }}</td>
+              <td class="is-num">{{ s.pending }}</td>
+              <td class="is-num">{{ s.declined }}</td>
+              <td class="is-num">{{ s.conv_rate }}%</td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="rp-note">Conv. Rate = Enrolled / Submitted &middot; {{ range_label }}</p>
+    </section>
+    {% endif %}
+
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'admin/reports.js' %}?v=20261210-reports"></script>
 {% endblock %}

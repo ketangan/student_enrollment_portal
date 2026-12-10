@@ -1346,6 +1346,26 @@
       ]
     },
     {
+      "id": "bk-access-add",
+      "title": "Bookings / Team access / Add member dialog",
+      "path": "/bookings/{bookings}/access/",
+      "role": "staff",
+      "state": "add team member dialog open with the locations picker",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[data-settings-dialog=\"team-add\"]"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-integrations",
       "title": "Bookings / Integrations",
       "path": "/bookings/{bookings}/integrations/",
@@ -1497,6 +1517,42 @@
       "state": "pipeline with overdue and due-today follow-ups, recent activity",
       "fixture": "admin",
       "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-dashboard-queue-overdue",
+      "title": "School admin / Dashboard / Work queue Overdue tab",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "work queue with the Overdue tab selected",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": "#queue-tab-overdue"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-dashboard-define",
+      "title": "School admin / Dashboard / Follow-up definition open",
+      "path": "/schools/{enroll}/admin/",
+      "role": "staff",
+      "state": "\"What counts?\" definition opened (was a hover-only tooltip)",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": ".home-define > summary"
+        }
+      ],
       "viewports": [
         "desktop",
         "phone"
@@ -1770,6 +1826,42 @@
       "state": "owner, editor and viewer",
       "fixture": "admin",
       "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-settings-team-add",
+      "title": "School admin / Settings / Team / Add member dialog",
+      "path": "/schools/{enroll}/admin/settings/?tab=team",
+      "role": "staff",
+      "state": "add team member dialog open (shared with bookings Access)",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": "[data-settings-dialog=\"team-add\"]"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-settings-team-member",
+      "title": "School admin / Settings / Team / Manage member dialog",
+      "path": "/schools/{enroll}/admin/settings/?tab=team",
+      "role": "staff",
+      "state": "manage member dialog open: name, email, role",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": "[data-settings-dialog^=\"team-member-\"]"
+        }
+      ],
       "viewports": [
         "desktop",
         "phone"

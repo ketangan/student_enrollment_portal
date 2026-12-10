@@ -1672,7 +1672,7 @@ class TestSchoolBillingCheckoutGuards:
         with patch("core.services.billing_stripe.is_stripe_configured", return_value=True):
             resp = client.get(self._billing_url(school))
         assert resp.status_code == 200
-        assert b">Founder</div>" in resp.content
+        assert b'id="plan-founder">Founder</h2>' in resp.content
         assert b"billing-plan-card--founder" in resp.content
         assert b"billing-founder-card" not in resp.content
         assert self._CUSTOM_PRICE_ID.encode() in resp.content
@@ -1702,7 +1702,7 @@ class TestSchoolBillingCheckoutGuards:
             resp = client.get(self._billing_url(school))
 
         assert resp.status_code == 200
-        assert b">Founder</div>" in resp.content
+        assert b'id="plan-founder">Founder</h2>' in resp.content
         assert self._CUSTOM_PRICE_ID.encode() in resp.content
         assert self._STANDARD_PRICE_ID.encode() in resp.content
         assert b"Manage Billing" not in resp.content

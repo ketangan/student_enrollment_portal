@@ -1,7 +1,7 @@
 {% extends 'shared/settings_base.html' %}
 {% load static %}
 {% block page_title %}Email settings{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261203-simple-branding">{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'school_admin/settings-panels.css' %}"><link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261203-simple-branding">{% endblock %}
 {% block settings_navigation %}{% include 'school_admin/settings_navigation.html' with settings_link_navigation=True %}{% endblock %}
 {% block settings_content %}
 <div class="settings-surface shared-email-workspace">
@@ -27,4 +27,5 @@
 <script defer src="{% static 'scheduling/email-editor.js' %}"></script>
 <script defer src="{% static 'scheduling/email-preview.js' %}?v=20261204-link-fidelity"></script>
 <script defer src="{% static 'admin/email-delivery.js' %}"></script>
+<script defer src="{% static 'admin/notification-recipients.js' %}"></script>
 {% endblock %}

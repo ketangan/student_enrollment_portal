@@ -5,17 +5,10 @@
 .settings-tabs .settings-tab:hover { color:var(--dash-text); background:none; }
 .settings-tabs .settings-tab.active, .settings-tabs [aria-current=page] { color:var(--dash-primary); border-bottom-color:var(--dash-primary); font-weight:600; }
 .settings-tabs .settings-tab:focus-visible { outline:2px solid var(--dash-primary); outline-offset:-3px; }
-.settings-panel { display:none; }
-.settings-panel.active { display:block; }
 .settings-page { min-width:0; font-size:13px; line-height:1.5; letter-spacing:0; }
 .settings-page .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
 .settings-page :is(button,input,select,textarea) { font-family:inherit; }
 .settings-page .dash-action-btn { min-height:44px; box-sizing:border-box; }
-.settings-panel > .settings-surface { margin-bottom:20px; }
-.settings-general-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:20px; max-width:680px; }
-.settings-page .school-team.settings-wide-form { max-width:none; }
-.settings-page .school-team .team-create-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:16px; align-items:end; }
-.school-team .team-create-form > div { min-width:0; }
 .settings-page .settings-group { background:var(--dash-card); border:1px solid var(--dash-border); margin:0 0 20px; padding:0; }
 .settings-group-header, .settings-group-body, .settings-group-footer { padding:20px 24px; }
 .settings-group-header, .settings-group-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px 20px; }
@@ -28,11 +21,6 @@
 .settings-page .settings-group .table-wrap { position:relative; border:0; border-radius:0; padding:0; box-shadow:none; }
 .settings-page .settings-group table { width:100%; min-width:0; table-layout:fixed; }
 .settings-page .settings-group :is(td,th) { padding:12px 24px; overflow-wrap:anywhere; }
-.settings-page .settings-team-table { border-collapse:collapse; color:var(--dash-muted); font-size:13px; }
-.settings-page .settings-team-table th { text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0; border-bottom:1px solid var(--dash-border); }
-.settings-page .settings-team-table td { border-bottom:1px solid var(--dash-border); }
-.settings-page .settings-team-table tr:last-child td { border-bottom:0; }
-.settings-page .settings-team-table .icon-button { width:44px; height:44px; padding:10px; }
 .settings-page .settings-group .table-wrap { overflow-x:auto; }
 .settings-page .settings-wide-form { width:100%; max-width:none; }
 .settings-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
@@ -49,51 +37,45 @@
 .settings-page .settings-room-table th:last-child { width:100px; }
 .settings-page .settings-group .settings-terminal-table { min-width:680px; }
 .settings-page .settings-terminal-table th:last-child { width:170px; }
-.settings-team-table small { display:block; margin-top:4px; }
-.settings-page .settings-group .settings-team-table { min-width:680px; }
-.settings-page .settings-team-table th:last-child { width:100px; }
-.settings-page .settings-team-table th:nth-child(2) { width:20%; }
-.settings-page .settings-dialog { box-sizing:border-box; width:min(600px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); margin:auto; padding:24px; overflow:auto; border:1px solid var(--dash-border); border-radius:8px; background:var(--dash-card); color:var(--dash-text); }
-.settings-dialog::backdrop { background:#0006; }
-.settings-page .settings-dialog h2 { margin:0; font-size:18px; }
-.settings-page .settings-dialog h3 { margin:0 0 8px; font-size:13px; }
-.settings-page .settings-dialog .icon-button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:10px; color:var(--dash-text); background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; cursor:pointer; }
-.settings-page .settings-dialog .icon-button:focus-visible { outline:2px solid var(--dash-primary); outline-offset:2px; }
-.settings-dialog .icon-button svg { width:18px; height:18px; }
-.settings-dialog .team-controls > section { padding:16px 0; border-top:1px solid var(--dash-border); }
-.settings-dialog .team-controls form { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.settings-dialog .team-controls input:not([type=hidden]):not([type=checkbox]), .settings-dialog .team-controls select { flex:1 1 150px; width:0; }
-.settings-dialog .team-create-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:end; }
-.settings-dialog .team-create-form > div { min-width:0; }
-.settings-dialog .team-create-form label { display:block; font-size:12px; margin-bottom:6px; }
-.settings-dialog .team-new-locations { grid-column:1/-1; }
-.settings-dialog .team-location-picker { width:100%; }
-.settings-dialog .team-location-picker summary { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; min-height:44px; box-sizing:border-box; border:1px solid var(--dash-border); border-radius:6px; cursor:pointer; }
-.settings-dialog .team-location-menu { position:fixed; z-index:1; width:230px; max-height:280px; overflow:auto; box-sizing:border-box; padding:12px; background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; box-shadow:0 4px 12px #0002; }
-.settings-dialog .team-location-menu label { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; font-size:13px; }
-.settings-dialog .team-location-options { border-top:1px solid var(--dash-border); }
-.settings-dialog .team-location-menu input[type=checkbox] { width:20px; height:20px; margin:0; }
+/* Team (shared/team/compact_panel.html, school admin and bookings Access): pt-card, pt-table, pt-dialog.
+   Bookings' admin-theme.css still sets table density and h2/h3 type there until bookings migrate. */
+.settings-team .pt-card__header > h2, .team-dialog .pt-dialog__header > h2 { margin:0; }
+.settings-team-table { min-width:640px; table-layout:fixed; }
+.settings-team-table :is(th,td) { overflow-wrap:anywhere; }
+.settings-team-table thead th:nth-child(2) { width:26%; }
+.settings-team-table thead th:last-child { width:72px; }
+dialog.team-dialog { width:min(600px, calc(100vw - 32px)); }
+.team-controls { display:flex; flex-direction:column; gap:var(--pt-space-4); }
+.team-controls > section { display:flex; flex-direction:column; gap:var(--pt-space-2); }
+.team-controls > section + section, .team-controls > .pt-caption + section { padding-top:var(--pt-space-4); border-top:1px solid var(--pt-border); }
+.team-controls h3 { margin:0; font-size:13px; line-height:18px; font-weight:600; }
+.team-controls p { margin:0; }
+.team-inline-form { display:flex; flex-wrap:wrap; gap:var(--pt-space-2); margin:0; }
+.team-inline-form > :is(.pt-input, .pt-select) { flex:1 1 150px; width:auto; min-width:0; }
+.team-errors { margin-bottom:var(--pt-space-4); }
+.team-errors p { margin:0; }
+.team-create-form { margin:0; }
+.team-location-picker { width:100%; }
+.team-location-picker summary { display:flex; align-items:center; justify-content:space-between; min-height:var(--pt-control-height); box-sizing:border-box; padding:0 var(--pt-space-3); border:1px solid var(--pt-border-control); border-radius:var(--pt-radius-md); background:var(--pt-surface); cursor:pointer; }
+.team-location-menu { position:fixed; z-index:1; width:230px; max-height:280px; overflow:auto; box-sizing:border-box; padding:var(--pt-space-3); background:var(--pt-surface); border:1px solid var(--pt-border); border-radius:var(--pt-radius-md); box-shadow:var(--pt-shadow-menu); }
+.team-location-menu label { display:flex; align-items:center; gap:var(--pt-space-2); min-height:var(--pt-control-height); margin:0; font-size:13px; }
+.team-location-options { border-top:1px solid var(--pt-border); }
+.team-location-menu input[type=checkbox] { width:20px; height:20px; margin:0; }
+@media (max-width:1000px) { .settings-team-table .team-added { display:none; } }
 @media (max-width:1024px), (pointer:coarse) {
   /* Touch: text fields reach 44px, as buttons already do above. */
-  .settings-page :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color]), select):not(.sr-only) { min-height:44px; box-sizing:border-box; }
+  .settings-page :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color]), select):not(.sr-only, .pt-input, .pt-select) { min-height:44px; box-sizing:border-box; }
   /* Plain text links (website, billing summary) get a 44px hit area; layout is unchanged. */
   .settings-page .settings-surface a:not([class]) { position:relative; }
   .settings-page .settings-surface a:not([class])::after { content:""; position:absolute; inset:-14px 0; }
 }
-@media(max-width:1000px) {
-  .settings-page .settings-team-table .team-added { display:none; }
-  .settings-page .settings-team-table :is(th,td) { padding:12px; }
-  .settings-page .settings-team-table th:last-child { width:76px; }
-}
-.settings-page .settings-heading { margin-bottom:20px; }
-.settings-page .settings-heading h1 { font-size:20px; line-height:normal; font-weight:700; margin:0 0 4px; }
-.settings-page .settings-heading p { font-size:13px; color:var(--dash-muted); margin:0; }
+/* Heading: pt-page-header (shared/settings/heading.html). Bookings keep their 20px page titles until
+   their own migration (admin-theme.css sets .booking-admin h1). */
+.booking-admin .settings-heading h1 { line-height:normal; }
+/* School admin sections: pt-tabs (school_admin/settings_navigation.html). */
+.settings-nav { margin-bottom:var(--pt-space-6); }
 .settings-surface { box-sizing:border-box; min-width:0; background:var(--dash-card); padding:24px; }
 .settings-page .settings-surface h2 { font-size:15px; line-height:1.5; margin:0 0 16px; }
-.settings-override-field { display:grid; grid-template-columns:210px minmax(0,1fr); gap:10px 24px; align-items:start; padding:14px 20px; }
-.settings-override-field:not(:last-child) { border-bottom:1px solid var(--dash-border); }
-.settings-override-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11px; min-width:0; }
-.settings-page .settings-override-form { max-width:none; }
 .settings-section { padding:24px 0; border-bottom:1px solid var(--dash-border); }
 .settings-section:first-child { padding-top:0; }
 .settings-section:last-child { border-bottom:0; }
@@ -139,9 +121,6 @@
 .settings-switch input:focus-visible + span { outline:2px solid var(--dash-primary); outline-offset:3px; }
 .settings-switch input:disabled + span { opacity:.5; }
 @media(max-width:600px) {
-  .settings-override-field { grid-template-columns:minmax(0,1fr); padding:16px; }
-  .settings-page .settings-dialog { padding:16px; }
-  .settings-dialog .team-create-form { grid-template-columns:minmax(0,1fr); }
   .settings-group-header, .settings-group-body, .settings-group-footer { padding:16px; }
   .settings-page .settings-group :is(td,th) { padding:10px 12px; }
   .settings-page .settings-room-table th:nth-child(2) { width:100px; }

@@ -299,28 +299,8 @@
   function optionsFor(key) { return document.querySelectorAll('.bc-option[data-filter="' + key + '"]'); }
   function showSection(id, show) { var el = $(id); if (el) el.hidden = !show; }
 
-  // ── Tabs (tablist with arrow-key navigation) ──────────────────
-  var tabNames = ['compose', 'sent'];
-  function switchTab(name, focus) {
-    tabNames.forEach(function (n) {
-      var tab = $('tab-' + n), on = n === name;
-      tab.setAttribute('aria-selected', on ? 'true' : 'false');
-      tab.tabIndex = on ? 0 : -1;
-      $('view-' + n).hidden = !on;
-    });
-    if (focus) $('tab-' + name).focus();
-  }
-  tabNames.forEach(function (n, i) {
-    var tab = $('tab-' + n);
-    tab.addEventListener('click', function () { switchTab(n); });
-    tab.addEventListener('keydown', function (e) {
-      var next = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabNames.length - 1}[e.key];
-      if (next === undefined) return;
-      e.preventDefault();
-      switchTab(tabNames[(next + tabNames.length) % tabNames.length], true);
-    });
-  });
-  $('new-broadcast-btn').addEventListener('click', function () { switchTab('compose', true); });
+  // ── Tabs: pontora/tabs.js; "New message" opens the compose tab ──
+  $('new-broadcast-btn').addEventListener('click', function () { $('tab-compose').click(); $('tab-compose').focus(); });
 
   // ── Audience popover ──────────────────────────────────────────
   function setAfd(open, returnFocus) {

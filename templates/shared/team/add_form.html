@@ -1,49 +1,19 @@
-<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_add' school.slug %}{% endif %}"
-              class="team-create-form">
-          {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="add">{% endif %}
-          <div>
-            <label>
-              First Name
-            </label>
-            <input type="text" name="first_name" aria-label="First name" placeholder="First">
-          </div>
-          <div>
-            <label>
-              Last Name
-            </label>
-            <input type="text" name="last_name" aria-label="Last name" placeholder="Last">
-          </div>
-          <div>
-            <label for="team-new-email">Email <span>*</span></label>
-            <input id="team-new-email" type="email" name="email" required maxlength="254" autocomplete="email">
-          </div>
-          <div>
-            <label>
-              Username <span>*</span>
-            </label>
-            <input type="text" name="username" aria-label="Username" required placeholder="jsmith"
-                   autocomplete="off">
-          </div>
-          <div>
-            <label>
-              Temp Password <span>*</span>
-            </label>
-            <input type="text" name="password" aria-label="Temporary password" required placeholder="min 8 chars"
-                   autocomplete="new-password">
-          </div>
-          <div>
-            <label>
-              Role <span>*</span>
-            </label>
-            <select name="role" aria-label="Role">
-              {% if booking_team %}<option value="scheduler">Scheduler</option>{% else %}<option value="editor">Editor</option>{% endif %}
-              <option value="viewer">Viewer</option>
-              <option value="owner">Owner</option>
-            </select>
-          </div>
-          {% if booking_team %}<div class="team-new-locations"><label for="team-scope-new">Locations</label>{% include "scheduling/team_locations.html" with selected=True locations=team_locations key="new" %}</div>{% endif %}
-          <div>
-            <label>&#8203;</label>
-            <button type="submit" class="dash-action-btn dash-action-btn--primary">Create &amp; Add</button>
-          </div>
-        </form>
+<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_add' school.slug %}{% endif %}" class="team-create-form">
+  {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="add">{% endif %}
+  <div class="pt-fields">
+    <div class="pt-field"><label class="pt-label" for="team-new-first">First name</label><input class="pt-input" id="team-new-first" type="text" name="first_name" placeholder="First" autocomplete="off"></div>
+    <div class="pt-field"><label class="pt-label" for="team-new-last">Last name</label><input class="pt-input" id="team-new-last" type="text" name="last_name" placeholder="Last" autocomplete="off"></div>
+    <div class="pt-field"><label class="pt-label" for="team-new-email">Email<span class="pt-req" aria-hidden="true">*</span></label><input class="pt-input" id="team-new-email" type="email" name="email" required maxlength="254" autocomplete="off"></div>
+    <div class="pt-field"><label class="pt-label" for="team-new-username">Username<span class="pt-req" aria-hidden="true">*</span></label><input class="pt-input" id="team-new-username" type="text" name="username" required placeholder="jsmith" autocomplete="off"></div>
+    <div class="pt-field"><label class="pt-label" for="team-new-password">Temp Password<span class="pt-req" aria-hidden="true">*</span></label><input class="pt-input" id="team-new-password" type="text" name="password" required placeholder="min 8 chars" autocomplete="new-password"></div>
+    <div class="pt-field"><label class="pt-label" for="team-new-role">Role<span class="pt-req" aria-hidden="true">*</span></label>
+      <select class="pt-select" id="team-new-role" name="role">
+        {% if booking_team %}<option value="scheduler">Scheduler</option>{% else %}<option value="editor">Editor</option>{% endif %}
+        <option value="viewer">Viewer</option>
+        <option value="owner">Owner</option>
+      </select>
+    </div>
+    {% if booking_team %}<div class="pt-field pt-fields__full team-new-locations"><label class="pt-label" for="team-scope-new">Locations</label>{% include "scheduling/team_locations.html" with selected=True locations=team_locations key="new" %}</div>{% endif %}
+  </div>
+  <div class="pt-form-actions"><button type="submit" class="pt-btn pt-btn--primary">Create &amp; Add</button></div>
+</form>

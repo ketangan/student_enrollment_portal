@@ -230,7 +230,7 @@ def test_archived_duplicate_shows_restore_without_reactivating(client, tagged_sc
     assert page.status_code == 400
     assert b'role="status">Archived tag. Restore it below.' in page.content
     assert b'aria-label="Restore Monday"' in page.content
-    assert b'<details class="tag-settings-archived" open>' in page.content
+    assert b'<details class="pt-disclosure tag-settings-archived" open>' in page.content
     tag.refresh_from_db()
     assert tag.is_archived
 
@@ -248,18 +248,18 @@ def test_archived_settings_disclosure_and_search(client, tagged_school, live, qu
     html = response.json()["html"] if live else response.content.decode()
     if query == "missing":
         assert "No matching tags." in html
-        assert 'class="tag-settings-archived"' not in html
+        assert 'tag-settings-archived' not in html
         return
-    disclosure = '<details class="tag-settings-archived"' + (' open>' if query else '>')
+    disclosure = '<details class="pt-disclosure tag-settings-archived"' + (' open>' if query else '>')
     assert disclosure in html
     before, archived = html.split(disclosure, 1)
     assert 'aria-label="Restore Group archived"' not in before
     assert 'aria-label="Restore Group archived"' in archived
-    assert '<summary>Archived tags</summary>' in archived
+    assert '<summary><svg' in archived and 'Archived tags</summary>' in archived
     if query != "Group archived":
         assert 'aria-label="Archive Group active"' in before
     if not live:
-        assert 'class="settings-surface tag-settings"' in html
+        assert 'class="pt-card tag-settings"' in html
 
 
 @pytest.mark.parametrize("query,can_create,has_matches", [

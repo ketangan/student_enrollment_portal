@@ -1,94 +1,49 @@
-    <!-- ── Notification Recipients ──────────────────────────────────────── -->
-    {% if is_owner %}
-    {% if not notification_to_emails %}
-    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:12px 16px;
-                margin-bottom:16px;display:flex;align-items:flex-start;gap:10px;">
-      <span style="font-size:16px;flex-shrink:0;line-height:1.4;">⚠️</span>
-      <p style="font-size:13px;color:#92400e;margin:0;line-height:1.5;">
-        <strong>No notification recipient set.</strong>
-        Enrollment submissions will not trigger email alerts until you add a recipient below.
-      </p>
-    </div>
-    {% endif %}
-    <div class="dash-card" style="padding:24px;margin-bottom:20px;">
-      <h2 style="font-size:15px;font-weight:700;margin:0 0 4px;">Notification Recipients</h2>
-      <p style="font-size:12px;color:var(--dash-muted);margin:0 0 20px;">
-        Who receives email notifications when a new enrollment application or inquiry is submitted.
-        Enter one or more addresses separated by commas.
-      </p>
+{% load pontora %}
+{# Notification recipients (owners only). Validation script: static/admin/notification-recipients.js. #}
+{% if is_owner %}
+{% if not notification_to_emails %}
+<div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<p><strong>No notification recipient set.</strong> Enrollment submissions will not trigger email alerts until you add a recipient below.</p></div>
+{% endif %}
+<section class="pt-card st-recipients" aria-labelledby="notif-heading">
+  <header class="st-card-head">
+    <h2 class="pt-title-3" id="notif-heading">Notification Recipients</h2>
+    <p class="pt-help">Who receives email notifications when a new enrollment application or inquiry is submitted. Enter one or more addresses separated by commas.</p>
+  </header>
 
-      <form method="post" action="" id="notif-form" novalidate>
-        {% csrf_token %}
-        <input type="hidden" name="action" value="update_notification_emails">
+  <form method="post" action="" id="notif-form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="update_notification_emails">
 
-        <!-- Enrollment Applications -->
-        <p style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-                  color:var(--dash-muted);margin:0 0 14px;">Enrollment Applications</p>
+    <fieldset class="pt-fieldset">
+      <legend>Enrollment Applications</legend>
+      <div class="pt-field">
+        <label class="pt-label" for="notif-to">To<span class="pt-req" aria-hidden="true">*</span></label>
+        <input class="pt-input" type="text" name="notification_to_emails" id="notif-to" value="{{ notification_to_emails }}" placeholder="e.g. director@yourschool.com, admin@yourschool.com" autocomplete="off" aria-describedby="notif-to-error">
+        <p class="pt-error notif-error" id="notif-to-error" role="alert" hidden></p>
+      </div>
+      <div class="pt-field">
+        <label class="pt-label" for="notif-cc">CC</label>
+        <input class="pt-input" type="text" name="notification_cc_emails" id="notif-cc" value="{{ notification_cc_emails }}" placeholder="Optional — additional recipients (copied)" autocomplete="off" aria-describedby="notif-cc-error">
+        <p class="pt-error notif-error" id="notif-cc-error" role="alert" hidden></p>
+      </div>
+      <div class="pt-field">
+        <label class="pt-label" for="notif-bcc">BCC</label>
+        <input class="pt-input" type="text" name="notification_bcc_emails" id="notif-bcc" value="{{ notification_bcc_emails }}" placeholder="Optional — blind-copied recipients" autocomplete="off" aria-describedby="notif-bcc-error">
+        <p class="pt-error notif-error" id="notif-bcc-error" role="alert" hidden></p>
+      </div>
+    </fieldset>
 
-        <div style="display:grid;gap:14px;margin-bottom:22px;">
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                          letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">
-              To <span style="color:#dc2626;">*</span>
-            </label>
-            <input type="text" name="notification_to_emails" id="notif-to"
-                   value="{{ notification_to_emails }}"
-                   placeholder="e.g. director@yourschool.com, admin@yourschool.com"
-                   style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-            <p class="notif-error" id="notif-to-error"
-               style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          </div>
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                          letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">CC</label>
-            <input type="text" name="notification_cc_emails" id="notif-cc"
-                   value="{{ notification_cc_emails }}"
-                   placeholder="Optional — additional recipients (copied)"
-                   style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-            <p class="notif-error" id="notif-cc-error"
-               style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          </div>
-          <div>
-            <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                          letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">BCC</label>
-            <input type="text" name="notification_bcc_emails" id="notif-bcc"
-                   value="{{ notification_bcc_emails }}"
-                   placeholder="Optional — blind-copied recipients"
-                   style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                          border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-            <p class="notif-error" id="notif-bcc-error"
-               style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          </div>
-        </div>
+    <fieldset class="pt-fieldset">
+      <legend>Lead Inquiries</legend>
+      <div class="pt-field">
+        <label class="pt-label" for="notif-leads-to">To</label>
+        <input class="pt-input" type="text" name="leads_notify_to_emails" id="notif-leads-to" value="{{ leads_notify_to_emails }}" placeholder="e.g. director@yourschool.com" autocomplete="off" aria-describedby="notif-leads-to-help notif-leads-to-error">
+        <p class="pt-error notif-error" id="notif-leads-to-error" role="alert" hidden></p>
+        <p class="pt-help" id="notif-leads-to-help">Leave blank to fall back to the enrollment notification address above. If both are empty, lead inquiry emails will not be sent.</p>
+      </div>
+    </fieldset>
 
-        <!-- Lead Inquiries -->
-        <p style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-                  color:var(--dash-muted);margin:0 0 14px;padding-top:18px;
-                  border-top:1px solid var(--dash-border);">Lead Inquiries</p>
-
-        <div style="margin-bottom:22px;">
-          <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;
-                        letter-spacing:.05em;color:var(--dash-muted);margin-bottom:4px;">To</label>
-          <input type="text" name="leads_notify_to_emails" id="notif-leads-to"
-                 value="{{ leads_notify_to_emails }}"
-                 placeholder="e.g. director@yourschool.com"
-                 style="width:100%;padding:6px 10px;font-size:13px;border:1px solid var(--dash-border);
-                        border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          <p class="notif-error" id="notif-leads-to-error"
-             style="display:none;font-size:11px;color:#dc2626;margin:4px 0 0;"></p>
-          <p style="font-size:11px;color:var(--dash-muted);margin:6px 0 0;">
-            Leave blank to fall back to the enrollment notification address above.
-            If both are empty, lead inquiry emails will not be sent.
-          </p>
-        </div>
-
-        <button type="submit" class="dash-action-btn dash-action-btn--primary"
-                style="font-size:12px;padding:6px 14px;">
-          Save Recipients
-        </button>
-      </form>
-    </div>
-    {% endif %}{# is_owner — Notification Recipients #}
-
+    <div class="pt-form-actions"><button type="submit" class="pt-btn pt-btn--primary">Save Recipients</button></div>
+  </form>
+</section>
+{% endif %}

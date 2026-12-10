@@ -90,172 +90,6 @@
   box-shadow: var(--dash-shadow);
 }
 
-/* ── At a glance strip ───────────────────────────────────────────────── */
-
-.dash-glance-strip {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  background: var(--dash-card);
-  border: 1px solid var(--dash-border);
-  border-radius: var(--dash-radius);
-  padding: 14px 20px 14px 20px;
-  margin-bottom: 16px;
-  box-shadow: var(--dash-shadow);
-  flex-wrap: wrap;
-}
-
-.dash-glance-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--dash-muted);
-  text-transform: uppercase;
-  letter-spacing: .07em;
-  white-space: nowrap;
-  padding-right: 20px;
-  border-right: 1px solid var(--dash-border);
-  margin-right: 0;
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-}
-
-.dash-glance-items {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-  flex-wrap: wrap;
-  flex: 1;
-}
-
-.dash-glance-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 4px 22px;
-  flex: 1 1 130px;
-}
-
-.dash-glance-icon {
-  flex-shrink: 0;
-  margin-top: 4px;
-  opacity: .75;
-}
-
-.dash-glance-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.dash-glance-num {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--dash-text);
-  line-height: 1.1;
-}
-
-.dash-glance-lbl {
-  font-size: 12px;
-  color: var(--dash-text);
-  white-space: nowrap;
-}
-
-.dash-glance-sub {
-  font-size: 11px;
-  color: var(--dash-muted);
-  white-space: nowrap;
-}
-
-.dash-glance-sep {
-  width: 1px;
-  align-self: stretch;
-  background: var(--dash-border);
-  flex-shrink: 0;
-  margin: 4px 0;
-}
-
-/* ── Work Queue tabs ─────────────────────────────────────────────────── */
-
-.dash-wq-tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--dash-border);
-  padding-bottom: 0;
-}
-
-.dash-wq-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dash-muted);
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  cursor: pointer;
-  border-radius: 0;
-  transition: color .15s, border-color .15s;
-}
-
-.dash-wq-tab:hover {
-  color: var(--dash-text);
-}
-
-.dash-wq-tab--active {
-  color: var(--dash-primary);
-  border-bottom-color: var(--dash-primary);
-}
-
-.dash-wq-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--dash-bg);
-  color: var(--dash-muted);
-}
-
-.dash-wq-badge--orange {
-  background: #fff7ed;
-  color: #c2410c;
-}
-
-.dash-wq-badge--gray {
-  background: #f3f4f6;
-  color: #6b7280;
-}
-
-/* ── Tip bar ─────────────────────────────────────────────────────────── */
-
-.dash-tip-bar {
-  margin-top: 20px;
-  padding: 10px 16px;
-  border-radius: var(--dash-radius);
-  background: var(--dash-card);
-  border: 1px solid var(--dash-border);
-  font-size: 12px;
-  color: var(--dash-muted);
-}
-
-/* ── Compact activity (timestamp inline) ─────────────────────────────── */
-
-.dash-initials--sm {
-  width: 26px;
-  height: 26px;
-  font-size: 10px;
-  flex-shrink: 0;
-}
-
 /* Primary action card — slightly stronger top border */
 .dash-kpi-card--primary {
   border-top: 3px solid #dc2626;
@@ -334,49 +168,6 @@
 .dash-body .dash-kpi-link--blue   { color: var(--pt-accent); }
 
 /* Tooltip (info icon + hover card) */
-.dash-tip-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.dash-tip-icon {
-  width: 13px;
-  height: 13px;
-  color: #9ca3af;
-  cursor: help;
-  flex-shrink: 0;
-  vertical-align: middle;
-}
-.dash-tip-box {
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 7px);
-  left: 0;
-  background: #1f2937;
-  color: #f3f4f6;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.55;
-  padding: 9px 12px;
-  border-radius: 7px;
-  width: 240px;
-  z-index: 200;
-  pointer-events: none;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.dash-tip-box::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 14px;
-  border: 5px solid transparent;
-  border-top-color: #1f2937;
-}
-.dash-tip-wrap:hover .dash-tip-box {
-  display: block;
-}
 
 .dash-kpi-link:hover {
   text-decoration: underline;
@@ -475,20 +266,6 @@
 }
 
 /* ── Initials avatar ─────────────────────────────────────────────────── */
-
-.dash-initials {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #e5e7eb;
-  color: #374151;
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
 
 .dash-student-cell {
   display: flex;
@@ -616,74 +393,9 @@
   opacity: 1;
 }
 
-/* ── Empty state ─────────────────────────────────────────────────────── */
-
-.dash-empty {
-  text-align: center;
-  padding: 48px 20px;
-}
-
-.dash-empty-icon {
-  font-size: 40px;
-  margin-bottom: 12px;
-}
-
-.dash-empty-title {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0 0 6px;
-}
-
-.dash-empty-sub {
-  font-size: 13px;
-  color: var(--dash-muted);
-  margin: 0 0 18px;
-  line-height: 1.6;
-}
-
-.dash-copy-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 18px;
-  background: var(--dash-text);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  transition: opacity .15s;
-}
-
-.dash-copy-btn:hover {
-  opacity: .88;
-}
-
-.dash-copy-confirm {
-  display: none;
-  font-size: 12px;
-  color: #16a34a;
-  margin-top: 8px;
-  font-weight: 600;
-}
-
 /* ── New-submission row highlight ─────────────────────────────────────
    Left border is the primary indicator; background is intentionally faint
    so not every row looks "selected". ─────────────────────────────────── */
-
-.dash-table-row--new td {
-  background: rgba(37, 99, 235, 0.03);
-}
-
-.dash-table-row--new td:first-child {
-  box-shadow: inset 3px 0 0 #2563eb;
-}
-
-.dash-table-row--new:hover td {
-  background: rgba(37, 99, 235, 0.07);
-}
 
 /* ── Insights panel ──────────────────────────────────────────────────── */
 
@@ -840,27 +552,27 @@
   .dash-body :is(td, th):has(> a:not([class]):only-child), .dash-body .dash-activity-item { position: relative; }
   .dash-body :is(td, th) > a:not([class]):only-child { position: static; }
   .dash-body :is(td, th) > a:not([class]):only-child::after, .dash-body .dash-activity-who a::after { content: ""; position: absolute; inset: 0; }
-  .dash-body :is(.dash-wq-tab, select[name="new_status"]) { min-height: 44px; }
+  .dash-body select[name="new_status"] { min-height: 44px; }
 
   /* Enrollment admin pages (settings pages size their own controls in settings.css):
      controls and buttons grow to 44px, since min-height wins over their inline heights;
      text links get a hit area. Visually hidden elements keep their 1px box. */
-  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page)
+  .dash-body:not(.booking-admin) .dash-main:not(.settings-page)
       :is(button, select, .dash-action-btn,
           input:not([type=checkbox], [type=radio], [type=hidden], [type=range], [type=color], [type=file])):not(.sr-only, .copy-btn) {
     min-height: 44px; box-sizing: border-box;
   }
-  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page) button:not(.sr-only, .copy-btn) { min-width: 44px; }
+  .dash-body:not(.booking-admin) .dash-main:not(.settings-page) button:not(.sr-only, .copy-btn) { min-width: 44px; }
   .dash-body:not(.booking-admin) .dash-main:not(.settings-page) .dash-action-btn { display: inline-flex; align-items: center; justify-content: center; }
   /* A row holding a text link is 44px tall, so the link's 44px hit area stays inside its own row:
      with shorter rows the next row's hit area would cover the bottom of this row's link text. */
   .dash-body:not(.booking-admin) .dash-main:not(.settings-page) tr:has(> td > a:not([class])) > td {
     height: 44px; box-sizing: border-box; vertical-align: middle;
   }
-  .dash-body:not(.booking-admin) :is(.back-link, .record-back-link, .col-sort-link, .rp-range-btn, .rp-export-btn,
+  .dash-body:not(.booking-admin) :is(.back-link, .record-back-link, .col-sort-link,
       .full-app > summary, .copy-btn),
   .dash-body:not(.booking-admin) .dash-main:not(.settings-page) :is(p, div, h2) > a:not([class]) { position: relative; }
-  .dash-body:not(.booking-admin) :is(.back-link, .record-back-link, .col-sort-link, .rp-range-btn, .rp-export-btn)::after,
+  .dash-body:not(.booking-admin) :is(.back-link, .record-back-link, .col-sort-link)::after,
   .dash-body:not(.booking-admin) .dash-main:not(.settings-page) :is(p, div, h2) > a:not([class])::after { content: ""; position: absolute; inset: -14px 0; }
   .dash-body:not(.booking-admin) .full-app > summary::after { content: ""; position: absolute; inset: -9px 0; }
   /* The copy icon sits inline after an email or phone link: growing it would wrap it onto its own
@@ -933,41 +645,9 @@
     padding: 20px 16px 40px;
   }
 
-  /* Glance strip: label becomes a full-width header row, seps hidden */
-  .dash-glance-strip {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 12px 16px;
-  }
-  .dash-glance-label {
-    border-right: none;
-    border-bottom: 1px solid var(--dash-border);
-    padding-right: 0;
-    padding-bottom: 8px;
-    align-self: auto;
-  }
-  .dash-glance-items {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .dash-glance-sep {
-    display: none;
-  }
-  .dash-glance-item {
-    padding: 8px 10px;
-  }
-  .dash-glance-num {
-    font-size: 18px;
-  }
-
   /* Hide date label to reclaim space for hamburger */
 
-  /* Show hamburger button */
-
   /* Nav hidden by default on mobile; toggled open via JS */
-
-  /* Mobile nav dropdown — applied via JS when hamburger is clicked */
 
   /* Detail page grid stacks on mobile */
   .dash-detail-grid {
@@ -1018,37 +698,4 @@
   .dash-kpi-card {
     padding: 12px 14px;
   }
-
-  /* Tab bar scrolls horizontally on very narrow screens */
-  .dash-wq-tabs {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Glance strip single column on small phones */
-  .dash-glance-items {
-    grid-template-columns: 1fr 1fr;
-  }
 }
-/* Team tables scroll independently; controls use the shared settings styles. */
-.dash-body .school-team .dash-table-scroll { overflow-x: auto; }
-.dash-body .school-team .dash-table { table-layout: auto; width: 100%; }
-.booking-team .school-team .dash-table { min-width: 980px; }
-.dash-body .school-team .dash-table :is(th, td) { box-sizing: content-box; overflow-wrap: normal; }
-.dash-body .school-team .dash-table thead { background: transparent; }
-.dash-body .school-team .dash-table th { height: auto; padding: 0 10px 8px; border-bottom: 1px solid var(--dash-border); }
-.dash-body .school-team .dash-table td { color: var(--dash-text); vertical-align: middle; border-color: #f3f4f6; }
-.dash-body .school-team .dash-action-btn--primary { background: var(--dash-primary); color: white; }
-.dash-body .school-team .dash-action-btn--danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
-.dash-body .school-team .team-locations-cell { width: 150px; }
-.dash-body .school-team .team-new-locations { display: flex; flex-direction: column; gap: 4px; }
-.dash-body .school-team .team-location-picker { position: relative; font: 12px Arial, sans-serif; min-width: 140px; }
-.dash-body .school-team .team-location-picker summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; padding: 3px 6px; border: 1px solid var(--dash-border); border-radius: 5px; background: var(--dash-bg); color: var(--dash-text); list-style: none; }
-.dash-body .school-team .team-location-picker summary::-webkit-details-marker { display: none; }
-.dash-body .school-team .team-location-picker summary::after { content: ""; width: 6px; height: 6px; border-right: 1px solid; border-bottom: 1px solid; transform: rotate(45deg); margin: -3px 2px 0; flex-shrink: 0; }
-.dash-body .school-team .team-new-locations summary { padding: 6px 10px; font-size: 13px; }
-.dash-body .school-team .team-location-menu { position: fixed; z-index: 210; width: 230px; max-height: 280px; overflow-y: auto; box-sizing: border-box; padding: 10px; background: var(--dash-card); border: 1px solid var(--dash-border); border-radius: 6px; box-shadow: 0 4px 12px #0002; }
-.dash-body .school-team .team-location-menu label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 4px; font-size: 12px; font-weight: 400; text-transform: none; color: var(--dash-text); }
-.dash-body .school-team .team-location-menu input[type=checkbox] { width: 14px; height: 14px; padding: 0; margin: 0; flex: 0 0 14px; }
-.dash-body .school-team .team-location-options { border-top: 1px solid var(--dash-border); margin-top: 4px; padding-top: 4px; }
-.dash-body .school-team .team-location-menu button { font-size: 12px; padding: 4px 12px; margin-top: 8px; }

@@ -1,30 +1,29 @@
-.settings-page .tag-settings { scroll-margin-top: 80px; padding: 24px; }
-.tag-settings .settings-group-header { padding: 0; margin-bottom: 16px; border-bottom: 0; }
-.tag-settings-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 0 16px; }
-#tags [hidden] { display: none !important; }
+/* Tag management card on settings ?tab=general (school_admin/partials/tag_settings*.html). Token-only. */
+.tag-settings { scroll-margin-top: 80px; }
+.tag-settings [hidden] { display: none !important; }
+.tag-settings-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--pt-space-2); padding-bottom: var(--pt-space-4); }
+.tag-settings-controls form { margin: 0; }
+.tag-settings-search { display: flex; align-items: center; flex-wrap: wrap; gap: var(--pt-space-2); flex: 1 1 220px; }
+.tag-settings-search .pt-input { flex: 1 1 220px; width: auto; min-width: 0; }
+.tag-settings-feedback { padding-bottom: var(--pt-space-3); overflow-wrap: anywhere; }
 .tag-settings-list { list-style: none; margin: 0; padding: 0; }
-.tag-settings-row { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px 24px; padding: 12px 0; border-bottom: 1px solid var(--dash-border); }
+.tag-settings-row { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--pt-space-3) var(--pt-space-6); padding: var(--pt-space-3) 0; border-bottom: 1px solid var(--pt-row-border); }
 .tag-settings-row:last-child { border-bottom: 0; }
-.tag-settings-identity { flex: 1 1 160px; min-width: 0; padding: 6px 0; }
-.tag-settings-identity strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
-.tag-settings-identity span, .tag-settings-empty { font-size: 13px; color: var(--dash-muted); }
-.tag-settings-row .settings-row-actions { align-items: start; }
+.tag-settings-identity { display: flex; flex-direction: column; flex: 1 1 160px; min-width: 0; padding: 6px 0; }
+.tag-settings-identity strong { overflow-wrap: anywhere; }
+.tag-settings-identity span { font-size: 13px; line-height: 18px; color: var(--pt-ink-muted); }
+.tag-settings-actions { display: flex; align-items: start; justify-content: flex-end; flex-wrap: wrap; gap: var(--pt-space-2); }
+.tag-settings-actions form { margin: 0; }
 .tag-settings-rename { max-width: 100%; }
-.tag-settings-rename > summary { min-height: 44px; box-sizing: border-box; }
-.tag-settings-edit { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; max-width: 320px; }
-.settings-page .tag-settings-edit input { flex: 1 1 180px; width: 180px; }
-.tag-settings-empty { margin: 0; padding: 12px 0; }
-.tag-settings-error { margin: 0; padding: 12px 0; color: #b42318; font-size: 13px; overflow-wrap: anywhere; }
-.tag-settings-notice { color: var(--dash-muted); }
-.tag-settings-archived > summary { box-sizing: border-box; min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 13px; font-weight: 600; }
-.tag-settings-archived > summary:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
-.tag-settings-search, .tag-settings-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.settings-page .tag-settings-search input { flex: 1 1 220px; min-width: 0; min-height: 44px; }
-.settings-page .tag-settings-search { flex: 1 1 220px; max-width: none; }
-.tag-settings-search a, .tag-settings-pages a { display: inline-flex; align-items: center; min-height: 44px; }
-.tag-settings-pages { justify-content: flex-end; font-size: 13px; padding: 12px 0; }
+.tag-settings-rename > summary { list-style: none; }
+.tag-settings-rename > summary::-webkit-details-marker { display: none; }
+.tag-settings-edit { display: flex; flex-wrap: wrap; gap: var(--pt-space-2); padding-top: var(--pt-space-2); max-width: 320px; }
+.tag-settings-edit .pt-input { flex: 1 1 180px; width: auto; min-width: 0; }
+.tag-settings-empty { padding: var(--pt-space-3) 0; }
+.tag-settings-archived { border-top: 1px solid var(--pt-border); margin-top: var(--pt-space-2); }
+.tag-settings-archived > summary { font-size: 13px; font-weight: 600; }
+.tag-settings-pages { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--pt-space-2); padding-top: var(--pt-space-3); font-size: 13px; color: var(--pt-ink-secondary); }
 @media (max-width: 600px) {
-  .tag-settings-row > .settings-row-actions { width: 100%; justify-content: flex-start; }
+  .tag-settings-actions { width: 100%; justify-content: flex-start; }
   .tag-settings-rename[open] { flex-basis: 100%; }
-  .settings-page .tag-settings input[type=text], .settings-page .tag-settings input[type=search] { font-size: 16px; }
 }

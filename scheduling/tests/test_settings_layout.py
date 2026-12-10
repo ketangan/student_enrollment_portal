@@ -55,7 +55,7 @@ def assert_layout(response):
     assert 'school_admin/base.html' not in templates
     content = response.content.decode()
     assert content.count('data-settings-layout') == 1
-    assert content.count('class="settings-heading"') == 1
+    assert content.count('class="pt-page-header settings-heading"') == 1
     assert content.count('aria-label="Settings sections"') == 1
     assert content.count('admin/settings.css') == 1
 

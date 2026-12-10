@@ -1,8 +1,4 @@
 .email-settings-section:not(.settings-section) { padding: 24px 0; border-bottom: 1px solid #e2e5e9; }
-.legacy-email-delivery { margin:24px 0; padding:24px; }
-.legacy-email-delivery .email-settings-section { border:0; padding:0; }
-.legacy-email-delivery h2 { font-size:14px; margin:0 0 8px; }
-.legacy-email-delivery .email-settings-form { margin:0; }
 .settings-surface.shared-email-workspace { padding:0; background:transparent; }
 .shared-email-workspace > .settings-section { padding:24px; background:var(--dash-card); }
 .shared-email-workspace [data-email-delivery] { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:16px; }

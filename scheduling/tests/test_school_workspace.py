@@ -302,12 +302,12 @@ def test_programs_redirect_to_existing_forms_controls(school_workspace, role):
     assert page.status_code == 200
     content = page.content.decode()
     assert page.context['has_forms_settings']
-    assert '<h2 style="font-size:15px;font-weight:700;margin:0;">Programs</h2>' in content
+    assert '<h2 class="pt-title-3" id="programs-heading">Programs</h2>' in content
     assert 'scheduling/school-journeys.css' not in content
     assert ('data-tab="team"' in content) == (role == "owner")
     assert ('data-tab="billing"' in content) == (role == "owner")
     assert url(s, 'school_programs') not in content
-    assert 'class="settings-tab active" href="' + reverse("school_settings", args=[s.slug]) + '?tab=email"' not in content
+    assert 'href="' + reverse("school_settings", args=[s.slug]) + '?tab=email" aria-current="page"' not in content
     create = s.client.get(reverse('school_program_create', args=[s.slug]))
     assert create.status_code == 200
     assert create.context['back_url'] == response.url

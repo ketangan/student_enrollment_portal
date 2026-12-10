@@ -1,420 +1,110 @@
-/* Enrollment Analytics Reports — per-page styles */
+/* School admin Reports (templates/reports.html). Layout comes from pt- components; this file holds
+   the chart, bar and funnel marks only.
 
-:root {
-  --rp-accent: var(--dash-primary, #3b82f6);
-}
-
+   Data fills: the design system has no chart tokens yet (tokens.json mirrors the Design System
+   artifact), and its status tokens are text inks: as fills, warning and danger are nearly the same
+   brown-red. These five fills keep the report's established hues, checked with the dataviz palette
+   validator (adjacent-pair colour-blind separation passes; green and amber are below 3:1 against
+   white, so every bar has its number beside it and the breakdown table lists them all).
+   Replace them with tokens once the design system defines data colours. */
 .rp-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 28px 24px 72px;
-  font-feature-settings: "tnum";
+  --rp-apps: #3b82f6;
+  --rp-enrolled: #10b981;
+  --rp-waitlisted: #f59e0b;
+  --rp-declined: #ef4444;
+  --rp-leads: #94a3b8;
 }
 
-/* ── Header ──────────────────────────────────────────────────────────────── */
-.rp-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
+.rp-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-3); }
+.rp-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-3); }
+
+/* KPI tiles */
+.rp-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.rp-kpi-empty { font-size: 18px; line-height: 32px; color: var(--pt-ink-muted); }
+.rp-up { color: var(--pt-success); }
+.rp-down { color: var(--pt-danger); }
+.rp-prev, .rp-pct, .rp-tag { color: var(--pt-ink-muted); }
+
+/* Card header holding a title and a scope badge, inside a flush card */
+.rp-card-head { flex-wrap: wrap; }
+.rp-card-head h2, .rp-page .pt-section-header h2 { margin: 0; }
+
+/* Tables: inactive rows use muted ink (not opacity, which took text below 4.5:1). */
+/* Scoped to .rp-table: pt-table's own cell colours (.pt-table tbody td) would win otherwise. */
+.rp-table tbody th { font-weight: 500; }
+.rp-table .rp-up { color: var(--pt-success); }
+.rp-table .rp-prev { color: var(--pt-ink-muted); }
+.rp-table .rp-row--muted > * { color: var(--pt-ink-muted); }
+.rp-table .rp-session-row > th { padding-left: var(--pt-space-8); font-size: 13px; font-weight: 400; color: var(--pt-ink-muted); }
+.rp-breakdown { margin-top: var(--pt-space-4); }
+
+/* Legend: a line swatch for the chart's series, a square for the status bars */
+.rp-legend { display: flex; flex-wrap: wrap; gap: var(--pt-space-2) var(--pt-space-5); margin: 0 0 var(--pt-space-3); padding: 0; list-style: none; font-size: 13px; color: var(--pt-ink-secondary); }
+.rp-legend li { display: inline-flex; align-items: center; gap: var(--pt-space-2); }
+.rp-key { width: 10px; height: 10px; border-radius: 2px; background: var(--rp-key); }
+.rp-key--line { width: 16px; height: 0; border-radius: 0; background: none; border-top: 2px solid var(--rp-key); }
+.rp-key--line.rp-key--enrolled, .rp-key--line.rp-key--leads { border-top-style: dashed; }
+.rp-key--apps { --rp-key: var(--rp-apps); }
+.rp-key--enrolled { --rp-key: var(--rp-enrolled); }
+.rp-key--waitlisted { --rp-key: var(--rp-waitlisted); }
+.rp-key--pending { --rp-key: var(--rp-apps); }
+.rp-key--declined { --rp-key: var(--rp-declined); }
+.rp-key--leads { --rp-key: var(--rp-leads); }
+
+/* Time-series chart (drawn by admin/reports.js) */
+.rp-chart { display: block; width: 100%; height: 200px; overflow: visible; }
+.rp-grid { stroke: var(--pt-row-border); stroke-width: 1; }
+.rp-axis { stroke: var(--pt-border); stroke-width: 1; }
+.rp-tick { font-size: 11px; fill: var(--pt-ink-muted); }
+.rp-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.rp-line--apps { stroke: var(--rp-apps); }
+.rp-line--enrolled { stroke: var(--rp-enrolled); stroke-dasharray: 6 3; }
+.rp-line--leads { stroke: var(--rp-leads); stroke-dasharray: 5 3; }
+
+/* Two cards side by side */
+.rp-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pt-space-4); }
+
+/* Bars: a track with a fill whose width comes from --rp-w (set inline per row) */
+.rp-track { height: 8px; border-radius: var(--pt-radius-sm); background: var(--pt-subtle); overflow: hidden; }
+.rp-track--funnel { height: 10px; }
+.rp-track--stack { background: transparent; }
+.rp-fill, .rp-stack { width: var(--rp-w); min-width: 2px; height: 100%; border-radius: inherit; }
+.rp-stack { display: flex; overflow: hidden; }
+.rp-seg { flex: 0 0 var(--rp-w); height: 100%; box-sizing: border-box; }
+.rp-seg + .rp-seg { border-left: 2px solid var(--pt-surface); }
+.rp-fill--apps, .rp-fill--pending { background: var(--rp-apps); }
+.rp-fill--enrolled { background: var(--rp-enrolled); }
+.rp-fill--waitlisted { background: var(--rp-waitlisted); }
+.rp-fill--declined { background: var(--rp-declined); }
+.rp-fill--leads { background: var(--rp-leads); }
+
+.rp-bar-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) 80px; align-items: center; gap: var(--pt-space-3); margin-bottom: var(--pt-space-3); }
+.rp-bar-row--source { grid-template-columns: 120px minmax(0, 1fr) 100px; }
+.rp-bar-label { overflow: hidden; font-size: 13px; color: var(--pt-ink-secondary); white-space: nowrap; text-overflow: ellipsis; }
+.rp-bar-stat { font-size: 12px; color: var(--pt-ink-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+/* Sessions sit under their program; past rows fade their bars only (faded text failed contrast). */
+.rp-bar-row--session { padding-left: var(--pt-space-6); }
+.rp-bar-row--session .rp-bar-label { font-size: 12px; color: var(--pt-ink-muted); }
+.rp-bar-row--session .rp-track { height: 10px; }
+.rp-bar-row--past .rp-track { opacity: .45; }
+.rp-bar-row--past :is(.rp-bar-label, .rp-bar-stat) { color: var(--pt-ink-muted); }
+.rp-past { margin-top: var(--pt-space-4); padding-top: var(--pt-space-3); border-top: 1px solid var(--pt-border); }
+.rp-past .pt-overline { margin: 0 0 var(--pt-space-2); }
+
+/* Funnel */
+.rp-funnel-stage { margin-bottom: var(--pt-space-1); }
+.rp-funnel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 13px; color: var(--pt-ink-secondary); }
+.rp-funnel-connector { margin: 6px 0 var(--pt-space-4) var(--pt-space-1); padding-left: var(--pt-space-3); border-left: 2px solid var(--pt-border); font-size: 12px; color: var(--pt-ink-muted); }
+
+.rp-note { margin: var(--pt-space-3) 0 0; font-size: 12px; line-height: 18px; color: var(--pt-ink-muted); }
+.rp-note--rule { margin-top: var(--pt-space-4); padding-top: var(--pt-space-3); border-top: 1px solid var(--pt-row-border); }
+.rp-empty { margin: 0; padding: var(--pt-space-6) 0; font-size: 13px; color: var(--pt-ink-muted); text-align: center; }
 
-.rp-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.rp-title {
-  font-size: 24px;
-  font-weight: 800;
-  margin: 0;
-  color: var(--dash-text, #111827);
-}
-
-.rp-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-}
-
-.rp-subtitle {
-  font-size: 13px;
-  color: var(--pt-ink-secondary); /* on the page canvas */
-  margin: 4px 0 0;
-}
-
-/* ── Controls ────────────────────────────────────────────────────────────── */
-.rp-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.rp-range-btns {
-  display: flex;
-  gap: 2px;
-  background: var(--dash-surface, #f8fafc);
-  border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 10px;
-  padding: 3px;
-}
-
-.rp-range-btn {
-  padding: 5px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--dash-muted, #6b7280);
-  text-decoration: none;
-  transition: color 0.1s;
-  white-space: nowrap;
-}
-
-.rp-range-btn:hover { color: var(--dash-text, #111827); }
-
-.rp-range-btn--active {
-  background: #fff;
-  color: var(--dash-text, #111827);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.rp-export-btn {
-  padding: 6px 14px;
-  border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--dash-muted, #6b7280);
-  text-decoration: none;
-  background: #fff;
-  white-space: nowrap;
-}
-
-.rp-export-btn:hover { color: var(--dash-text, #111827); }
-
-/* ── KPI Row ─────────────────────────────────────────────────────────────── */
-.rp-kpi-grid {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.rp-kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.rp-kpi-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-.rp-kpi-card {
-  background: var(--dash-card, #fff);
-  border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 14px;
-  padding: 16px 20px 18px;
-  display: flex;
-  flex-direction: column;
-}
-
-.rp-kpi-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--dash-muted, #6b7280);
-  font-weight: 600;
-}
-
-.rp-kpi-value {
-  font-size: 30px;
-  font-weight: 800;
-  color: var(--dash-text, #111827);
-  line-height: 1.1;
-  margin-top: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-.rp-kpi-value--empty,
-.rp-kpi-value--unavailable {
-  font-size: 18px;
-  color: var(--dash-muted, #9ca3af);
-  font-weight: 400;
-  margin-top: 8px;
-}
-
-.rp-kpi-basis {
-  font-size: 12px;
-  color: var(--dash-muted, #6b7280);
-  margin-top: 2px;
-}
-
-.rp-kpi-meta {
-  font-size: 11px;
-  color: var(--dash-muted, #9ca3af);
-  margin-top: 6px;
-}
-
-.rp-inline-delta {
-  font-weight: 700;
-}
-
-.rp-delta--up   { color: var(--pt-success); }
-.rp-delta--down { color: var(--pt-danger); }
-
-/* ── Cards ───────────────────────────────────────────────────────────────── */
-.rp-card {
-  background: var(--dash-card, #fff);
-  border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 14px;
-  padding: 20px 22px;
-  margin-bottom: 14px;
-}
-
-.rp-card--chart { padding-bottom: 16px; }
-
-.rp-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.rp-card-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--dash-text, #111827);
-}
-
-.rp-scope-chip {
-  font-size: 11px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: var(--pt-ink-secondary); /* muted grey fails on the tinted chip */
-  border: 1px solid #e2e8f0;
-  white-space: nowrap;
-}
-
-.rp-scope-chip--alltime {
-  background: #fffbeb;
-  color: #92400e;
-  border-color: #fde68a;
-}
-
-.rp-card-note {
-  font-size: 11px;
-  color: var(--dash-muted, #9ca3af);
-  margin: 12px 0 0;
-}
-
-/* ── Comparison Table ────────────────────────────────────────────────────── */
-.rp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.rp-table th {
-  text-align: left;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--dash-muted, #9ca3af);
-  font-weight: 600;
-  padding: 0 12px 10px;
-  border-bottom: 1px solid var(--dash-border, #e2e8f0);
-}
-
-.rp-table td {
-  padding: 10px 12px;
-  border-bottom: 1px solid #f8fafc;
-  vertical-align: middle;
-}
-
-.rp-table tr:last-child td { border-bottom: none; }
-
-.rp-row--muted td { color: var(--dash-muted, #9ca3af); }
-
-.rp-col-metric { font-weight: 500; color: var(--dash-text, #374151); }
-
-.rp-tabnum {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-.rp-tabnum--prev { color: var(--dash-muted, #9ca3af); }
-
-.rp-delta-badge {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 6px;
-}
-
-.rp-delta-badge--up   { background: #dcfce7; color: #15803d; }
-.rp-delta-badge--down { background: #fee2e2; color: #b91c1c; }
-
-.rp-muted-dash { color: var(--dash-muted, #d1d5db); }
-
-/* ── Chart ───────────────────────────────────────────────────────────────── */
-.rp-chart-legend {
-  display: flex;
-  gap: 18px;
-  margin-bottom: 12px;
-  font-size: 12px;
-  color: var(--dash-muted, #6b7280);
-}
-
-.rp-legend-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.rp-legend-dot {
-  display: inline-block;
-  width: 14px;
-  height: 3px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-.rp-legend-dot--apps    { background: #3b82f6; }
-.rp-legend-dot--enrolled { background: #10b981; }
-.rp-legend-dot--leads   { background: #94a3b8; }
-
-.rp-chart-wrap { border-radius: 6px; }
-
-/* ── Two-column layout ───────────────────────────────────────────────────── */
-.rp-two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.rp-two-col__item { margin-bottom: 0; }
-
-/* ── Funnel ──────────────────────────────────────────────────────────────── */
-.rp-funnel-stage { margin-bottom: 4px; }
-
-.rp-funnel-stage-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 13px;
-  color: var(--dash-text, #374151);
-  margin-bottom: 5px;
-}
-
-.rp-bar-track {
-  height: 8px;
-  background: #f1f5f9;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.rp-bar-track--funnel { height: 10px; }
-
-.rp-funnel-fill {
-  height: 100%;
-  border-radius: 4px;
-  min-width: 2px;
-  transition: width 0.5s ease;
-}
-
-.rp-funnel-fill--leads   { background: #94a3b8; }
-.rp-funnel-fill--apps    { background: #3b82f6; }
-.rp-funnel-fill--enrolled { background: #10b981; }
-
-.rp-funnel-connector {
-  font-size: 12px;
-  color: var(--dash-muted, #6b7280);
-  margin: 6px 0 14px 4px;
-  padding-left: 10px;
-  border-left: 2px solid #e2e8f0;
-}
-
-.rp-funnel-note {
-  font-size: 11px;
-  color: var(--dash-muted, #9ca3af);
-  margin: 16px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
-  line-height: 1.5;
-}
-
-/* ── Bars (program mix + lead source) ───────────────────────────────────── */
-.rp-bar-row {
-  display: grid;
-  grid-template-columns: 130px 1fr 80px;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.rp-bar-row--source {
-  grid-template-columns: 120px 1fr 100px;
-}
-
-.rp-bar-label {
-  font-size: 13px;
-  color: var(--dash-text, #374151);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rp-bar-fill {
-  height: 8px;
-  background: #3b82f6;
-  border-radius: 4px;
-  min-width: 2px;
-}
-
-.rp-bar-fill--lead { background: #8b5cf6; }
-
-.rp-bar-stat {
-  font-size: 12px;
-  color: var(--dash-text, #374151);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.rp-bar-pct { color: var(--dash-muted, #9ca3af); }
-
-/* Sessions sit under their program; past programs and inactive sessions fade their bars only:
-   fading the whole row took its text below 4.5:1 contrast. */
-.rp-bar-row--session { padding-left: 24px; }
-.rp-bar-row--session .rp-bar-label { font-size: 11px; color: var(--pt-ink-muted); }
-.rp-bar-row--session .rp-bar-track { opacity: .8; }
-.rp-bar-row--past .rp-bar-track { opacity: .45; }
-.rp-bar-row--past :is(.rp-bar-label, .rp-bar-stat, .rp-bar-pct) { color: var(--pt-ink-muted); }
-
-.rp-empty-state {
-  font-size: 13px;
-  color: var(--dash-muted, #9ca3af);
-  text-align: center;
-  padding: 28px 0;
-  margin: 0;
-}
-
-/* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 960px) {
-  .rp-kpi-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rp-kpi-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rp-two-col     { grid-template-columns: 1fr; }
+  .rp-two-col { grid-template-columns: minmax(0, 1fr); }
 }
-
 @media (max-width: 680px) {
-  .rp-header     { flex-direction: column; align-items: flex-start; }
-  .rp-kpi-grid--4,
-  .rp-kpi-grid--3 { grid-template-columns: 1fr 1fr; }
-  .rp-bar-row    { grid-template-columns: 90px 1fr 60px; }
+  .rp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The value column fits "50.0% (1 of 2)" on one line; the bar takes what is left. */
+  .rp-bar-row, .rp-bar-row--source { grid-template-columns: 84px minmax(0, 1fr) 96px; gap: var(--pt-space-2); }
 }

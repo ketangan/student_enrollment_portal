@@ -1,31 +1,17 @@
-{% load static %}
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>{{ school.display_name|default:school.slug }} - {{ feature_name }} Disabled</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="{% static 'forms.css' %}?v=20261115-select-controls">
-  </head>
-  <body>
-    <div class="page">
-      <div class="card" style="max-width: 720px;">
-        <h1 style="margin:0 0 8px 0;">{{ feature_name }} is disabled</h1>
-        <p style="margin:0 0 8px 0; color: #6b7280;">{{ message }}</p>
-        {% if required_plan %}
-        <p style="margin:0 0 16px 0; color: #6b7280;">
-          This feature is available on the <strong>{{ required_plan }}</strong> plan.
-        </p>
-        {% else %}
-        <p style="margin:0 0 16px 0;"></p>
-        {% endif %}
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          {% if billing_url %}
-          <a class="btn" href="{{ billing_url }}" style="background:#2563eb;color:#fff;">Upgrade plan &rarr;</a>
-          {% endif %}
-          <a class="btn" href="{% url 'school_dashboard' school_slug=school.slug %}"><span aria-hidden="true">&larr;</span> Back to Dashboard</a>
-        </div>
-      </div>
+{% extends "school_admin/base.html" %}
+{% load pontora %}
+{% block page_title %}{{ feature_name }} disabled{% endblock %}
+{% block content %}
+<main class="pt-main pt-main--form">
+  <section class="pt-card pt-empty" aria-labelledby="feature-disabled-heading">
+    {% pt_icon "circle-alert" %}
+    <h1 class="pt-title-3" id="feature-disabled-heading">{{ feature_name }} is disabled</h1>
+    <p>{{ message }}</p>
+    {% if required_plan %}<p>This feature is available on the <strong>{{ required_plan }}</strong> plan.</p>{% endif %}
+    <div class="pt-btn-group">
+      {% if billing_url %}<a class="pt-btn pt-btn--primary" href="{{ billing_url }}">Upgrade plan{% pt_icon "arrow-right" "sm" %}</a>{% endif %}
+      <a class="pt-btn pt-btn--secondary" href="{% url 'school_dashboard' school_slug=school.slug %}">{% pt_icon "arrow-left" "sm" %}Back to Dashboard</a>
     </div>
-  </body>
-</html>
+  </section>
+</main>
+{% endblock %}

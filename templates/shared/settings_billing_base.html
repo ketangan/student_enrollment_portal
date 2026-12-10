@@ -1,9 +1,9 @@
 {% extends 'shared/settings_base.html' %}
 {% load static %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'admin/billing-settings.css' %}?v=20261129">{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'admin/billing-settings.css' %}?v=20261210">{% endblock %}
 {% block settings_content %}
-<section class="settings-surface settings-billing" aria-labelledby="billing-heading">
-  <div class="section-heading"><h2 id="billing-heading">Billing</h2></div>
+<section class="pt-card settings-billing" aria-labelledby="billing-heading">
+  <h2 class="pt-title-3 settings-billing__title" id="billing-heading">Billing</h2>
   {% block billing_content %}{% endblock %}
 </section>
 {% endblock %}

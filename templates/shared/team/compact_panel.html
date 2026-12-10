@@ -1,39 +1,43 @@
-<section class="settings-group settings-team settings-form settings-wide-form" aria-labelledby="team-heading">
-  <header class="settings-group-header">
-    <h2 id="team-heading">Team</h2>
-    {% if is_owner %}<button class="primary" type="button" data-settings-dialog="team-add"><i data-lucide="plus" aria-hidden="true"></i>Add team member</button>{% endif %}
+{% load pontora %}
+{# Team members, shared by school admin (settings ?tab=team) and bookings (Access). Dialogs: static/scheduling/team-access.js. #}
+<section class="pt-card pt-card--flush settings-team" aria-labelledby="team-heading">
+  <header class="pt-card__header">
+    <h2 class="pt-title-3" id="team-heading">Team</h2>
+    {% if is_owner %}<button class="pt-btn pt-btn--primary" type="button" data-settings-dialog="team-add">{% pt_icon "plus" "sm" %}Add team member</button>{% endif %}
   </header>
-  <div class="table-wrap" role="region" aria-label="Team members" tabindex="0">
-    <table class="settings-table settings-team-table"><thead><tr><th>Member</th><th>Email</th><th>Role</th>{% if booking_team %}<th>Locations</th>{% endif %}<th>Status</th><th class="team-added">Added</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <div class="pt-table-scroll" role="region" aria-label="Team members" tabindex="0">
+    <table class="pt-table settings-team-table"><thead><tr><th scope="col">Member</th><th scope="col">Email</th><th scope="col">Role</th>{% if booking_team %}<th scope="col">Locations</th>{% endif %}<th scope="col">Status</th><th scope="col" class="team-added">Added</th><th scope="col"><span class="pt-sr-only">Actions</span></th></tr></thead>
     <tbody>{% for m in members %}<tr>
-      <td><strong>{{ m.user.get_full_name|default:m.user.username }}</strong>{% if m.user.get_full_name %}<small class="muted">{{ m.user.username }}</small>{% endif %}</td>
-      <td>{% if m.user.email %}{{ m.user.email }}{% else %}<span class="dash-badge dash-badge--gray">Not set</span>{% endif %}</td>
+      <th scope="row">{{ m.user.get_full_name|default:m.user.username }}{% if m.user.get_full_name %}<span class="pt-cell-sub">{{ m.user.username }}</span>{% endif %}</th>
+      <td>{% if m.user.email %}{{ m.user.email }}{% else %}<span class="pt-badge">Not set</span>{% endif %}</td>
       <td>{{ m.get_role_display }}</td>
       {% if booking_team %}<td>{% if m.all_locations %}All locations{% else %}{% for location in m.locations.all %}{{ location.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</td>{% endif %}
-      <td>{% if m.is_active and m.user.is_active %}<span class="dash-badge dash-badge--green">Active</span>{% else %}<span class="dash-badge dash-badge--gray">Inactive</span>{% endif %}</td>
+      <td>{% if m.is_active and m.user.is_active %}<span class="pt-badge pt-badge--success">Active</span>{% else %}<span class="pt-badge">Inactive</span>{% endif %}</td>
       <td class="team-added">{{ m.created_at|date:"M j, Y" }}</td>
-      <td>{% if is_owner and m.is_active %}<button type="button" class="icon-button" data-settings-dialog="team-member-{{ m.pk }}" aria-label="Manage {{ m.user.username }}" title="Manage {{ m.user.username }}"><i data-lucide="ellipsis" aria-hidden="true"></i></button>{% endif %}</td>
-    </tr>{% empty %}<tr><td colspan="{% if booking_team %}7{% else %}6{% endif %}" class="muted">No team members assigned.</td></tr>{% endfor %}</tbody></table>
+      <td class="is-actions">{% if is_owner and m.is_active %}<button type="button" class="pt-icon-btn" data-settings-dialog="team-member-{{ m.pk }}" aria-label="Manage {{ m.user.username }}" title="Manage {{ m.user.username }}">{% pt_icon "ellipsis" %}</button>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="{% if booking_team %}7{% else %}6{% endif %}">No team members assigned.</td></tr>{% endfor %}</tbody></table>
   </div>
 </section>
 {% if is_owner %}
 {% for m in members %}{% if m.is_active %}
-<dialog class="settings-dialog" id="team-member-{{ m.pk }}" aria-labelledby="team-member-heading-{{ m.pk }}"{% if member_form.errors and edit_member.pk == m.pk %} data-settings-error{% endif %}>
-  <header class="section-heading"><h2 id="team-member-heading-{{ m.pk }}">{{ m.user.get_full_name|default:m.user.username }}</h2><button type="button" class="icon-button" data-close-settings-dialog aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></header>
-  {% if member_form.errors and edit_member.pk == m.pk %}{% include 'shared/team/errors.html' %}{% endif %}
-  <div class="settings-form team-controls">
-    <section><h3>Name</h3>{% include 'shared/team/name_form.html' %}</section>
-    {% if not m.user.is_superuser or request.user.is_superuser %}<section><h3>Email</h3>{% include 'shared/team/email_form.html' %}</section>{% endif %}
-    <section><h3>Role</h3>{% include 'shared/team/role_form.html' %}</section>
-    {% if booking_team %}<section><h3>Locations</h3>{% include 'shared/team/locations_form.html' %}</section>{% endif %}
-    {% if m.created_by %}<p class="muted">Added by {{ m.created_by.get_full_name|default:m.created_by.username }}</p>{% endif %}
-    {% if m.user != request.user %}<section>{% include 'shared/team/remove_form.html' %}</section>{% endif %}
+<dialog class="pt-dialog team-dialog" id="team-member-{{ m.pk }}" aria-labelledby="team-member-heading-{{ m.pk }}"{% if member_form.errors and edit_member.pk == m.pk %} data-settings-error{% endif %}>
+  <header class="pt-dialog__header"><h2 class="pt-title-2" id="team-member-heading-{{ m.pk }}">{{ m.user.get_full_name|default:m.user.username }}</h2><button type="button" class="pt-icon-btn" data-close-settings-dialog aria-label="Close">{% pt_icon "x" %}</button></header>
+  <div class="pt-dialog__body team-controls">
+    {% if member_form.errors and edit_member.pk == m.pk %}{% include 'shared/team/errors.html' %}{% endif %}
+    <section aria-labelledby="team-name-{{ m.pk }}"><h3 class="pt-label" id="team-name-{{ m.pk }}">Name</h3>{% include 'shared/team/name_form.html' %}</section>
+    {% if not m.user.is_superuser or request.user.is_superuser %}<section aria-labelledby="team-email-{{ m.pk }}"><h3 class="pt-label" id="team-email-{{ m.pk }}">Email</h3>{% include 'shared/team/email_form.html' %}</section>{% endif %}
+    <section aria-labelledby="team-role-{{ m.pk }}"><h3 class="pt-label" id="team-role-{{ m.pk }}">Role</h3>{% include 'shared/team/role_form.html' %}</section>
+    {% if booking_team %}<section aria-labelledby="team-locations-{{ m.pk }}"><h3 class="pt-label" id="team-locations-{{ m.pk }}">Locations</h3>{% include 'shared/team/locations_form.html' %}</section>{% endif %}
+    {% if m.created_by %}<p class="pt-caption">Added by {{ m.created_by.get_full_name|default:m.created_by.username }}</p>{% endif %}
+    {% if m.user != request.user %}<section class="team-remove">{% include 'shared/team/remove_form.html' %}</section>{% endif %}
   </div>
 </dialog>
 {% endif %}{% endfor %}
-<dialog class="settings-dialog" id="team-add" aria-labelledby="team-add-heading"{% if member_form.errors and not edit_member %} data-settings-error{% endif %}>
-  <header class="section-heading"><h2 id="team-add-heading">Add team member</h2><button type="button" class="icon-button" data-close-settings-dialog aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></header>
-  {% if member_form.errors and not edit_member %}{% include 'shared/team/errors.html' %}{% endif %}
-  <div class="settings-form">{% include 'shared/team/add_form.html' %}</div>
+<dialog class="pt-dialog team-dialog" id="team-add" aria-labelledby="team-add-heading"{% if member_form.errors and not edit_member %} data-settings-error{% endif %}>
+  <header class="pt-dialog__header"><h2 class="pt-title-2" id="team-add-heading">Add team member</h2><button type="button" class="pt-icon-btn" data-close-settings-dialog aria-label="Close">{% pt_icon "x" %}</button></header>
+  <div class="pt-dialog__body">
+    {% if member_form.errors and not edit_member %}{% include 'shared/team/errors.html' %}{% endif %}
+    {% include 'shared/team/add_form.html' %}
+  </div>
 </dialog>
 {% endif %}

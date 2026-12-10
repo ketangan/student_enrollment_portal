@@ -52,6 +52,33 @@ LEGACY_CLASSES = {
     "powered-by": "ui/customer_footer.html",
     "login-card": "pt-card pt-auth__card", "login-btn": "pt-btn pt-btn--primary pt-btn--block",
     "login-input": "pt-input", "login-label": "pt-label", "login-error": "ui/alert.html",
+    # Step 6b: settings, team and billing (shared staff pages).
+    "settings-dialog": "pt-dialog", "slot-badge": "pt-badge (school_admin/settings.js)",
+    "slot-reset-btn": "pt-btn pt-btn--tertiary pt-btn--sm",
+    "scheduling-settings-groups": "st-link-groups", "scheduling-settings-group": "st-link-groups",
+    "school-team": "pt-card settings-team (shared/team/compact_panel.html)",
+    "booking-team": "pt-card settings-team", "team-locations-cell": "settings-team-table",
+    "tag-settings-error": "pt-error", "tag-settings-notice": "pt-note",
+    "billing-current-badge": "pt-badge pt-badge--info", "billing-plan-card--pro": "billing-plan-card",
+    "save-badge": "pt-badge pt-badge--success", "feat-check": '{% pt_icon "check" %}',
+    # Step 6b batch 3: dashboard and reports (generated from the retired markup; value = replacement).
+    **dict.fromkeys('dash-glance-icon dash-glance-item dash-glance-items dash-glance-label dash-glance-lbl dash-glance-num dash-glance-sep dash-glance-strip dash-glance-sub dash-glance-text'.split(), 'pt-card home-glance (dl)'),
+    **dict.fromkeys('dash-wq-badge dash-wq-badge--gray dash-wq-badge--orange dash-wq-panel dash-wq-tab dash-wq-tab--active dash-wq-tabs'.split(), 'pt-tabs role=tablist (pontora/tabs.js)'),
+    **dict.fromkeys('dash-empty dash-empty-icon dash-empty-sub dash-empty-title rp-empty-state'.split(), 'pt-empty'),
+    **dict.fromkeys('dash-copy-btn dash-copy-confirm'.split(), 'data-pt-copy (pontora/copy.js)'),
+    **dict.fromkeys('dash-initials dash-initials--sm'.split(), 'pt-avatar'),
+    **dict.fromkeys('dash-tip-box dash-tip-icon dash-tip-wrap'.split(), 'pt-disclosure (no hover-only tips)'),
+    **dict.fromkeys('dash-tip-bar rp-card-note rp-funnel-note'.split(), 'pt-note'),
+    **dict.fromkeys('dash-table-row--new'.split(), 'home-row--new'),
+    **dict.fromkeys('rp-range-btns rp-range-btn'.split(), 'pt-segmented / pt-segment'),
+    **dict.fromkeys('rp-export-btn'.split(), 'pt-btn pt-btn--secondary'),
+    **dict.fromkeys('rp-header rp-title rp-subtitle'.split(), 'pt-page-header'),
+    **dict.fromkeys('rp-badge rp-scope-chip rp-scope-chip--alltime rp-delta-badge rp-inline-delta'.split(), 'pt-badge'),
+    **dict.fromkeys('rp-kpi-grid rp-kpi-card rp-kpi-label rp-kpi-value rp-kpi-value--empty rp-kpi-value--unavailable rp-kpi-meta rp-kpi-basis'.split(), 'pt-stats / pt-stat'),
+    **dict.fromkeys('rp-card rp-card--chart rp-card-header rp-card-title rp-two-col__item'.split(), 'pt-card / pt-section-header'),
+    **dict.fromkeys('rp-col-metric rp-tabnum rp-tabnum--prev rp-muted-dash'.split(), 'pt-table (.is-num, th scope=row)'),
+    **dict.fromkeys('rp-bar-track rp-bar-track--funnel rp-bar-fill rp-bar-fill--lead rp-bar-pct rp-funnel-fill rp-funnel-fill--apps rp-funnel-fill--enrolled rp-funnel-fill--leads rp-funnel-stage-header'.split(), 'rp-track / rp-fill (--rp-w)'),
+    **dict.fromkeys('rp-chart-legend rp-chart-wrap rp-legend-dot rp-legend-dot--apps rp-legend-dot--enrolled rp-legend-dot--leads rp-legend-item'.split(), 'rp-legend / rp-key'),
 }
 
 STYLE_ATTR = re.compile(r"""(?<![\w-])style\s*=\s*(["'])(.*?)\1""", re.S)

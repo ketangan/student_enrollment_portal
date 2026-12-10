@@ -123,6 +123,39 @@ whose layout is not a shared component:
 | `static/school_admin/broadcast.css` | Broadcast compose, sent history, preview | Email-client compose rows (borderless fields underline their row on focus), audience popover, merge-field menu, sent list |
 | `static/school_admin/bulk-print.css` | Bulk print document | Standalone monochrome print page; screen-only toolbar |
 | `static/admin/email-template-editor.css` | School admin and bookings template editors | The shared token picker and editor body |
+| `static/school_admin/settings-panels.css` | Settings panels (`school_admin/settings.html`); the recipients card also on `school_admin/email_workspace.html` | Facts rows, features checklist, copy-link rows, form-content overrides (stack at 600px). Behaviour in `static/school_admin/settings.js`; recipient validation in `static/admin/notification-recipients.js` (on submit, then on input: validating on blur moved Save under the pointer) |
+
+### Settings chrome (step 6b)
+
+- `shared/settings_base.html` gives school admin a `pt-main`; `shared/settings/heading.html` is a
+  `pt-page-header` for every caller. Bookings keep their 20px title (`.booking-admin h1` in
+  `admin-theme.css`) until bookings migrate.
+- School admin sections (`school_admin/settings_navigation.html`) are `pt-tabs`. In-place sections
+  are buttons with `aria-current="page"` (the URL's `?tab=` changes with them, and the nav also holds
+  links), not a `tablist`. Panels are rendered with `hidden` by the server, so they work without JS.
+- Bookings section tabs (`scheduling/settings/navigation.html`, `.settings-tabs`) stay as they are until
+  bookings migrate: every bookings page and `reservation-workspace.js` use them.
+- The team panel and its dialogs (`shared/team/*`, school admin and bookings Access) are `pt-card`,
+  `pt-table` and `pt-dialog`. On bookings, `admin-theme.css` element rules (`.booking-admin table`,
+  `tbody td`, `h2`, `h3`) are more specific than `pt-` classes and still set table density and heading
+  type there; `admin/settings.css` neutralises only the header margins.
+- `.pt-input.pt-mono` / `.pt-textarea.pt-mono` now render monospace (keys, links, snippets); the size
+  stays 14px, 16px on touch.
+- Billing (`school_admin/billing.css`): plans are `pt-card.billing-plan-card` in `.billing-plan-grid`;
+  `--current` adds the accent ring. Price buttons come from `includes/billing_price_options.html`
+  (current plan, custom, active subscription, monthly/annual, or an empty note), shared by every
+  standard plan. The agreed-price card reuses the same card and button classes.
+- `.pt-empty` centres a `pt-btn-group` placed inside it (`feature_disabled.html`).
+- Reports (`admin/reports.css`, `admin/reports.js`): bar widths come from `--rp-w` set inline
+  (custom properties only, which the audit allows); chart colours are classes, never JS. The five
+  data fills are report-local until the design system defines data colours (see the release tracker).
+- Dashboard (`school_admin/home.css`): `pt-stat`, a `dl` glance card and the work queue tablist; the
+  two-column `.dash-grid` stays shared with the bookings workspace until 6d.
+- `pontora/tabs.js` drives any `role="tablist"` of `role="tab"` buttons with `aria-controls` (click,
+  arrows, Home/End); the server renders the selected tab. `pontora/copy.js` (`data-pt-copy`) is the
+  only copy-to-clipboard handler; both load in the school admin frame.
+- Removing CSS: search for dynamically built class names too (`--{{ ... }}` in templates, class
+  strings in Python) before deleting a modifier. The bookings workspace builds `dash-kpi-*--{color}`.
 
 ## Legacy staff stylesheets (until step 6)
 
@@ -222,7 +255,10 @@ stylesheets (`forms.css`, `static/schools/`), email bodies, demo website mocks u
 2. Delete the old CSS rules (and files) whose last user went away, in the same change.
 3. Add retired class names to `LEGACY_CLASSES` so they cannot return.
 4. Run `design_system audit --tighten` and commit the smaller baseline.
-5. Compare before and after for every affected screen in `tests/visual/inventory.json`.
+5. Add or update affected screens and states in `tests/visual/inventory.json`. Verify each batch with
+   browser tests (behaviour, `assert_accessible`, `assert_fits`, touch-target sweep; mouse and touch,
+   1280 and 390, plus both tablet orientations for bookings). Compare captures once per slice, limited
+   to the touched fixtures, before the push (owner decision, Dec 10 2026).
 
 ## Before and after captures
 

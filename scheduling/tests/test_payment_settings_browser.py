@@ -84,6 +84,6 @@ def test_shared_school_settings_navigation_contrast(live_server, browser_page, s
     page.set_viewport_size({'width': width, 'height': 900})
     sign_in(page, live_server, user)
     page.goto(live_server.url + reverse('school_settings', args=[slug]))
-    expect(page.locator('.settings-tabs')).to_be_visible()
-    assert_accessible(page, '.settings-tabs')
+    expect(page.get_by_role('navigation', name='Settings sections')).to_be_visible()
+    assert_accessible(page, 'nav[aria-label="Settings sections"]')
     assert_fits(page)

@@ -1,0 +1,36 @@
+{# One work-queue table (New, Overdue or Stale). rows: the submissions; stale: every row opens with "Open". #}
+<div class="pt-table-scroll" role="region" aria-label="{{ label }} submissions" tabindex="0">
+  <table class="pt-table home-queue-table">
+    <thead>
+      <tr>
+        <th scope="col">Student</th>
+        <th scope="col">Program</th>
+        <th scope="col">Status</th>
+        <th scope="col">Submitted</th>
+        <th scope="col" class="is-actions"><span class="pt-sr-only">Action</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in rows %}
+      <tr{% if s.is_new and not stale %} class="home-row--new"{% endif %}>
+        <th scope="row">
+          <div class="pt-person">
+            <span class="pt-avatar" aria-hidden="true">{{ s.initials }}</span>
+            <a class="pt-link" href="{{ s.admin_url }}">{{ s.student|default:"—" }}</a>
+          </div>
+        </th>
+        <td>{{ s.program }}</td>
+        <td><span class="dash-badge {{ s.status_css }}">{{ s.status }}</span></td>
+        <td class="home-when">{{ s.created_at|timesince }} ago</td>
+        <td class="is-actions">
+          {% if stale %}
+          <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ s.admin_url }}">Open<span class="pt-sr-only"> {{ s.student|default:"submission" }}</span></a>
+          {% else %}
+          <a class="pt-btn pt-btn--sm {% if s.action_primary %}pt-btn--primary{% else %}pt-btn--secondary{% endif %}" href="{{ s.admin_url }}">{{ s.action_label }}<span class="pt-sr-only"> {{ s.student|default:"submission" }}</span></a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

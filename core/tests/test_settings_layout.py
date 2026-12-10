@@ -110,7 +110,7 @@ def test_general_and_team_reuse_shared_settings_controls():
     client = _make_client(school)
     content = _get(client, school).content.decode()
     assert 'class="settings-general-fields"' in content
-    assert 'settings-team settings-form settings-wide-form' in content
+    assert 'class="pt-card pt-card--flush settings-team"' in content
     assert 'data-settings-dialog="team-add"' in content
     assert 'scheduling/team-access.js' in content
     assert 'Team Access' in content and 'Email settings' in content
@@ -122,8 +122,8 @@ def test_settings_controls_do_not_reintroduce_legacy_team_resets():
     css = _read_css()
     assert '.school-team { box-sizing: content-box;' not in css
     assert '.school-team :is(input, select, button) { min-height: 0;' not in css
-    settings_css = Path('static/admin/settings.css').read_text()
-    assert '.settings-override-field { grid-template-columns:minmax(0,1fr);' in settings_css
+    settings_css = Path('static/school_admin/settings-panels.css').read_text()
+    assert '.settings-override-field { grid-template-columns: minmax(0, 1fr);' in settings_css
 
 
 @pytest.mark.django_db
@@ -141,7 +141,7 @@ def test_settings_share_one_layout_without_changing_preferences(branding, tab):
     assert 'scheduling/base.html' not in templates
     content = response.content.decode()
     assert content.count('data-settings-layout') == 1
-    assert content.count('class="settings-heading"') == 1
+    assert content.count('class="pt-page-header settings-heading"') == 1
     assert content.count('admin/settings.css') == 1
     if branding and tab == 'email':
         assert 'lucide.js' in content
@@ -300,12 +300,12 @@ def test_team_table_is_wrapped_in_scroll_container():
     content = _get(client, school, tab="team").content.decode()
 
     # Both the scroll wrapper and the table itself must be present
-    assert 'class="table-wrap" role="region" aria-label="Team members" tabindex="0"' in content
-    assert 'class="settings-table settings-team-table"' in content
+    assert 'class="pt-table-scroll" role="region" aria-label="Team members" tabindex="0"' in content
+    assert 'class="pt-table settings-team-table"' in content
     assert 'shared/team/compact_panel.html' in {t.name for t in _get(client, school, tab='team').templates}
-    assert '<button type="submit">Save role</button>' in content
+    assert '<button type="submit" class="pt-btn pt-btn--secondary">Save role</button>' in content
     assert 'onchange="this.form.submit()"' not in content
-    assert 'class="settings-dialog"' in content
+    assert 'class="pt-dialog team-dialog"' in content
 
 
 @pytest.mark.django_db
@@ -327,7 +327,8 @@ def test_programs_table_is_wrapped_in_scroll_container():
 
     content = _get(client, school, tab="forms").content.decode()
 
-    assert "dash-table-scroll" in content, "Programs table must be wrapped in dash-table-scroll"
+    scroll = content.split('class="pt-table st-programs-table"', 1)[0].rsplit('<div', 1)[1]
+    assert scroll.startswith(' class="pt-table-scroll"'), "Programs table must be wrapped in pt-table-scroll"
 
 
 @pytest.mark.django_db
@@ -356,10 +357,12 @@ def test_settings_tab_bar_has_overflow_css():
     client = _make_client(school, "owner")
     content = _get(client, school).content.decode()
 
-    assert 'admin/settings.css' in content
-    css = (Path(__file__).resolve().parents[2] / 'static/admin/settings.css').read_text()
-    assert 'overflow-x:auto' in css
-    assert 'flex-shrink:0' in css
+    assert '<nav class="pt-tabs settings-nav" aria-label="Settings sections" id="settings-tab-nav">' in content
+    css = (Path(__file__).resolve().parents[2] / 'static/pontora/components.css').read_text()
+    tabs = css.split('.pt-tabs {', 1)[1].split('}', 1)[0]
+    tab = css.split('.pt-tab {', 1)[1].split('}', 1)[0]
+    assert 'overflow-x: auto' in tabs
+    assert 'white-space: nowrap' in tab
 
 
 # ---------------------------------------------------------------------------

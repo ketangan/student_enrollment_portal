@@ -1,282 +1,83 @@
 {% extends billing_base_template|default:"school_admin/billing_base.html" %}
+{% load static pontora %}
 {% block page_heading %}{% endblock %}
 
 {% block page_title %}Billing{% endblock %}
 
 {% block extra_css %}
 {{ block.super }}
-<style>
-  .billing-agreement-grid { max-width:560px; }
-  .billing-agreement-grid .billing-plan-name { margin-top:0; }
-  .billing-agreement-grid .billing-price-btn { flex-wrap:wrap; gap:8px; min-height:44px; }
-  .billing-agreement-grid .billing-price-btn .price-amount { margin-left:0; white-space:normal; }
-  .billing-agreement-grid .billing-plan-tagline { line-height:1.5; overflow-wrap:anywhere; }
-  .billing-agreement-grid .billing-price-btn { background:var(--dash-primary, #2563eb); border-color:var(--dash-primary, #2563eb); color:#fff; }
-  .billing-agreement-grid .billing-price-btn .price-amount { color:#fff; }
-  .billing-plan-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-  .billing-plan-card {
-    border: 2px solid var(--dash-border, #e2e8f0);
-    border-radius: 12px;
-    padding: 24px 20px 20px;
-    background: var(--dash-card, #fff);
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
-    cursor: default;
-  }
-  .billing-plan-card:hover {
-    border-color: var(--dash-primary, #2563eb);
-    box-shadow: 0 4px 18px rgba(37,99,235,.13);
-    transform: translateY(-2px);
-  }
-  .billing-plan-card--current {
-    border-color: var(--dash-primary, #2563eb);
-  }
-  .billing-plan-card--pro:hover {
-    border-color: #7c3aed;
-    box-shadow: 0 4px 18px rgba(124,58,237,.13);
-  }
-  .billing-plan-card--pro.billing-plan-card--current {
-    border-color: #7c3aed;
-  }
-  .billing-plan-card--founder {
-    border-color: var(--dash-primary, #2563eb);
-    box-shadow: 0 4px 18px rgba(37,99,235,.08);
-  }
-  .billing-plan-card--founder:hover {
-    border-color: var(--dash-primary, #2563eb);
-    box-shadow: 0 4px 18px rgba(37,99,235,.13);
-  }
-  .billing-current-badge {
-    position: absolute;
-    top: -11px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--dash-primary, #2563eb);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 12px;
-    border-radius: 20px;
-    white-space: nowrap;
-  }
-  .billing-plan-card--pro .billing-current-badge { background: #7c3aed; }
-  .billing-plan-card--founder .billing-current-badge { background: var(--dash-primary, #2563eb); }
-  .billing-plan-name {
-    font-size: 17px;
-    font-weight: 800;
-    color: var(--dash-text);
-    margin-bottom: 2px;
-  }
-  .billing-plan-tagline {
-    font-size: 12px;
-    color: var(--dash-muted);
-    margin-bottom: 14px;
-  }
-  .billing-plan-features {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-  }
-  .billing-plan-features li {
-    font-size: 13px;
-    color: var(--dash-text);
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    line-height: 1.45;
-  }
-  .billing-plan-features li .feat-check {
-    color: #16a34a;
-    font-weight: 700;
-    flex-shrink: 0;
-    margin-top: 1px;
-    font-size: 13px;
-  }
-  .billing-plan-card--pro .billing-plan-features li .feat-check { color: #7c3aed; }
-  .billing-plan-card--founder .billing-plan-features li .feat-check { color: var(--dash-primary, #2563eb); }
-  .billing-price-options {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid var(--dash-border, #e2e8f0);
-  }
-  .billing-price-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 9px 14px;
-    border-radius: 8px;
-    border: 1px solid var(--dash-border, #e2e8f0);
-    background: #f8fafc;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dash-text);
-    text-align: left;
-    transition: background 0.12s, border-color 0.12s, color 0.12s;
-    font-family: inherit;
-  }
-  .billing-price-btn:hover {
-    background: var(--dash-primary, #2563eb);
-    border-color: var(--dash-primary, #2563eb);
-    color: #fff;
-  }
-  .billing-plan-card--pro .billing-price-btn:hover {
-    background: #7c3aed;
-    border-color: #7c3aed;
-  }
-  .billing-plan-card--founder .billing-price-btn:hover {
-    background: var(--dash-primary, #2563eb);
-    border-color: var(--dash-primary, #2563eb);
-  }
-  .billing-price-btn .price-amount {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--dash-primary, #2563eb);
-    white-space: nowrap;
-    margin-left: 8px;
-    transition: color 0.12s;
-  }
-  .billing-plan-card--pro .billing-price-btn .price-amount { color: #7c3aed; }
-  .billing-plan-card--founder .billing-price-btn .price-amount { color: var(--dash-primary, #2563eb); }
-  .billing-price-btn:hover .price-amount { color: rgba(255,255,255,0.85); }
-  .billing-price-btn--annual .save-badge {
-    font-size: 10px;
-    background: #dcfce7;
-    color: #166534;
-    padding: 1px 6px;
-    border-radius: 10px;
-    font-weight: 700;
-    margin-left: 4px;
-    transition: background 0.12s, color 0.12s;
-  }
-  .billing-price-btn--annual:hover .save-badge {
-    background: rgba(255,255,255,0.2);
-    color: #fff;
-  }
-  .billing-plan-current-note {
-    text-align: center;
-    font-size: 12px;
-    color: var(--dash-muted);
-    padding: 10px 0 2px;
-  }
-  @media (max-width: 750px) {
-    .billing-plan-grid { grid-template-columns: 1fr; }
-  }
-</style>
+<link rel="stylesheet" href="{% static 'school_admin/billing.css' %}">
 {% endblock %}
 
 {% block billing_content %}
 {% if not booking_billing %}
-  <a href="{% if booking_billing %}{% url 'scheduling:locations' school_slug=school.slug %}{% else %}{% url 'school_settings' school.slug %}?tab=billing{% endif %}" class="back-link" style="display:inline-block;margin-bottom:16px;color:var(--dash-primary);font-size:13px;">&larr; Back to settings</a>
+  <a class="pt-back" href="{% url 'school_settings' school.slug %}?tab=billing">{% pt_icon "arrow-left" "sm" %}Back to settings</a>
+  <header class="pt-page-header">
+    <div>
+      <h1 class="pt-title-1">Billing &amp; Plan</h1>
+      {% if billing_state == "payment_overdue" %}
+      <p class="pt-page-header__sub">Review your subscription and resolve the outstanding payment.</p>
+      {% elif negotiated_pricing %}
+      <p class="pt-page-header__sub">Review your agreed subscription and payment details.</p>
+      {% else %}
+      <p class="pt-page-header__sub">Manage your subscription and unlock features for your school.</p>
+      {% endif %}
+    </div>
+  </header>
+{% endif %}
 
-  <!-- Page heading -->
-  <div class="dash-greeting" style="margin-bottom:20px;">
-    <h1 class="dash-greeting-title" style="font-size:18px;">Billing &amp; Plan</h1>
-    {% if billing_state == "payment_overdue" %}
-    <p class="dash-greeting-sub">Review your subscription and resolve the outstanding payment.</p>
-    {% elif negotiated_pricing %}
-    <p class="dash-greeting-sub">Review your agreed subscription and payment details.</p>
-    {% else %}
-    <p class="dash-greeting-sub">Manage your subscription and unlock features for your school.</p>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  <!-- Status banners; Django messages are rendered by the shared base. -->
+<div class="billing-page">
+  {# Status banners; Django messages are rendered by the shared base. #}
   {% if request.GET.status == "success" and billing_state != "payment_overdue" %}
-  <div style="padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:12px;
-              background:#dcfce7;color:#166534;border:1px solid #bbf7d0;">
-    {% if negotiated_pricing %}Checkout returned. Your subscription status updates when Stripe confirms payment.{% else %}Payment successful! Your plan has been upgraded. It may take a moment to reflect.{% endif %}
-  </div>
+  <div class="pt-alert pt-alert--success" role="status">{% pt_icon "circle-check" %}<p>{% if negotiated_pricing %}Checkout returned. Your subscription status updates when Stripe confirms payment.{% else %}Payment successful! Your plan has been upgraded. It may take a moment to reflect.{% endif %}</p></div>
   {% elif request.GET.status == "canceled" %}
-  <div style="padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:12px;
-              background:#fef9c3;color:#854d0e;border:1px solid #fde68a;">
-    Checkout was canceled — no changes were made.
-  </div>
+  <div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<p>Checkout was canceled — no changes were made.</p></div>
   {% endif %}
 
   {% if billing_state == "scheduled_cancel" %}
-  <div style="padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:12px;
-              background:#fef9c3;color:#854d0e;border:1px solid #fde68a;">
-    Your subscription will cancel on {{ cancel_at|default:current_period_end|date:"F j, Y" }}. Access continues until then.
-  </div>
+  <div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<p>Your subscription will cancel on {{ cancel_at|default:current_period_end|date:"F j, Y" }}. Access continues until then.</p></div>
   {% endif %}
 
   {% if billing_state == "ended_locked" %}
-  <div style="padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;
-              background:#fef2f2;color:#991b1b;border:1px solid #fecaca;">
-    Your subscription has ended and this account is inactive. Re-subscribe below to restore access.
-  </div>
+  <div class="pt-alert pt-alert--danger" role="status">{% pt_icon "circle-alert" %}<p>Your subscription has ended and this account is inactive. Re-subscribe below to restore access.</p></div>
   {% endif %}
 
-  <!-- Current plan summary + manage billing -->
-  <div class="dash-card billing-summary" style="padding:18px 22px;margin-bottom:20px;
-                                display:flex;align-items:center;justify-content:space-between;
-                                flex-wrap:wrap;gap:12px;">
-    <div>
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;
-                  letter-spacing:.06em;color:var(--dash-muted);margin-bottom:4px;">Current Plan</div>
-      <div style="font-size:20px;font-weight:800;color:var(--dash-text);">{{ plan_display }}</div>
-      {% if billing_state == "trial" and school.trial_ends_at %}
-      <div style="font-size:13px;color:var(--dash-muted);margin-top:6px;">
-        {% if school.trial_days_left > 0 %}Trial ends {{ school.trial_ends_at|date:"M j, Y" }} · {{ school.trial_days_left }} day{{ school.trial_days_left|pluralize }} remaining{% else %}Trial ended {{ school.trial_ends_at|date:"M j, Y" }}{% endif %}
+  {# Current plan summary and the Stripe customer portal #}
+  <section class="pt-card billing-summary" aria-label="Current plan">
+    <dl class="billing-facts">
+      <div>
+        <dt>Current Plan</dt>
+        <dd class="billing-plan-current">{{ plan_display }}</dd>
+        {% if billing_state == "trial" and school.trial_ends_at %}
+        <dd class="billing-meta">{% if school.trial_days_left > 0 %}Trial ends {{ school.trial_ends_at|date:"M j, Y" }} · {{ school.trial_days_left }} day{{ school.trial_days_left|pluralize }} remaining{% else %}Trial ended {{ school.trial_ends_at|date:"M j, Y" }}{% endif %}</dd>
+        {% endif %}
+        {% if subscription_status and billing_state != "ended_locked" %}<dd class="billing-meta">Status: {{ subscription_status }}</dd>{% endif %}
+      </div>
+      {% if billing_state == "payment_overdue" %}
+      <div>
+        <dt>{% if school.is_payment_access_expired %}Access paused{% else %}Payment due by{% endif %}</dt>
+        <dd class="billing-deadline">{{ school.payment_grace_ends_at|date:"M j, Y" }} at {{ school.payment_grace_ends_at|date:"g:i A" }}</dd>
       </div>
       {% endif %}
-      {% if subscription_status and billing_state != "ended_locked" %}
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">
-        Status: {{ subscription_status }}
-      </div>
-      {% endif %}
-    </div>
-    {% if billing_state == "payment_overdue" %}
-    <div>
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--dash-muted);margin-bottom:4px;">
-        {% if school.is_payment_access_expired %}Access paused{% else %}Payment due by{% endif %}
-      </div>
-      <div style="font-size:15px;font-weight:600;color:var(--dash-text);">
-        {{ school.payment_grace_ends_at|date:"M j, Y" }} at {{ school.payment_grace_ends_at|date:"g:i A" }}
-      </div>
-    </div>
-    {% endif %}
+    </dl>
     {% if can_open_portal %}
     <form method="post" action="{{ portal_url }}">
       {% csrf_token %}
-      <button type="submit" class="dash-action-btn {% if billing_state == 'payment_overdue' %}dash-action-btn--primary{% else %}dash-action-btn--secondary{% endif %}"
-              style="font-family:inherit;font-size:13px;padding:8px 18px;cursor:pointer;{% if billing_state == 'payment_overdue' %}border:0;min-height:40px;{% endif %}">
-        {% if billing_state == "payment_overdue" %}
-        Update card or pay invoice
-        {% else %}
-        Manage Billing →
-        {% endif %}
-      </button>
+      {% if billing_state == "payment_overdue" %}
+      <button type="submit" class="pt-btn pt-btn--primary">Update card or pay invoice</button>
+      {% else %}
+      <button type="submit" class="pt-btn pt-btn--secondary">Manage Billing{% pt_icon "arrow-right" "sm" %}</button>
+      {% endif %}
     </form>
     {% endif %}
-  </div>
+  </section>
 
   {% if not stripe_configured %}
-  <div style="padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;
-              background:#fef9c3;color:#854d0e;border:1px solid #fde68a;">
-    Billing is not yet configured for this environment.
-  </div>
+  <div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<p>Billing is not yet configured for this environment.</p></div>
   {% endif %}
 
   {% if billing_state == "payment_overdue" %}
-  <div style="font-size:13px;color:var(--dash-muted);line-height:1.6;">
+  <div class="billing-overdue">
     {% if school.is_payment_access_expired %}
     <p>Enrollment and scheduling access is paused until the overdue payment is resolved. Your records are retained.</p>
     {% else %}
@@ -289,191 +90,79 @@
     {% else %}
     <p>Please ask your school's account owner to resolve the payment.</p>
     {% endif %}
-    <p>Need help? <a href="mailto:ketan@mypontora.com" style="color:var(--dash-primary);">Contact Pontora</a></p>
+    <p>Need help? <a class="pt-link" href="mailto:ketan@mypontora.com">Contact Pontora</a></p>
   </div>
   {% elif negotiated_pricing %}
   {% include "school_admin/includes/agreed_billing.html" %}
   {% else %}
-  <!-- Plan cards -->
   <div class="billing-plan-grid">
 
     {% if founder_pricing_options or school.plan == "custom" %}
-    <!-- ── Founder ──────────────────────────────────────────── -->
-    <div class="billing-plan-card billing-plan-card--founder {% if school.plan == 'custom' %}billing-plan-card--current{% endif %}">
-      {% if school.plan == "custom" %}<div class="billing-current-badge">Your Plan</div>{% endif %}
-      <div class="billing-plan-name">Founder</div>
-      <div class="billing-plan-tagline">All features at your early-adopter rate</div>
+    <section class="pt-card billing-plan-card billing-plan-card--founder{% if school.plan == 'custom' %} billing-plan-card--current{% endif %}" aria-labelledby="plan-founder">
+      <header class="billing-plan-head"><h2 class="billing-plan-name" id="plan-founder">Founder</h2>{% if school.plan == "custom" %}<span class="pt-badge pt-badge--info">Your Plan</span>{% endif %}</header>
+      <p class="billing-plan-tagline">All features at your early-adopter rate</p>
       <ul class="billing-plan-features">
-        <li><span class="feat-check">✓</span>Online enrollment forms with custom branding</li>
-        <li><span class="feat-check">✓</span>Lead tracking, conversion reports, and AI summaries</li>
-        <li><span class="feat-check">✓</span>Email notifications, save &amp; resume, family portal</li>
-        <li><span class="feat-check">✓</span>Every current Pontora feature unlocked</li>
+        <li>{% pt_icon "check" "sm" %}<span>Online enrollment forms with custom branding</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Lead tracking, conversion reports, and AI summaries</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Email notifications, save &amp; resume, family portal</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Every current Pontora feature unlocked</span></li>
       </ul>
       <div class="billing-price-options">
         {% if school.plan == "custom" %}
-          <div class="billing-plan-current-note">Founder pricing is active</div>
+          <p class="billing-plan-current-note">Founder pricing is active</p>
         {% elif stripe_configured %}
           {% for option in founder_pricing_options %}
           <form method="post" action="{{ checkout_url }}">
             {% csrf_token %}
             <input type="hidden" name="price_id" value="{{ option.price_id }}">
-            <button type="submit" class="billing-price-btn {% if option.interval == 'year' %}billing-price-btn--annual{% endif %}">
-              <span>
-                {% if option.interval == "month" %}Monthly{% else %}Annual{% endif %}
-              </span>
-              <span class="price-amount">{{ option.amount }}</span>
-            </button>
+            <button type="submit" class="pt-btn pt-btn--secondary billing-price-btn{% if option.interval == 'year' %} billing-price-btn--annual{% endif %}"><span>{% if option.interval == "month" %}Monthly{% else %}Annual{% endif %}</span><span class="price-amount">{{ option.amount }}</span></button>
           </form>
           {% endfor %}
         {% endif %}
       </div>
-    </div>
+    </section>
     {% endif %}
 
-    <!-- ── Starter ───────────────────────────────────────────── -->
-    <div class="billing-plan-card {% if school.plan == 'starter' %}billing-plan-card--current{% endif %}">
-      {% if school.plan == "starter" %}<div class="billing-current-badge">Your Plan</div>{% endif %}
-      <div class="billing-plan-name">Starter</div>
-      <div class="billing-plan-tagline">Everything you need to run enrollment</div>
+    <section class="pt-card billing-plan-card{% if school.plan == 'starter' %} billing-plan-card--current{% endif %}" aria-labelledby="plan-starter">
+      <header class="billing-plan-head"><h2 class="billing-plan-name" id="plan-starter">Starter</h2>{% if school.plan == "starter" %}<span class="pt-badge pt-badge--info">Your Plan</span>{% endif %}</header>
+      <p class="billing-plan-tagline">Everything you need to run enrollment</p>
       <ul class="billing-plan-features">
-        <li><span class="feat-check">✓</span>Online enrollment forms, customized for your school</li>
-        <li><span class="feat-check">✓</span>Full submissions inbox with status tracking</li>
-        <li><span class="feat-check">✓</span>Email notifications to families</li>
-        <li><span class="feat-check">✓</span>Internal notes and follow-up scheduling</li>
-        <li><span class="feat-check">✓</span>Reports and CSV exports</li>
+        <li>{% pt_icon "check" "sm" %}<span>Online enrollment forms, customized for your school</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Full submissions inbox with status tracking</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Email notifications to families</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Internal notes and follow-up scheduling</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Reports and CSV exports</span></li>
       </ul>
-      <div class="billing-price-options">
-        {% if school.plan == "starter" %}
-          <div class="billing-plan-current-note">✓ You're on this plan</div>
-        {% elif billing_state == "custom" %}
-          <div class="billing-plan-current-note">Contact us to change plans</div>
-        {% elif billing_state == "active" or billing_state == "scheduled_cancel" %}
-          <div class="billing-plan-current-note">Use Manage Billing above to change plans</div>
-        {% elif stripe_configured %}
-          {% if pricing.starter.month %}
-          <form method="post" action="{{ checkout_url }}">
-            {% csrf_token %}
-            <input type="hidden" name="price_id" value="{{ pricing.starter.month.price_id }}">
-            <button type="submit" class="billing-price-btn">
-              <span>Monthly</span>
-              <span class="price-amount">{{ pricing.starter.month.amount }}</span>
-            </button>
-          </form>
-          {% endif %}
-          {% if pricing.starter.year %}
-          <form method="post" action="{{ checkout_url }}">
-            {% csrf_token %}
-            <input type="hidden" name="price_id" value="{{ pricing.starter.year.price_id }}">
-            <button type="submit" class="billing-price-btn billing-price-btn--annual">
-              <span>Annual <span class="save-badge">Save 17%</span></span>
-              <span class="price-amount">{{ pricing.starter.year.amount }}</span>
-            </button>
-          </form>
-          {% endif %}
-          {% if not pricing.starter %}
-          <div class="billing-plan-current-note">Contact us to get started</div>
-          {% endif %}
-        {% endif %}
-      </div>
-    </div>
+      {% include "school_admin/includes/billing_price_options.html" with key="starter" prices=pricing.starter empty_note="Contact us to get started" %}
+    </section>
 
-    <!-- ── Pro ──────────────────────────────────────────────── -->
-    <div class="billing-plan-card billing-plan-card--pro {% if school.plan == 'pro' %}billing-plan-card--current{% endif %}">
-      {% if school.plan == "pro" %}<div class="billing-current-badge">Your Plan</div>{% endif %}
-      <div class="billing-plan-name">Pro</div>
-      <div class="billing-plan-tagline">Convert more leads into enrollments</div>
+    <section class="pt-card billing-plan-card{% if school.plan == 'pro' %} billing-plan-card--current{% endif %}" aria-labelledby="plan-pro">
+      <header class="billing-plan-head"><h2 class="billing-plan-name" id="plan-pro">Pro</h2>{% if school.plan == "pro" %}<span class="pt-badge pt-badge--info">Your Plan</span>{% endif %}</header>
+      <p class="billing-plan-tagline">Convert more leads into enrollments</p>
       <ul class="billing-plan-features">
-        <li><span class="feat-check">✓</span>Everything in Starter</li>
-        <li><span class="feat-check">✓</span>Lead tracking — capture interest before families apply</li>
-        <li><span class="feat-check">✓</span>Conversion reports — see where families drop off</li>
-        <li><span class="feat-check">✓</span>Custom school branding on all forms</li>
-        <li><span class="feat-check">✓</span>Save &amp; resume for families mid-application</li>
+        <li>{% pt_icon "check" "sm" %}<span>Everything in Starter</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Lead tracking — capture interest before families apply</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Conversion reports — see where families drop off</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Custom school branding on all forms</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Save &amp; resume for families mid-application</span></li>
       </ul>
-      <div class="billing-price-options">
-        {% if school.plan == "pro" %}
-          <div class="billing-plan-current-note">✓ You're on this plan</div>
-        {% elif billing_state == "custom" %}
-          <div class="billing-plan-current-note">Contact us to change plans</div>
-        {% elif billing_state == "active" or billing_state == "scheduled_cancel" %}
-          <div class="billing-plan-current-note">Use Manage Billing above to change plans</div>
-        {% elif stripe_configured %}
-          {% if pricing.pro.month %}
-          <form method="post" action="{{ checkout_url }}">
-            {% csrf_token %}
-            <input type="hidden" name="price_id" value="{{ pricing.pro.month.price_id }}">
-            <button type="submit" class="billing-price-btn">
-              <span>Monthly</span>
-              <span class="price-amount">{{ pricing.pro.month.amount }}</span>
-            </button>
-          </form>
-          {% endif %}
-          {% if pricing.pro.year %}
-          <form method="post" action="{{ checkout_url }}">
-            {% csrf_token %}
-            <input type="hidden" name="price_id" value="{{ pricing.pro.year.price_id }}">
-            <button type="submit" class="billing-price-btn billing-price-btn--annual">
-              <span>Annual <span class="save-badge">Save 17%</span></span>
-              <span class="price-amount">{{ pricing.pro.year.amount }}</span>
-            </button>
-          </form>
-          {% endif %}
-          {% if not pricing.pro %}
-          <div class="billing-plan-current-note">Pro plan — coming soon</div>
-          {% endif %}
-        {% endif %}
-      </div>
-    </div>
+      {% include "school_admin/includes/billing_price_options.html" with key="pro" prices=pricing.pro empty_note="Pro plan — coming soon" %}
+    </section>
 
-    <!-- ── Growth ────────────────────────────────────────────── -->
-    <div class="billing-plan-card {% if school.plan == 'growth' %}billing-plan-card--current{% endif %}">
-      {% if school.plan == "growth" %}<div class="billing-current-badge">Your Plan</div>{% endif %}
-      <div class="billing-plan-name">Growth</div>
-      <div class="billing-plan-tagline">AI-powered insights for high-volume schools</div>
+    <section class="pt-card billing-plan-card{% if school.plan == 'growth' %} billing-plan-card--current{% endif %}" aria-labelledby="plan-growth">
+      <header class="billing-plan-head"><h2 class="billing-plan-name" id="plan-growth">Growth</h2>{% if school.plan == "growth" %}<span class="pt-badge pt-badge--info">Your Plan</span>{% endif %}</header>
+      <p class="billing-plan-tagline">AI-powered insights for high-volume schools</p>
       <ul class="billing-plan-features">
-        <li><span class="feat-check">✓</span>Everything in Pro</li>
-        <li><span class="feat-check">✓</span>AI-generated applicant summaries — a plain-English overview of each family, automatically</li>
-        <li><span class="feat-check">✓</span>Priority support</li>
+        <li>{% pt_icon "check" "sm" %}<span>Everything in Pro</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>AI-generated applicant summaries — a plain-English overview of each family, automatically</span></li>
+        <li>{% pt_icon "check" "sm" %}<span>Priority support</span></li>
       </ul>
-      <div class="billing-price-options">
-        {% if school.plan == "growth" %}
-          <div class="billing-plan-current-note">✓ You're on this plan</div>
-        {% elif billing_state == "custom" %}
-          <div class="billing-plan-current-note">Contact us to change plans</div>
-        {% elif billing_state == "active" or billing_state == "scheduled_cancel" %}
-          <div class="billing-plan-current-note">Use Manage Billing above to change plans</div>
-        {% elif stripe_configured %}
-          {% if pricing.growth.month %}
-          <form method="post" action="{{ checkout_url }}">
-            {% csrf_token %}
-            <input type="hidden" name="price_id" value="{{ pricing.growth.month.price_id }}">
-            <button type="submit" class="billing-price-btn">
-              <span>Monthly</span>
-              <span class="price-amount">{{ pricing.growth.month.amount }}</span>
-            </button>
-          </form>
-          {% endif %}
-          {% if pricing.growth.year %}
-          <form method="post" action="{{ checkout_url }}">
-            {% csrf_token %}
-            <input type="hidden" name="price_id" value="{{ pricing.growth.year.price_id }}">
-            <button type="submit" class="billing-price-btn billing-price-btn--annual">
-              <span>Annual <span class="save-badge">Save 17%</span></span>
-              <span class="price-amount">{{ pricing.growth.year.amount }}</span>
-            </button>
-          </form>
-          {% endif %}
-          {% if not pricing.growth %}
-          <div class="billing-plan-current-note">Contact us to get started</div>
-          {% endif %}
-        {% endif %}
-      </div>
-    </div>
+      {% include "school_admin/includes/billing_price_options.html" with key="growth" prices=pricing.growth empty_note="Contact us to get started" %}
+    </section>
 
   </div>
 
-  <p style="font-size:12px;color:var(--pt-ink-secondary);text-align:center;">
-    All plans start with a {{ trial_length_days }}-day free trial. Cancel anytime.
-  </p>
+  <p class="billing-trial-note">All plans start with a {{ trial_length_days }}-day free trial. Cancel anytime.</p>
   {% endif %}
-
+</div>
 {% endblock %}

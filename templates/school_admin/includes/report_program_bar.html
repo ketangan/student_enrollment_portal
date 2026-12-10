@@ -1,0 +1,13 @@
+{# One program (or session, with session=True) as a stacked status bar. The numbers beside it and the breakdown table carry the values; the bar is decorative. #}
+<div class="rp-bar-row{% if session %} rp-bar-row--session{% endif %}{% if past or session and not row.is_active %} rp-bar-row--past{% endif %}">
+  <div class="rp-bar-label" title="{{ row.name }}">{% if session %}↳ {% endif %}{{ row.name }}</div>
+  <div class="rp-track rp-track--stack" aria-hidden="true">
+    <div class="rp-stack" style="--rp-w: {% if session %}100{% else %}{{ row.bar_w }}{% endif %}%">
+      {% if row.enrolled_pct %}<span class="rp-seg rp-fill--enrolled" style="--rp-w: {{ row.enrolled_pct }}%"></span>{% endif %}
+      {% if row.waitlisted_pct %}<span class="rp-seg rp-fill--waitlisted" style="--rp-w: {{ row.waitlisted_pct }}%"></span>{% endif %}
+      {% if row.pending_pct %}<span class="rp-seg rp-fill--pending" style="--rp-w: {{ row.pending_pct }}%"></span>{% endif %}
+      {% if row.declined_pct %}<span class="rp-seg rp-fill--declined" style="--rp-w: {{ row.declined_pct }}%"></span>{% endif %}
+    </div>
+  </div>
+  <div class="rp-bar-stat">{{ row.enrolled }}/{{ row.total }}{% if not session %}<span class="rp-pct"> ({{ row.conv_rate }}%)</span>{% endif %}</div>
+</div>

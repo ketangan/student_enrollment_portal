@@ -1,6 +1,6 @@
-<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_update_name' school.slug m.id %}{% endif %}">
-                  {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="name"><input type="hidden" name="member" value="{{ m.pk }}">{{ m.access_form.edit_revision }}{% endif %}
-                  <input type="text" name="first_name" aria-label="First name" value="{{ m.user.first_name }}" placeholder="First">
-                  <input type="text" name="last_name" aria-label="Last name" value="{{ m.user.last_name }}" placeholder="Last">
-                  <button type="submit" class="dash-action-btn">Save</button>
-                </form>
+<form method="post" action="{% if booking_team %}{{ team_url }}{% else %}{% url 'school_team_update_name' school.slug m.id %}{% endif %}" class="team-inline-form">
+  {% csrf_token %}{% if booking_team %}<input type="hidden" name="team_action" value="name"><input type="hidden" name="member" value="{{ m.pk }}">{{ m.access_form.edit_revision }}{% endif %}
+  <input class="pt-input" type="text" name="first_name" aria-label="First name" value="{{ m.user.first_name }}" placeholder="First">
+  <input class="pt-input" type="text" name="last_name" aria-label="Last name" value="{{ m.user.last_name }}" placeholder="Last">
+  <button type="submit" class="pt-btn pt-btn--secondary">Save</button>
+</form>

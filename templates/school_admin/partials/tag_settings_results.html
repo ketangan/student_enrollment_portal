@@ -1,23 +1,24 @@
+{% load pontora %}
 {% if active_tags %}
 <ul class="tag-settings-list" aria-label="Active tags">
   {% for tag in active_tags %}{% include 'school_admin/partials/tag_settings_row.html' %}{% endfor %}
 </ul>
 {% endif %}
 {% if archived_tags %}
-<details class="tag-settings-archived"{% if tag_query or tag_error_id %} open{% endif %}>
-  <summary>Archived tags</summary>
+<details class="pt-disclosure tag-settings-archived"{% if tag_query or tag_error_id %} open{% endif %}>
+  <summary>{% pt_icon "chevron-right" "sm" %}Archived tags</summary>
   <ul class="tag-settings-list" aria-label="Archived tags">
     {% for tag in archived_tags %}{% include 'school_admin/partials/tag_settings_row.html' %}{% endfor %}
   </ul>
 </details>
 {% endif %}
 {% if not active_tags and not archived_tags %}
-<p class="tag-settings-empty">{% if tag_query %}No matching tags.{% else %}No tags yet.{% endif %}</p>
+<p class="pt-note tag-settings-empty">{% if tag_query %}No matching tags.{% else %}No tags yet.{% endif %}</p>
 {% endif %}
 {% if tag_page.has_other_pages %}
 <nav class="tag-settings-pages" aria-label="Tag pages">
-  {% if tag_page.has_previous %}<a class="dash-action-btn dash-action-btn--secondary" href="{{ tag_page_url }}&amp;tag_page={{ tag_page.previous_page_number }}#tags">Previous</a>{% endif %}
+  {% if tag_page.has_previous %}<a class="pt-btn pt-btn--secondary" href="{{ tag_page_url }}&amp;tag_page={{ tag_page.previous_page_number }}#tags">Previous</a>{% endif %}
   <span>Page {{ tag_page.number }} of {{ tag_page.paginator.num_pages }}</span>
-  {% if tag_page.has_next %}<a class="dash-action-btn dash-action-btn--secondary" href="{{ tag_page_url }}&amp;tag_page={{ tag_page.next_page_number }}#tags">Next</a>{% endif %}
+  {% if tag_page.has_next %}<a class="pt-btn pt-btn--secondary" href="{{ tag_page_url }}&amp;tag_page={{ tag_page.next_page_number }}#tags">Next</a>{% endif %}
 </nav>
 {% endif %}
