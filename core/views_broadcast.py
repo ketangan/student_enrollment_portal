@@ -166,7 +166,9 @@ def _build_audience(school, include_leads, include_submissions, leads_filter, su
     )
 
     if include_leads:
-        qs = Lead.objects.filter(school=school)
+        # Newest lead first (Lead's default order), with a tie-break for leads imported together:
+        # the order decides which duplicate address wins and feeds the preview fingerprint.
+        qs = Lead.objects.filter(school=school).order_by("-created_at", "-pk")
         statuses = leads_filter.get("statuses") or []
         programs = leads_filter.get("programs") or []
         if statuses:
@@ -209,7 +211,9 @@ def _build_audience(school, include_leads, include_submissions, leads_filter, su
                 }
 
     if include_submissions:
-        qs = Submission.objects.filter(school=school).select_related("program")
+        # Creation order, as the tag filter below and resends use: without it PostgreSQL returns
+        # storage order, so the previewed family and a shared address's winner would vary.
+        qs = Submission.objects.filter(school=school).select_related("program").order_by("pk")
         programs = submissions_filter.get("programs") or []
         if programs:
             qs = qs.filter(program__name__in=programs)
@@ -736,6 +740,7 @@ def _do_protected_send(request, school, draft, school_slug, recipients, skipped)
 def _sent_broadcasts(school):
     return (
         BroadcastMessage.objects.filter(school=school)
+        .select_related("created_by")
         .prefetch_related("recipients")
         .order_by("-sent_at")[:50]
     )

@@ -1,0 +1,10 @@
+{% load pontora %}{% comment %}
+FormField for a view that validates by hand (no Django form); matches ui/forms/field.html.
+{% include "ui/forms/input.html" with id="lead-email" name="email" label="Email" type="email" value=values.email required=True error=errors.email help="…" placeholder="…" only %}
+type defaults to text; a missing value renders empty.
+{% endcomment %}<div class="pt-field">
+  <label class="pt-label" for="{{ id }}">{{ label }}{% if required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</label>
+  <input class="pt-input" type="{{ type|default:'text' }}" id="{{ id }}" name="{{ name }}" value="{{ value|default_if_none:'' }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} aria-required="true"{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if error or help %} aria-describedby="{% if help %}{{ id }}_helptext{% endif %}{% if help and error %} {% endif %}{% if error %}{{ id }}_error{% endif %}"{% endif %}>
+  {% if help %}<p class="pt-help" id="{{ id }}_helptext">{{ help }}</p>{% endif %}
+  {% if error %}<p class="pt-error" id="{{ id }}_error">{% pt_icon "circle-alert" size="sm" %}{{ error }}</p>{% endif %}
+</div>

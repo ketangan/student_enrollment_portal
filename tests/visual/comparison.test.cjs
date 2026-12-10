@@ -223,3 +223,24 @@ test("every shell fixture screen names seeded data and cannot sign out or post e
     }
   }
 });
+test("every admin fixture screen names seeded data and cannot sign out or post elsewhere", () => {
+  // Kept in step with tests/visual/admin_fixture.py seed() and capture_admin.py session_state().
+  const placeholders = new Set(["enroll", "trial", "overdue", "submission", "lead", "program", "session",
+    "template", "broadcast"]);
+  const people = new Set(["owner", "editor", "viewer", "trial_owner", "overdue_owner"]);
+  const admin = inventory.screens.filter((s) => s.fixture === "admin");
+  assert.ok(admin.length);
+  for (const screen of admin) {
+    assert.match(screen.path, /^\/schools\/\{\w+\}\/admin\//, screen.id);
+    for (const [, name] of screen.path.matchAll(/\{(\w+)\}/g))
+      assert.ok(placeholders.has(name), `${screen.id}: unknown placeholder ${name}`);
+    assert.ok(people.has(screen.signedIn), `${screen.id}: unknown person`);
+    assert.ok(viewportsFor(screen, inventory).every((v) => !v.startsWith("tablet")), screen.id);
+    for (const action of screen.actions || []) {
+      const [kind, selector] = Object.entries(action)[0];
+      assert.ok(["click", "submitInvalid"].includes(kind), screen.id);
+      assert.doesNotMatch(selector, /logout|sign out|delete|remove/i, screen.id);
+    }
+    for (const state of screen.fixtureState || []) assert.ok(["broadcast-draft"].includes(state), screen.id);
+  }
+});

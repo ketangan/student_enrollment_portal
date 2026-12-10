@@ -1,0 +1,26 @@
+/* Email token picker (school_admin/includes/email_tokens.html): school admin and bookings template
+   editors. email-settings.css lays it out on the bookings editor; these are the picker's own styles.
+   Two-class selectors: they must outrank the bookings theme's `.booking-admin h3` and button rules.
+   Muted text uses --dash-muted, which settings pages darken (settings.css) for contrast. */
+.email-token-reference .email-token-reference__title, .email-token-reference__title { margin: 0 0 8px; font-size: 11px; font-weight: 700; color: var(--dash-muted, var(--pt-ink-muted)); text-transform: uppercase; }
+.email-token { margin-bottom: 6px; }
+:is(.email-token-reference, .email-custom-token) .email-token__button { width: 100%; padding: 4px 8px; border: 1px solid var(--pt-border); border-radius: var(--pt-radius-sm); background: var(--pt-canvas); color: var(--pt-link); font-family: var(--pt-font-mono); font-size: 11px; line-height: normal; text-align: left; cursor: pointer; }
+.email-token__label { margin-top: 2px; padding-left: 2px; font-size: 11px; color: var(--dash-muted, var(--pt-ink-muted)); }
+@media (max-width: 1024px), (pointer: coarse) {
+  :is(.email-token-reference, .email-custom-token) .email-token__button { min-height: 44px; }
+}
+
+/* School admin template editor (school_admin/email_template_form.html): toolbar, link popover, body. */
+.email-body-editor { border: 1px solid var(--pt-border-control); border-radius: var(--pt-radius-md); overflow: hidden; }
+.email-body-editor:has([aria-invalid="true"]) { border-color: var(--pt-danger); box-shadow: inset 0 0 0 1px var(--pt-danger); }
+.email-body-editor__toolbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-1); padding: var(--pt-space-1) var(--pt-space-2); border-bottom: 1px solid var(--pt-border); background: var(--pt-surface-sunken); }
+.email-body-editor__toolbar .pt-icon-btn { color: var(--pt-ink); font: inherit; font-size: 14px; }
+.email-body-editor__toolbar .email-body-editor__link { width: auto; padding: 0 var(--pt-space-3); gap: var(--pt-space-1); }
+.email-body-editor__sep { width: 1px; height: 20px; margin: 0 var(--pt-space-1); background: var(--pt-border); }
+.email-body-editor__popover { position: absolute; top: calc(100% + var(--pt-space-1)); left: 0; z-index: 30; width: 320px; max-width: 100%; padding: var(--pt-space-3); border: 1px solid var(--pt-border); border-radius: var(--pt-radius-md); background: var(--pt-surface); box-shadow: var(--pt-shadow-menu); }
+.email-body-editor__popover .pt-field { margin-bottom: var(--pt-space-3); }
+.email-body-editor__body { min-height: 180px; padding: var(--pt-space-3); background: var(--pt-surface); color: var(--pt-ink); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.email-body-editor__body:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: -2px; }
+.email-custom-token { display: flex; align-items: center; gap: var(--pt-space-1); }
+.email-custom-token .email-token__button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.email-custom-token form { margin: 0; }

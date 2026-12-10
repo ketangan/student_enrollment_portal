@@ -1,423 +1,273 @@
-{% extends "school_admin/base.html" %}{% load static %}
+{% extends "school_admin/base.html" %}{% load static pontora %}
 
 {% block page_title %}Submissions{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
-{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=5">{% endif %}
-<style>
-/* ── Column filter panel ─────────────────────────────── */
-.col-filterable {
-  position: relative; white-space: nowrap; cursor: pointer; user-select: none;
-}
-.col-filter-btn {
-  background: none; border: none; padding: 0 0 0 5px;
-  color: var(--dash-muted); vertical-align: middle; line-height: 1; opacity: .6;
-  display: inline-flex; align-items: center; pointer-events: none;
-}
-.col-filter-btn::after {
-  content: ''; display: inline-block;
-  width: 0; height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid currentColor;
-}
-.col-filterable.col-filtered .col-filter-btn { color: var(--dash-primary); opacity: 1; }
-
-/* ── Filter chip bar ─────────────────────────────────── */
-.filter-chip-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-.filter-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
-  background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
-}
-.filter-chip a {
-  color: #1d4ed8; text-decoration: none; font-size: 14px; line-height: 1; font-weight: 400;
-}
-.filter-chip a:hover { color: #dc2626; }
-
-/* ── Columns toggle panel ────────────────────────────── */
-.col-toggle-wrap { position: relative; }
-.col-toggle-panel {
-  display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 300;
-  background: #fff; border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
-  min-width: 180px; padding: 10px 14px;
-}
-.col-toggle-panel.open { display: block; }
-.col-toggle-panel label {
-  display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; cursor: pointer;
-}
-{% if student_tags_enabled %}.col-toggle-panel label { min-height: 44px; box-sizing: border-box; }{% endif %}
-
-/* ── Hidden columns ──────────────────────────────────── */
-.col-hidden { display: none !important; }
-.submission-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 240px; min-width: 120px; }
-.submission-tag { padding: 3px 8px; border-radius: 4px; background: #eff6ff; color: #1d4ed8; font-size: 12px; overflow-wrap: anywhere; }
-
-/* ── Sort headers ────────────────────────────────────── */
-.col-sortable { white-space: nowrap; }
-.col-sort-link {
-  color: inherit; text-decoration: none;
-  display: inline-flex; align-items: center; gap: 4px;
-}
-.col-sort-link:hover { color: var(--dash-primary); }
-.col-sort-icon { font-size: 11px; color: var(--dash-muted); opacity: 0.35; }
-th.col-sorted-asc .col-sort-icon,
-th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
-</style>
+<link rel="stylesheet" href="{% static 'school_admin/records.css' %}">
+{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=6">{% endif %}
 {% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <!-- Page heading -->
-  <div class="dash-greeting" style="margin-bottom: 16px;">
-    <h1 class="dash-greeting-title" style="font-size: 18px;">Submissions</h1>
-    <p class="dash-greeting-sub">
-      {% if display_cap_hit %}Showing first 200 of {{ result_count }} results
-      {% elif total_count == 1 %}1 submission
-      {% else %}{{ total_count }} submission{{ total_count|pluralize }}{% endif %}
-      {% if active_filter or status_filter or search_q or program_filter or selected_tags %} matching current filters{% endif %}
-    </p>
-  </div>
-
-  <!-- Metrics bar -->
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:stretch;">
-    <div class="dash-card" style="padding:14px 20px;flex:1;min-width:100px;text-align:center;margin-top:0;">
-      <div style="font-size:22px;font-weight:700;color:var(--dash-text);">{{ submissions_metrics.new }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">Needs review</div>
-    </div>
-    <div class="dash-card" style="padding:14px 20px;flex:1;min-width:100px;text-align:center;margin-top:0;">
-      <div style="font-size:22px;font-weight:700;color:var(--dash-text);">{{ submissions_metrics.total }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">Total</div>
+<main class="pt-main records-list">
+  <div class="pt-page-header">
+    <div>
+      <h1 class="pt-title-1">Submissions</h1>
+      <p class="pt-page-header__sub">
+        {% if display_cap_hit %}Showing first 200 of {{ result_count }} results
+        {% elif total_count == 1 %}1 submission
+        {% else %}{{ total_count }} submission{{ total_count|pluralize }}{% endif %}
+        {% if active_filter or status_filter or search_q or program_filter or selected_tags %} matching current filters{% endif %}
+      </p>
     </div>
   </div>
 
-  <!-- Filter bar -->
-  {% if tag_filter_error %}
-  <p role="alert">{{ tag_filter_error }} <a href="{{ clear_tags_url }}">Clear tag filter</a></p>
-  {% endif %}
-  <div class="dash-card submission-search-bar" style="padding: 14px 18px; margin-bottom: 16px;">
-    <form method="get" action="{{ submissions_url }}" style="display: flex; flex:1; min-width:0; flex-direction: column; gap: 10px;">
-      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+  <div class="pt-stack">
+    <div class="pt-stats">
+      <div class="pt-stat"><span class="pt-overline">Needs review</span><span class="pt-stat__value">{{ submissions_metrics.new }}</span></div>
+      <div class="pt-stat"><span class="pt-overline">Total</span><span class="pt-stat__value">{{ submissions_metrics.total }}</span></div>
+    </div>
+
+    {% if tag_filter_error %}
+    <div class="pt-alert pt-alert--danger" role="alert">{% pt_icon "circle-alert" %}<p>{{ tag_filter_error }} <a class="pt-link" href="{{ clear_tags_url }}">Clear tag filter</a></p></div>
+    {% endif %}
+    <div class="pt-card records-search">
+      <form method="get" action="{{ submissions_url }}" class="pt-search" role="search" aria-label="Search submissions">
         {% if active_filter %}<input type="hidden" name="filter" value="{{ active_filter }}">{% endif %}
         {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
         {% if program_filter %}<input type="hidden" name="program" value="{{ program_filter }}">{% endif %}
         {% for tag in selected_tags %}<input type="hidden" name="tags" value="{{ tag.pk }}">{% endfor %}
         <input type="hidden" name="sort" value="{{ sort_key }}">
         <input type="hidden" name="dir" value="{{ sort_dir }}">
-        <input
-          type="text"
-          name="q"
-          value="{{ search_q|default:'' }}"
-          placeholder="Search student, program…"
-          class="dash-search-input"
-        >
-        <button type="submit"
-                class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">
-          Search
-        </button>
+        <div class="pt-field">
+          <label class="pt-sr-only" for="submission-search">Search submissions</label>
+          <input class="pt-input" type="text" id="submission-search" name="q" value="{{ search_q|default:'' }}" placeholder="Search student, program…">
+        </div>
+        <button type="submit" class="pt-btn pt-btn--secondary">Search</button>
         {% if active_filter or status_filter or search_q or program_filter or selected_tags %}
-          <a href="{{ submissions_url }}"
-             style="font-size: 13px; color: var(--dash-muted); text-decoration: none; padding: 7px 4px;">
-            Clear all
-          </a>
+        <a class="pt-btn pt-btn--tertiary" href="{{ submissions_url }}">Clear all</a>
         {% endif %}
-      </div>
-    </form>
-    {% if student_tags_enabled %}
-    <div class="student-tags__picker student-tags__filter">
-      <button type="button" class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact student-tags__toggle" aria-expanded="false" aria-controls="tag-filter-picker">Tags{% if selected_tags %} ({{ selected_tags|length }}){% endif %}</button>
-      <form method="get" action="{{ submissions_url }}" class="student-tags__form" id="tag-filter-picker" hidden>
-        <input type="hidden" name="q" value="{{ search_q }}">
-        <input type="hidden" name="filter" value="{{ active_filter }}">
-        <input type="hidden" name="status" value="{{ status_filter }}">
-        <input type="hidden" name="program" value="{{ program_filter }}">
-        <input type="hidden" name="sort" value="{{ sort_key }}">
-        <input type="hidden" name="dir" value="{{ sort_dir }}">
-        {% include "school_admin/partials/student_tag_choices.html" with tag_form=tag_filter_form only %}
-        <div class="student-tags__footer"><button type="submit" class="dash-action-btn dash-action-btn--primary">Apply</button></div>
       </form>
+      {% if student_tags_enabled %}
+      <div class="student-tags__picker student-tags__filter">
+        <button type="button" class="pt-btn pt-btn--secondary student-tags__toggle" aria-expanded="false" aria-controls="tag-filter-picker">Tags{% if selected_tags %} ({{ selected_tags|length }}){% endif %}</button>
+        <form method="get" action="{{ submissions_url }}" class="student-tags__form" id="tag-filter-picker" hidden>
+          <input type="hidden" name="q" value="{{ search_q }}">
+          <input type="hidden" name="filter" value="{{ active_filter }}">
+          <input type="hidden" name="status" value="{{ status_filter }}">
+          <input type="hidden" name="program" value="{{ program_filter }}">
+          <input type="hidden" name="sort" value="{{ sort_key }}">
+          <input type="hidden" name="dir" value="{{ sort_dir }}">
+          {% include "school_admin/partials/student_tag_choices.html" with tag_form=tag_filter_form only %}
+          <div class="student-tags__footer"><button type="submit" class="pt-btn pt-btn--primary">Apply</button></div>
+        </form>
+      </div>
+      {% endif %}
     </div>
-    {% endif %}
-  </div>
 
-  <!-- Action bar: create + export + columns -->
-  <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;">
-    {% if can_mutate %}
-    <a href="{% url 'school_submission_create' school_slug=school.slug %}"
-       class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">{% if scheduling_entry.simplified %}New application{% else %}+ New Submission{% endif %}</a>
-    {% endif %}
-    <a href="{{ export_url }}"
-       class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
-      Export CSV
-    </a>
-    {% for profile in export_profiles %}
-    <a href="{{ profile.url }}"
-       class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
-      Export → {{ profile.name }}
-    </a>
-    {% endfor %}
-    <!-- Columns toggle -->
-    <div class="col-toggle-wrap">
-      <button type="button" onclick="subColPanelToggle(event)"
-              class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
-        Columns
-      </button>
-      <div class="col-toggle-panel" id="sub-col-panel">
-        <div style="font-size:11px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">Show columns</div>
-        <label><input type="checkbox" data-col-cb="submitted"> Submitted</label>
-        <label><input type="checkbox" data-col-cb="last_activity"> Last activity</label>
-        <label><input type="checkbox" data-col-cb="parent_contact"> Parent contact</label>
-        <label><input type="checkbox" data-col-cb="parent_name"> Parent name</label>
-        {% if student_tags_enabled %}<label><input type="checkbox" data-col-cb="tags"> Tags</label>{% endif %}
+    <div class="records-actions">
+      {% if can_mutate %}
+      <a class="pt-btn pt-btn--primary pt-btn--sm" href="{% url 'school_submission_create' school_slug=school.slug %}">{% if scheduling_entry.simplified %}New application{% else %}{% pt_icon "plus" "sm" %}New Submission{% endif %}</a>
+      {% endif %}
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ export_url }}">{% pt_icon "download" "sm" %}Export CSV</a>
+      {% for profile in export_profiles %}
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ profile.url }}">Export → {{ profile.name }}</a>
+      {% endfor %}
+      <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" data-column-menu="sub-col-panel" aria-controls="sub-col-panel" aria-expanded="false">Columns</button>
+      <div class="col-filter-panel col-toggle-panel" id="sub-col-panel">
+        <p class="cf-title">Show columns</p>
+        <label class="pt-check"><input type="checkbox" data-col-cb="submitted"><span>Submitted</span></label>
+        <label class="pt-check"><input type="checkbox" data-col-cb="last_activity"><span>Last activity</span></label>
+        <label class="pt-check"><input type="checkbox" data-col-cb="parent_contact"><span>Parent contact</span></label>
+        <label class="pt-check"><input type="checkbox" data-col-cb="parent_name"><span>Parent name</span></label>
+        {% if student_tags_enabled %}<label class="pt-check"><input type="checkbox" data-col-cb="tags"><span>Tags</span></label>{% endif %}
       </div>
     </div>
-  </div>
 
-  <!-- Active filter chips -->
-  {% if active_filter or status_filter or program_filter or selected_tags %}
-  <div class="filter-chip-bar">
-    {% if active_filter %}
-    <span class="filter-chip">{{ active_filter_label }} <a href="{{ clear_filter_url }}" title="Remove filter">×</a></span>
-    {% endif %}
-    {% if status_filter %}
-    <span class="filter-chip">Status: {{ status_filter }} <a href="{{ clear_status_url }}" title="Remove filter">×</a></span>
-    {% endif %}
-    {% if program_filter %}
-    <span class="filter-chip">Program: {{ program_filter }} <a href="{{ clear_program_url }}" title="Remove filter">×</a></span>
-    {% endif %}
-    {% if selected_tags %}
-    <span class="filter-chip filter-chip--tags"><span>Tags: {% for tag in selected_tags %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span><a href="{{ clear_tags_url }}" aria-label="Remove tag filter">&times;</a></span>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  <!-- Submissions table -->
-  <div class="dash-card">
-    {% if submissions %}
-    <div class="dash-table-scroll">
-      <table class="dash-table">
-        <thead>
-          <tr>
-            {% if workflow_actions_enabled and can_mutate %}<th style="width:32px;padding-right:0;"><label class="submission-select"><input type="checkbox" id="select-all-checkbox" aria-label="Select all visible submissions" style="cursor:pointer;"></label></th>{% endif %}
-            <th>Student</th>
-            <!-- Program column: entire header is clickable for filter -->
-            <th class="col-filterable{% if program_filter %} col-filtered{% endif %}"
-                {% if show_program_filter and program_options %}onclick="colPanelToggle('cf-sub-program', event)"{% endif %}>
-              Program
-              {% if show_program_filter and program_options %}
-              <span class="col-filter-btn" aria-hidden="true"></span>
-              <div class="col-filter-panel" id="cf-sub-program" onclick="event.stopPropagation()">
-                <div class="cf-title">Program</div>
-                <a class="cf-option{% if not program_filter %} cf-active{% endif %}" href="{{ clear_program_url }}">All programs</a>
-                <hr class="cf-sep">
-                {% for prog, prog_url in program_filter_urls.items %}
-                <a class="cf-option{% if program_filter == prog %} cf-active{% endif %}" href="{{ prog_url }}">{{ prog }}</a>
-                {% endfor %}
-              </div>
-              {% endif %}
-            </th>
-            <!-- Status column: entire header is clickable for filter -->
-            <th class="col-filterable{% if status_filter %} col-filtered{% endif %}"
-                onclick="colPanelToggle('cf-sub-status', event)">
-              Status
-              <span class="col-filter-btn" aria-hidden="true"></span>
-              <div class="col-filter-panel" id="cf-sub-status" onclick="event.stopPropagation()">
-                <div class="cf-title">Status</div>
-                <a class="cf-option{% if not status_filter %} cf-active{% endif %}" href="{{ clear_status_url }}">All statuses</a>
-                <hr class="cf-sep">
-                {% for st, st_url in status_filter_urls.items %}
-                <a class="cf-option{% if status_filter == st %} cf-active{% endif %}" href="{{ st_url }}">{{ st }}</a>
-                {% endfor %}
-              </div>
-            </th>
-            <th class="col-sortable{% if sort_key == 'submitted' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="submitted">
-              <a href="{{ sub_sort_urls.submitted }}" class="col-sort-link">
-                Submitted <span class="col-sort-icon">{% if sort_key == 'submitted' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
-              </a>
-            </th>
-            <th class="dash-col-last-activity col-sortable{% if sort_key == 'last_activity' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="last_activity">
-              <a href="{{ sub_sort_urls.last_activity }}" class="col-sort-link">
-                Last activity <span class="col-sort-icon">{% if sort_key == 'last_activity' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
-              </a>
-            </th>
-            <th class="dash-col-contact" data-col="parent_contact">Parent contact</th>
-            <th data-col="parent_name">Parent name</th>
-            {% if student_tags_enabled %}<th data-col="tags" class="col-hidden">Tags</th>{% endif %}
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for s in submissions %}
-          <tr{% if s.is_new %} class="dash-table-row--new"{% endif %}>
-            {% if workflow_actions_enabled and can_mutate %}<td style="padding-right:0;"><label class="submission-select"><input type="checkbox" class="submission-checkbox" value="{{ s.id }}" aria-label="Select {{ s.student }}" style="cursor:pointer;"></label></td>{% endif %}
-            <td>
-              <div class="dash-student-cell">
-                <div class="dash-initials">{{ s.initials }}</div>
-                <a href="{{ s.school_admin_url }}" class="dash-student-name">{{ s.student|default:"—" }}</a>
-                {% if s.has_notes %}<span title="Has internal notes" style="font-size:10px;padding:1px 5px;border-radius:3px;background:#ede9fe;color:#6d28d9;margin-left:5px;white-space:nowrap;flex-shrink:0;">Notes</span>{% endif %}
-                {% if s.has_files %}<span title="Has attachments" style="font-size:10px;padding:1px 5px;border-radius:3px;background:#fef9c3;color:#92400e;margin-left:3px;white-space:nowrap;flex-shrink:0;">📎</span>{% endif %}
-                {% if s.schedule_change_requested and not playdate_enabled %}<span title="Schedule change requested by family" style="font-size:10px;padding:1px 5px;border-radius:3px;background:#fef2f2;color:#b91c1c;margin-left:3px;white-space:nowrap;flex-shrink:0;">Scheduling</span>{% endif %}
-              </div>
-            </td>
-            <td style="color: var(--dash-muted); font-size: 13px;">{{ s.program }}</td>
-            <td>
-              {% if can_mutate %}
-              <form method="post"
-                    action="{% url 'school_submission_inline_status' school_slug=request.resolver_match.kwargs.school_slug submission_id=s.id %}"
-                    style="display:inline;">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <select name="new_status" onchange="this.form.submit()" aria-label="Status for {{ s.student|default:"submission" }}"
-                        style="font-size:12px;padding:3px 6px;border-radius:5px;
-                               border:1px solid var(--dash-border);background:var(--dash-bg);
-                               color:var(--dash-text);cursor:pointer;">
-                  {% if s.status not in bulk_status_choices %}
-                  <option value="{{ s.status }}" selected>{{ s.status }} (system)</option>
-                  {% endif %}
-                  {% for sc in bulk_status_choices %}
-                  <option value="{{ sc }}" {% if sc == s.status %}selected{% endif %}>{{ sc }}</option>
-                  {% endfor %}
-                </select>
-              </form>
-              {% else %}
-              <span class="dash-badge {{ s.status_css|default:'' }}" style="font-size:11px;">{{ s.status }}</span>
-              {% endif %}
-              {% if s.is_new %}<div style="font-size:10px;color:#92400e;margin-top:2px;">Needs review</div>{% endif %}
-            </td>
-            <td data-col="submitted" style="color: var(--dash-muted); font-size: 12px; white-space: nowrap;">
-              {{ s.created_at|date:"M j, Y" }}
-            </td>
-            <td class="dash-col-last-activity" data-col="last_activity" style="color: var(--dash-muted); font-size: 12px; white-space: nowrap;">
-              {{ s.last_activity|date:"M j, Y" }}
-            </td>
-            <td class="dash-col-contact" data-col="parent_contact" style="font-size: 12px; color: var(--dash-muted);">
-              {% if s.parent_email %}<div>{{ s.parent_email }}</div>{% endif %}
-              {% if s.parent_phone %}<div>{{ s.parent_phone }}</div>{% endif %}
-              {% if not s.parent_email and not s.parent_phone %}—{% endif %}
-            </td>
-            <td data-col="parent_name" style="font-size: 12px; color: var(--dash-muted);">{{ s.parent_name|default:"—" }}</td>
-            {% if student_tags_enabled %}
-            <td data-col="tags" class="col-hidden">
-              <div class="submission-tags">
-                {% for tag in s.tags|slice:':2' %}<span class="submission-tag">{{ tag.name }}{% if tag.is_archived %} (archived){% endif %}</span>{% empty %}<span aria-label="No tags">&mdash;</span>{% endfor %}
-                {% if s.tags|length > 2 %}
-                <button type="button" class="submission-tags-more" onclick="document.getElementById('row-tags-{{ s.id }}').showModal()" aria-label="Show {{ s.tags|length|add:'-2' }} more tags">+{{ s.tags|length|add:'-2' }} more</button>
-                <dialog id="row-tags-{{ s.id }}" class="student-tags__dialog" aria-label="Assigned tags">
-                  <h2>Tags</h2>
-                  <div class="submission-tags-expanded">{% for tag in s.tags %}<span class="submission-tag">{{ tag.name }}{% if tag.is_archived %} (archived){% endif %}</span>{% endfor %}</div>
-                  <form method="dialog" class="student-tags__footer"><button class="dash-action-btn dash-action-btn--secondary">Close</button></form>
-                </dialog>
-                {% endif %}
-              </div>
-            </td>
-            {% endif %}
-            <td style="white-space:nowrap;">
-              <a href="{{ s.school_admin_url }}"
-                 class="dash-action-btn dash-action-btn--compact {% if s.is_new %}dash-action-btn--primary{% else %}dash-action-btn--secondary{% endif %}">
-                {% if s.is_new %}Review{% else %}Open{% endif %}
-              </a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    {% if display_cap_hit %}
-    <div style="padding: 12px 18px; font-size: 12px; color: var(--dash-muted); border-top: 1px solid var(--dash-border);">
-      Showing first 200 of {{ result_count }} results. Use filters to narrow down.
-    </div>
-    {% endif %}
-
-    {% else %}
-    <div class="dash-empty">
-      <div class="dash-empty-icon">📭</div>
-      <div class="dash-empty-title">No submissions found</div>
-      <div class="dash-empty-sub">
-        {% if active_filter %}
-          {% for fk, fcfg in workflow_filters.items %}{% if fk == active_filter %}No submissions need {{ fcfg.label }} right now.{% endif %}{% endfor %}
-          <a href="{{ submissions_url }}" style="color: var(--dash-primary);">Clear</a>
-        {% elif status_filter or search_q or program_filter or selected_tags %}
-          No submissions match the current filters.
-          <a href="{{ submissions_url }}" style="color: var(--dash-primary);">Clear filters</a>
-        {% else %}
-          No submissions yet. Share your application link to start receiving submissions.
-        {% endif %}
-      </div>
-      {% if not active_filter and not status_filter and not search_q and not program_filter and apply_url %}
-      <button type="button"
-              class="dash-copy-btn"
-              id="copy-apply-btn"
-              aria-label="Copy application link to clipboard"
-              onclick="navigator.clipboard.writeText('{{ apply_url|escapejs }}').then(function(){var b=document.getElementById('copy-apply-btn');b.textContent='Copied!';setTimeout(function(){b.textContent='Copy Application Link';},2000);}).catch(function(){var b=document.getElementById('copy-apply-btn');b.textContent='Copy failed';setTimeout(function(){b.textContent='Copy Application Link';},2000);})">
-        Copy Application Link
-      </button>
+    {% if active_filter or status_filter or program_filter or selected_tags %}
+    <div class="pt-chips">
+      {% if active_filter %}
+      <span class="pt-chip pt-chip--info"><span>{{ active_filter_label }}</span><a class="pt-chip__remove" href="{{ clear_filter_url }}" aria-label="Remove filter {{ active_filter_label }}">{% pt_icon "x" "sm" %}</a></span>
+      {% endif %}
+      {% if status_filter %}
+      <span class="pt-chip pt-chip--info"><span>Status: {{ status_filter }}</span><a class="pt-chip__remove" href="{{ clear_status_url }}" aria-label="Remove status filter">{% pt_icon "x" "sm" %}</a></span>
+      {% endif %}
+      {% if program_filter %}
+      <span class="pt-chip pt-chip--info"><span>Program: {{ program_filter }}</span><a class="pt-chip__remove" href="{{ clear_program_url }}" aria-label="Remove program filter">{% pt_icon "x" "sm" %}</a></span>
+      {% endif %}
+      {% if selected_tags %}
+      <span class="pt-chip pt-chip--info"><span>Tags: {% for tag in selected_tags %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span><a class="pt-chip__remove" href="{{ clear_tags_url }}" aria-label="Remove tag filter">{% pt_icon "x" "sm" %}</a></span>
       {% endif %}
     </div>
     {% endif %}
+
+    <div class="pt-card pt-card--flush">
+      {% if submissions %}
+      <div class="pt-table-scroll" role="region" aria-label="Submissions" tabindex="0">
+        <table class="pt-table">
+          <thead>
+            <tr>
+              {% if workflow_actions_enabled and can_mutate %}<th scope="col" class="records-select"><label class="pt-check pt-check--box"><input type="checkbox" id="select-all-checkbox" aria-label="Select all visible submissions"></label></th>{% endif %}
+              <th scope="col">Student</th>
+              <th scope="col" class="col-filterable{% if program_filter %} col-filtered{% endif %}">
+                {% if show_program_filter and program_options %}
+                <button type="button" class="records-col-menu" data-column-menu="cf-sub-program" aria-controls="cf-sub-program" aria-expanded="false">Program{% pt_icon "chevron-down" "sm" %}</button>
+                <div class="col-filter-panel" id="cf-sub-program">
+                  <p class="cf-title">Program</p>
+                  <a class="cf-option{% if not program_filter %} cf-active{% endif %}" href="{{ clear_program_url }}">All programs</a>
+                  <hr class="cf-sep">
+                  {% for prog, prog_url in program_filter_urls.items %}
+                  <a class="cf-option{% if program_filter == prog %} cf-active{% endif %}" href="{{ prog_url }}"{% if program_filter == prog %} aria-current="true"{% endif %}>{{ prog }}</a>
+                  {% endfor %}
+                </div>
+                {% else %}Program{% endif %}
+              </th>
+              <th scope="col" class="col-filterable{% if status_filter %} col-filtered{% endif %}">
+                <button type="button" class="records-col-menu" data-column-menu="cf-sub-status" aria-controls="cf-sub-status" aria-expanded="false">Status{% pt_icon "chevron-down" "sm" %}</button>
+                <div class="col-filter-panel" id="cf-sub-status">
+                  <p class="cf-title">Status</p>
+                  <a class="cf-option{% if not status_filter %} cf-active{% endif %}" href="{{ clear_status_url }}">All statuses</a>
+                  <hr class="cf-sep">
+                  {% for st, st_url in status_filter_urls.items %}
+                  <a class="cf-option{% if status_filter == st %} cf-active{% endif %}" href="{{ st_url }}"{% if status_filter == st %} aria-current="true"{% endif %}>{{ st }}</a>
+                  {% endfor %}
+                </div>
+              </th>
+              <th scope="col" class="col-sortable{% if sort_key == 'submitted' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="submitted"{% if sort_key == 'submitted' %} aria-sort="{% if sort_dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+                <a href="{{ sub_sort_urls.submitted }}" class="col-sort-link">Submitted <span class="col-sort-icon" aria-hidden="true">{% if sort_key == 'submitted' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span></a>
+              </th>
+              <th scope="col" class="records-secondary col-sortable{% if sort_key == 'last_activity' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="last_activity"{% if sort_key == 'last_activity' %} aria-sort="{% if sort_dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+                <a href="{{ sub_sort_urls.last_activity }}" class="col-sort-link">Last activity <span class="col-sort-icon" aria-hidden="true">{% if sort_key == 'last_activity' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span></a>
+              </th>
+              <th scope="col" class="records-secondary" data-col="parent_contact">Parent contact</th>
+              <th scope="col" data-col="parent_name">Parent name</th>
+              {% if student_tags_enabled %}<th scope="col" data-col="tags" class="col-hidden">Tags</th>{% endif %}
+              <th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in submissions %}
+            <tr{% if s.is_new %} class="records-row--new"{% endif %}>
+              {% if workflow_actions_enabled and can_mutate %}<td class="records-select"><label class="pt-check pt-check--box"><input type="checkbox" class="submission-checkbox" value="{{ s.id }}" aria-label="Select {{ s.student }}"></label></td>{% endif %}
+              <th scope="row">
+                <div class="pt-person">
+                  <span class="pt-avatar" aria-hidden="true">{{ s.initials }}</span>
+                  <a class="pt-link" href="{{ s.school_admin_url }}">{{ s.student|default:"—" }}</a>
+                  {% if s.has_notes %}<span class="pt-badge" title="Has internal notes">Notes</span>{% endif %}
+                  {% if s.has_files %}<span class="pt-badge pt-badge--warning" title="Has attachments">📎<span class="pt-sr-only"> Has attachments</span></span>{% endif %}
+                  {% if s.schedule_change_requested and not playdate_enabled %}<span class="pt-badge pt-badge--danger" title="Schedule change requested by family">Scheduling</span>{% endif %}
+                </div>
+              </th>
+              <td>{{ s.program }}</td>
+              <td>
+                {% if can_mutate %}
+                <form method="post" action="{% url 'school_submission_inline_status' school_slug=request.resolver_match.kwargs.school_slug submission_id=s.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <select class="pt-select records-status" name="new_status" onchange="this.form.submit()" aria-label="Status for {{ s.student|default:"submission" }}">
+                    {% if s.status not in bulk_status_choices %}
+                    <option value="{{ s.status }}" selected>{{ s.status }} (system)</option>
+                    {% endif %}
+                    {% for sc in bulk_status_choices %}
+                    <option value="{{ sc }}" {% if sc == s.status %}selected{% endif %}>{{ sc }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+                {% else %}
+                <span class="dash-badge {{ s.status_css|default:'' }}">{{ s.status }}</span>
+                {% endif %}
+                {% if s.is_new %}<span class="records-flag">Needs review</span>{% endif %}
+              </td>
+              <td class="records-date" data-col="submitted">{{ s.created_at|date:"M j, Y" }}</td>
+              <td class="records-date records-secondary" data-col="last_activity">{{ s.last_activity|date:"M j, Y" }}</td>
+              <td class="records-secondary" data-col="parent_contact">
+                {% if s.parent_email %}<div>{{ s.parent_email }}</div>{% endif %}
+                {% if s.parent_phone %}<div>{{ s.parent_phone }}</div>{% endif %}
+                {% if not s.parent_email and not s.parent_phone %}—{% endif %}
+              </td>
+              <td data-col="parent_name">{{ s.parent_name|default:"—" }}</td>
+              {% if student_tags_enabled %}
+              <td data-col="tags" class="col-hidden">
+                <div class="submission-tags">
+                  {% for tag in s.tags|slice:':2' %}<span class="submission-tag">{{ tag.name }}{% if tag.is_archived %} (archived){% endif %}</span>{% empty %}<span aria-label="No tags">&mdash;</span>{% endfor %}
+                  {% if s.tags|length > 2 %}
+                  <button type="button" class="submission-tags-more" onclick="document.getElementById('row-tags-{{ s.id }}').showModal()" aria-label="Show {{ s.tags|length|add:'-2' }} more tags">+{{ s.tags|length|add:'-2' }} more</button>
+                  <dialog id="row-tags-{{ s.id }}" class="student-tags__dialog" aria-label="Assigned tags">
+                    <h2>Tags</h2>
+                    <div class="submission-tags-expanded">{% for tag in s.tags %}<span class="submission-tag">{{ tag.name }}{% if tag.is_archived %} (archived){% endif %}</span>{% endfor %}</div>
+                    <form method="dialog" class="student-tags__footer"><button class="pt-btn pt-btn--secondary">Close</button></form>
+                  </dialog>
+                  {% endif %}
+                </div>
+              </td>
+              {% endif %}
+              <td class="is-actions">
+                <a class="pt-btn pt-btn--sm {% if s.is_new %}pt-btn--primary{% else %}pt-btn--secondary{% endif %}" href="{{ s.school_admin_url }}">{% if s.is_new %}Review{% else %}Open{% endif %}<span class="pt-sr-only"> {{ s.student|default:"submission" }}</span></a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if display_cap_hit %}
+      <p class="pt-card__footer pt-caption">Showing first 200 of {{ result_count }} results. Use filters to narrow down.</p>
+      {% endif %}
+      {% else %}
+      <div class="pt-empty">
+        {% pt_icon "search" %}
+        <p class="pt-title-3">No submissions found</p>
+        <p>
+          {% if active_filter %}
+            {% for fk, fcfg in workflow_filters.items %}{% if fk == active_filter %}No submissions need {{ fcfg.label }} right now.{% endif %}{% endfor %}
+          {% elif status_filter or search_q or program_filter or selected_tags %}
+            No submissions match the current filters.
+          {% else %}
+            No submissions yet. Share your application link to start receiving submissions.
+          {% endif %}
+        </p>
+        {% if active_filter or status_filter or search_q or program_filter or selected_tags %}<a class="pt-btn pt-btn--secondary" href="{{ submissions_url }}">Clear filters</a>{% endif %}
+        {% if not active_filter and not status_filter and not search_q and not program_filter and apply_url %}
+        <button type="button"
+                class="pt-btn pt-btn--secondary"
+                id="copy-apply-btn"
+                aria-label="Copy application link to clipboard"
+                onclick="navigator.clipboard.writeText('{{ apply_url|escapejs }}').then(function(){var b=document.getElementById('copy-apply-btn');b.textContent='Copied!';setTimeout(function(){b.textContent='Copy Application Link';},2000);}).catch(function(){var b=document.getElementById('copy-apply-btn');b.textContent='Copy failed';setTimeout(function(){b.textContent='Copy Application Link';},2000);})">Copy Application Link</button>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
   </div>
 
   {% if workflow_actions_enabled and can_mutate %}
-  <!-- Bulk action bar (fixed bottom, visible when ≥1 checkbox checked) -->
-  <div id="bulk-action-bar"
-       style="display:none;position:fixed;bottom:0;left:0;right:0;
-              background:#1e293b;color:#fff;padding:12px 20px;z-index:1000;
-              flex-direction:column;gap:8px;box-shadow:0 -2px 8px rgba(0,0,0,.2);">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-      <span id="bulk-count" style="font-size:13px;font-weight:600;min-width:80px;"></span>
-      <select id="bulk-status-select"
-              style="padding:6px 10px;border-radius:6px;border:none;font-size:13px;
-                     background:#fff;color:#1e293b;">
-        <option value="">— select status —</option>
-        {% for st in bulk_status_choices %}
-        <option value="{{ st }}">{{ st }}</option>
-        {% endfor %}
-      </select>
-      <button type="button" onclick="bulkSubmit()"
-              style="padding:6px 16px;background:var(--dash-primary,#4f46e5);color:#fff;
-                     border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        Update Status
-      </button>
-      <button type="button" onclick="bulkDownload()"
-              style="padding:6px 14px;background:#7c3aed;color:#fff;
-                     border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        Download Files
-      </button>
-      <button type="button" onclick="bulkPrint()"
-              style="padding:6px 14px;background:#374151;color:#fff;
-                     border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        Print
-      </button>
-      {% if student_tags_enabled %}
-      <button type="button" onclick="bulkTags('add')" class="dash-action-btn dash-action-btn--secondary">Add tags</button>
-      <button type="button" onclick="bulkTags('remove')" class="dash-action-btn dash-action-btn--secondary">Remove tags</button>
-      {% endif %}
-      <button type="button" onclick="bulkClear()"
-              style="padding:6px 12px;background:transparent;color:#94a3b8;
-                     border:1px solid #475569;border-radius:6px;font-size:13px;cursor:pointer;">
-        Cancel
-      </button>
-    </div>
+  <div id="bulk-action-bar" class="records-bulk-bar" role="region" aria-label="Bulk actions" hidden>
+    <span id="bulk-count" class="records-bulk-bar__count" aria-live="polite"></span>
+    <label class="pt-sr-only" for="bulk-status-select">New status</label>
+    <select id="bulk-status-select" class="pt-select">
+      <option value="">— select status —</option>
+      {% for st in bulk_status_choices %}
+      <option value="{{ st }}">{{ st }}</option>
+      {% endfor %}
+    </select>
+    <button type="button" class="pt-btn pt-btn--primary pt-btn--sm" onclick="bulkSubmit()">Update Status</button>
+    <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="bulkDownload()">{% pt_icon "download" "sm" %}Download Files</button>
+    <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="bulkPrint()">{% pt_icon "printer" "sm" %}Print</button>
+    {% if student_tags_enabled %}
+    <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="bulkTags('add')">Add tags</button>
+    <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="bulkTags('remove')">Remove tags</button>
+    {% endif %}
+    <button type="button" class="pt-btn pt-btn--tertiary pt-btn--sm" onclick="bulkClear()">Cancel</button>
   </div>
 
-  <form id="bulk-action-form" method="post" action="{{ bulk_update_url }}" style="display:none;">
+  <form id="bulk-action-form" method="post" action="{{ bulk_update_url }}" hidden>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <input type="hidden" name="new_status" id="bulk-new-status" value="">
   </form>
-  <form id="bulk-download-form" method="post"
-        action="{% url 'school_submission_bulk_download' school_slug=school.slug %}"
-        style="display:none;">
+  <form id="bulk-download-form" method="post" action="{% url 'school_submission_bulk_download' school_slug=school.slug %}" hidden>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
   </form>
-  <form id="bulk-print-form" method="post"
-        action="{% url 'school_submission_bulk_print' school_slug=school.slug %}"
-        target="_blank"
-        style="display:none;">
+  <form id="bulk-print-form" method="post" action="{% url 'school_submission_bulk_print' school_slug=school.slug %}" target="_blank" hidden>
     {% csrf_token %}
   </form>
 
@@ -430,8 +280,8 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
         <input type="hidden" name="operation" value="">
         {% include "school_admin/partials/student_tag_choices.html" with tag_form=bulk_tags_form only %}
         <div class="student-tags__footer">
-          <button type="button" class="dash-action-btn dash-action-btn--secondary" onclick="document.getElementById('bulk-tags-dialog').close()">Cancel</button>
-          <button type="submit" class="dash-action-btn dash-action-btn--primary">Apply</button>
+          <button type="button" class="pt-btn pt-btn--secondary" onclick="document.getElementById('bulk-tags-dialog').close()">Cancel</button>
+          <button type="submit" class="pt-btn pt-btn--primary">Apply</button>
         </div>
       </form>
     </div>
@@ -453,7 +303,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
       var all     = boxes();
       var checked = Array.prototype.filter.call(all, function(c){ return c.checked; });
       var n       = checked.length;
-      bar.style.display = n > 0 ? 'flex' : 'none';
+      bar.hidden = n === 0;
       cntEl.textContent = n === 1 ? '1 selected' : n + ' selected';
       if (selAll) {
         selAll.checked       = n > 0 && n === all.length;
@@ -540,25 +390,8 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
 <script src="{% static 'school_admin/column-filters.js' %}"></script>
 <script>
 (function () {
-  // ── Column filter panel (escape overflow via position:fixed) ──────────────
-  function closeAllPanels() {
-    document.querySelectorAll('.col-filter-panel.open').forEach(function(p){ p.classList.remove('open'); });
-    document.querySelectorAll('.col-toggle-panel.open').forEach(function(p){ p.classList.remove('open'); });
-  }
-
-
-  window.subColPanelToggle = function(evt) {
-    evt.stopPropagation();
-    var panel = document.getElementById('sub-col-panel');
-    var wasOpen = panel.classList.contains('open');
-    closeAllPanels();
-    if (!wasOpen) panel.classList.add('open');
-  };
-
-  document.addEventListener('click', function() { closeAllPanels(); });
-  window.addEventListener('scroll', function() { closeAllPanels(); }, true);
-
-  // ── Column visibility (localStorage, survives logout/login) ──────────────
+  // Column visibility (localStorage, survives logout/login). The Columns panel itself is a
+  // column-filters.js popover.
   var SLUG = '{{ school.slug|escapejs }}';
   var LS_KEY = 'pontora_sub_cols_' + SLUG;
 

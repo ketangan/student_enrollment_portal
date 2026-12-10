@@ -1,185 +1,105 @@
 {% extends "school_admin/base.html" %}
 {% load audit_labels %}
+{% load static pontora %}
 
 {% block extra_css %}
-<style>
-  /* Pipeline breadcrumb: admin/dashboard.css (shared with the other record page). */
-
-  /* ── Snapshot table ──────────────────────────────────────────── */
-  .snapshot-table { width:100%; border-collapse:collapse; }
-  .snapshot-table td { padding:5px 0; font-size:13px; vertical-align:top; }
-  .snapshot-table td:first-child {
-    font-size:11px; color:var(--dash-muted); width:36%; padding-right:12px;
-  }
-
-  /* ── Activity timeline ───────────────────────────────────────── */
-  .activity-row {
-    display:flex; align-items:flex-start; gap:12px;
-    padding:8px 0; border-bottom:1px solid var(--dash-border,#e2e8f0);
-  }
-  .activity-row:last-child { border-bottom:none; }
-  .activity-time {
-    font-size:11px; color:var(--dash-muted); white-space:nowrap;
-    min-width:80px; flex-shrink:0; padding-top:1px;
-  }
-
-  /* ── Copy button ─────────────────────────────────────────────── */
-  .copy-btn {
-    background:none; border:none; cursor:pointer;
-    color:var(--dash-muted); font-size:13px; padding:0 4px;
-    vertical-align:middle; line-height:1;
-  }
-  .copy-btn:hover { color:var(--dash-primary,#2563eb); }
-
-  /* ── Sidebar section label ───────────────────────────────────── */
-  .sidebar-label {
-    font-size:11px; font-weight:700; text-transform:uppercase;
-    letter-spacing:.06em; color:var(--dash-muted); margin:0 0 12px;
-  }
-
-  /* ── Print ───────────────────────────────────────────────────── */
-  @media print {
-    .no-print { display:none !important; }  /* the AppHeader hides itself in print */
-    .dash-main { padding:0 !important; }
-    .dash-card { box-shadow:none !important; border:1px solid #ccc !important; break-inside:avoid; }
-    body { color:#000 !important; }
-    a { color:#000 !important; text-decoration:none; }
-  }
-
-  /* ── Mobile ──────────────────────────────────────────────────── */
-  @media (max-width: 600px) {
-    .lead-send-grid { grid-template-columns: 1fr !important; }
-  }
-</style>
+<link rel="stylesheet" href="{% static 'school_admin/record.css' %}">
+<link rel="stylesheet" href="{% static 'admin/email-template-editor.css' %}">
 {% endblock %}
 
 {% block page_title %}{{ lead.name }} — Lead{% endblock %}
 
 {% block content %}
-<main class="dash-main record-page">
+<main class="pt-main record-page">
 
   <!-- ── Header ────────────────────────────────────────────────── -->
-  <div class="dash-card record-header" style="padding:10px 20px 14px;margin-bottom:12px;">
-    <!-- Nav row: back + prev/next -->
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;
-                margin-bottom:10px;padding-bottom:10px;
-                border-bottom:1px solid var(--dash-border,#e2e8f0);">
-      <a href="{{ leads_url }}" class="record-back-link"
-         style="font-size:12px;color:var(--dash-muted);text-decoration:none;
-                display:flex;align-items:center;gap:4px;">
-        &larr; All Leads
-      </a>
-      <div style="display:flex;align-items:center;gap:6px;" class="no-print">
-        {% if prev_url %}
-        <a href="{{ prev_url }}"
-           class="dash-action-btn dash-action-btn--secondary"
-           style="font-size:12px;padding:3px 10px;">
-          &larr; Prev
-        </a>
-        {% endif %}
-        {% if next_url %}
-        <a href="{{ next_url }}"
-           class="dash-action-btn dash-action-btn--secondary"
-           style="font-size:12px;padding:3px 10px;">
-          Next &rarr;
-        </a>
-        {% endif %}
+  <div class="pt-card record-header">
+    <div class="record-header__nav">
+      <a href="{{ leads_url }}" class="pt-back record-back-link">{% pt_icon "arrow-left" "sm" %}All Leads</a>
+      <div class="pt-btn-group no-print">
+        {% if prev_url %}<a href="{{ prev_url }}" class="pt-btn pt-btn--secondary pt-btn--sm">{% pt_icon "arrow-left" "sm" %}Prev</a>{% endif %}
+        {% if next_url %}<a href="{{ next_url }}" class="pt-btn pt-btn--secondary pt-btn--sm">Next{% pt_icon "arrow-right" "sm" %}</a>{% endif %}
       </div>
     </div>
-    <!-- Name + status -->
-    <div style="min-width:0;">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
-        <h1 style="font-size:18px;font-weight:700;margin:0;">{{ lead.name }}</h1>
-        <span class="dash-badge {{ status_css }}" style="font-size:11px;">
-          {{ lead_status_label }}
-        </span>
-        {% if not scheduling_entry.simplified %}<span style="font-size:12px;color:var(--dash-muted);">{{ lead.public_id }}</span>{% endif %}
-        {% if scheduling_entry.simplified and converted_submission_url %}<a href="{{ converted_submission_url }}" class="dash-action-btn dash-action-btn--primary record-primary-action">View application</a>{% endif %}
-      </div>
-      <p style="font-size:12px;color:var(--dash-muted);margin:0;">
-        Added {{ lead.created_at|date:"M j, Y" }}
-        &middot; Source: {{ lead.get_source_display|default:lead.source }}
-      </p>
-      <!-- Clickable pipeline breadcrumb -->
-      {% if lead_pipeline %}
-      {% if can_mutate and not admissions_managed %}
-      <form method="post" class="no-print"
-            action="{% url 'school_lead_status_update' school_slug=school_slug lead_id=lead.id %}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ detail_url }}">
-        <div class="sub-pipeline">
-          {% for step in lead_pipeline %}
-            {% if not forloop.first %}<span class="sub-pipeline__arrow">›</span>{% endif %}
-            {% if step.value == lead_status_value %}
-              <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ step.label }}</span>
-            {% elif step.value == "enrolled" or step.value == "application_submitted" %}
-              {# Enrolled is system-only — set when the lead submits the enrollment form #}
-              <span class="sub-pipeline__step sub-pipeline__step--unavailable" title="{% if requires_enrollment_approval %}Managed by the linked application{% else %}Set automatically when the family submits the enrollment form{% endif %}">{{ step.label }}</span>
-            {% else %}
-              <button type="submit" name="new_status" value="{{ step.value }}"
-                      class="sub-pipeline__step--clickable" title="Move to {{ step.label }}">{{ step.label }}</button>
-            {% endif %}
-          {% endfor %}
-        </div>
-      </form>
-      {% else %}
+    <div class="record-header__title">
+      <h1 class="pt-title-1">{{ lead.name }}</h1>
+      <span class="dash-badge {{ status_css }}">{{ lead_status_label }}</span>
+      {% if not scheduling_entry.simplified %}<span class="record-muted">{{ lead.public_id }}</span>{% endif %}
+      {% if scheduling_entry.simplified and converted_submission_url %}<a href="{{ converted_submission_url }}" class="pt-btn pt-btn--primary pt-btn--sm record-primary-action">View application</a>{% endif %}
+    </div>
+    <p class="record-header__meta">
+      Added {{ lead.created_at|date:"M j, Y" }}
+      &middot; Source: {{ lead.get_source_display|default:lead.source }}
+    </p>
+    <!-- Clickable pipeline breadcrumb -->
+    {% if lead_pipeline %}
+    {% if can_mutate and not admissions_managed %}
+    <form method="post" class="no-print"
+          action="{% url 'school_lead_status_update' school_slug=school_slug lead_id=lead.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ detail_url }}">
       <div class="sub-pipeline">
         {% for step in lead_pipeline %}
           {% if not forloop.first %}<span class="sub-pipeline__arrow">›</span>{% endif %}
           {% if step.value == lead_status_value %}
             <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ step.label }}</span>
+          {% elif step.value == "enrolled" or step.value == "application_submitted" %}
+            {# Enrolled is system-only — set when the lead submits the enrollment form #}
+            <span class="sub-pipeline__step sub-pipeline__step--unavailable" title="{% if requires_enrollment_approval %}Managed by the linked application{% else %}Set automatically when the family submits the enrollment form{% endif %}">{{ step.label }}</span>
           {% else %}
-            <span class="sub-pipeline__step sub-pipeline__step--unavailable">{{ step.label }}</span>
+            <button type="submit" name="new_status" value="{{ step.value }}"
+                    class="sub-pipeline__step--clickable" title="Move to {{ step.label }}">{{ step.label }}</button>
           {% endif %}
         {% endfor %}
       </div>
-      {% endif %}
-      {% endif %}
+    </form>
+    {% else %}
+    <div class="sub-pipeline">
+      {% for step in lead_pipeline %}
+        {% if not forloop.first %}<span class="sub-pipeline__arrow">›</span>{% endif %}
+        {% if step.value == lead_status_value %}
+          <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ step.label }}</span>
+        {% else %}
+          <span class="sub-pipeline__step sub-pipeline__step--unavailable">{{ step.label }}</span>
+        {% endif %}
+      {% endfor %}
     </div>
+    {% endif %}
+    {% endif %}
   </div>
 
   <!-- ── Same-email duplicate hint ────────────────────────────── -->
   {% if same_email_leads %}
-  <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;
-              background:#fffbeb;border:1px solid #fde68a;border-radius:6px;
-              margin-bottom:12px;font-size:12px;color:#92400e;">
-    <span style="flex-shrink:0;font-size:14px;">&#9888;</span>
+  <div class="pt-alert pt-alert--warning">
+    {% pt_icon "triangle-alert" %}
     <div>
-      <strong>Same guardian email on {{ same_email_leads|length }} other lead{{ same_email_leads|length|pluralize }}.</strong>
-      This may be another student from the same household, or a duplicate submission.
-      <span style="display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+      <p><strong>Same guardian email on {{ same_email_leads|length }} other lead{{ same_email_leads|length|pluralize }}.</strong>
+      This may be another student from the same household, or a duplicate submission.</p>
+      <p>
         {% for other in same_email_leads %}
-        <a href="{% url 'school_lead_detail' school_slug=school_slug lead_id=other.id %}"
-           style="color:#92400e;font-weight:600;white-space:nowrap;">
-          {{ other.name }}{% if other.interested_in_label %} ({{ other.interested_in_label }}){% endif %}
-        </a>{% if not forloop.last %}&middot;{% endif %}
+        <a class="pt-link" href="{% url 'school_lead_detail' school_slug=school_slug lead_id=other.id %}">{{ other.name }}{% if other.interested_in_label %} ({{ other.interested_in_label }}){% endif %}</a>{% if not forloop.last %} &middot; {% endif %}
         {% endfor %}
-      </span>
+      </p>
     </div>
   </div>
   {% endif %}
 
   <!-- ── Two-column layout ─────────────────────────────────────── -->
-  <div class="dash-detail-grid">
+  <div class="record-grid">
 
     <!-- ── LEFT column ────────────────────────────────────────── -->
-    <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+    <div class="record-col">
 
       <!-- Contact snapshot -->
-      <div class="dash-card record-contact" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Contact</h2>
+      <div class="pt-card record-contact">
+        <h2 class="pt-overline record-label">Contact</h2>
         <table class="snapshot-table">
           {% if lead.email %}
           <tr>
             <td>Email</td>
             <td>
-              <a href="mailto:{{ lead.email }}" style="color:var(--dash-text);">{{ lead.email }}</a>
-              <button class="copy-btn no-print" onclick="copyText('{{ lead.email|escapejs }}')" title="Copy email">
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-                  <rect x="4" y="4" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.3"/>
-                  <path d="M2 9V2.5A.5.5 0 012.5 2H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                </svg>
-              </button>
+              <a class="pt-link" href="mailto:{{ lead.email }}">{{ lead.email }}</a>
+              <button type="button" class="pt-icon-btn record-copy no-print" onclick="copyText('{{ lead.email|escapejs }}')" title="Copy email" aria-label="Copy email">{% pt_icon "copy" "sm" %}</button>
             </td>
           </tr>
           {% endif %}
@@ -187,13 +107,8 @@
           <tr>
             <td>Phone</td>
             <td>
-              <a href="tel:{{ lead.phone }}" style="color:var(--dash-text);">{{ lead.phone }}</a>
-              <button class="copy-btn no-print" onclick="copyText('{{ lead.phone|escapejs }}')" title="Copy phone">
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-                  <rect x="4" y="4" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.3"/>
-                  <path d="M2 9V2.5A.5.5 0 012.5 2H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                </svg>
-              </button>
+              <a class="pt-link" href="tel:{{ lead.phone }}">{{ lead.phone }}</a>
+              <button type="button" class="pt-icon-btn record-copy no-print" onclick="copyText('{{ lead.phone|escapejs }}')" title="Copy phone" aria-label="Copy phone">{% pt_icon "copy" "sm" %}</button>
             </td>
           </tr>
           {% endif %}
@@ -206,7 +121,7 @@
           {% if lead.lost_reason %}
           <tr>
             <td>Lost reason</td>
-            <td style="color:#dc2626;">{{ lead.lost_reason }}</td>
+            <td class="record-danger">{{ lead.lost_reason }}</td>
           </tr>
           {% endif %}
         </table>
@@ -215,51 +130,39 @@
       <!-- Message (legacy) -->
       {% with msg=lead.data.message %}
       {% if msg %}
-      <div class="dash-card" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Message</h2>
-        <p style="font-size:13px;line-height:1.6;margin:0;color:var(--dash-text);">{{ msg }}</p>
+      <div class="pt-card">
+        <h2 class="pt-overline record-label">Message</h2>
+        <p class="record-text">{{ msg }}</p>
       </div>
       {% endif %}
       {% endwith %}
 
       <!-- Edit Details — hidden once lead is converted (submission exists) -->
       {% if can_mutate and not lead.converted_submission_id %}
-      <div class="dash-card" style="padding:18px 22px;">
-        {% if scheduling_entry.simplified %}<details class="record-details"><summary>Edit contact details</summary>{% else %}<h2 class="sidebar-label">Edit Details</h2>{% endif %}
+      <div class="pt-card">
+        {% if scheduling_entry.simplified %}<details class="record-details pt-disclosure"><summary>{% pt_icon "chevron-right" "sm" %}Edit contact details</summary>{% else %}<h2 class="pt-overline record-label">Edit Details</h2>{% endif %}
         <form method="post"
               action="{% url 'school_lead_update' school_slug=school_slug lead_id=lead.id %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ detail_url }}">
 
-          <div class="record-edit-grid dash-form-grid" style="gap:10px 16px;margin-bottom:10px;">
-            <div>
-              <label for="lead-name" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">
-                Name <span style="color:#dc2626;">*</span>
-              </label>
-              <input id="lead-name" type="text" name="name" value="{{ lead.name|default:'' }}" required
-                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                            border-radius:6px;font-size:13px;box-sizing:border-box;">
+          <div class="pt-fields record-edit-grid">
+            <div class="pt-field">
+              <label class="pt-label" for="lead-name">Name<span class="pt-req" aria-hidden="true">*</span></label>
+              <input class="pt-input" id="lead-name" type="text" name="name" value="{{ lead.name|default:'' }}" required>
             </div>
-            <div>
-              <label for="lead-email" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">
-                Email <span style="color:#dc2626;">*</span>
-              </label>
-              <input id="lead-email" type="email" name="email" value="{{ lead.email|default:'' }}" required
-                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                            border-radius:6px;font-size:13px;box-sizing:border-box;">
+            <div class="pt-field">
+              <label class="pt-label" for="lead-email">Email<span class="pt-req" aria-hidden="true">*</span></label>
+              <input class="pt-input" id="lead-email" type="email" name="email" value="{{ lead.email|default:'' }}" required>
             </div>
-            <div>
-              <label for="lead-phone" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">Phone</label>
-              <input id="lead-phone" type="text" name="phone" value="{{ lead.phone|default:'' }}"
-                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                            border-radius:6px;font-size:13px;box-sizing:border-box;">
+            <div class="pt-field">
+              <label class="pt-label" for="lead-phone">Phone</label>
+              <input class="pt-input" id="lead-phone" type="text" name="phone" value="{{ lead.phone|default:'' }}">
             </div>
             {% if program_options and not redirect_url_field %}
-            <div>
-              <label for="lead-interest" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">Program Interest</label>
-              <select id="lead-interest" name="interested_in_value"
-                      style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                             border-radius:6px;font-size:13px;background:#fff;box-sizing:border-box;">
+            <div class="pt-field">
+              <label class="pt-label" for="lead-interest">Program Interest</label>
+              <select class="pt-select" id="lead-interest" name="interested_in_value">
                 <option value="">— Select —</option>
                 {% for opt in program_options %}
                 <option value="{{ opt.value }}" {% if lead.interested_in_value == opt.value %}selected{% endif %}>{{ opt.label }}</option>
@@ -270,54 +173,37 @@
           </div>
 
           {% if form_fields_editable %}
-          <div style="margin-top:10px;margin-bottom:10px;">
-            <div class="record-edit-grid dash-form-grid" style="gap:10px 16px;">
-              {% for field in form_fields_editable %}
-              <div{% if lead_appointment_field and field.key == lead_appointment_field.key %} style="grid-column:1 / -1;min-width:0;"{% endif %}>
-                <label for="lead-field-{{ field.key }}" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">
-                  {{ field.label }}{% if field.required %} <span style="color:#dc2626;">*</span>{% endif %}
-                </label>
-                {% if field.type == "select" %}
-                <select id="lead-field-{{ field.key }}" name="field__{{ field.key }}"
-                        style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                               border-radius:6px;font-size:13px;background:#fff;box-sizing:border-box;">
-                  <option value="">— Select —</option>
-                  {% for opt in field.options %}
-                  <option value="{{ opt.value }}" {% if field.value == opt.value %}selected{% endif %}>{{ opt.label }}</option>
-                  {% endfor %}
-                </select>
-                {% else %}
-                <input id="lead-field-{{ field.key }}" type="text" name="field__{{ field.key }}" value="{{ field.value|default:'' }}"
-                       {% if field.required %}required{% endif %}
-                       style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                              border-radius:6px;font-size:13px;box-sizing:border-box;">
-                {% endif %}
-              </div>
-              {% endfor %}
+          <div class="pt-fields record-edit-grid">
+            {% for field in form_fields_editable %}
+            <div class="pt-field{% if lead_appointment_field and field.key == lead_appointment_field.key %} pt-fields__full{% endif %}">
+              <label class="pt-label" for="lead-field-{{ field.key }}">{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</label>
+              {% if field.type == "select" %}
+              <select class="pt-select" id="lead-field-{{ field.key }}" name="field__{{ field.key }}">
+                <option value="">— Select —</option>
+                {% for opt in field.options %}
+                <option value="{{ opt.value }}" {% if field.value == opt.value %}selected{% endif %}>{{ opt.label }}</option>
+                {% endfor %}
+              </select>
+              {% else %}
+              <input class="pt-input" id="lead-field-{{ field.key }}" type="text" name="field__{{ field.key }}" value="{{ field.value|default:'' }}"
+                     {% if field.required %}required{% endif %}>
+              {% endif %}
             </div>
+            {% endfor %}
           </div>
           {% endif %}
 
           <!-- Notes -->
           {% if lead.notes %}
-          <pre style="margin:0 0 8px;padding:8px 10px;background:#f8fafc;
-                      border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;
-                      font-size:12px;font-family:inherit;white-space:pre-wrap;
-                      word-break:break-word;color:var(--dash-text);
-                      max-height:140px;overflow-y:auto;">{{ lead.notes }}</pre>
+          <pre class="record-notes" tabindex="0" aria-label="Notes">{{ lead.notes }}</pre>
           {% endif %}
-          <div style="margin-bottom:12px;">
-            <label for="lead-note" style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">Add note</label>
-            <textarea id="lead-note" name="new_note" rows="2" placeholder="Enter a new note…"
-                      style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                             border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;
-                             box-sizing:border-box;"></textarea>
-            <p style="font-size:10px;color:var(--dash-muted);margin:3px 0 0;">A timestamp will be added automatically.</p>
+          <div class="pt-field">
+            <label class="pt-label" for="lead-note">Add note</label>
+            <textarea class="pt-textarea" id="lead-note" name="new_note" rows="2" placeholder="Enter a new note…" aria-describedby="lead-note_helptext"></textarea>
+            <p class="pt-help" id="lead-note_helptext">A timestamp will be added automatically.</p>
           </div>
 
-          <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:13px;">
-            Save
-          </button>
+          <button type="submit" class="pt-btn pt-btn--primary">Save</button>
         </form>
         {% if scheduling_entry.simplified %}</details>{% endif %}
       </div>
@@ -326,68 +212,51 @@
       <!-- Enrollment -->
       {% if not scheduling_entry.simplified or not lead.converted_submission_id %}
       {% if can_mutate %}
-      <div class="dash-card" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Enrollment</h2>
+      <div class="pt-card">
+        <h2 class="pt-overline record-label">Enrollment</h2>
+        <div class="pt-col">
         {% if booking_admissions and not scheduling_entry.simplified %}
         <p>{{ booking_admissions.message }}</p>
-        <p><a href="{{ booking_admissions.url }}">Admissions progress &amp; approvals &rarr;</a></p>
+        <p><a class="pt-link" href="{{ booking_admissions.url }}">Admissions progress &amp; approvals &rarr;</a></p>
         {% endif %}
         {% if lead.converted_submission_id %}
           {% if converted_submission_url %}
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            {% if not scheduling_entry.simplified %}<span style="font-size:13px;color:var(--dash-muted);">Converted — linked to a submission.</span>{% endif %}
+          <div class="record-inline-form">
+            {% if not scheduling_entry.simplified %}<span class="record-muted">Converted — linked to a submission.</span>{% endif %}
             <a href="{{ converted_submission_url }}"
-               class="dash-action-btn dash-action-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}" style="font-size:13px;">
-              {% if scheduling_entry.simplified %}View application{% else %}View Submission &rarr;{% endif %}
-            </a>
+               class="pt-btn pt-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}">{% if scheduling_entry.simplified %}View application{% else %}View Submission{% pt_icon "arrow-right" "sm" %}{% endif %}</a>
           </div>
           {% else %}
-          <p style="font-size:13px;color:var(--dash-muted);margin:0;">Converted — linked submission no longer available.</p>
+          <p class="record-text record-muted">Converted — linked submission no longer available.</p>
           {% endif %}
         {% elif lead.status == "lost" %}
-          <p style="font-size:13px;color:var(--dash-muted);margin:0;">This lead is marked as lost. No enrollment action needed.</p>
+          <p class="record-text record-muted">This lead is marked as lost. No enrollment action needed.</p>
         {% elif can_mutate and form_url %}
           {# Draft always pre-created on page load — URL is immediately available #}
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-            <a href="{{ form_url }}" target="_blank"
-               class="dash-action-btn dash-action-btn--primary" style="font-size:13px;">
-              Start Enrollment &rarr;
-            </a>
-            <span style="font-size:12px;color:var(--dash-muted);">Opens the pre-filled form in a new tab.</span>
+          <div class="record-inline-form">
+            <a href="{{ form_url }}" target="_blank" class="pt-btn pt-btn--primary">Start Enrollment{% pt_icon "arrow-right" "sm" %}</a>
+            <span class="pt-caption">Opens the pre-filled form in a new tab.</span>
           </div>
-          <p style="font-size:12px;font-weight:600;margin:0 0 4px;color:var(--dash-text);">Enrollment link</p>
-          <p style="font-size:11px;color:var(--dash-muted);margin:0 0 8px;">
-            Copy and send to the family, or email it directly below.
-          </p>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input id="resume-link" type="text" readonly value="{{ resume_url }}" aria-label="Enrollment link"
-                   style="flex:1;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                          border-radius:6px;font-size:11px;font-family:monospace;
-                          color:var(--dash-text);background:#f8fafc;min-width:0;"
-                   onclick="this.select()">
-            <button type="button"
-                    onclick="(function(btn){var v=document.getElementById('resume-link').value;navigator.clipboard.writeText(v).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);}).catch(function(){var i=document.getElementById('resume-link');i.select();document.execCommand('copy');btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);});})( this)"
-                    style="padding:6px 14px;background:#f1f5f9;border:1px solid var(--dash-border,#e2e8f0);
-                           border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">
-              Copy
-            </button>
+          <div class="record-tight">
+            <p><strong>Enrollment link</strong></p>
+            <p class="pt-caption">Copy and send to the family, or email it directly below.</p>
+          </div>
+          <div class="pt-input-row">
+            <input class="pt-input pt-mono" id="resume-link" type="text" readonly value="{{ resume_url }}" aria-label="Enrollment link" onclick="this.select()">
+            <button type="button" class="pt-btn pt-btn--secondary"
+                    onclick="(function(btn){var v=document.getElementById('resume-link').value;navigator.clipboard.writeText(v).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);}).catch(function(){var i=document.getElementById('resume-link');i.select();document.execCommand('copy');btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);});})( this)">Copy</button>
           </div>
           {% if email_enabled and lead.email %}
-          <form method="post"
-                action="{% url 'school_lead_resend_resume_link' school_slug=school_slug lead_id=lead.id %}"
-                style="margin-top:10px;">
+          <form method="post" class="record-inline-form"
+                action="{% url 'school_lead_resend_resume_link' school_slug=school_slug lead_id=lead.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
-            <button type="submit"
-                    style="padding:6px 14px;background:var(--dash-primary,#4f46e5);color:#fff;
-                           border:none;border-radius:6px;font-size:12px;font-weight:600;
-                           cursor:pointer;white-space:nowrap;">
-              Email this link &rarr;
-            </button>
-            <span style="font-size:11px;color:var(--dash-muted);margin-left:8px;">to {{ lead.email }}</span>
+            <button type="submit" class="pt-btn pt-btn--primary">{% pt_icon "mail" "sm" %}Email this link</button>
+            <span class="pt-caption">to {{ lead.email }}</span>
           </form>
           {% endif %}
         {% endif %}
+        </div>
       </div>
       {% endif %}{# can_mutate — Enrollment #}
       {% endif %}
@@ -396,80 +265,78 @@
       {% if can_mutate and email_enabled and lead.email %}
       {% if lead.converted_submission_id %}
       {% if not scheduling_entry.simplified %}
-      <div class="dash-card no-print" style="padding:18px 22px;opacity:0.6;">
-        <h2 class="sidebar-label">Send Message</h2>
-        <p style="font-size:13px;color:var(--dash-muted);margin:0;">
+      <div class="pt-card no-print">
+        <h2 class="pt-overline record-label">Send Message</h2>
+        <p class="record-text record-muted">
           {% if requires_enrollment_approval %}This lead has a linked application. Manage communication from the{% else %}This lead has been enrolled — manage communication from the{% endif %}
-          {% if converted_submission_url %}<a href="{{ converted_submission_url }}" style="color:var(--dash-primary,#4f46e5);font-weight:600;">submission →</a>{% else %}submission screen{% endif %}
+          {% if converted_submission_url %}<a class="pt-link" href="{{ converted_submission_url }}">submission</a>.{% else %}submission screen.{% endif %}
         </p>
       </div>
       {% endif %}
       {% else %}
-      <div class="dash-card no-print" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Send Message</h2>
-        <form method="post" id="lead-send-msg-form"
+      <div class="pt-card no-print">
+        <h2 class="pt-overline record-label">Send Message</h2>
+        <form method="post" id="lead-send-msg-form" class="pt-col"
               action="{% url 'school_lead_send_message' school_slug=school_slug lead_id=lead.id %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ detail_url }}">
           <input type="hidden" name="message_is_html" id="lead-msg-is-html" value="0">
 
           {% if email_templates_json != "[]" %}
-          <div style="margin-bottom:8px;">
-            <label for="lead-tmpl-select" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Template</label>
-            <select id="lead-tmpl-select"
-                    style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                           border-radius:6px;font-size:13px;background:var(--dash-bg);color:var(--dash-text);"
-                    onchange="leadApplyTemplate(this.value)">
+          <div class="pt-field">
+            <label class="pt-label" for="lead-tmpl-select">Template</label>
+            <select class="pt-select" id="lead-tmpl-select" onchange="leadApplyTemplate(this.value)">
               <option value="">— No template —</option>
             </select>
           </div>
           {% endif %}
 
           <!-- Unfilled token warning -->
-          <div id="lead-token-warning" style="display:none;margin-bottom:8px;padding:8px 12px;
-               background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;font-size:12px;color:#92400e;">
-            <strong>Unfilled placeholders:</strong> <span id="lead-token-warning-list"></span> — replace them before sending.
+          <div id="lead-token-warning" class="pt-alert pt-alert--warning" hidden>
+            {% pt_icon "triangle-alert" %}
+            <p><strong>Unfilled placeholders:</strong> <span id="lead-token-warning-list"></span> — replace them before sending.</p>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-            <div>
-              <label for="lead-msg-to" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">To</label>
-              <input type="email" name="to_email" id="lead-msg-to" value="{{ lead.email }}"
-                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                            border-radius:6px;font-size:13px;box-sizing:border-box;">
+          <div class="pt-fields">
+            <div class="pt-field">
+              <label class="pt-label" for="lead-msg-to">To</label>
+              <input class="pt-input" type="email" name="to_email" id="lead-msg-to" value="{{ lead.email }}">
             </div>
-            <div>
-              <label for="lead-msg-subject" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Subject</label>
-              <input type="text" name="subject" id="lead-msg-subject"
-                     value="Regarding your inquiry"
-                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                            border-radius:6px;font-size:13px;box-sizing:border-box;">
+            <div class="pt-field">
+              <label class="pt-label" for="lead-msg-subject">Subject</label>
+              <input class="pt-input" type="text" name="subject" id="lead-msg-subject" value="Regarding your inquiry">
             </div>
           </div>
 
-          <div style="margin-bottom:10px;">
-            <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Message</label>
-            <div style="border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;overflow:hidden;">
-              <div style="display:flex;gap:2px;padding:4px 6px;border-bottom:1px solid var(--dash-border,#e2e8f0);background:var(--dash-bg);">
-                <button type="button" title="Bold" onclick="document.execCommand('bold')"
-                        style="width:24px;height:24px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;font-weight:700;font-size:12px;">B</button>
-                <button type="button" title="Italic" onclick="document.execCommand('italic')"
-                        style="width:24px;height:24px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;font-style:italic;font-size:12px;">I</button>
-                <button type="button" title="Underline" onclick="document.execCommand('underline')"
-                        style="width:24px;height:24px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;text-decoration:underline;font-size:12px;">U</button>
-                <button type="button" title="Insert link" onclick="insertLeadEmailLink()"
-                        style="height:24px;padding:0 6px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;font-size:11px;color:#4f46e5;">🔗</button>
+          <div class="pt-field">
+            <span class="pt-label" id="lead-msg-body-label">Message</span>
+            <div class="email-body-editor">
+              <div class="email-body-editor__toolbar" role="toolbar" aria-label="Formatting">
+                <button type="button" class="pt-icon-btn" aria-label="Bold" title="Bold" onclick="document.execCommand('bold')"><b aria-hidden="true">B</b></button>
+                <button type="button" class="pt-icon-btn" aria-label="Italic" title="Italic" onclick="document.execCommand('italic')"><i aria-hidden="true">I</i></button>
+                <button type="button" class="pt-icon-btn" aria-label="Underline" title="Underline" onclick="document.execCommand('underline')"><u aria-hidden="true">U</u></button>
+                <span class="email-body-editor__sep" aria-hidden="true"></span>
+                <button type="button" class="pt-icon-btn email-body-editor__link" title="Insert link" onclick="insertLeadEmailLink()"><span aria-hidden="true">🔗</span> Link</button>
               </div>
-              <div id="lead-msg-body-editor" contenteditable="true"
-                   style="min-height:80px;padding:8px;font-size:13px;line-height:1.6;outline:none;background:var(--dash-bg);color:var(--dash-text);"
+              <div id="lead-msg-body-editor" class="email-body-editor__body" contenteditable="true"
+                   role="textbox" aria-multiline="true" aria-labelledby="lead-msg-body-label"
                    data-placeholder="Write your message…"></div>
             </div>
             <input type="hidden" name="message" id="lead-msg-body-input">
           </div>
 
-          <button type="submit" class="dash-action-btn dash-action-btn--primary"
-                  style="font-size:12px;padding:6px 14px;">Send</button>
+          <div><button type="submit" class="pt-btn pt-btn--primary">{% pt_icon "mail" "sm" %}Send</button></div>
         </form>
+      </div>
+
+      <!-- Link-preview popover (positioned by the script below, which looks it up when it runs) -->
+      <div id="lead-link-popover" class="record-link-popover" hidden>
+        <p class="record-link-popover__url">URL: <span id="lead-link-pop-url"></span></p>
+        <div class="pt-btn-group">
+          <button id="lead-link-pop-edit" type="button" class="pt-btn pt-btn--primary pt-btn--sm">Edit URL</button>
+          <button id="lead-link-pop-remove" type="button" class="pt-btn pt-btn--danger-secondary pt-btn--sm">Remove link</button>
+          <button id="lead-link-pop-close" type="button" class="pt-icon-btn" aria-label="Close" title="Close">{% pt_icon "x" "sm" %}</button>
+        </div>
       </div>
 
       <script>
@@ -520,12 +387,8 @@
             editor ? editor.innerHTML : '',
             subjectEl ? subjectEl.value : ''
           );
-          if (unresolved.length > 0) {
-            tokenWarningList.textContent = unresolved.join(', ');
-            tokenWarningEl.style.display = '';
-          } else {
-            tokenWarningEl.style.display = 'none';
-          }
+          tokenWarningList.textContent = unresolved.join(', ');
+          tokenWarningEl.hidden = unresolved.length === 0;
         }
 
         window.leadApplyTemplate = function(id) {
@@ -551,8 +414,8 @@
           var plain = editor.innerText.trim();
           if (!plain) {
             e.preventDefault();
-            editor.style.border = '1px solid #ef4444';
             editor.focus();
+            editor.setAttribute('aria-invalid', 'true');
             return;
           }
           var storageKey = 'send_lead_msg_draft_{{ lead.id }}';
@@ -580,8 +443,9 @@
           if (!hasError) { sessionStorage.removeItem(storageKey); }
         })();
 
+        // The empty-message mark stays until the user writes something
         if (editor) {
-          editor.addEventListener('focus', function() { editor.style.border = ''; });
+          editor.addEventListener('input', function() { editor.removeAttribute('aria-invalid'); });
         }
       })();
 
@@ -611,9 +475,9 @@
           var r = a.getBoundingClientRect();
           pop.style.top = (r.bottom + window.scrollY + 4) + 'px';
           pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.innerWidth - 330)) + 'px';
-          pop.style.display = 'block';
+          pop.hidden = false;
         }
-        function hidePop() { pop.style.display = 'none'; activeA = null; }
+        function hidePop() { pop.hidden = true; activeA = null; }
         document.addEventListener('click', function(e) {
           if (pop && pop.contains(e.target)) return;
           var editor = document.getElementById('lead-msg-body-editor');
@@ -639,53 +503,29 @@
       })();
       </script>
 
-      <!-- Link-preview popover (fixed, shared by email editor) -->
-      <div id="lead-link-popover" style="display:none;position:absolute;z-index:1000;
-        background:#fff;border:1px solid var(--dash-border,#e2e8f0);border-radius:8px;
-        box-shadow:0 4px 14px rgba(0,0,0,.12);padding:10px 12px;width:300px;">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-          <span style="font-size:10px;color:var(--dash-muted);flex-shrink:0;">URL:</span>
-          <span id="lead-link-pop-url" style="font-size:11px;font-family:monospace;color:#4f46e5;
-            overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></span>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button id="lead-link-pop-edit" type="button"
-                  style="flex:1;padding:4px 8px;font-size:11px;font-weight:600;
-                         background:var(--dash-primary,#4f46e5);color:#fff;
-                         border:none;border-radius:4px;cursor:pointer;">Edit URL</button>
-          <button id="lead-link-pop-remove" type="button"
-                  style="flex:1;padding:4px 8px;font-size:11px;font-weight:600;
-                         background:#fee2e2;color:#b91c1c;
-                         border:1px solid #fecaca;border-radius:4px;cursor:pointer;">Remove link</button>
-          <button id="lead-link-pop-close" type="button"
-                  style="padding:4px 8px;font-size:11px;
-                         background:#f1f5f9;color:var(--dash-text);
-                         border:1px solid var(--dash-border,#e2e8f0);border-radius:4px;cursor:pointer;">✕</button>
-        </div>
-      </div>
       {% endif %}{# enrolled vs form #}
       {% endif %}{# can_mutate and email_enabled #}
 
       <!-- Activity -->
-      <div class="dash-card" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Activity</h2>
+      <div class="pt-card">
+        <h2 class="pt-overline record-label">Activity</h2>
         {% if audit_log %}
         <div>
           {% for entry in audit_log %}
           <div class="activity-row">
             <div class="activity-time">{{ entry.created_at|date:"M j, g:i A" }}</div>
-            <div style="font-size:13px;flex:1;min-width:0;">
+            <div class="activity-body">
               {% if entry.actor %}
-                <span style="font-weight:600;">{{ entry.actor.get_full_name|default:entry.actor.username }}</span>
+                <strong>{{ entry.actor.get_full_name|default:entry.actor.username }}</strong>
               {% else %}
-                <span style="color:var(--dash-muted);">System</span>
+                <span class="record-muted">System</span>
               {% endif %}
               {% if entry.extra.name == "lead_status_update" %}
                 changed status:
-                <span style="color:var(--dash-muted);">{{ entry.extra.from }}</span> &rarr;
+                <span class="record-muted">{{ entry.extra.from }}</span> &rarr;
                 <strong>{{ entry.extra.to }}</strong>
                 {% if entry.extra.auto_fields %}
-                <span style="font-size:11px;color:var(--dash-muted);">(auto-updated fields)</span>
+                <span class="pt-caption">(auto-updated fields)</span>
                 {% endif %}
               {% elif entry.extra.name == "start_enrollment" %}
                 initiated enrollment
@@ -694,10 +534,10 @@
               {% elif entry.extra.name == "lead_update" %}
                 updated lead details{% if entry.extra.changed %}:
                 {% for item in entry.extra.changed %}
-                  <span style="color:var(--dash-muted);">{{ item.field }}</span>{% if item.from is not None and item.from != item.to %} (<span style="color:var(--dash-muted);">{{ item.from }}</span> &rarr; <strong>{{ item.to }}</strong>){% endif %}{% if not forloop.last %},{% endif %}
+                  <span class="record-muted">{{ item.field }}</span>{% if item.from is not None and item.from != item.to %} (<span class="record-muted">{{ item.from }}</span> &rarr; <strong>{{ item.to }}</strong>){% endif %}{% if not forloop.last %},{% endif %}
                 {% endfor %}{% endif %}
               {% elif entry.extra.name == "lead_created" %}
-                created lead{% if entry.extra.email %} for {{ entry.extra.email }}{% endif %}{% if entry.extra.source %} <span style="color:var(--dash-muted);">({{ entry.extra.source }})</span>{% endif %}
+                created lead{% if entry.extra.email %} for {{ entry.extra.email }}{% endif %}{% if entry.extra.source %} <span class="record-muted">({{ entry.extra.source }})</span>{% endif %}
               {% elif entry.extra.name == "mark_contacted" %}
                 marked as contacted{% if entry.extra.follow_up_date %} &mdash; follow-up set for {{ entry.extra.follow_up_date }}{% endif %}
               {% elif entry.extra.name == "follow_up_set" %}
@@ -722,131 +562,116 @@
           {% endfor %}
         </div>
         {% else %}
-        <p style="font-size:13px;color:var(--dash-muted);margin:0;">No activity recorded yet.</p>
+        <p class="record-text record-muted">No activity recorded yet.</p>
         {% endif %}
       </div>
 
     </div><!-- /LEFT -->
 
     <!-- ── RIGHT sidebar ─────────────────────────────────────────── -->
-    <div style="display:flex;flex-direction:column;gap:14px;">
+    <div class="record-col">
 
       <!-- Actions card -->
-      <div class="dash-card" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Actions</h2>
+      <div class="pt-card">
+        <h2 class="pt-overline record-label">Actions</h2>
 
         <!-- Follow-up -->
-        <div style="margin-bottom:14px;">
-          <div style="font-size:11px;color:var(--dash-muted);margin-bottom:3px;display:flex;align-items:center;gap:6px;">
-            Follow-up
-            {% if is_followup_overdue %}
-            <span class="dash-badge dash-badge--red" style="font-size:10px;">Overdue</span>
-            {% endif %}
-          </div>
+        <div class="record-block">
+          <p class="pt-caption record-followup__label">
+            <span>Follow-up</span>
+            {% if is_followup_overdue %}<span class="pt-badge pt-badge--danger">Overdue</span>{% endif %}
+          </p>
           {% if lead.next_follow_up_at %}
-          <div style="font-size:14px;font-weight:600;margin-bottom:6px;">
-            {{ lead.next_follow_up_at|date:"M j, Y" }}
-          </div>
+          <p class="record-followup__date">{{ lead.next_follow_up_at|date:"M j, Y" }}</p>
           {% endif %}
           {% if can_mutate %}
-          <form method="post" class="no-print"
-                action="{% url 'school_lead_update' school_slug=school_slug lead_id=lead.id %}"
-                style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+          <form method="post" class="record-inline-form no-print"
+                action="{% url 'school_lead_update' school_slug=school_slug lead_id=lead.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
             <input type="hidden" name="name" value="{{ lead.name|default:'' }}">
             <input type="hidden" name="email" value="{{ lead.email|default:'' }}">
-            <input type="date" name="next_follow_up_at"
+            <input class="pt-input" type="date" name="next_follow_up_at"
                    aria-label="Follow-up date"
-                   value="{{ lead.next_follow_up_at|date:'Y-m-d' }}"
-                   style="font-size:12px;padding:4px 6px;border:1px solid var(--dash-border,#e2e8f0);
-                          border-radius:4px;flex:1;min-width:{% if scheduling_entry.simplified %}140{% else %}90{% endif %}px;">
-            <button type="submit" class="dash-action-btn dash-action-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}"
-                    style="{% if scheduling_entry.simplified %}font-size:13px;padding:8px 12px;{% else %}font-size:11px;padding:4px 8px;{% endif %}">{% if scheduling_entry.simplified %}Save{% else %}Set{% endif %}</button>
+                   value="{{ lead.next_follow_up_at|date:'Y-m-d' }}">
+            <button type="submit" class="pt-btn pt-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}">{% if scheduling_entry.simplified %}Save{% else %}Set{% endif %}</button>
             {% if not scheduling_entry.simplified %}
-            <button type="submit" name="follow_up_delta" value="2"
-                    class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:11px;padding:4px 8px;">+2d</button>
-            <button type="submit" name="follow_up_delta" value="7"
-                    class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:11px;padding:4px 8px;">+7d</button>
+            <button type="submit" name="follow_up_delta" value="2" class="pt-btn pt-btn--secondary" aria-label="Follow up in 2 days">+2d</button>
+            <button type="submit" name="follow_up_delta" value="7" class="pt-btn pt-btn--secondary" aria-label="Follow up in 7 days">+7d</button>
             {% endif %}
           </form>
           {% elif not lead.next_follow_up_at %}
-          <span style="font-size:12px;color:var(--dash-muted);">None set</span>
+          <span class="record-muted">None set</span>
           {% endif %}
         </div>
 
         <!-- Mark Contacted -->
         {% if can_mutate and lead.status != "enrolled" and lead.status != "lost" %}
-        <div style="padding-top:12px;border-top:1px solid var(--dash-border,#e2e8f0);
-                    margin-bottom:14px;">
+        <div class="record-block">
           <form method="post" class="no-print"
                 action="{% url 'school_lead_mark_contacted' school_slug=school_slug lead_id=lead.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
-            <button type="submit" class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:12px;width:100%;text-align:center;">
-              Mark Contacted
-            </button>
+            <button type="submit" class="pt-btn pt-btn--secondary pt-btn--block">Mark Contacted</button>
           </form>
         </div>
         {% endif %}
 
         <!-- Attribution -->
         {% if lead.utm_source or lead.utm_medium or lead.utm_campaign %}
-        <div style="padding-top:12px;border-top:1px solid var(--dash-border,#e2e8f0);
-                    margin-bottom:14px;">
-          <div style="font-size:11px;color:var(--dash-muted);margin-bottom:6px;">Attribution</div>
-          <div style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
-            {% if lead.utm_source %}<div><span style="color:var(--dash-muted);">Source:</span> {{ lead.utm_source }}</div>{% endif %}
-            {% if lead.utm_medium %}<div><span style="color:var(--dash-muted);">Medium:</span> {{ lead.utm_medium }}</div>{% endif %}
-            {% if lead.utm_campaign %}<div><span style="color:var(--dash-muted);">Campaign:</span> {{ lead.utm_campaign }}</div>{% endif %}
-          </div>
+        <div class="record-block">
+          <p class="pt-caption">Attribution</p>
+          <dl class="record-meta record-gap">
+            {% if lead.utm_source %}<div><dt>Source</dt><dd>{{ lead.utm_source }}</dd></div>{% endif %}
+            {% if lead.utm_medium %}<div><dt>Medium</dt><dd>{{ lead.utm_medium }}</dd></div>{% endif %}
+            {% if lead.utm_campaign %}<div><dt>Campaign</dt><dd>{{ lead.utm_campaign }}</dd></div>{% endif %}
+          </dl>
         </div>
         {% endif %}
 
         <!-- Metadata -->
-        {% if scheduling_entry.simplified %}<details class="record-details"><summary>Record details</summary>{% endif %}
-        <div style="padding-top:12px;border-top:1px solid var(--dash-border,#e2e8f0);
-                    display:flex;flex-direction:column;gap:6px;">
-          <div>
-            <span style="font-size:10px;color:var(--dash-muted);display:block;">Added</span>
-            <span style="font-size:12px;">{{ lead.created_at|date:"M j, Y g:i A" }}</span>
-          </div>
-          {% if lead.last_contacted_at %}
-          <div>
-            <span style="font-size:10px;color:var(--dash-muted);display:block;">Last contacted</span>
-            <span style="font-size:12px;">{{ lead.last_contacted_at|date:"M j, Y" }}</span>
-          </div>
-          {% endif %}
-          <div>
-            <span style="font-size:10px;color:var(--dash-muted);display:block;">Lead ID</span>
-            <span style="font-family:monospace;font-size:11px;color:var(--dash-muted);">{{ lead.public_id }}</span>
-          </div>
-        </div>
+        <div class="record-block">
+        {% if scheduling_entry.simplified %}<details class="record-details pt-disclosure"><summary>{% pt_icon "chevron-right" "sm" %}Record details</summary>{% endif %}
+          <dl class="record-meta">
+            <div>
+              <dt>Added</dt>
+              <dd>{{ lead.created_at|date:"M j, Y g:i A" }}</dd>
+            </div>
+            {% if lead.last_contacted_at %}
+            <div>
+              <dt>Last contacted</dt>
+              <dd>{{ lead.last_contacted_at|date:"M j, Y" }}</dd>
+            </div>
+            {% endif %}
+            <div>
+              <dt>Lead ID</dt>
+              <dd class="pt-mono record-muted">{{ lead.public_id }}</dd>
+            </div>
+          </dl>
         {% if scheduling_entry.simplified %}</details>{% endif %}
+        </div>
       </div>
 
       {% if lead_appointment_field %}
-      <div class="dash-card" style="padding:18px 22px;" data-testid="lead-appointment">
-        <h2 class="sidebar-label">{{ lead_appointment_field.label }}</h2>
-        <p style="font-size:14px;font-weight:600;line-height:1.5;margin:0;overflow-wrap:anywhere;">{{ lead_appointment_value|default:"No time selected" }}</p>
-        <p style="font-size:12px;color:var(--dash-muted);margin:8px 0 0;">{{ lead_status_label }}</p>
+      <div class="pt-card" data-testid="lead-appointment">
+        <h2 class="pt-overline record-label">{{ lead_appointment_field.label }}</h2>
+        <div class="record-tight">
+          <p class="record-followup__date">{{ lead_appointment_value|default:"No time selected" }}</p>
+          <p class="pt-caption">{{ lead_status_label }}</p>
+        </div>
         {% if can_mutate and can_schedule_appointment %}
-        <form method="post" action="{% url 'school_lead_schedule_tour' school_slug=school_slug lead_id=lead.id %}" style="margin-top:12px;">
+        <form method="post" class="record-gap pt-col" action="{% url 'school_lead_schedule_tour' school_slug=school_slug lead_id=lead.id %}">
           {% csrf_token %}
-          <label for="admin-tour-slot" style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:4px;">Date &amp; time</label>
-          <select id="admin-tour-slot" name="appointment_slot" required
-                  style="width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;font-size:12px;background:#fff;">
-            <option value="">Select a tour time</option>
-            {% for opt in lead_appointment_editor.options %}
-            <option value="{{ opt.value }}" {% if opt.value == lead_appointment_editor.value %}selected{% endif %}>{{ opt.label }}</option>
-            {% endfor %}
-          </select>
-          <button type="submit" class="dash-action-btn dash-action-btn--primary" style="margin-top:8px;font-size:12px;">
-            {% if lead_appointment_value %}Save Tour{% else %}Schedule Tour{% endif %}
-          </button>
+          <div class="pt-field">
+            <label class="pt-label" for="admin-tour-slot">Date &amp; time</label>
+            <select class="pt-select" id="admin-tour-slot" name="appointment_slot" required>
+              <option value="">Select a tour time</option>
+              {% for opt in lead_appointment_editor.options %}
+              <option value="{{ opt.value }}" {% if opt.value == lead_appointment_editor.value %}selected{% endif %}>{{ opt.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div><button type="submit" class="pt-btn pt-btn--primary">{% if lead_appointment_value %}Save Tour{% else %}Schedule Tour{% endif %}</button></div>
         </form>
         {% endif %}
       </div>

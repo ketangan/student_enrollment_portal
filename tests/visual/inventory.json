@@ -214,6 +214,13 @@
       "pending": "Equivalent record and redaction selectors require review before capture."
     },
     {
+      "id": "submission-bulk-print",
+      "title": "Submissions bulk print",
+      "role": "operator",
+      "state": "two selected submissions opened for printing",
+      "pending": "POST-only document opened in a new window, so neither fixture nor hosted capture can reach it. Local Chromium coverage at 1280 and 390 (screen and print media): test_record_pages_browser.py::test_bulk_print_opens_a_print_document_from_the_list. Physical printing remains unverified."
+    },
+    {
       "id": "dialogs",
       "title": "Columns, filters and bulk-action dialogs",
       "role": "operator",
@@ -1309,6 +1316,21 @@
       ]
     },
     {
+      "id": "bk-email-template-edit",
+      "title": "Bookings / Settings / Edit saved message",
+      "path": "/bookings/{bookings}/settings/email/templates/{template}/",
+      "role": "staff",
+      "state": "saved message editor with the shared token list",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-access",
       "title": "Bookings / Team access",
       "path": "/bookings/{bookings}/access/",
@@ -1852,6 +1874,123 @@
       "state": "two delivered recipients",
       "fixture": "admin",
       "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-broadcast-preview",
+      "title": "School admin / Broadcast preview",
+      "path": "/schools/{enroll}/admin/broadcast/preview/",
+      "role": "staff",
+      "state": "composed draft to enrolled families",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "fixtureState": [
+        "broadcast-draft"
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-broadcast-audience",
+      "title": "School admin / Broadcast audience filters",
+      "path": "/schools/{enroll}/admin/broadcast/",
+      "role": "staff",
+      "state": "audience popover open: sources, lead and submission filters, student tags",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": "#people-btn"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-broadcast-sent-open",
+      "title": "School admin / Broadcast sent message expanded",
+      "path": "/schools/{enroll}/admin/broadcast/?tab=sent",
+      "role": "staff",
+      "state": "one sent broadcast expanded: message, recipients and delivery results",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "actions": [
+        {
+          "click": ".bc-sent-toggle"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-session-generate",
+      "title": "School admin / Generate sessions",
+      "path": "/schools/{enroll}/admin/programs/{program}/sessions/generate/",
+      "role": "staff",
+      "state": "weekly pattern form",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-email-branding",
+      "title": "School admin / Settings / Email branding",
+      "path": "/schools/{enroll}/admin/settings/?tab=email&email_tab=branding",
+      "role": "staff",
+      "state": "brand mode and preview",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-email-delivery",
+      "title": "School admin / Settings / Email delivery",
+      "path": "/schools/{enroll}/admin/settings/?tab=email&email_tab=delivery",
+      "role": "staff",
+      "state": "notification recipients and SMTP",
+      "fixture": "admin",
+      "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-billing-pending",
+      "title": "School admin / Billing (activation pending)",
+      "path": "/schools/{trial}/admin/billing/",
+      "role": "staff",
+      "state": "trial awaiting activation",
+      "fixture": "admin",
+      "signedIn": "trial_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "adm-email-template-legacy",
+      "title": "School admin / New email template (no email branding)",
+      "path": "/schools/{overdue}/admin/email-templates/new/",
+      "role": "staff",
+      "state": "legacy editor: formatting toolbar, auto-filled and custom tokens",
+      "fixture": "admin",
+      "signedIn": "overdue_owner",
       "viewports": [
         "desktop",
         "phone"

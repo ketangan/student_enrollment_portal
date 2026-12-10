@@ -70,17 +70,19 @@ def messages_cookie(messages):
     return storage._encode([Message(level, text) for level, text in messages])
 
 
-def session_for(user, *, demo_token=None):
-    """A signed-in session key; demo_token adds the marker a demo-link visit leaves behind."""
+def session_for(user, *, demo_token=None, extra=None):
+    """A signed-in session key; demo_token adds the marker a demo-link visit leaves behind, extra adds data."""
     from django.test import Client
     client = Client()
     client.force_login(user)
     key = client.cookies["sessionid"].value
-    if demo_token is not None:
+    if demo_token is not None or extra:
         from django.contrib.sessions.backends.db import SessionStore
         from core.views_login import DEMO_SESSION_TOKEN_KEY
         session = SessionStore(session_key=key)
-        session[DEMO_SESSION_TOKEN_KEY] = demo_token
+        if demo_token is not None:
+            session[DEMO_SESSION_TOKEN_KEY] = demo_token
+        session.update(extra or {})
         session.save()
     return key
 

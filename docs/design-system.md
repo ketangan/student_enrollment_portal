@@ -15,13 +15,13 @@ gallery rendered by the real templates and CSS is at **`/ops/design-system/`**
 | Components | `static/pontora/components.css` | Every selector starts with a `pt-` class, so it changes nothing until markup opts in. |
 | School brand values | school YAML `branding.tokens` and `branding.fonts` | Emitted by `{% pontora_brand school %}`; validated, see below. |
 | Template tags | `{% load pontora %}` | `pontora_tokens`, `pontora_components`, `pontora_brand`, `brand_style`, `pt_backdrop_style`, `pt_image_src`, `pt_icon`, `pt_dialog`, `pt_capture` |
-| Partials | `templates/ui/` | `alert.html` (optional `action_url`/`action_label`), `badge.html` (`tone` success/info/warning/danger/neutral; warning and danger add their icon), `dialog.html` (via `pt_dialog`), `messages.html`, `app_header.html`, `customer_header.html`, `customer_footer.html`, `forms/` |
+| Partials | `templates/ui/` | `alert.html` (optional `action_url`/`action_label`), `badge.html` (`tone` success/info/warning/danger/neutral; warning and danger add their icon), `dialog.html` (via `pt_dialog`), `messages.html`, `app_header.html`, `customer_header.html`, `customer_footer.html`, `forms/` (`forms/input.html`: one FormField for a view that validates by hand, without a Django form) |
 | Forms | `core/design_system/forms.py` | `default_renderer = PontoraFormRenderer` on a form renders FormField markup |
 | Dialog behaviour | `static/pontora/dialog.js` | `data-pt-dialog-open="id"` opens, `data-pt-dialog-close` closes; `data-pt-dialog-validate="form-id"` runs that form's browser validation before opening |
 | Disclosure behaviour | `static/pontora/disclosure.js` | `data-pt-toggle="id"` toggles `data-open` on the target and keeps `aria-expanded` in step. A target with `data-pt-dismiss` also closes on outside click or Escape (focus returns to the trigger). Used by the app header menus and expandable table rows (`tr.pt-collapsible`). |
 | Copy behaviour | `static/pontora/copy.js` | `data-pt-copy="id"` copies the target's value or text; `[data-pt-copy-label]` inside the button reads "Copied" for 1.5s |
 | Page layout | `components.css` | `pt-main` (`--form`, `--wide`), `pt-stack`, `pt-columns` (`--aside`), collapsing to one column at 900px; `pt-appbar--wide-nav` collapses a long nav at 1180px |
-| Icons | `core/design_system/icons/` | Approved Lucide subset (ISC). `{% pt_icon "trash-2" %}`, `size="sm"` for 16px. Added in Ops migration: `menu`, `external-link`, `copy`, `log-out` |
+| Icons | `core/design_system/icons/` | Approved Lucide subset (ISC). `{% pt_icon "trash-2" %}`, `size="sm"` for 16px. Added in Ops migration: `menu`, `external-link`, `copy`, `log-out`; in step 6a: `rotate-cw`, `inbox`. Copy the SVG from the bundled Lucide (`static/demo/plushumi/assets/lucide.js`, v0.468) so paths match. |
 
 ## Using it on a page
 
@@ -55,6 +55,26 @@ Touch and layout rules built into the components (do not re-implement per page):
   Capture reports still list it at 24px because they measure the visible box.
 - Muted ink (`--pt-ink-muted`) passes contrast only on `surface`. Text on the canvas or
   on `accent-soft` uses `--pt-ink-secondary` (tabs, pagination status, selected list rows).
+- **Touch sizing is by pointer, not width.** Dense controls (`.pt-btn--sm`, `.pt-segment`,
+  chips with a remove button) are 36px for a mouse at every width and 44px under
+  `(pointer: coarse)`. Page stylesheets follow the same rule: put touch sizes in a
+  `@media (pointer: coarse)` block, never in a `max-width` query. (The legacy school-admin
+  rule, `(max-width: 1024px), (pointer: coarse)`, still applies to `.dash-main` pages only.)
+- **`hidden` only works on `pt-` classes by default.** `components.css` re-asserts
+  `display: none` for `[hidden]` on elements with a `pt-` class. A page class that sets
+  `display` (flex bars, popovers, rows) needs its own `.x[hidden] { display: none }` (or a
+  page-level `[hidden]` rule), otherwise `el.hidden = true` silently does nothing. Toggle
+  visibility with `hidden` (and `aria-expanded` on the trigger), not inline `style.display`.
+- **No global margin reset.** Paragraphs, lists and `dl` keep browser margins. A page that
+  lays out its own blocks resets them softly, e.g.
+  `:where(.record-page) :where(p, ul, ol, dl, pre) { margin: 0 }`, and spaces blocks with
+  `gap` or explicit classes.
+- **Removable chips:** `<div class="pt-chips">` holding
+  `<span class="pt-chip pt-chip--info"><span>Label</span><a|button class="pt-chip__remove" aria-label="Remove …">{% pt_icon "x" "sm" %}</…></span>`.
+  The remove control covers the chip's full height, border included (32×36 mouse, 44×44 touch).
+- **Tabs that switch panels in place** use `role="tablist"`/`role="tab"` with
+  `aria-selected`, `aria-controls`, a roving `tabindex` and Left/Right/Home/End keys; panels
+  are `role="tabpanel"` with `hidden`. Tabs that navigate are links with `aria-current`.
 
 ## Page frames
 
@@ -90,6 +110,19 @@ Rules for every frame:
   policy admits only those. Never put `style=""` in a frame.
 - A child's `{% block %}` can feed a component through `{% pt_capture as name %}`
   (`public_base` uses it for each page's home link).
+
+## Page stylesheets added in step 6a (school admin)
+
+Token-only stylesheets (no colour literals; `design_system audit` enforces it) for screens
+whose layout is not a shared component:
+
+| Stylesheet | Screens | Notes |
+|---|---|---|
+| `static/school_admin/records.css` | Submissions and leads lists | Search card, column menus (shared `column-filters.js`), dense table, status select, fixed bulk bar |
+| `static/school_admin/record.css` | Submission and lead detail | Header card with pipeline, two-column grid (one column at 768px), snapshot tables, notes, activity, print layout |
+| `static/school_admin/broadcast.css` | Broadcast compose, sent history, preview | Email-client compose rows (borderless fields underline their row on focus), audience popover, merge-field menu, sent list |
+| `static/school_admin/bulk-print.css` | Bulk print document | Standalone monochrome print page; screen-only toolbar |
+| `static/admin/email-template-editor.css` | School admin and bookings template editors | The shared token picker and editor body |
 
 ## Legacy staff stylesheets (until step 6)
 

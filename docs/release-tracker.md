@@ -1,5 +1,110 @@
 # Release Tracker
 
+### December 9 · Design system step 6a: school admin cleanup (local; awaiting full regression and push approval)
+
+- **Status:** the school admin's own screens are on `pt-` components with no inline
+  styles, style blocks or colour literals: forms (lead, submission, program, session,
+  session generation, password, email template and token delete), the submissions and
+  leads lists, submission and lead details, broadcast compose, sent history and preview,
+  and bulk print. **Moved to 6b:** `settings.html` and the billing pages. Their chrome
+  (`shared/settings_base.html`, `admin/settings.css`) and `billing.html` also render for
+  bookings, so converting only the content now would leave a half-converted page between
+  slices.
+- **Forms (batch 1):** FormField markup throughout. `ui/forms/input.html` is a new partial
+  for views that validate by hand, and `core/forms_account.py` renders the password form
+  through `PontoraFormRenderer`. The email-template editor's token picker moved into a
+  shared `static/admin/email-template-editor.css`, which the bookings editor uses too.
+  - **Bug fix:** the legacy template editor's link field (`type="url"`, inside the
+    template form) kept its leftover `https://` and blocked Save with no visible message.
+    It is now `type="text" inputmode="url"`.
+- **Lists (batch 2, `records.css`):**
+  - Search card; column menus driven by the shared `column-filters.js` (keyboard,
+    Escape, focus return); `aria-sort` on sorted headers; row names as `th scope=row`.
+  - The bulk bar uses `hidden`. The leads checkboxes gained the labels they lacked.
+  - The empty state's "Clear filters" is now a button, not a small inline link.
+- **Details (batch 3, `record.css`):** header card with pipeline, two-column grid, and
+  the editor on `pt-` toolbar buttons.
+  - **Bug fix:** the link-preview popover never worked. Its markup came after the script
+    that looked it up, so every click in the document threw. The markup now precedes the
+    script on both pages.
+  - **Bug fix:** an empty message's invalid highlight was cleared by the same focus that
+    revealed it. It is now set after focus and cleared on input.
+- **Broadcast and bulk print (batch 4, `broadcast.css`, `bulk-print.css`):**
+  - New-message and Sent use a real tablist (arrow keys).
+  - **Bug fix:** sent broadcasts could not be opened from the keyboard (a click-only
+    `div`). The sent history is now a list with a labelled toggle button per message.
+    On phones it no longer scrolls sideways.
+  - **Bug fix:** program, status and merge-field buttons used inline `onclick` with the
+    value inside a JS string, so a program named with an apostrophe ("Kids' piano")
+    broke them. They are now `data-` attributes with one delegated listener.
+    Status chips show the status label, not its code.
+  - **Bug fix:** the subject, CC, BCC and message fields had `outline: none` and no
+    replacement. Their row now underlines on focus.
+  - Added a page `h1`. Fixed 4 colour-contrast violations on the preview page.
+  - Bulk print: token colours, a `pt-btn` toolbar, `dl` instead of `label` for read-only
+    values, and a proper heading order.
+- **Shared component changes (`components.css`):**
+  - `[hidden]` is re-asserted for `pt-` classes.
+  - New `pt-chips` / `pt-chip__remove`, now used by the lists and broadcast. The remove
+    target covers the chip's full height: 32×36 with a mouse, 44×44 on touch.
+  - Icons `rotate-cw` and `inbox`, copied from the bundled Lucide 0.468.
+- **Touch-policy change (owner-visible):** migrated pages size dense controls by pointer,
+  not width: 36px with a mouse at any width, 44px on touch screens. The legacy school
+  admin rule, `(max-width: 1024px), (pointer: coarse)`, now applies only to `.dash-main`
+  pages; `.bc-page` was removed from it.
+- **Status badges unchanged (owner decision, Dec 10):** statuses are part of each school's
+  workflow configuration, so 6a leaves `dash-badge` plus `status_css` as they are.
+  Submission colours are matched on hardcoded English names (`_STATUS_CSS`), so any
+  school-defined status that is not on that list shows gray. Lead colours follow the
+  fixed stored values and work for every school. Recommended later change (not
+  started): an optional per-school grouping of statuses into funnel groups (new, in
+  progress, waiting, won, closed), each mapped to one Pontora tone in one place.
+  Schools without groups keep today's colours, and filters stay per status.
+- **Sent history queries:** the sender (`created_by`) was fetched once per broadcast (up
+  to 50 queries). It is now joined with `select_related`; the recipients were already
+  prefetched.
+- **Tests:**
+  - New browser tests: `test_record_pages_browser.py` (record pages, plus bulk print at
+    1280 and 390 in screen and print media), `test_broadcast_browser.py` (compose,
+    history and preview; mouse and touch at 1280 and 390) and
+    `test_school_admin_forms_browser.py`.
+  - Updated the list keyboard and bulk-bar checks in `test_admin_buttons_browser.py`.
+  - Pinned markup assertions were updated to the new classes; none were removed or
+    loosened.
+- **Inventory:** added `adm-broadcast-audience` (popover open) and
+  `adm-broadcast-sent-open` (message expanded). `submission-bulk-print` is pending: the
+  page is POST-only and opens in a new window, so captures cannot reach it; the browser
+  test above covers it. Physical printing is unverified.
+- **Follow-ups:**
+  - **Next part of the revamp (owner, Dec 10):** the message composer is two copies of
+    the same markup and JS (submission and lead detail; the lead copy prefixes its ids
+    with `lead-`). Extract it into one include and one script that both pages use.
+  - Remaining design debt in the school admin is 6b only (`settings.html` and the
+    billing pages), plus `column-filters.css`/`.js`, which bookings also uses.
+  - `dash-form-grid` CSS is now unused, and `test_settings_layout.py` still pins it
+    (remove both in 6e).
+  - Browser tests log a 404 for `/schools/<slug>/admin/select-controls.css`. This
+    predates 6a and comes from a relative `@import` somewhere.
+- **CI #379 fix (failed on `82f1f08`):** `test_notifications_saved_messages_delete_and_resend`
+  tapped Delete on the saved-message editor before the deferred `email-editor.js` had
+  attached its handler. The CI trace shows the tap at 147,888 ms and the script still
+  downloading until about 147,939 ms; every request passes through the browser fixture's
+  Python route, which slows script loading on CI. The test now waits for the editor URL
+  and for the rich editor to be visible: the script reveals it in the same run that
+  attaches Delete. No assertion was removed or loosened. Verified by delaying
+  `email-editor.js` 1 s on the live server: the old test fails at all 4 viewports with
+  CI's error, the new one passes 4/4, the whole file 10/10 with the delay and 10/10
+  twice without it.
+- **Broadcast audience order fix:** `core/views_broadcast.py` built recipients from
+  unordered querysets, so the first recipient, and which name won for a duplicate
+  email, depended on database storage order. Submissions are now ordered by id and
+  leads by newest first (their model order, with id as tie-breaker). There is 1 new
+  test, which fails without the fix; all 87 broadcast tests pass.
+- **Capture coverage:** 5 new admin screens (broadcast preview from a seeded draft,
+  session generation, email branding and delivery tabs, Willow's pending-activation
+  billing page) at desktop and phone. There is also a contract test that every admin
+  screen uses seeded data and cannot sign out or post. Baseline: `admin-base6a-*`.
+
 ### December 9 · Design system step 5: simplified school layout (pushed to main Dec 9: demo after CI; production pending approval)
 
 - **Scope:** the simplified school layout (SBMC, Brigitte and ERD shapes): calendar,

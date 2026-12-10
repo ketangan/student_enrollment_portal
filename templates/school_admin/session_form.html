@@ -1,197 +1,130 @@
 {% extends "school_admin/base.html" %}
+{% load pontora %}
 {% block page_title %}{{ form_heading }} — Settings{% endblock %}
 
 {% block content %}
-<main class="dash-main">
+<main class="pt-main pt-main--form">
+  <a class="pt-back" href="{{ back_url }}">{% pt_icon "arrow-left" "sm" %}{{ program.name }}</a>
+  <div class="pt-page-header"><h1 class="pt-title-1">{{ form_heading }}</h1></div>
 
-  <div style="margin-bottom:20px;">
-    <a class="back-link" href="{{ back_url }}" style="font-size:13px;color:var(--pt-ink-secondary);text-decoration:none;">← {{ program.name }}</a>
-    <h1 style="font-size:18px;font-weight:700;margin:8px 0 0;">{{ form_heading }}</h1>
-  </div>
-
-  <div class="dash-card" style="max-width:520px;padding:24px;">
-    <form method="post" action="{{ form_action }}">
+  <div class="pt-stack">
+    <form method="post" action="{{ form_action }}" class="pt-card">
       {% csrf_token %}
 
-      <!-- Name -->
-      <div style="margin-bottom:18px;">
-        <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_name">Session Name <span style="color:var(--pt-danger);">*</span></label>
-        <input type="text"
-               id="id_name"
-               name="name"
-               value="{{ values.name }}"
-               style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.name %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
-               placeholder="e.g. Fall 2025, Tuesdays 5 PM"
-               autofocus>
-        {% if errors.name %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.name }}</div>{% endif %}
+      <div class="pt-field">
+        <label class="pt-label" for="id_name">Session Name<span class="pt-req" aria-hidden="true">*</span></label>
+        <input class="pt-input" type="text" id="id_name" name="name" value="{{ values.name }}"
+               placeholder="e.g. Fall 2025, Tuesdays 5 PM" aria-required="true" autofocus
+               {% if errors.name %}aria-invalid="true" aria-describedby="id_name_error"{% endif %}>
+        {% if errors.name %}<p class="pt-error" id="id_name_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.name }}</p>{% endif %}
       </div>
 
-      <!-- Code -->
-      <div style="margin-bottom:18px;">
-        <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_code">Code</label>
+      <div class="pt-field">
+        <label class="pt-label" for="id_code">Code</label>
         {% if is_edit and code_locked %}
-          <input type="text"
-                 id="id_code"
-                 name="code"
-                 value="{{ session_code }}"
-                 disabled
-                 style="width:100%;padding:8px 12px;font-size:13px;font-family:monospace;border:1px solid var(--dash-border);border-radius:6px;background:var(--dash-bg);color:var(--dash-muted);box-sizing:border-box;cursor:not-allowed;">
-          <div style="font-size:11px;color:var(--dash-muted);margin-top:4px;">Locked — submissions already reference this session.</div>
+        <input class="pt-input" type="text" id="id_code" name="code" value="{{ session_code }}" disabled aria-describedby="id_code_helptext">
+        <p class="pt-help" id="id_code_helptext">Locked — submissions already reference this session.</p>
         {% else %}
-          <input type="text"
-                 id="id_code"
-                 name="code"
-                 value="{{ values.code }}"
-                 style="width:100%;padding:8px 12px;font-size:13px;font-family:monospace;border:1px solid {% if errors.code %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
-                 placeholder="Auto-generated from name">
-          <div style="font-size:11px;color:var(--dash-muted);margin-top:4px;">Lowercase letters, numbers, underscores, hyphens. Leave blank to auto-generate.</div>
-          {% if errors.code %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.code }}</div>{% endif %}
+        <input class="pt-input" type="text" id="id_code" name="code" value="{{ values.code }}" placeholder="Auto-generated from name"
+               {% if errors.code %}aria-invalid="true" aria-describedby="id_code_helptext id_code_error"{% else %}aria-describedby="id_code_helptext"{% endif %}>
+        <p class="pt-help" id="id_code_helptext">Lowercase letters, numbers, underscores, hyphens. Leave blank to auto-generate.</p>
+        {% if errors.code %}<p class="pt-error" id="id_code_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.code }}</p>{% endif %}
         {% endif %}
       </div>
 
-      <!-- Dates row -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;">
-        <div>
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-                 for="id_start_date">Start Date</label>
-          <input type="date"
-                 id="id_start_date"
-                 name="start_date"
-                 value="{{ values.start_date }}"
-                 style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.start_date %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          {% if errors.start_date %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.start_date }}</div>{% endif %}
+      <div class="pt-fields">
+        <div class="pt-field">
+          <label class="pt-label" for="id_start_date">Start Date</label>
+          <input class="pt-input" type="date" id="id_start_date" name="start_date" value="{{ values.start_date }}"
+                 {% if errors.start_date %}aria-invalid="true" aria-describedby="id_start_date_error"{% endif %}>
+          {% if errors.start_date %}<p class="pt-error" id="id_start_date_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.start_date }}</p>{% endif %}
         </div>
-        <div>
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-                 for="id_end_date">End Date</label>
-          <input type="date"
-                 id="id_end_date"
-                 name="end_date"
-                 value="{{ values.end_date }}"
-                 style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.end_date %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          {% if errors.end_date %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.end_date }}</div>{% endif %}
+        <div class="pt-field">
+          <label class="pt-label" for="id_end_date">End Date</label>
+          <input class="pt-input" type="date" id="id_end_date" name="end_date" value="{{ values.end_date }}"
+                 {% if errors.end_date %}aria-invalid="true" aria-describedby="id_end_date_error"{% endif %}>
+          {% if errors.end_date %}<p class="pt-error" id="id_end_date_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.end_date }}</p>{% endif %}
         </div>
       </div>
 
-      <!-- Capacity -->
-      <div style="margin-bottom:18px;">
-        <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_capacity">Capacity</label>
-        <input type="number"
-               id="id_capacity"
-               name="capacity"
-               value="{{ values.capacity }}"
-               style="width:160px;padding:8px 12px;font-size:14px;border:1px solid {% if errors.capacity %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"
-               min="1"
-               placeholder="Unlimited">
-        <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Leave blank for unlimited enrollment.</div>
-        {% if errors.capacity %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
+      <div class="pt-field">
+        <label class="pt-label" for="id_capacity">Capacity</label>
+        <input class="pt-input" type="number" id="id_capacity" name="capacity" value="{{ values.capacity }}" min="1" placeholder="Unlimited"
+               {% if errors.capacity %}aria-invalid="true" aria-describedby="id_capacity_helptext id_capacity_error"{% else %}aria-describedby="id_capacity_helptext"{% endif %}>
+        <p class="pt-help" id="id_capacity_helptext">Leave blank for unlimited enrollment.</p>
+        {% if errors.capacity %}<p class="pt-error" id="id_capacity_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.capacity }}</p>{% endif %}
       </div>
 
-      <!-- Auto-Enroll -->
-      <div style="margin-bottom:20px;padding:14px 16px;background:var(--dash-bg);border-radius:8px;border:1px solid var(--dash-border);">
-        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
-          <input type="checkbox"
-                 id="id_auto_enroll"
-                 name="auto_enroll"
-                 value="1"
-                 style="margin-top:3px;flex-shrink:0;"
-                 {% if values.auto_enroll %}checked{% endif %}
-                 onchange="document.getElementById('waitlist-row').style.display=this.checked?'block':'none';">
-          <div>
-            <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Auto-enroll on submit</div>
-            <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
-              Submissions for this session are automatically marked <strong>Enrolled</strong>. Overrides the program-level setting.
-            </div>
-          </div>
+      <div class="pt-field">
+        <label class="pt-check">
+          <input type="checkbox" id="id_auto_enroll" name="auto_enroll" value="1" {% if values.auto_enroll %}checked{% endif %}
+                 onchange="document.getElementById('waitlist-row').hidden = !this.checked;">
+          <span>Auto-enroll on submit<small>Submissions for this session are automatically marked <strong>Enrolled</strong>. Overrides the program-level setting.</small></span>
         </label>
-
-        <div id="waitlist-row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--dash-border);{% if not values.auto_enroll %}display:none;{% endif %}">
-          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
-            <input type="checkbox"
-                   id="id_waitlist_enabled"
-                   name="waitlist_enabled"
-                   value="1"
-                   style="margin-top:3px;flex-shrink:0;"
-                   {% if values.waitlist_enabled %}checked{% endif %}>
-            <div>
-              <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Enable waitlist when at capacity</div>
-              <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
-                Requires a capacity limit. Submissions beyond capacity are set to <strong>Waitlisted</strong>.
-              </div>
-            </div>
+        <div id="waitlist-row" {% if not values.auto_enroll %}hidden{% endif %}>
+          <label class="pt-check">
+            <input type="checkbox" id="id_waitlist_enabled" name="waitlist_enabled" value="1" {% if values.waitlist_enabled %}checked{% endif %}>
+            <span>Enable waitlist when at capacity<small>Requires a capacity limit. Submissions beyond capacity are set to <strong>Waitlisted</strong>.</small></span>
           </label>
         </div>
       </div>
 
-      <!-- Buttons -->
-      <div style="display:flex;gap:10px;">
-        <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:13px;padding:8px 20px;cursor:pointer;border:none;">
-          {% if is_edit %}Save Changes{% else %}Add Session{% endif %}
-        </button>
-        <a href="{{ back_url }}" class="dash-action-btn dash-action-btn--secondary" style="font-size:13px;padding:8px 20px;">Cancel</a>
+      <div class="pt-form-actions">
+        <a href="{{ back_url }}" class="pt-btn pt-btn--secondary">Cancel</a>
+        <button type="submit" class="pt-btn pt-btn--primary">{% if is_edit %}Save Changes{% else %}Add Session{% endif %}</button>
       </div>
     </form>
 
     {% if is_edit %}
-    <!-- Session Status -->
-    <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--dash-border);">
-      <div style="font-size:11px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;">Session Status</div>
-
+    <section class="pt-card pt-col" aria-labelledby="session-status-heading">
+      <h2 class="pt-title-3" id="session-status-heading">Session Status</h2>
       {% if is_active %}
-      <div style="padding:12px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;color:#92400e;">Currently Active</div>
-        {% if enrolled_count > 0 %}
-        <div style="font-size:12px;color:#92400e;margin-top:4px;">
-          <strong>{{ enrolled_count }} student{{ enrolled_count|pluralize }} enrolled.</strong>
-          Deactivating removes this session from the form but does not change existing enrollment statuses.
+      <div class="pt-alert pt-alert--warning">
+        {% pt_icon "triangle-alert" %}
+        <div>
+          <p class="pt-alert__title">Currently Active</p>
+          {% if enrolled_count > 0 %}
+          <p><strong>{{ enrolled_count }} student{{ enrolled_count|pluralize }} enrolled.</strong>
+            Deactivating removes this session from the form but does not change existing enrollment statuses.</p>
+          {% else %}
+          <p>Deactivating hides this session from new applicants.</p>
+          {% endif %}
         </div>
-        {% else %}
-        <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Deactivating hides this session from new applicants.</div>
-        {% endif %}
       </div>
       <form method="post" action="{{ deactivate_url }}">
         {% csrf_token %}
-        <button type="submit" class="dash-action-btn dash-action-btn--danger" style="font-size:13px;padding:8px 16px;"
+        <button type="submit" class="pt-btn pt-btn--danger"
           {% if enrolled_count > 0 %}onclick="return confirm('{{ enrolled_count }} student(s) are enrolled in this session. Deactivating hides it from new applicants — existing enrollments are not affected. Continue?')"{% endif %}>
           Deactivate Session
         </button>
       </form>
-
       {% else %}
-      <div style="padding:12px 14px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;color:#166534;">Currently Inactive</div>
-        <div style="font-size:12px;color:#166534;margin-top:4px;">Activating makes this session available on the enrollment form.</div>
+      <div class="pt-alert pt-alert--success">
+        {% pt_icon "circle-check" %}
+        <div>
+          <p class="pt-alert__title">Currently Inactive</p>
+          <p>Activating makes this session available on the enrollment form.</p>
+        </div>
       </div>
       <form method="post" action="{{ activate_url }}">
         {% csrf_token %}
-        <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:13px;padding:8px 16px;">
-          Activate Session
-        </button>
+        <button type="submit" class="pt-btn pt-btn--primary">Activate Session</button>
       </form>
       {% endif %}
+    </section>
 
-      {% if can_delete %}
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--dash-border);">
-        <div style="font-size:11px;font-weight:700;color:#b91c1c;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Danger Zone</div>
-        <p style="font-size:12px;color:var(--dash-muted);margin:0 0 10px;">
-          This session is inactive and has no submissions. Removing it will hide it permanently.
-        </p>
-        <form method="post" action="{{ delete_url }}"
-              onsubmit="return confirm('Remove session \'{{ session_code }}\'? This cannot be undone from the admin UI.');">
-          {% csrf_token %}
-          <button type="submit" class="dash-action-btn dash-action-btn--danger" style="font-size:13px;padding:8px 16px;">
-            Remove Session
-          </button>
-        </form>
-      </div>
-      {% endif %}
-    </div>
+    {% if can_delete %}
+    <section class="pt-card pt-col" aria-labelledby="session-danger-heading">
+      <h2 class="pt-title-3" id="session-danger-heading">Danger Zone</h2>
+      <p class="pt-note">This session is inactive and has no submissions. Removing it will hide it permanently.</p>
+      <form method="post" action="{{ delete_url }}"
+            onsubmit="return confirm('Remove session \'{{ session_code }}\'? This cannot be undone from the admin UI.');">
+        {% csrf_token %}
+        <button type="submit" class="pt-btn pt-btn--danger">Remove Session</button>
+      </form>
+    </section>
     {% endif %}
-
+    {% endif %}
   </div>
-
 </main>
 {% endblock %}

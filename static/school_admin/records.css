@@ -1,0 +1,64 @@
+/* Submissions and leads lists (templates/school_admin/submissions.html, leads.html).
+   Pontora tokens only. Column menus and the Columns panel are .col-filter-panel popovers opened by
+   static/school_admin/column-filters.js; status badges stay on dashboard.css .dash-badge until the
+   status palette is mapped onto Pontora badges. */
+
+/* The lists keep the 1200px content width they had before Pontora (pt-main counts its padding inside). */
+.records-list { max-width: calc(var(--pt-page-max) + 2 * var(--pt-space-6)); }
+
+/* Search card: search form, then the tag filter (submissions) */
+.records-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--pt-space-3); padding: var(--pt-space-4); }
+.records-search .pt-search { flex: 1 1 320px; min-width: 0; }
+.records-search .student-tags__picker { margin: 0; }
+
+/* Create, export and Columns */
+.records-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--pt-space-2); }
+
+/* Active filters */
+
+/* Header menus and sort links read as header text */
+.records-col-menu, .records-list .col-sort-link { display: inline-flex; align-items: center; gap: var(--pt-space-1); min-height: 32px; margin-block: -8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; cursor: pointer; }
+.records-col-menu:hover, .records-list .col-sort-link:hover, .col-filtered .records-col-menu,
+.records-list :is(.col-sorted-asc, .col-sorted-desc) .col-sort-link { color: var(--pt-accent); }
+.records-list .col-sort-icon { color: var(--pt-ink-disabled); }
+.records-list :is(.col-sorted-asc, .col-sorted-desc) .col-sort-icon { color: inherit; }
+/* A column menu sits inside its <th>: it must not inherit the header's caps and weight. */
+.records-list .col-filter-panel { font-size: 13px; font-weight: 400; letter-spacing: normal; text-transform: none; text-align: left; white-space: normal; }
+.col-toggle-panel .pt-check { padding-inline: var(--pt-space-4); }
+.col-hidden { display: none !important; }
+
+/* Rows */
+.records-list .records-select { width: 1%; padding-block: 0; padding-inline: var(--pt-space-1) 0; }
+.records-row--new > :first-child { box-shadow: inset 3px 0 0 var(--pt-accent); }
+/* Nine-column lists: denser cells than the default table so the whole row fits a 1280px screen */
+.records-list .pt-table :is(th, td) { padding-inline: 10px; }
+.records-list .pt-table tbody td { font-size: 13px; }
+.records-list .pt-person { gap: var(--pt-space-2); }
+.records-list .pt-person > .pt-link { font-weight: 600; white-space: nowrap; }
+.records-status { width: auto; min-height: var(--pt-control-height-sm); padding: 4px 28px 4px 10px; background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; font-size: 13px; }
+.records-flag { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--pt-warning); }
+.records-date { white-space: nowrap; }
+.records-overdue { color: var(--pt-danger); font-weight: 600; }
+.records-date .pt-badge { display: flex; width: fit-content; margin-top: 2px; }
+.records-appointment { min-width: 150px; max-width: 220px; white-space: normal; overflow-wrap: anywhere; }
+.submission-tags { display: flex; flex-wrap: wrap; gap: var(--pt-space-1); max-width: 240px; min-width: 120px; }
+.submission-tag { padding: 3px 8px; border-radius: var(--pt-radius-sm); background: var(--pt-info-soft); color: var(--pt-info); font-size: 12px; overflow-wrap: anywhere; }
+.records-list .submission-tags-more { color: var(--pt-link); }
+
+/* Bulk actions: fixed to the bottom while rows are selected */
+.records-bulk-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-3); padding: var(--pt-space-3) var(--pt-space-5); background: var(--pt-surface); border-top: 1px solid var(--pt-border); box-shadow: var(--pt-shadow-dialog); }
+.records-bulk-bar[hidden] { display: none; }
+.records-bulk-bar__count { min-width: 80px; font-size: 13px; font-weight: 600; color: var(--pt-ink); }
+.records-bulk-bar .pt-select, .records-bulk-bar .pt-input { width: auto; min-height: var(--pt-control-height-sm); padding-block: 4px; font-size: 13px; }
+.records-list:has(#bulk-action-bar:not([hidden])) { padding-bottom: 240px; }
+
+@media (max-width: 768px) {
+  .records-secondary { display: none; }
+}
+@media (pointer: coarse) {
+  .records-col-menu, .records-list .col-sort-link { min-height: var(--pt-control-height); margin-block: -14px; }
+  .records-list .pt-person > .pt-link { display: inline-flex; align-items: center; min-height: var(--pt-control-height); margin-block: -6px; }
+  /* 16px text: iOS Safari zooms into smaller field text */
+  .records-status, .records-bulk-bar :is(.pt-select, .pt-input) { min-height: var(--pt-control-height); font-size: 16px; }
+  .records-list .cf-option { display: flex; align-items: center; min-height: var(--pt-control-height); }
+}

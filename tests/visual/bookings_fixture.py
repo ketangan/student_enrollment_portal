@@ -149,6 +149,12 @@ def seed():
         reservations.settle_offline(owner, SLUG, party_booking.public_id, key=uuid.uuid4(), kind="payment",
                                     amount_cents=15000, reference="Deposit by card in studio")
 
+        # A saved message: its editor (scheduling/email_template_form.html) shares the token list with school admin.
+        from core.models import SchoolEmailTemplate
+        saved_message = SchoolEmailTemplate.objects.create(
+            school=school, purpose="bookings", name="Party prep checklist", subject="Getting ready for your party",
+            body="<p>Hi {{customer_name}},</p><p>Here is what to bring to your party on {{event_date}}.</p>")
+
         workshop_bookings = Reservation.objects.filter(profile=profile, workshop_request__session__offering=offering)
         by_name = {item.snapshot["name"]: item for item in workshop_bookings}
     return {
@@ -162,6 +168,7 @@ def seed():
         "reservation_prepared": by_name["Alex Chen"].public_id,
         "reservation_closed": by_name["Sam Rivera"].public_id,
         "party_pending": parties[0].public_id,
+        "template": saved_message.pk,
         "reservation_party": party_booking.public_id,
         "users": {"bookings_owner": owner, "bookings_scheduler": users["stitch.scheduler"]},
     }

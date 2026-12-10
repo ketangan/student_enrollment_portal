@@ -1,0 +1,108 @@
+/* Submission and lead records (templates/school_admin/submission_detail.html, lead_detail.html).
+   Pontora tokens only. The status pipeline (.sub-pipeline) lives in admin/dashboard.css and the message
+   editor in admin/email-template-editor.css; student_tags.css places the tags card in .record-grid. */
+
+.record-page { display: flex; flex-direction: column; gap: var(--pt-space-4); max-width: calc(var(--pt-page-max) + 2 * var(--pt-space-6)); }
+/* Spacing comes from the layout classes below; :where keeps this reset weaker than any class. */
+:where(.record-page) :where(p, ul, ol, dl, pre) { margin: 0; }
+
+/* Header: back and prev/next, then name, status and pipeline */
+.record-header { display: flex; flex-direction: column; gap: var(--pt-space-2); padding: var(--pt-space-2) var(--pt-space-5) var(--pt-space-4); }
+.record-header__nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pt-space-2); padding-bottom: var(--pt-space-2); border-bottom: 1px solid var(--pt-border); }
+.record-header__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-2) var(--pt-space-3); }
+.record-header__meta { margin: 0; font-size: 13px; color: var(--pt-ink-muted); }
+.record-header .sub-pipeline { margin-top: var(--pt-space-1); }
+.sub-pipeline__step--system { background: var(--pt-info-soft); color: var(--pt-info); border: 1px solid var(--pt-info-line); }
+
+/* Two columns: record on the left, actions on the right */
+.record-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--pt-space-4); align-items: start; }
+.record-col { display: flex; flex-direction: column; gap: var(--pt-space-4); min-width: 0; }
+.record-card--accent { border-left: 4px solid var(--pt-accent); }
+.record-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--pt-space-3); margin-bottom: var(--pt-space-3); }
+.record-card__head > .record-label { margin: 0; }
+.record-card__head > a.pt-link { display: inline-flex; align-items: center; gap: var(--pt-space-1); }
+.record-label { margin: 0 0 var(--pt-space-3); }
+.record-subhead { margin: var(--pt-space-4) 0 var(--pt-space-2); padding-top: var(--pt-space-3); border-top: 1px solid var(--pt-border); }
+/* Sections inside one card: consecutive blocks, or any block marked as a rule, get a divider. */
+.record-block + .record-block, .record-rule { margin-top: var(--pt-space-4); padding-top: var(--pt-space-3); border-top: 1px solid var(--pt-border); }
+.record-gap { margin-top: var(--pt-space-3); }
+.record-tight { display: flex; flex-direction: column; align-items: flex-start; gap: var(--pt-space-1); }
+.record-links { padding: 0; list-style: none; }
+.record-summary + .pt-caption { margin-top: 6px; }
+.snapshot-table + .full-app { margin-top: var(--pt-space-3); }
+.record-muted { color: var(--pt-ink-muted); }
+.record-danger { color: var(--pt-danger); }
+.record-text { margin: 0; font-size: 14px; line-height: 1.6; }
+.record-summary { white-space: pre-line; }
+
+/* Key facts and full application answers */
+.snapshot-table { width: 100%; border-collapse: collapse; }
+.snapshot-table td { padding: 6px 0; font-size: 14px; vertical-align: top; overflow-wrap: anywhere; }
+.snapshot-table td:first-child { width: 36%; padding-right: var(--pt-space-3); font-size: 13px; color: var(--pt-ink-muted); }
+.snapshot-table--ruled tr { border-bottom: 1px solid var(--pt-row-border); }
+.snapshot-table--ruled td:first-child { width: 40%; }
+.record-copy { width: 32px; height: 32px; margin-left: var(--pt-space-1); vertical-align: middle; }
+.record-waiver { padding: var(--pt-space-3) var(--pt-space-4); border: 1px solid var(--pt-border); border-radius: var(--pt-radius-md); background: var(--pt-surface-sunken); }
+.record-waiver p { margin: 0 0 var(--pt-space-2); font-size: 13px; }
+
+/* Attachments */
+.record-files { display: flex; flex-direction: column; gap: var(--pt-space-2); margin: 0; padding: 0; list-style: none; }
+.record-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pt-space-2) var(--pt-space-3); padding: var(--pt-space-2) var(--pt-space-3); border: 1px solid var(--pt-border); border-radius: var(--pt-radius-md); background: var(--pt-surface-sunken); }
+.record-file__name { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.record-file__size { margin-left: var(--pt-space-2); font-size: 12px; color: var(--pt-ink-muted); white-space: nowrap; }
+
+/* Message composer: link preview opened by clicking a link in the editor (positioned by script) */
+/* A message is shorter than a template: a smaller editor than the template editor's */
+.record-page .email-body-editor__body { min-height: 96px; }
+.record-link-popover { position: absolute; z-index: 1000; width: 300px; max-width: calc(100vw - 16px); padding: var(--pt-space-3); border: 1px solid var(--pt-border); border-radius: var(--pt-radius-md); background: var(--pt-surface); box-shadow: var(--pt-shadow-menu); }
+.record-link-popover[hidden] { display: none; }
+.record-link-popover__url { display: flex; align-items: center; gap: var(--pt-space-2); margin: 0 0 var(--pt-space-2); font-size: 12px; color: var(--pt-ink-muted); }
+.record-link-popover__url > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--pt-font-mono); color: var(--pt-link); }
+.record-link-popover .pt-btn-group { flex-wrap: nowrap; }
+
+/* Notes */
+.record-note { margin: 0 0 var(--pt-space-3); padding: var(--pt-space-3); border-left: 3px solid var(--pt-accent); border-radius: 0 var(--pt-radius-md) var(--pt-radius-md) 0; background: var(--pt-surface-sunken); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.record-notes { max-height: 160px; margin: 0 0 var(--pt-space-3); padding: var(--pt-space-2) var(--pt-space-3); overflow-y: auto; border: 1px solid var(--pt-border); border-radius: var(--pt-radius-md); background: var(--pt-surface-sunken); color: var(--pt-ink); font: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Sidebar */
+.record-followup__label { display: flex; align-items: center; gap: var(--pt-space-2); }
+.record-followup__date { margin: 0 0 var(--pt-space-2); font-size: 15px; font-weight: 600; }
+.record-inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-2); }
+.record-inline-form .pt-input { flex: 1 1 140px; width: auto; min-width: 0; }
+.record-meta { display: flex; flex-direction: column; gap: var(--pt-space-2); margin: 0; }
+.record-meta dt { font-size: 12px; color: var(--pt-ink-muted); }
+.record-meta dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+
+/* Activity */
+.activity-row { display: flex; align-items: flex-start; gap: var(--pt-space-3); padding: var(--pt-space-2) 0; border-bottom: 1px solid var(--pt-row-border); font-size: 13px; }
+.activity-row:last-child { border-bottom: 0; }
+.activity-time { flex-shrink: 0; min-width: 100px; padding-top: 1px; font-size: 12px; color: var(--pt-ink-muted); white-space: nowrap; }
+.activity-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.activity-extra { display: block; font-size: 12px; color: var(--pt-ink-muted); white-space: pre-wrap; }
+
+.print-only { display: none; }
+
+@media (max-width: 768px) {
+  .record-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .record-copy { width: var(--pt-control-height); height: var(--pt-control-height); }
+  /* The copy button already makes these rows 44px tall; the address link takes the same height. */
+  .snapshot-table a.pt-link, .record-card__head > a.pt-link { display: inline-flex; align-items: center; min-height: var(--pt-control-height); }
+}
+@media print {
+  @page { margin: 0.65in 0.6in; }
+  .no-print, .activity-card { display: none !important; }
+  body { background: var(--pt-surface) !important; }
+  .record-page { padding: 0; max-width: none; margin: 0; }
+  .record-grid { display: block; }
+  .record-page .pt-card { margin-bottom: 14px; border-color: var(--pt-border-control); box-shadow: none; break-inside: auto; }
+  body, .record-page a { color: var(--pt-ink) !important; text-decoration: none; }
+  /* Full application: always expanded (the page script also opens every <details> before printing) */
+  details.full-app > summary { display: none; }
+  .print-only { display: block !important; }
+  .record-print-header { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 2px solid var(--pt-ink); }
+  .record-print-header__school { margin-bottom: 4px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--pt-ink-secondary); }
+  .record-print-header__name { margin: 0 0 4px; font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .record-print-header__meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--pt-ink-secondary); }
+}

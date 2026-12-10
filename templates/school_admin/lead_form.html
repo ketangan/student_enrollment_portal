@@ -1,208 +1,101 @@
 {% extends "school_admin/base.html" %}
-{% load form_extras %}
+{% load form_extras pontora %}
 
 {% block page_title %}{{ form_heading }}{% endblock %}
 
 {% block content %}
-<main class="dash-main">
-  <a class="dash-form-back" href="{{ cancel_url }}">&larr; Back</a>
+<main class="pt-main pt-main--form">
+  <a class="pt-back" href="{{ cancel_url }}">{% pt_icon "arrow-left" "sm" %}Back</a>
+  <div class="pt-page-header"><h1 class="pt-title-1">{{ form_heading }}</h1></div>
 
-  <div class="dash-card" style="padding:24px;max-width:600px;">
-    <h1 style="font-size:18px;font-weight:700;margin:0 0 20px;">{{ form_heading }}</h1>
+  <form method="post" action="{{ form_action }}" class="pt-card">
+    {% csrf_token %}
 
-    <form method="post" action="{{ form_action }}">
-      {% csrf_token %}
+    {% if lead_cfg and lead_cfg.fields %}
+      {# ── YAML-driven lead form fields (matches the public trial/lead form) ── #}
 
-      {% if lead_cfg and lead_cfg.fields %}
-        {# ── YAML-driven lead form fields (matches the public trial/lead form) ── #}
-
-        {# Name field (only shown when name_field_key is not set — the YAML custom field handles it) #}
-        {% if not lead_cfg.name_field_key %}
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-            Name <span style="color:#dc2626;">*</span>
-          </label>
-          <input type="text" name="name"
-                 value="{{ values.name|default:'' }}"
-                 style="width:100%;padding:8px 10px;border:1px solid {% if errors.name %}#dc2626{% else %}var(--dash-border,#e2e8f0){% endif %};
-                        border-radius:6px;font-size:13px;box-sizing:border-box;"
-                 placeholder="Full name">
-          {% if errors.name %}
-          <div style="color:#dc2626;font-size:12px;margin-top:4px;">{{ errors.name }}</div>
-          {% endif %}
-        </div>
-        {% endif %}
-
-        {# Email — always required #}
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-            Email <span style="color:#dc2626;">*</span>
-          </label>
-          <input type="email" name="email"
-                 value="{{ values.email|default:'' }}"
-                 style="width:100%;padding:8px 10px;border:1px solid {% if errors.email %}#dc2626{% else %}var(--dash-border,#e2e8f0){% endif %};
-                        border-radius:6px;font-size:13px;box-sizing:border-box;"
-                 placeholder="email@example.com">
-          {% if errors.email %}
-          <div style="color:#dc2626;font-size:12px;margin-top:4px;">{{ errors.email }}</div>
-          {% endif %}
-        </div>
-
-        {# Phone #}
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-            Phone{% if lead_cfg.phone_required %} <span style="color:#dc2626;">*</span>{% endif %}
-          </label>
-          <input type="text" name="phone"
-                 value="{{ values.phone|default:'' }}"
-                 style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);
-                        border-radius:6px;font-size:13px;box-sizing:border-box;"
-                 placeholder="Optional">
-        </div>
-
-        {# YAML custom fields (student_name, student_age, instrument, etc.) #}
-        {% for field in lead_cfg.fields %}
-        <div style="margin-bottom:16px;">
-          {% if field.type == "checkbox" %}
-            <div style="display:flex;align-items:flex-start;gap:10px;">
-              <input type="checkbox"
-                     id="id_{{ field.key }}"
-                     name="{{ field.key }}"
-                     value="true"
-                     style="margin-top:3px;flex-shrink:0;width:16px;height:16px;"
-                     {% if values|get_item:field.key == "true" %}checked{% endif %}>
-              <label for="id_{{ field.key }}"
-                     style="font-size:13px;font-weight:400;color:var(--dash-text);cursor:pointer;">
-                {{ field.label }}{% if field.required %} <span style="color:#dc2626;">*</span>{% endif %}
-              </label>
-            </div>
-          {% elif field.type == "select" %}
-            <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-              {{ field.label }}{% if field.required %} <span style="color:#dc2626;">*</span>{% endif %}
-            </label>
-            <select name="{{ field.key }}"
-                    style="width:100%;padding:8px 10px;border:1px solid {% if errors|get_item:field.key %}#dc2626{% else %}var(--dash-border,#e2e8f0){% endif %};
-                           border-radius:6px;font-size:13px;background:#fff;color:var(--dash-text);box-sizing:border-box;">
-              <option value="">— Select —</option>
-              {% for opt in field.options %}
-              <option value="{{ opt.value }}"
-                      {% if values|get_item:field.key == opt.value %}selected{% endif %}>
-                {{ opt.label }}
-              </option>
-              {% endfor %}
-            </select>
-          {% elif field.type == "textarea" %}
-            <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-              {{ field.label }}{% if field.required %} <span style="color:#dc2626;">*</span>{% endif %}
-            </label>
-            <textarea name="{{ field.key }}" rows="3"
-                      style="width:100%;padding:8px 10px;border:1px solid {% if errors|get_item:field.key %}#dc2626{% else %}var(--dash-border,#e2e8f0){% endif %};
-                             border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;box-sizing:border-box;"
-                      placeholder="{{ field.placeholder|default:'' }}">{{ values|get_item:field.key|default:'' }}</textarea>
-          {% else %}
-            <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-              {{ field.label }}{% if field.required %} <span style="color:#dc2626;">*</span>{% endif %}
-            </label>
-            <input type="text" name="{{ field.key }}"
-                   value="{{ values|get_item:field.key|default:'' }}"
-                   style="width:100%;padding:8px 10px;border:1px solid {% if errors|get_item:field.key %}#dc2626{% else %}var(--dash-border,#e2e8f0){% endif %};
-                          border-radius:6px;font-size:13px;box-sizing:border-box;"
-                   placeholder="{{ field.placeholder|default:'' }}">
-          {% endif %}
-          {% if errors|get_item:field.key %}
-          <div style="color:#dc2626;font-size:12px;margin-top:4px;">{{ errors|get_item:field.key }}</div>
-          {% endif %}
-        </div>
-        {% endfor %}
-
-      {% else %}
-        {# ── Fallback: generic fields for schools without a YAML leads config ── #}
-
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-            Name <span style="color:#dc2626;">*</span>
-          </label>
-          <input type="text" name="name"
-                 value="{{ values.name|default:'' }}"
-                 style="width:100%;padding:8px 10px;border:1px solid {% if errors.name %}#dc2626{% else %}var(--dash-border,#e2e8f0){% endif %};
-                        border-radius:6px;font-size:13px;box-sizing:border-box;"
-                 placeholder="Full name">
-          {% if errors.name %}
-          <div style="color:#dc2626;font-size:12px;margin-top:4px;">{{ errors.name }}</div>
-          {% endif %}
-        </div>
-
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-            Email <span style="color:#dc2626;">*</span>
-          </label>
-          <input type="email" name="email"
-                 value="{{ values.email|default:'' }}"
-                 style="width:100%;padding:8px 10px;border:1px solid {% if errors.email %}#dc2626{% else %}var(--dash-border,#e2e8f0){% endif %};
-                        border-radius:6px;font-size:13px;box-sizing:border-box;"
-                 placeholder="email@example.com">
-          {% if errors.email %}
-          <div style="color:#dc2626;font-size:12px;margin-top:4px;">{{ errors.email }}</div>
-          {% endif %}
-        </div>
-
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-            Phone
-          </label>
-          <input type="text" name="phone"
-                 value="{{ values.phone|default:'' }}"
-                 style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);
-                        border-radius:6px;font-size:13px;box-sizing:border-box;"
-                 placeholder="Optional">
-        </div>
-
-        {% if program_options %}
-        <div style="margin-bottom:16px;">
-          <label for="lead-interest" style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-            Program Interest
-          </label>
-          <select name="interested_in_value" id="lead-interest"
-                  style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);
-                         border-radius:6px;font-size:13px;background:#fff;color:var(--dash-text);
-                         box-sizing:border-box;">
-            <option value="">— Select program —</option>
-            {% for opt in program_options %}
-            <option value="{{ opt.value }}"
-                    {% if values.interested_in_value == opt.value %}selected{% endif %}>
-              {{ opt.label }}
-            </option>
-            {% endfor %}
-          </select>
-        </div>
-        {% endif %}
-
+      {# Name field (only shown when name_field_key is not set — the YAML custom field handles it) #}
+      {% if not lead_cfg.name_field_key %}
+      {% include "ui/forms/input.html" with id="lead-name" name="name" label="Name" value=values.name required=True error=errors.name placeholder="Full name" only %}
       {% endif %}
 
-      {# Notes — admin-only field always shown #}
-      <div style="margin-bottom:20px;">
-        <label for="lead-notes" style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:6px;">
-          Notes
-        </label>
-        <textarea name="notes" id="lead-notes" rows="4"
-                  style="width:100%;padding:8px 10px;border:1px solid var(--dash-border,#e2e8f0);
-                         border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;
-                         box-sizing:border-box;">{{ values.notes|default:'' }}</textarea>
-      </div>
+      {# Email — always required #}
+      {% include "ui/forms/input.html" with id="lead-email" name="email" type="email" label="Email" value=values.email required=True error=errors.email placeholder="email@example.com" only %}
 
-      <div style="display:flex;gap:12px;align-items:center;">
-        <button type="submit"
-                class="dash-action-btn dash-action-btn--primary"
-                style="font-size:13px;">
-          Save Lead
-        </button>
-        <a href="{{ cancel_url }}"
-           class="dash-action-btn dash-action-btn--secondary">
-          Cancel
-        </a>
-      </div>
-    </form>
-  </div>
+      {# Phone #}
+      {% include "ui/forms/input.html" with id="lead-phone" name="phone" label="Phone" value=values.phone required=lead_cfg.phone_required placeholder="Optional" only %}
 
+      {# YAML custom fields (student_name, student_age, instrument, etc.) #}
+      {% for field in lead_cfg.fields %}
+      {% with error=errors|get_item:field.key field_id="id_"|add:field.key %}
+      <div class="pt-field">
+        {% if field.type == "checkbox" %}
+          <label class="pt-check">
+            <input type="checkbox" id="{{ field_id }}" name="{{ field.key }}" value="true"
+                   {% if values|get_item:field.key == "true" %}checked{% endif %}
+                   {% if field.required %}aria-required="true"{% endif %}
+                   {% if error %}aria-invalid="true" aria-describedby="{{ field_id }}_error"{% endif %}>
+            <span>{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</span>
+          </label>
+        {% elif field.type == "select" %}
+          <label class="pt-label" for="{{ field_id }}">{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</label>
+          <select class="pt-select" id="{{ field_id }}" name="{{ field.key }}"
+                  {% if field.required %}aria-required="true"{% endif %}
+                  {% if error %}aria-invalid="true" aria-describedby="{{ field_id }}_error"{% endif %}>
+            <option value="">— Select —</option>
+            {% for opt in field.options %}
+            <option value="{{ opt.value }}" {% if values|get_item:field.key == opt.value %}selected{% endif %}>{{ opt.label }}</option>
+            {% endfor %}
+          </select>
+        {% elif field.type == "textarea" %}
+          <label class="pt-label" for="{{ field_id }}">{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</label>
+          <textarea class="pt-textarea" id="{{ field_id }}" name="{{ field.key }}" rows="3"
+                    placeholder="{{ field.placeholder|default:'' }}"
+                    {% if field.required %}aria-required="true"{% endif %}
+                    {% if error %}aria-invalid="true" aria-describedby="{{ field_id }}_error"{% endif %}>{{ values|get_item:field.key|default:'' }}</textarea>
+        {% else %}
+          <label class="pt-label" for="{{ field_id }}">{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</label>
+          <input class="pt-input" type="text" id="{{ field_id }}" name="{{ field.key }}"
+                 value="{{ values|get_item:field.key|default:'' }}"
+                 placeholder="{{ field.placeholder|default:'' }}"
+                 {% if field.required %}aria-required="true"{% endif %}
+                 {% if error %}aria-invalid="true" aria-describedby="{{ field_id }}_error"{% endif %}>
+        {% endif %}
+        {% if error %}<p class="pt-error" id="{{ field_id }}_error">{% pt_icon "circle-alert" size="sm" %}{{ error }}</p>{% endif %}
+      </div>
+      {% endwith %}
+      {% endfor %}
+
+    {% else %}
+      {# ── Fallback: generic fields for schools without a YAML leads config ── #}
+      {% include "ui/forms/input.html" with id="lead-name" name="name" label="Name" value=values.name required=True error=errors.name placeholder="Full name" only %}
+      {% include "ui/forms/input.html" with id="lead-email" name="email" type="email" label="Email" value=values.email required=True error=errors.email placeholder="email@example.com" only %}
+      {% include "ui/forms/input.html" with id="lead-phone" name="phone" label="Phone" value=values.phone placeholder="Optional" only %}
+
+      {% if program_options %}
+      <div class="pt-field">
+        <label class="pt-label" for="lead-interest">Program Interest</label>
+        <select class="pt-select" name="interested_in_value" id="lead-interest">
+          <option value="">— Select program —</option>
+          {% for opt in program_options %}
+          <option value="{{ opt.value }}" {% if values.interested_in_value == opt.value %}selected{% endif %}>{{ opt.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+    {% endif %}
+
+    {# Notes — admin-only field always shown #}
+    <div class="pt-field">
+      <label class="pt-label" for="lead-notes">Notes</label>
+      <textarea class="pt-textarea" name="notes" id="lead-notes" rows="4">{{ values.notes|default:'' }}</textarea>
+    </div>
+
+    <div class="pt-form-actions">
+      <a href="{{ cancel_url }}" class="pt-btn pt-btn--secondary">Cancel</a>
+      <button type="submit" class="pt-btn pt-btn--primary">Save Lead</button>
+    </div>
+  </form>
 </main>
 {% endblock %}

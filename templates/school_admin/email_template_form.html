@@ -1,180 +1,136 @@
 {% extends "school_admin/base.html" %}
-{% load static %}
+{% load static pontora %}
 {% block page_title %}{{ form_heading }} — Settings{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'admin/email-template-editor.css' %}">{% endblock %}
 
 {% block content %}
-<main class="dash-main">
+<main class="pt-main">
+  <a href="{{ back_url }}" class="pt-back">{% pt_icon "arrow-left" "sm" %}Settings</a>
+  <div class="pt-page-header"><h1 class="pt-title-1">{{ form_heading }}</h1></div>
 
-  <div style="margin-bottom:20px;">
-    <a href="{{ back_url }}" class="dash-form-back">← Settings</a>
-    <h1 style="font-size:18px;font-weight:700;margin:8px 0 0;">{{ form_heading }}</h1>
-  </div>
-
-  <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
-
-    <!-- Form -->
-    <div class="dash-card" style="flex:1 1 340px;min-width:0;max-width:100%;box-sizing:border-box;padding:24px;">
-      <form method="post" action="{{ form_action }}" id="tmpl-form">
+  <div class="pt-columns pt-columns--aside">
+    <div class="pt-stack">
+      <form method="post" action="{{ form_action }}" id="tmpl-form" class="pt-card">
         {% csrf_token %}
 
-        <!-- Name -->
-        <div style="margin-bottom:18px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-                 for="id_name">Template Name <span style="color:var(--pt-danger);">*</span></label>
-          <input type="text" id="id_name" name="name" value="{{ values.name }}"
-                 placeholder="e.g. Trial Follow-up, Waitlist Notice"
-                 style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.name %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
-                 autofocus>
-          {% if errors.name %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.name }}</div>{% endif %}
+        <div class="pt-field">
+          <label class="pt-label" for="id_name">Template Name<span class="pt-req" aria-hidden="true">*</span></label>
+          <input class="pt-input" type="text" id="id_name" name="name" value="{{ values.name }}"
+                 placeholder="e.g. Trial Follow-up, Waitlist Notice" aria-required="true" autofocus
+                 {% if errors.name %}aria-invalid="true" aria-describedby="id_name_error"{% endif %}>
+          {% if errors.name %}<p class="pt-error" id="id_name_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.name }}</p>{% endif %}
         </div>
 
-        <!-- Subject -->
-        <div style="margin-bottom:18px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-                 for="id_subject">Subject Line <span style="color:var(--pt-danger);">*</span></label>
-          <input type="text" id="id_subject" name="subject" value="{{ values.subject }}"
-                 placeholder="e.g. Following up on your trial lesson"
-                 style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.subject %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;">
-          {% if errors.subject %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.subject }}</div>{% endif %}
+        <div class="pt-field">
+          <label class="pt-label" for="id_subject">Subject Line<span class="pt-req" aria-hidden="true">*</span></label>
+          <input class="pt-input" type="text" id="id_subject" name="subject" value="{{ values.subject }}"
+                 placeholder="e.g. Following up on your trial lesson" aria-required="true"
+                 {% if errors.subject %}aria-invalid="true" aria-describedby="id_subject_error"{% endif %}>
+          {% if errors.subject %}<p class="pt-error" id="id_subject_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.subject }}</p>{% endif %}
         </div>
 
-        <!-- Body editor -->
-        <div style="margin-bottom:18px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">
-            Body <span style="color:var(--pt-danger);">*</span>
-          </label>
-
-          <!-- Toolbar -->
-          <div style="border:1px solid {% if errors.body %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;overflow:hidden;">
-            <div style="display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--dash-border);background:var(--dash-bg);align-items:center;flex-wrap:wrap;position:relative;">
-              <button type="button" title="Bold" onclick="document.execCommand('bold')"
-                      style="width:28px;height:28px;border:1px solid var(--dash-border);border-radius:4px;background:#fff;cursor:pointer;font-weight:700;font-size:13px;color:var(--dash-text);">B</button>
-              <button type="button" title="Italic" onclick="document.execCommand('italic')"
-                      style="width:28px;height:28px;border:1px solid var(--dash-border);border-radius:4px;background:#fff;cursor:pointer;font-style:italic;font-size:13px;color:var(--dash-text);">I</button>
-              <button type="button" title="Underline" onclick="document.execCommand('underline')"
-                      style="width:28px;height:28px;border:1px solid var(--dash-border);border-radius:4px;background:#fff;cursor:pointer;text-decoration:underline;font-size:13px;color:var(--dash-text);">U</button>
-              <div style="width:1px;height:18px;background:var(--dash-border);margin:0 4px;"></div>
-              <button type="button" id="link-btn" title="Insert link" onclick="openLinkPopover()"
-                      style="height:28px;padding:0 10px;border:1px solid var(--dash-border);border-radius:4px;background:#fff;cursor:pointer;font-size:12px;color:var(--dash-text);white-space:nowrap;">🔗 Link</button>
-              <!-- Link popover -->
-              <div id="link-popover" style="display:none;position:absolute;top:42px;left:0;z-index:100;background:#fff;border:1px solid var(--dash-border);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:12px 14px;width:320px;max-width:100%;box-sizing:border-box;">
-                <div style="font-size:11px;font-weight:600;color:var(--dash-muted);margin-bottom:6px;">Insert link</div>
-                <input id="link-url-input" type="url" placeholder="https://example.com"
-                       style="width:100%;box-sizing:border-box;padding:6px 8px;font-size:13px;border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);color:var(--dash-text);margin-bottom:8px;"
-                       onkeydown="if(event.key==='Enter'){event.preventDefault();applyLink();} if(event.key==='Escape'){closeLinkPopover();}">
-                <div style="display:flex;gap:6px;">
-                  <button type="button" onclick="applyLink()"
-                          style="flex:1;padding:5px 0;font-size:12px;background:var(--dash-primary,#4f46e5);color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:600;">Apply</button>
-                  <button type="button" id="link-remove-btn" onclick="removeLink()" style="display:none;
-                          padding:5px 10px;font-size:12px;background:#fff;color:#dc2626;border:1px solid #dc2626;border-radius:4px;cursor:pointer;">Remove</button>
-                  <button type="button" onclick="closeLinkPopover()"
-                          style="padding:5px 10px;font-size:12px;background:#fff;color:var(--dash-muted);border:1px solid var(--dash-border);border-radius:4px;cursor:pointer;">Cancel</button>
+        <div class="pt-field">
+          <span class="pt-label" id="body-label">Body<span class="pt-req" aria-hidden="true">*</span></span>
+          <div class="email-body-editor">
+            <div class="email-body-editor__toolbar" role="toolbar" aria-label="Formatting">
+              <button type="button" class="pt-icon-btn" aria-label="Bold" title="Bold" onclick="document.execCommand('bold')"><b aria-hidden="true">B</b></button>
+              <button type="button" class="pt-icon-btn" aria-label="Italic" title="Italic" onclick="document.execCommand('italic')"><i aria-hidden="true">I</i></button>
+              <button type="button" class="pt-icon-btn" aria-label="Underline" title="Underline" onclick="document.execCommand('underline')"><u aria-hidden="true">U</u></button>
+              <span class="email-body-editor__sep" aria-hidden="true"></span>
+              <button type="button" id="link-btn" class="pt-icon-btn email-body-editor__link" title="Insert link" onclick="openLinkPopover()" aria-controls="link-popover" aria-expanded="false"><span aria-hidden="true">🔗</span> Link</button>
+              <div id="link-popover" class="email-body-editor__popover" hidden>
+                <div class="pt-field">
+                  <label class="pt-label" for="link-url-input">Insert link</label>
+                  <input class="pt-input" id="link-url-input" type="text" inputmode="url" autocomplete="url" placeholder="https://example.com"
+                         onkeydown="if(event.key==='Enter'){event.preventDefault();applyLink();} if(event.key==='Escape'){closeLinkPopover();}">
+                </div>
+                <div class="pt-btn-group">
+                  <button type="button" class="pt-btn pt-btn--primary pt-btn--sm" onclick="applyLink()">Apply</button>
+                  <button type="button" id="link-remove-btn" class="pt-btn pt-btn--danger-secondary pt-btn--sm" onclick="removeLink()" hidden>Remove</button>
+                  <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="closeLinkPopover()">Cancel</button>
                 </div>
               </div>
             </div>
-            <div id="body-editor"
-                 contenteditable="true"
-                 style="min-height:180px;padding:12px;font-size:14px;line-height:1.6;color:var(--dash-text);outline:none;background:var(--dash-bg);">{{ values.body|safe }}</div>
+            <div id="body-editor" class="email-body-editor__body" contenteditable="true" role="textbox" aria-multiline="true"
+                 aria-labelledby="body-label" aria-required="true"
+                 {% if errors.body %}aria-invalid="true" aria-describedby="body-help body-error"{% else %}aria-describedby="body-help"{% endif %}>{{ values.body|safe }}</div>
           </div>
           <input type="hidden" name="body" id="body-input">
-          {% if errors.body %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.body }}</div>{% endif %}
-          <div style="font-size:11px;color:var(--dash-muted);margin-top:6px;">
-            Use <code style="background:var(--dash-bg);padding:1px 4px;border-radius:3px;border:1px solid var(--dash-border);">&#123;&#123;token&#125;&#125;</code> for dynamic values. Click a token on the right to insert it.
-          </div>
+          {% if errors.body %}<p class="pt-error" id="body-error">{% pt_icon "circle-alert" size="sm" %}{{ errors.body }}</p>{% endif %}
+          <p class="pt-help" id="body-help">Use <code class="pt-mono">&#123;&#123;token&#125;&#125;</code> for dynamic values. Click a token on the right to insert it.</p>
         </div>
 
-        <!-- Buttons -->
-        <div style="display:flex;gap:10px;">
-          <button type="submit" id="tmpl-submit" class="dash-action-btn dash-action-btn--primary" style="font-size:13px;padding:8px 20px;">
-            {% if is_edit %}Save Changes{% else %}Save Template{% endif %}
-          </button>
-          <a href="{{ back_url }}" class="dash-action-btn dash-action-btn--secondary" style="font-size:13px;padding:8px 20px;">Cancel</a>
+        <div class="pt-form-actions">
+          <a href="{{ back_url }}" class="pt-btn pt-btn--secondary">Cancel</a>
+          <button type="submit" id="tmpl-submit" class="pt-btn pt-btn--primary">{% if is_edit %}Save Changes{% else %}Save Template{% endif %}</button>
         </div>
       </form>
 
       {% if is_edit %}
-      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--dash-border);">
-        <div style="font-size:11px;font-weight:700;color:#b91c1c;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Danger Zone</div>
+      <section class="pt-card pt-col" aria-labelledby="template-danger-heading">
+        <h2 class="pt-title-3" id="template-danger-heading">Danger Zone</h2>
         <form method="post" action="{{ delete_url }}"
               onsubmit="return confirm('Delete template \'{{ template.name }}\'? This cannot be undone.');">
           {% csrf_token %}
-          <button type="submit" class="dash-action-btn dash-action-btn--danger" style="font-size:13px;padding:8px 16px;">
-            Delete Template
-          </button>
+          <button type="submit" class="pt-btn pt-btn--danger">Delete Template</button>
         </form>
-      </div>
+      </section>
       {% endif %}
     </div>
 
-    <!-- Token reference panel -->
-    <div class="dash-card" style="width:256px;max-width:100%;box-sizing:border-box;flex-shrink:0;padding:18px;">
-
-      <!-- Built-in tokens -->
+    <aside class="pt-card pt-col" aria-label="Tokens">
       {% include 'school_admin/includes/email_tokens.html' %}
 
-      <!-- Custom tokens -->
-      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--dash-border);">
-        <div style="font-size:11px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Custom Tokens</div>
-
+      <div>
+        <h3 class="email-token-reference__title">Custom Tokens</h3>
         {% for ct in custom_tokens %}
-        <div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;">
-          <button type="button"
-                  data-token="{{ ct.key }}"
-                  style="font-family:monospace;font-size:11px;padding:4px 8px;border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);color:var(--dash-primary,#4f46e5);cursor:pointer;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
-                  title="{{ ct.label }}">
-            &#123;&#123;{{ ct.key }}&#125;&#125;
-          </button>
-          <form method="post" action="{% url 'school_custom_token_delete' school_slug ct.pk %}" style="margin:0;"
-                onsubmit="return confirm('Remove {{ ct.key }}?');">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.path }}">
-            <button type="submit"
-                    title="Remove {{ ct.key }}"
-                    style="width:20px;height:20px;border:none;background:none;cursor:pointer;color:var(--dash-muted);font-size:14px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;">
-              &times;
+        <div class="email-token">
+          <div class="email-custom-token">
+            <button type="button" class="email-token__button" data-token="{{ ct.key }}" title="{{ ct.label }}">
+              &#123;&#123;{{ ct.key }}&#125;&#125;
             </button>
-          </form>
+            <form method="post" action="{% url 'school_custom_token_delete' school_slug ct.pk %}"
+                  onsubmit="return confirm('Remove {{ ct.key }}?');">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="pt-icon-btn pt-icon-btn--danger" title="Remove {{ ct.key }}" aria-label="Remove {{ ct.key }}">{% pt_icon "x" "sm" %}</button>
+            </form>
+          </div>
+          <div class="email-token__label">{{ ct.label }}</div>
         </div>
-        <div style="font-size:11px;color:var(--dash-muted);margin:-2px 0 6px 2px;">{{ ct.label }}</div>
         {% empty %}
-        <p style="font-size:11px;color:var(--dash-muted);margin:0 0 8px;">No custom tokens yet.</p>
+        <p class="pt-caption">No custom tokens yet.</p>
         {% endfor %}
 
-        <!-- Add token toggle -->
-        <button type="button" id="ct-add-btn"
-                onclick="document.getElementById('ct-add-panel').style.display='block';this.style.display='none';"
-                style="font-size:11px;color:var(--dash-primary,#4f46e5);background:none;border:none;cursor:pointer;padding:0;margin-top:2px;">
+        <button type="button" id="ct-add-btn" class="pt-btn pt-btn--tertiary pt-btn--sm"
+                onclick="document.getElementById('ct-add-panel').hidden = false; this.hidden = true; document.getElementById('ct-key-field').focus();">
           + Add token
         </button>
 
-        <div id="ct-add-panel" style="display:none;margin-top:8px;">
+        <div id="ct-add-panel" hidden>
           <form method="post" action="{% url 'school_custom_token_create' school_slug %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.path }}">
-            <input type="text" name="key" placeholder="key (e.g. teacher)" maxlength="50"
-                   style="width:100%;padding:5px 8px;font-size:11px;font-family:monospace;border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;margin-bottom:5px;"
-                   id="ct-key-field">
-            <input type="text" name="label" placeholder="label (e.g. Teacher name)" maxlength="120"
-                   style="width:100%;padding:5px 8px;font-size:11px;border:1px solid var(--dash-border);border-radius:4px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;margin-bottom:6px;">
-            <div style="display:flex;gap:5px;">
-              <button type="submit"
-                      style="font-size:11px;padding:4px 10px;background:var(--dash-primary,#4f46e5);color:#fff;border:none;border-radius:4px;cursor:pointer;">
-                Add
-              </button>
-              <button type="button"
-                      onclick="document.getElementById('ct-add-panel').style.display='none';document.getElementById('ct-add-btn').style.display='';"
-                      style="font-size:11px;padding:4px 8px;background:none;border:1px solid var(--dash-border);border-radius:4px;cursor:pointer;color:var(--dash-muted);">
+            <div class="pt-field">
+              <label class="pt-label" for="ct-key-field">Key</label>
+              <input class="pt-input" type="text" name="key" placeholder="key (e.g. teacher)" maxlength="50" id="ct-key-field">
+            </div>
+            <div class="pt-field">
+              <label class="pt-label" for="ct-label-field">Label</label>
+              <input class="pt-input" type="text" name="label" placeholder="label (e.g. Teacher name)" maxlength="120" id="ct-label-field">
+            </div>
+            <div class="pt-btn-group">
+              <button type="submit" class="pt-btn pt-btn--primary pt-btn--sm">Add</button>
+              <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm"
+                      onclick="document.getElementById('ct-add-panel').hidden = true; var add = document.getElementById('ct-add-btn'); add.hidden = false; add.focus();">
                 Cancel
               </button>
             </div>
           </form>
         </div>
       </div>
-
-    </div>
-
+    </aside>
   </div>
-
 </main>
 
 <script src="{% static 'admin/email-template-tokens.js' %}?v=20261031"></script>
@@ -197,16 +153,17 @@ function openLinkPopover() {
   var input = document.getElementById('link-url-input');
   var removeBtn = document.getElementById('link-remove-btn');
   input.value = existingLink ? existingLink.href : 'https://';
-  removeBtn.style.display = existingLink ? '' : 'none';
+  removeBtn.hidden = !existingLink;
 
-  var popover = document.getElementById('link-popover');
-  popover.style.display = '';
+  document.getElementById('link-popover').hidden = false;
+  document.getElementById('link-btn').setAttribute('aria-expanded', 'true');
   input.focus();
   input.select();
 }
 
 function closeLinkPopover() {
-  document.getElementById('link-popover').style.display = 'none';
+  document.getElementById('link-popover').hidden = true;
+  document.getElementById('link-btn').setAttribute('aria-expanded', 'false');
   _savedRange = null;
 }
 
@@ -270,7 +227,7 @@ function _getParentAnchor(node) {
 document.addEventListener('mousedown', function(e) {
   var popover = document.getElementById('link-popover');
   var btn = document.getElementById('link-btn');
-  if (popover.style.display !== 'none' && !popover.contains(e.target) && e.target !== btn) {
+  if (!popover.hidden && !popover.contains(e.target) && !btn.contains(e.target)) {
     closeLinkPopover();
   }
 });

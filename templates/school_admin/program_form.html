@@ -1,220 +1,161 @@
 {% extends "school_admin/base.html" %}
+{% load pontora %}
 {% block page_title %}{{ form_heading }} — Settings{% endblock %}
 
 {% block content %}
-<main class="dash-main">
+<main class="pt-main pt-main--form">
+  <a class="pt-back" href="{{ back_url }}">{% pt_icon "arrow-left" "sm" %}{% if scheduling_entry.simplified %}Programs{% else %}Settings{% endif %}</a>
+  <div class="pt-page-header"><h1 class="pt-title-1">{{ form_heading }}</h1></div>
 
-  <div style="margin-bottom:20px;">
-    <a class="back-link" href="{{ back_url }}" style="font-size:13px;color:var(--pt-ink-secondary);text-decoration:none;">&larr; {% if scheduling_entry.simplified %}Programs{% else %}Settings{% endif %}</a>
-    <h1 style="font-size:18px;font-weight:700;margin:8px 0 0;">{{ form_heading }}</h1>
-  </div>
-
-  <div class="dash-card" style="max-width:520px;padding:24px;">
-    <form method="post" action="{{ form_action }}">
+  <div class="pt-stack">
+    <form method="post" action="{{ form_action }}" class="pt-card">
       {% csrf_token %}
 
-      <!-- Name -->
-      <div style="margin-bottom:18px;">
-        <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_name">Program Name <span style="color:var(--pt-danger);">*</span></label>
-        <input type="text"
-               id="id_name"
-               name="name"
-               value="{{ values.name }}"
-               style="width:100%;padding:8px 12px;font-size:14px;border:1px solid {% if errors.name %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);box-sizing:border-box;"
-               placeholder="e.g. Ballet Beginner"
-               autofocus>
-        {% if errors.name %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.name }}</div>{% endif %}
+      <div class="pt-field">
+        <label class="pt-label" for="id_name">Program Name<span class="pt-req" aria-hidden="true">*</span></label>
+        <input class="pt-input" type="text" id="id_name" name="name" value="{{ values.name }}"
+               placeholder="e.g. Ballet Beginner" aria-required="true" autofocus
+               {% if errors.name and is_edit %}aria-invalid="true" aria-describedby="id_name_error id_name_helptext"{% elif errors.name %}aria-invalid="true" aria-describedby="id_name_error"{% elif is_edit %}aria-describedby="id_name_helptext"{% endif %}>
+        {% if errors.name %}<p class="pt-error" id="id_name_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.name }}</p>{% endif %}
         {% if is_edit %}
-        <div style="font-size:11px;color:var(--dash-muted);margin-top:4px;">Internal code: <span style="font-family:monospace;">{{ program_code }}</span></div>
+        <p class="pt-help" id="id_name_helptext">Internal code: <span class="pt-mono">{{ program_code }}</span></p>
         {% endif %}
       </div>
 
-      <!-- Capacity -->
       {% if school.unified_program_catalog %}
-      <label style="display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:18px;">
-        <input type="checkbox" name="public_forms_enabled" value="1" {% if values.public_forms_enabled %}checked{% endif %}>
-        Show on inquiry and enrollment forms
-      </label>
+      <div class="pt-field">
+        <label class="pt-check">
+          <input type="checkbox" name="public_forms_enabled" value="1" {% if values.public_forms_enabled %}checked{% endif %}>
+          <span>Show on inquiry and enrollment forms</span>
+        </label>
+      </div>
       {% endif %}
-      <div style="margin-bottom:18px;">
-        <label style="display:block;font-size:12px;font-weight:600;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"
-               for="id_capacity">Capacity</label>
-        <input type="number"
-               id="id_capacity"
-               name="capacity"
-               value="{{ values.capacity }}"
-               style="width:160px;padding:8px 12px;font-size:14px;border:1px solid {% if errors.capacity %}#ef4444{% else %}var(--dash-border){% endif %};border-radius:6px;background:var(--dash-bg);color:var(--dash-text);"
-               min="1"
-               placeholder="Unlimited">
-        <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Leave blank for unlimited enrollment.</div>
-        {% if errors.capacity %}<div style="color:var(--pt-danger);font-size:12px;margin-top:4px;">{{ errors.capacity }}</div>{% endif %}
+
+      <div class="pt-field">
+        <label class="pt-label" for="id_capacity">Capacity</label>
+        <input class="pt-input" type="number" id="id_capacity" name="capacity" value="{{ values.capacity }}" min="1" placeholder="Unlimited"
+               {% if errors.capacity %}aria-invalid="true" aria-describedby="id_capacity_helptext id_capacity_error"{% else %}aria-describedby="id_capacity_helptext"{% endif %}>
+        <p class="pt-help" id="id_capacity_helptext">Leave blank for unlimited enrollment.</p>
+        {% if errors.capacity %}<p class="pt-error" id="id_capacity_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.capacity }}</p>{% endif %}
       </div>
 
-      <!-- Auto-Enroll -->
-      <div style="margin-bottom:20px;padding:14px 16px;background:var(--dash-bg);border-radius:8px;border:1px solid var(--dash-border);">
-        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
-          <input type="checkbox"
-                 id="id_auto_enroll"
-                 name="auto_enroll"
-                 value="1"
-                 style="margin-top:3px;flex-shrink:0;"
-                 {% if values.auto_enroll %}checked{% endif %}
-                 onchange="document.getElementById('waitlist-row').style.display=this.checked?'block':'none';">
-          <div>
-            <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Auto-enroll on submit</div>
-            <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
-              Submissions are automatically marked <strong>Enrolled</strong>. When at capacity with waitlist enabled, they're marked <strong>Waitlisted</strong> instead.
-            </div>
-          </div>
+      <div class="pt-field">
+        <label class="pt-check">
+          <input type="checkbox" id="id_auto_enroll" name="auto_enroll" value="1" {% if values.auto_enroll %}checked{% endif %}
+                 onchange="document.getElementById('waitlist-row').hidden = !this.checked;">
+          <span>Auto-enroll on submit<small>Submissions are automatically marked <strong>Enrolled</strong>. When at capacity with waitlist enabled, they're marked <strong>Waitlisted</strong> instead.</small></span>
         </label>
-
-        <div id="waitlist-row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--dash-border);{% if not values.auto_enroll %}display:none;{% endif %}">
-          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
-            <input type="checkbox"
-                   id="id_waitlist_enabled"
-                   name="waitlist_enabled"
-                   value="1"
-                   style="margin-top:3px;flex-shrink:0;"
-                   {% if values.waitlist_enabled %}checked{% endif %}>
-            <div>
-              <div style="font-size:13px;font-weight:600;color:var(--dash-text);">Enable waitlist when at capacity</div>
-              <div style="font-size:12px;color:var(--pt-ink-secondary);margin-top:2px;">
-                Requires a capacity limit. Submissions beyond capacity are set to <strong>Waitlisted</strong>.
-              </div>
-            </div>
+        <div id="waitlist-row" {% if not values.auto_enroll %}hidden{% endif %}>
+          <label class="pt-check">
+            <input type="checkbox" id="id_waitlist_enabled" name="waitlist_enabled" value="1" {% if values.waitlist_enabled %}checked{% endif %}>
+            <span>Enable waitlist when at capacity<small>Requires a capacity limit. Submissions beyond capacity are set to <strong>Waitlisted</strong>.</small></span>
           </label>
         </div>
       </div>
 
-      <!-- Buttons -->
-      <div style="display:flex;gap:10px;">
-        <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:13px;padding:8px 20px;cursor:pointer;border:none;">
-          {% if is_edit %}Save Changes{% else %}Add Program{% endif %}
-        </button>
-        <a href="{{ back_url }}" class="dash-action-btn dash-action-btn--secondary" style="font-size:13px;padding:8px 20px;">Cancel</a>
+      <div class="pt-form-actions">
+        <a href="{{ back_url }}" class="pt-btn pt-btn--secondary">Cancel</a>
+        <button type="submit" class="pt-btn pt-btn--primary">{% if is_edit %}Save Changes{% else %}Add Program{% endif %}</button>
       </div>
     </form>
 
     {% if is_edit %}
-    <!-- Program Status -->
-    <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--dash-border);">
-      <div style="font-size:11px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;">Program Status</div>
-
+    <section class="pt-card pt-col" aria-labelledby="program-status-heading">
+      <h2 class="pt-title-3" id="program-status-heading">Program Status</h2>
       {% if is_active %}
-      <div style="padding:12px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;color:#92400e;">Currently Active</div>
-        {% if enrolled_count > 0 %}
-        <div style="font-size:12px;color:#92400e;margin-top:4px;">
-          <strong>{{ enrolled_count }} student{{ enrolled_count|pluralize }} enrolled.</strong>
-          Deactivating removes this program from the form but does not change existing enrollment statuses.
+      <div class="pt-alert pt-alert--warning">
+        {% pt_icon "triangle-alert" %}
+        <div>
+          <p class="pt-alert__title">Currently Active</p>
+          {% if enrolled_count > 0 %}
+          <p><strong>{{ enrolled_count }} student{{ enrolled_count|pluralize }} enrolled.</strong>
+            Deactivating removes this program from the form but does not change existing enrollment statuses.</p>
+          {% else %}
+          <p>Deactivating hides this program from new applicants.</p>
+          {% endif %}
         </div>
-        {% else %}
-        <div style="font-size:12px;color:var(--dash-muted);margin-top:4px;">Deactivating hides this program from new applicants.</div>
-        {% endif %}
       </div>
       <form method="post" action="{{ deactivate_url }}">
         {% csrf_token %}
-        <button type="submit" class="dash-action-btn dash-action-btn--danger" style="font-size:13px;padding:8px 16px;"
+        <button type="submit" class="pt-btn pt-btn--danger"
           {% if enrolled_count > 0 %}onclick="return confirm('{{ enrolled_count }} student(s) are enrolled in this program. Deactivating hides it from new applicants — existing enrollments are not affected. Continue?')"{% endif %}>
           Deactivate Program
         </button>
       </form>
-
       {% else %}
-      <div style="padding:12px 14px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;color:#166534;">Currently Inactive</div>
-        <div style="font-size:12px;color:#166534;margin-top:4px;">Activating makes this program available on the enrollment form.</div>
+      <div class="pt-alert pt-alert--success">
+        {% pt_icon "circle-check" %}
+        <div>
+          <p class="pt-alert__title">Currently Inactive</p>
+          <p>Activating makes this program available on the enrollment form.</p>
+        </div>
       </div>
       <form method="post" action="{{ activate_url }}">
         {% csrf_token %}
-        <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:13px;padding:8px 16px;">
-          Activate Program
-        </button>
+        <button type="submit" class="pt-btn pt-btn--primary">Activate Program</button>
       </form>
       {% endif %}
+    </section>
 
-      {% if can_delete %}
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--dash-border);">
-        <div style="font-size:11px;font-weight:700;color:#b91c1c;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Danger Zone</div>
-        <p style="font-size:12px;color:var(--dash-muted);margin:0 0 10px;">
-          This program is inactive and has no submissions. Removing it will hide it from this list permanently.
-        </p>
-        <form method="post" action="{{ delete_url }}"
-              onsubmit="return confirm('Remove program \'{{ program_code }}\'? This cannot be undone from the admin UI.');">
-          {% csrf_token %}
-          <button type="submit" class="dash-action-btn dash-action-btn--danger" style="font-size:13px;padding:8px 16px;">
-            Remove Program
-          </button>
-        </form>
-      </div>
-      {% endif %}
-    </div>
+    {% if can_delete %}
+    <section class="pt-card pt-col" aria-labelledby="program-danger-heading">
+      <h2 class="pt-title-3" id="program-danger-heading">Danger Zone</h2>
+      <p class="pt-note">This program is inactive and has no submissions. Removing it will hide it from this list permanently.</p>
+      <form method="post" action="{{ delete_url }}"
+            onsubmit="return confirm('Remove program \'{{ program_code }}\'? This cannot be undone from the admin UI.');">
+        {% csrf_token %}
+        <button type="submit" class="pt-btn pt-btn--danger">Remove Program</button>
+      </form>
+    </section>
+    {% endif %}
 
-    <!-- Sessions -->
-    <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--dash-border);">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-        <div style="font-size:11px;font-weight:700;color:var(--dash-muted);text-transform:uppercase;letter-spacing:.05em;">Sessions / Cohorts</div>
-        <div style="display:flex;gap:8px;">
-          <a href="{{ add_session_url }}" class="dash-action-btn dash-action-btn--primary" style="font-size:12px;padding:5px 12px;">+ Add Session</a>
-          <a href="{{ generate_sessions_url }}" class="dash-action-btn dash-action-btn--secondary" style="font-size:12px;padding:5px 12px;">Generate recurring</a>
+    <section class="pt-card pt-col" aria-labelledby="program-sessions-heading">
+      <div class="pt-section-header">
+        <h2 class="pt-title-3" id="program-sessions-heading">Sessions / Cohorts</h2>
+        <div class="pt-btn-group">
+          <a href="{{ add_session_url }}" class="pt-btn pt-btn--primary pt-btn--sm">+ Add Session</a>
+          <a href="{{ generate_sessions_url }}" class="pt-btn pt-btn--secondary pt-btn--sm">Generate recurring</a>
         </div>
       </div>
 
       {% if sessions %}
-      <div style="font-size:12px;color:var(--dash-muted);margin-bottom:10px;">
-        When sessions are added, the enrollment form shows sessions instead of the bare program name.
+      <p class="pt-note">When sessions are added, the enrollment form shows sessions instead of the bare program name.</p>
+      <div class="pt-table-scroll">
+        <table class="pt-table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Dates</th>
+              <th scope="col" class="is-num">Cap.</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in sessions %}
+            <tr>
+              <td>{{ s.name }}<span class="pt-cell-sub pt-mono">{{ s.code }}</span></td>
+              <td>
+                {% if s.start_date %}{{ s.start_date }}{% endif %}
+                {% if s.start_date and s.end_date %} – {% endif %}
+                {% if s.end_date %}{{ s.end_date }}{% endif %}
+                {% if not s.start_date and not s.end_date %}—{% endif %}
+              </td>
+              <td class="is-num">{{ s.capacity|default:"∞" }}</td>
+              <td>{% if s.is_active %}<span class="pt-badge pt-badge--success">Active</span>{% else %}<span class="pt-badge">Inactive</span>{% endif %}</td>
+              <td class="is-actions">
+                <a class="pt-link" href="{% url 'school_session_edit' school_slug=school.slug program_id=program.pk session_id=s.pk %}">Edit<span class="pt-sr-only"> {{ s.name }}</span></a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:13px;">
-        <thead>
-          <tr style="border-bottom:1px solid var(--dash-border);">
-            <th style="text-align:left;padding:6px 8px 6px 0;font-size:11px;color:var(--dash-muted);font-weight:600;">Name</th>
-            <th style="text-align:left;padding:6px 8px;font-size:11px;color:var(--dash-muted);font-weight:600;">Dates</th>
-            <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--dash-muted);font-weight:600;">Cap.</th>
-            <th style="text-align:center;padding:6px 8px;font-size:11px;color:var(--dash-muted);font-weight:600;">Status</th>
-            <th style="text-align:right;padding:6px 0 6px 8px;font-size:11px;color:var(--dash-muted);font-weight:600;"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for s in sessions %}
-          <tr style="border-bottom:1px solid var(--dash-border);{% if not s.is_active %}opacity:.55;{% endif %}">
-            <td style="padding:8px 8px 8px 0;color:var(--dash-text);">
-              {{ s.name }}
-              <div style="font-size:11px;color:var(--dash-muted);font-family:monospace;">{{ s.code }}</div>
-            </td>
-            <td style="padding:8px;color:var(--dash-muted);font-size:12px;">
-              {% if s.start_date %}{{ s.start_date }}{% endif %}
-              {% if s.start_date and s.end_date %} – {% endif %}
-              {% if s.end_date %}{{ s.end_date }}{% endif %}
-              {% if not s.start_date and not s.end_date %}—{% endif %}
-            </td>
-            <td style="padding:8px;text-align:right;color:var(--dash-muted);">
-              {{ s.capacity|default:"∞" }}
-            </td>
-            <td style="padding:8px;text-align:center;">
-              {% if s.is_active %}
-                <span style="font-size:11px;font-weight:600;color:var(--pt-success);background:#f0fdf4;border:1px solid #bbf7d0;padding:2px 7px;border-radius:4px;">Active</span>
-              {% else %}
-                <span style="font-size:11px;font-weight:600;color:var(--dash-muted);background:var(--dash-bg);border:1px solid var(--dash-border);padding:2px 7px;border-radius:4px;">Inactive</span>
-              {% endif %}
-            </td>
-            <td style="padding:8px 0 8px 8px;text-align:right;">
-              <a href="{% url 'school_session_edit' school_slug=school.slug program_id=program.pk session_id=s.pk %}"
-                 style="font-size:12px;color:var(--dash-primary);text-decoration:none;">Edit</a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
       {% else %}
-      <p style="font-size:13px;color:var(--dash-muted);margin:0;">
-        No sessions yet. Add one to break this program into cohorts (e.g. "Fall 2025", "Morning class").
-      </p>
+      <p class="pt-note">No sessions yet. Add one to break this program into cohorts (e.g. "Fall 2025", "Morning class").</p>
       {% endif %}
-    </div>
+    </section>
     {% endif %}
-
   </div>
-
 </main>
 {% endblock %}

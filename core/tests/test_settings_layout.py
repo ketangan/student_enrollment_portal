@@ -77,10 +77,12 @@ def test_record_forms_share_back_navigation_and_responsive_layout(slug, page):
     response = client.get(reverse(route, kwargs=kwargs))
     assert response.status_code == 200
     content = response.content.decode()
-    assert f'class="dash-form-back" href="{back_url}"' in content
+    assert f'class="pt-back" href="{back_url}"' in content
     assert 'school_admin/base.html' in {template.name for template in response.templates}
+    assert 'dash-' not in content.split('<main', 1)[1], 'record forms use Pontora components only'
     if page != 'lead':
-        assert 'class="dash-form-grid"' in content
+        # Pontora's two-column field grid, which stacks on phones (components.css).
+        assert 'class="pt-fields"' in content
         assert 'grid-template-columns:1fr 1fr' not in content
 
 

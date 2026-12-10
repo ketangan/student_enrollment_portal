@@ -188,6 +188,13 @@ def seed():
             name=data.get("parent_name") or f"{data['student_first_name']} {data['student_last_name']}",
             status="sent")
 
+    # The overdue school has no email branding, so its template editor is the legacy form: give it a custom token.
+    SchoolCustomToken.objects.create(school=School.objects.get(slug=placeholders["overdue"]), key="teacher",
+                                     label="Teacher name")
+
+    # Willow's trial needs activation by Pontora, so its billing page shows "pending" (not editable in the UI).
+    School.objects.filter(slug=placeholders["trial"]).update(trial_requires_activation=True)
+
     placeholders.update(
         submission=Submission.objects.get(public_id="CMS6F7G8H9J1K2").pk,
         lead=Lead.objects.get(public_id="LDCED0000003").pk,
@@ -198,3 +205,13 @@ def seed():
     )
     users["editor"] = editor
     return placeholders
+
+
+def broadcast_draft(school_slug):
+    """A composed broadcast awaiting preview, as the compose form leaves it in the session."""
+    from core.models import School
+    return {"school_id": School.objects.get(slug=school_slug).pk, "subject": "Spring recital rehearsal schedule",
+            "body": "Hello {{parent_name}},\n\nRehearsals for the spring recital start next week.",
+            "cc_email": "", "bcc_email": "", "include_leads": False, "include_submissions": True,
+            "leads_filter": {"statuses": [], "programs": []},
+            "submissions_filter": {"programs": [], "tags": [], "extra_emails": [], "excluded_emails": [], "resend_id": None}}

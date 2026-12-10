@@ -1,519 +1,273 @@
 {% extends "school_admin/base.html" %}
-{% load static %}
+{% load static pontora %}
 {% block page_title %}Broadcast{% endblock %}
 
 {% block extra_css %}
-<style>
-/* ── Page wrapper ── */
-.bc-page{max-width:720px;margin:0 auto;padding:28px 20px 80px;}
-
-/* ── Tab bar ── */
-.bc-tab-bar{display:flex;align-items:flex-end;gap:0;margin-bottom:20px;border-bottom:2px solid var(--dash-border,#e5e7eb);}
-.bc-tab{padding:8px 16px 10px;font-size:13px;font-weight:600;color:var(--pt-ink-secondary);background:none;border:none;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .12s;}
-.bc-tab:hover{color:var(--dash-text,#111827);}
-.bc-tab.active{color:var(--dash-primary,#2563eb);border-bottom-color:var(--dash-primary,#2563eb);}
-.bc-badge{margin-left:4px;padding:1px 7px;border-radius:10px;font-size:11px;background:#f3f4f6;color:#6b7280;font-weight:600;}
-
-/* ── View ── */
-.bc-view{display:none;}.bc-view.active{display:block;}
-
-/* ── Compose card ── */
-.compose-card{background:#fff;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.06);overflow:visible;position:relative;}
-
-/* ── To row ── */
-.to-row{display:flex;align-items:flex-start;padding:12px 18px;border-bottom:1px solid var(--dash-border,#e5e7eb);gap:10px;min-height:50px;position:relative;flex-wrap:wrap;}
-.field-lbl{font-size:13px;font-weight:600;color:var(--dash-muted,#6b7280);padding-top:4px;flex-shrink:0;min-width:46px;}
-.chips-wrap{display:flex;flex-wrap:wrap;gap:6px;flex:1;align-items:center;}
-.fc{display:inline-flex;align-items:center;gap:5px;padding:0 0 0 10px;min-height:44px;box-sizing:border-box;border-radius:20px;font-size:12px;font-weight:600;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap;}
-.fc-x{color:#93c5fd;text-decoration:none;font-size:14px;line-height:1;font-weight:400;cursor:pointer;border:none;background:none;padding:0;}
-.fc-x:hover{color:#dc2626;}
-.people-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:700;background:var(--dash-primary,#2563eb);color:#fff;border:none;cursor:pointer;font-family:inherit;transition:background .15s;}
-.people-chip:hover,.people-chip.open{background:#1d4ed8;}
-.add-filter-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;color:var(--dash-primary,#2563eb);border:1.5px dashed #bfdbfe;background:transparent;cursor:pointer;font-family:inherit;transition:background .12s,border-color .12s;}
-.add-filter-btn:hover,.add-filter-btn.active{background:#eff6ff;border-color:var(--dash-primary,#2563eb);}
-.skip-note{font-size:12px;color:var(--dash-muted,#6b7280);white-space:nowrap;padding-top:4px;flex-shrink:0;}
-
-/* ── Filter dropdown ── */
-.afd{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:300;background:#fff;border:1px solid var(--dash-border,#e5e7eb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.13);width:340px;overflow:hidden;}
-.afd.open{display:block;}
-.afd-hd{padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--dash-muted,#6b7280);border-bottom:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);}
-.afd-sec{padding:12px 14px;border-bottom:1px solid #f3f4f6;}
-.afd-sec:last-of-type{border-bottom:none;}
-.afd-lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted,#6b7280);margin-bottom:6px;}
-.afd-opts{display:flex;flex-wrap:wrap;gap:5px;}
-.afd-opt{padding:4px 11px;border-radius:16px;font-size:12.5px;font-weight:500;border:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);color:var(--dash-text,#111827);cursor:pointer;font-family:inherit;transition:background .1s,border-color .1s,color .1s;}
-.afd-opt:hover{background:#eff6ff;border-color:#bfdbfe;color:var(--dash-primary,#2563eb);}
-.afd-opt.sel{background:var(--dash-primary,#2563eb);color:#fff;border-color:var(--dash-primary,#2563eb);}
-.afd-source{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:7px;font-size:13px;font-weight:600;border:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);color:var(--dash-text,#111827);cursor:pointer;font-family:inherit;}
-.afd-source.sel{background:var(--dash-primary,#2563eb);color:#fff;border-color:var(--dash-primary,#2563eb);}
-.afd-ft{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);}
-.afd-apply{padding:6px 16px;background:var(--dash-primary,#2563eb);color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
-.afd-cancel{font-size:12.5px;color:var(--dash-muted,#6b7280);cursor:pointer;background:none;border:none;font-family:inherit;}
-
-/* ── Field rows ── */
-.field-row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--dash-border,#e5e7eb);}
-.field-input{flex:1;border:none;outline:none;font-size:14px;font-family:inherit;color:var(--dash-text,#111827);background:transparent;}
-.field-input::placeholder{color:#d1d5db;}
-.field-subject{flex:1;border:none;outline:none;font-size:15px;font-weight:600;font-family:inherit;color:var(--dash-text,#111827);background:transparent;}
-.field-subject::placeholder{color:#d1d5db;font-weight:400;}
-
-/* ── Body ── */
-.compose-body{padding:22px 20px;min-height:210px;font-size:14px;line-height:1.85;color:var(--dash-text,#111827);}
-.compose-body-ta{width:100%;min-height:210px;border:none;outline:none;resize:vertical;font-size:14px;line-height:1.85;font-family:inherit;color:var(--dash-text,#111827);background:transparent;padding:22px 20px;box-sizing:border-box;}
-.compose-body-ta::placeholder{color:#d1d5db;}
-
-@keyframes spin{to{transform:rotate(360deg);}}
-
-/* ── Recipient panel ── */
-.recip-panel{border-bottom:1px solid var(--dash-border,#e5e7eb);display:none;}
-.recip-panel.visible{display:block;}
-.recip-panel-hd{padding:8px 18px;background:var(--dash-bg,#f4f5f7);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:var(--dash-muted,#6b7280);}
-.recip-panel-loading{padding:12px 18px;font-size:13px;color:var(--dash-muted,#6b7280);display:flex;align-items:center;gap:8px;}
-.recip-panel-list{padding:10px 14px;display:flex;flex-wrap:wrap;gap:5px;}
-.rp-pill{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 10px;border-radius:6px;font-size:12px;background:#fff;border:1px solid var(--dash-border,#e5e7eb);color:var(--dash-text,#111827);max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;}
-.rp-pill-name{font-weight:600;}
-.rp-pill-detail{color:var(--dash-muted,#6b7280);}
-.rp-pill-src{font-size:9.5px;font-weight:600;padding:1px 5px;border-radius:6px;background:#f3f4f6;color:#9ca3af;text-transform:capitalize;flex-shrink:0;}
-.recip-panel-more{padding:4px 14px 10px;font-size:12px;color:var(--dash-muted,#6b7280);font-style:italic;}
-.recip-panel-empty{padding:12px 18px;font-size:13px;color:#dc2626;}
-
-/* ── Action bar ── */
-.action-bar{padding:12px 18px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--dash-border,#e5e7eb);}
-.action-note{font-size:12px;color:var(--dash-muted,#6b7280);}
-.action-note strong{color:var(--dash-text,#111827);}
-.preview-send-btn{padding:9px 22px;background:var(--dash-primary,#2563eb);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:opacity .1s;}
-.preview-send-btn:hover{opacity:.9;}
-
-/* ── Error banner ── */
-.err-banner{margin-bottom:16px;padding:10px 16px;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;font-size:13px;color:#991b1b;}
-.suc-banner{margin-bottom:16px;padding:10px 16px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;font-size:13px;color:#166534;}
-
-/* ── Sent table ── */
-.sent-hd-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
-.sent-title{font-size:16px;font-weight:700;color:var(--dash-text,#111827);}
-.new-bc-btn{padding:8px 16px;background:var(--dash-primary,#2563eb);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;}
-.new-bc-btn:hover{opacity:.9;}
-.sent-card{background:#fff;border:1px solid var(--dash-border,#e5e7eb);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);}
-.sent-table{width:100%;border-collapse:collapse;font-size:13px;}
-.sent-table thead th{padding:10px 16px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--pt-ink-secondary);border-bottom:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);}
-.sent-row{border-bottom:1px solid #f3f4f6;cursor:pointer;transition:background .1s;}
-.sent-row:last-child .sent-summary-tr{border-bottom:none;}
-.sent-row:hover .sent-summary-tr{background:#fafafa;}
-.sent-summary-tr td{padding:12px 16px;vertical-align:middle;}
-.sent-subject{font-weight:600;color:var(--dash-text,#111827);margin-bottom:2px;}
-.sent-audience{font-size:11.5px;color:var(--dash-muted,#6b7280);}
-.sent-count{font-weight:700;font-variant-numeric:tabular-nums;color:var(--dash-text,#111827);}
-.sent-date{color:var(--dash-muted,#6b7280);white-space:nowrap;font-size:12px;}
-.chev{font-size:10px;color:var(--dash-muted,#6b7280);transition:transform .15s;display:inline-block;}
-.chev.open{transform:rotate(90deg);}
-.dash-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;}
-.dash-badge--sent{background:#f0fdf4;color:#15803d;}
-.dash-badge--failed{background:#fee2e2;color:#991b1b;}
-.dash-badge--gray{background:#f3f4f6;color:#6b7280;}
-
-/* ── Expandable detail ── */
-.sent-detail-tr{display:none;}
-.sent-detail-tr.open{display:table-row;}
-.sent-detail-inner{padding:0 0 16px 16px;background:var(--dash-bg,#f4f5f7);}
-.sent-body-pre{background:#fff;border:1px solid var(--dash-border,#e5e7eb);border-radius:8px;padding:14px 16px;font-size:13px;line-height:1.7;white-space:pre-wrap;color:var(--dash-text,#111827);margin-bottom:12px;}
-.sent-recip-table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;border-radius:8px;overflow:hidden;border:1px solid var(--dash-border,#e5e7eb);}
-.sent-recip-table th{padding:7px 12px;text-align:left;font-weight:600;color:var(--dash-muted,#6b7280);font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);}
-.sent-recip-table td{padding:7px 12px;border-top:1px solid #f3f4f6;color:var(--dash-text,#111827);}
-.sent-recip-table tr:first-child td{border-top:none;}
-.recip-st-sent{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10.5px;font-weight:600;background:#f0fdf4;color:#15803d;}
-.recip-st-failed{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10.5px;font-weight:600;background:#fee2e2;color:#991b1b;}
-
-/* ── Empty state ── */
-.empty-state{padding:56px 24px;text-align:center;color:var(--dash-muted,#6b7280);}
-.empty-state-icon{font-size:28px;margin-bottom:10px;}
-.empty-state-title{font-size:14px;font-weight:600;color:var(--dash-text,#111827);margin-bottom:4px;}
-.afd{max-width:calc(100vw - 48px);max-height:70vh;overflow-y:auto;}
-.field-input,.field-subject,.chips-wrap{min-width:0;}
-.action-bar{flex-wrap:wrap;gap:12px;}
-.sent-card{overflow-x:auto;}
-.bc-tag-options{max-height:180px;overflow-y:auto;}
-.bc-tag-option{display:flex;align-items:center;gap:8px;min-height:44px;overflow-wrap:anywhere;}
-.bc-tag-option[hidden]{display:none;}
-.bc-tag-search{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--dash-border,#e5e7eb);border-radius:6px;padding:8px 10px;font:inherit;font-size:16px;}
-.bc-tag-option input{width:18px;height:18px;flex-shrink:0;}
-.bc-page .fc-x{position:relative;width:42px;height:42px;min-width:42px;min-height:42px;box-sizing:border-box;padding:0;}
-.bc-page .fc-x::after{content:'';position:absolute;inset:-1px;}
-.bc-page .afd-source:disabled{opacity:.5;cursor:not-allowed;}
-.afd-source,.afd-opt,.afd-apply,.afd-cancel,.people-chip,.add-filter-btn,.bc-tab{min-height:44px;}
-@media(max-width:480px){.bc-page{padding:16px 0 40px;}.field-row{flex-wrap:wrap;}.field-input{flex-basis:calc(100% - 70px);}.fc{white-space:normal;overflow-wrap:anywhere;}}
-</style>
-{% if school.features.student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/broadcast-recipients.css' %}?v=1">{% endif %}
+<link rel="stylesheet" href="{% static 'school_admin/broadcast.css' %}">
+{% if school.features.student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/broadcast-recipients.css' %}?v=2">{% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="bc-page">
+<main class="pt-main bc-page">
+  <header class="pt-page-header"><h1 class="pt-title-1">Broadcast</h1></header>
 
   {% if errors %}
-  <div class="err-banner">{% for e in errors %}{{ e }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+  <div class="pt-alert pt-alert--danger" role="alert">{% pt_icon "circle-alert" %}<p>{% for e in errors %}{{ e }}{% if not forloop.last %} · {% endif %}{% endfor %}</p></div>
   {% endif %}
 
-  <!-- Tab bar -->
-  <div class="bc-tab-bar">
-    <button class="bc-tab {% if active_tab == 'compose' %}active{% endif %}" id="tab-compose" onclick="switchTab('compose')">New Message</button>
-    <button class="bc-tab {% if active_tab == 'sent' %}active{% endif %}" id="tab-sent" onclick="switchTab('sent')">
-      Sent <span class="bc-badge">{{ sent_broadcasts|length }}</span>
-    </button>
+  <div class="pt-tabs bc-tabs" role="tablist" aria-label="Broadcast">
+    <button type="button" class="pt-tab bc-tab" role="tab" id="tab-compose" aria-controls="view-compose" aria-selected="{% if active_tab == 'compose' %}true{% else %}false{% endif %}"{% if active_tab != 'compose' %} tabindex="-1"{% endif %}>New Message</button>
+    <button type="button" class="pt-tab bc-tab" role="tab" id="tab-sent" aria-controls="view-sent" aria-selected="{% if active_tab == 'sent' %}true{% else %}false{% endif %}"{% if active_tab != 'sent' %} tabindex="-1"{% endif %}>Sent <span class="pt-count">{{ sent_broadcasts|length }}</span></button>
   </div>
 
-  <!-- ═══ COMPOSE VIEW ═══ -->
-  <div class="bc-view {% if active_tab == 'compose' %}active{% endif %}" id="view-compose">
-    <form method="post" id="bc-form">
+  <!-- ═══ COMPOSE ═══ -->
+  <section class="bc-view" id="view-compose" role="tabpanel" aria-labelledby="tab-compose"{% if active_tab != 'compose' %} hidden{% endif %}>
+    <form method="post" id="bc-form" class="pt-card bc-compose">
       {% csrf_token %}
       <!-- Hidden inputs managed by JS -->
       <div id="hidden-inputs"></div>
       <div id="bc-recipient-inputs"></div>
 
-      <div class="compose-card">
+      <div class="bc-row bc-row--to" id="to-row">
+        <span class="bc-row__label" id="bc-to-label">To</span>
+        <div class="pt-chips bc-audience" id="chips-wrap" role="group" aria-labelledby="bc-to-label">
+          <!-- Filter chips are inserted here, before the audience button -->
+          <button type="button" class="pt-btn pt-btn--primary pt-btn--sm bc-audience-btn" id="people-btn" aria-expanded="false" aria-controls="afd">
+            {% pt_icon "users" "sm" %}<span id="people-label">Choose audience</span><span class="bc-chev">{% pt_icon "chevron-down" "sm" %}</span>
+          </button>
+          <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" id="afd-btn" aria-expanded="false" aria-controls="afd">{% pt_icon "plus" "sm" %}Add filter</button>
+        </div>
 
-        <!-- TO row -->
-        <div class="to-row" id="to-row">
-          <span class="field-lbl">To</span>
-          <div class="chips-wrap" id="chips-wrap">
-            <!-- Active chips injected by JS based on selection -->
-            <button type="button" class="people-chip" id="people-btn" onclick="toggleAfd()">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink:0;"><circle cx="4.5" cy="4" r="2" stroke="currentColor" stroke-width="1.3"/><path d="M1 10c0-1.933 1.567-3.5 3.5-3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8.5" cy="5" r="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 10c0-1.655 1.343-3 3-3s3 1.345 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-              <span id="people-label">Choose audience</span>
-              <span id="people-arr">▼</span>
-            </button>
-            <button type="button" class="add-filter-btn" id="afd-btn" onclick="toggleAfd()">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              Add filter
-            </button>
+        <!-- Audience filter popover -->
+        <div class="bc-filters" id="afd" role="group" aria-labelledby="afd-title" hidden>
+          <div class="bc-filters__head"><span class="pt-overline" id="afd-title">Audience</span></div>
 
-            <!-- Audience filter dropdown -->
-            <div class="afd" id="afd">
-              <div class="afd-hd">Audience</div>
-
-              <!-- Sources -->
-              <div class="afd-sec">
-                <div class="afd-lbl" style="margin-bottom:8px;">Include</div>
-                <div class="afd-opts">
-                  <button type="button" class="afd-source{% if form.include_leads %} sel{% endif %}" id="src-leads" onclick="toggleSource('leads')">
-                    Leads
-                  </button>
-                  <button type="button" class="afd-source{% if form.include_submissions %} sel{% endif %}" id="src-subs" onclick="toggleSource('subs')">
-                    Submissions
-                  </button>
-                </div>
-              </div>
-
-              <!-- Lead filters (shown when leads selected) -->
-              <div class="afd-sec" id="sec-lead-statuses" style="display:{% if form.include_leads %}block{% else %}none{% endif %};">
-                <div class="afd-lbl">Lead Status <span style="font-weight:400;color:var(--dash-muted);">(all if none selected)</span></div>
-                <div class="afd-opts" id="lead-status-opts">
-                  {% for val, label in lead_statuses %}
-                  <button type="button" class="afd-opt{% if val in form.leads_statuses %} sel{% endif %}"
-                          id="lst-{{ val }}" data-val="{{ val }}" onclick="toggleFilter('leads_statuses','lst-{{ val }}','{{ label }}','{{ val }}')">{{ label }}</button>
-                  {% endfor %}
-                </div>
-              </div>
-
-              {% if lead_programs %}
-              <div class="afd-sec" id="sec-lead-programs" style="display:{% if form.include_leads %}block{% else %}none{% endif %};">
-                <div class="afd-lbl">Lead Program <span style="font-weight:400;color:var(--dash-muted);">(all if none selected)</span></div>
-                <div class="afd-opts">
-                  {% for prog in lead_programs %}
-                  <button type="button" class="afd-opt{% if prog in form.leads_programs %} sel{% endif %}"
-                          id="lp-{{ forloop.counter }}" data-val="{{ prog }}" onclick="toggleFilter('leads_programs','lp-{{ forloop.counter }}','{{ prog }}','{{ prog }}')">{{ prog }}</button>
-                  {% endfor %}
-                </div>
-              </div>
-              {% endif %}
-
-              {% if sub_programs %}
-              <div class="afd-sec" id="sec-sub-programs" style="display:{% if form.include_submissions %}block{% else %}none{% endif %};">
-                <div class="afd-lbl">Submission Program <span style="font-weight:400;color:var(--dash-muted);">(all if none selected)</span></div>
-                <div class="afd-opts">
-                  {% for prog in sub_programs %}
-                  <button type="button" class="afd-opt{% if prog in form.sub_programs %} sel{% endif %}"
-                          id="sp-{{ forloop.counter }}" data-val="{{ prog }}" onclick="toggleFilter('sub_programs','sp-{{ forloop.counter }}','{{ prog }}','{{ prog }}')">{{ prog }}</button>
-                  {% endfor %}
-                </div>
-              </div>
-              {% endif %}
-
-              {% if school.features.student_tags_enabled %}
-              <div class="afd-sec" id="sec-sub-tags" {% if not form.include_submissions %}hidden{% endif %}>
-                <div class="afd-lbl">Student tags</div>
-                <input type="search" class="bc-tag-search" aria-label="Search student tags" placeholder="Search tags" oninput="filterBroadcastTags(this.value)">
-                <div class="bc-tag-options">
-                {% for tag in student_tags %}
-                  <label class="bc-tag-option">
-                    <input type="checkbox" name="sub_tags" value="{{ tag.pk }}" data-label="{{ tag.name }}" {% if tag.pk|stringformat:'s' in form.sub_tags %}checked{% endif %} onchange="tagsChanged()">
-                    {{ tag.name }}
-                  </label>
-                {% empty %}
-                  <span>No tags yet.</span>
-                {% endfor %}
-                </div>
-                <span id="bc-tag-empty" hidden>No matching tags.</span>
-              </div>
-              {% endif %}
-              <div class="afd-ft">
-                <button type="button" class="afd-cancel" onclick="closeAfd()">Cancel</button>
-                <button type="button" class="afd-apply" onclick="applyAfd()">Apply</button>
-              </div>
+          <div class="bc-filters__section">
+            <p class="pt-overline" id="afd-include">Include</p>
+            <div class="bc-options" role="group" aria-labelledby="afd-include">
+              <button type="button" class="bc-option" id="src-leads" data-source="leads" aria-pressed="{% if form.include_leads %}true{% else %}false{% endif %}">Leads</button>
+              <button type="button" class="bc-option" id="src-subs" data-source="subs" aria-pressed="{% if form.include_submissions %}true{% else %}false{% endif %}">Submissions</button>
             </div>
           </div>
-        </div>
 
-        {% if school.features.student_tags_enabled %}
-        <div class="bc-contact-search" data-contacts-url="{% url 'school_broadcast_contacts' school.slug %}">
-          <input type="search" id="bc-contact-search" aria-label="Add recipient" placeholder="Add student, contact or email..." autocomplete="off" aria-controls="bc-contact-options">
-          <div id="bc-contact-options" class="bc-contact-options" role="group" aria-label="Matching contacts"></div>
-          <p id="bc-contact-status" role="status" hidden></p>
-        </div>
-        {% endif %}
-        <!-- Live recipient panel -->
-        <div class="recip-panel" id="recip-panel">
-          <div class="recip-panel-hd">
-            <span id="recip-panel-title">Recipients</span>
-            <span id="recip-skipped-note" style="font-weight:400;display:none;"></span>
-          </div>
-          <div id="recip-panel-body">
-            <div class="recip-panel-loading" id="recip-loading" style="display:none;">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="animation:spin .8s linear infinite;flex-shrink:0;"><circle cx="7" cy="7" r="5.5" stroke="#d1d5db" stroke-width="1.5"/><path d="M7 1.5A5.5 5.5 0 0 1 12.5 7" stroke="var(--dash-primary,#2563eb)" stroke-width="1.5" stroke-linecap="round"/></svg>
-              Loading recipients…
+          <div class="bc-filters__section" id="sec-lead-statuses"{% if not form.include_leads %} hidden{% endif %}>
+            <p class="pt-overline" id="afd-lead-status">Lead Status <span class="bc-filters__hint">(all if none selected)</span></p>
+            <div class="bc-options" role="group" aria-labelledby="afd-lead-status">
+              {% for val, label in lead_statuses %}
+              <button type="button" class="bc-option" data-filter="leads_statuses" data-val="{{ val }}" aria-pressed="{% if val in form.leads_statuses %}true{% else %}false{% endif %}">{{ label }}</button>
+              {% endfor %}
             </div>
-            <div class="recip-panel-list" id="recip-list"></div>
-            <div class="recip-panel-more" id="recip-more" style="display:none;"></div>
-            <div class="recip-panel-empty" id="recip-empty" style="display:none;">No recipients match the current filters.</div>
           </div>
-        </div>
 
-        <!-- Subject -->
-        <div class="field-row">
-          <span class="field-lbl">Subject</span>
-          <input class="field-subject" type="text" name="subject"
-                 value="{{ form.subject|default:'' }}"
-                 placeholder="Give your email a subject…" required>
-        </div>
-
-        <!-- CC + BCC on one line -->
-        <div class="field-row" style="gap:0;padding:0;">
-          <span class="field-lbl" style="padding:11px 0 11px 18px;">CC</span>
-          <input class="field-input" type="email" name="cc_email"
-                 value="{{ form.cc_email|default:'' }}"
-                 placeholder="CC (optional)" style="padding:11px 10px 11px 12px;">
-          <span style="width:1px;background:var(--dash-border,#e5e7eb);align-self:stretch;flex-shrink:0;"></span>
-          <span class="field-lbl" style="padding:11px 0 11px 18px;">BCC</span>
-          <input class="field-input" type="email" name="bcc_email"
-                 value="{{ form.bcc_email|default:'' }}"
-                 placeholder="BCC (optional)" style="padding:11px 10px 11px 12px;">
-        </div>
-
-        <!-- Body -->
-        <textarea class="compose-body-ta" name="body"
-                  placeholder="Write your message here…" required>{{ form.body|default:'' }}</textarea>
-
-        <!-- Merge field pills + more-tokens dropdown -->
-        <div style="padding:8px 18px 10px;border-top:1px solid var(--dash-border,#e5e7eb);display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:relative;">
-          <span style="font-size:11px;font-weight:600;color:var(--dash-muted,#6b7280);margin-right:2px;flex-shrink:0;">Merge&nbsp;fields:</span>
-
-          {% for mf in merge_pill_fields %}
-          <button type="button" onclick="insertMergeField('{{ mf.key }}')" title="{{ mf.label }}"
-                  style="padding:2px 9px;border-radius:12px;font-size:11.5px;font-weight:500;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-family:monospace;">{{ mf.display }}</button>
-          {% endfor %}
-
-          {% if merge_extra_auto or merge_custom %}
-          <div style="position:relative;display:inline-block;">
-            <button type="button" id="more-tokens-btn" onclick="toggleMoreTokens()"
-                    style="padding:2px 10px;border-radius:12px;font-size:11.5px;font-weight:500;border:1.5px dashed #bfdbfe;background:transparent;color:var(--dash-primary,#2563eb);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:3px;">
-              + More
-              <span id="more-tokens-chev" style="font-size:9px;">▼</span>
-            </button>
-
-            <div id="more-tokens-dd" style="display:none;position:absolute;bottom:calc(100% + 6px);left:0;z-index:400;background:#fff;border:1px solid var(--dash-border,#e5e7eb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.13);min-width:200px;overflow:hidden;">
-              {% if merge_extra_auto %}
-              <div style="padding:6px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dash-muted,#6b7280);background:var(--dash-bg,#f4f5f7);border-bottom:1px solid var(--dash-border,#e5e7eb);">Auto-filled</div>
-              {% for mf in merge_extra_auto %}
-              <button type="button" onclick="insertMergeField('{{ mf.key }}');closeMoreTokens();"
-                      style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 14px;border:none;background:none;cursor:pointer;font-family:inherit;text-align:left;gap:12px;font-size:13px;color:var(--dash-text,#111827);"
-                      onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='none'">
-                <span>{{ mf.label }}</span>
-                <code style="font-size:11px;color:#1d4ed8;background:#eff6ff;padding:1px 6px;border-radius:6px;white-space:nowrap;">{{ mf.display }}</code>
-              </button>
+          {% if lead_programs %}
+          <div class="bc-filters__section" id="sec-lead-programs"{% if not form.include_leads %} hidden{% endif %}>
+            <p class="pt-overline" id="afd-lead-program">Lead Program <span class="bc-filters__hint">(all if none selected)</span></p>
+            <div class="bc-options" role="group" aria-labelledby="afd-lead-program">
+              {% for prog in lead_programs %}
+              <button type="button" class="bc-option" data-filter="leads_programs" data-val="{{ prog }}" aria-pressed="{% if prog in form.leads_programs %}true{% else %}false{% endif %}">{{ prog }}</button>
               {% endfor %}
-              {% endif %}
-
-              {% if merge_custom %}
-              <div style="padding:6px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dash-muted,#6b7280);background:var(--dash-bg,#f4f5f7);border-top:{% if merge_extra_auto %}1{% else %}0{% endif %}px solid var(--dash-border,#e5e7eb);border-bottom:1px solid var(--dash-border,#e5e7eb);">Custom</div>
-              {% for mf in merge_custom %}
-              <button type="button" onclick="insertMergeField('{{ mf.key }}');closeMoreTokens();"
-                      style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 14px;border:none;background:none;cursor:pointer;font-family:inherit;text-align:left;gap:12px;font-size:13px;color:var(--dash-text,#111827);"
-                      onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='none'">
-                <span>{{ mf.label }}</span>
-                <code style="font-size:11px;color:#1d4ed8;background:#eff6ff;padding:1px 6px;border-radius:6px;white-space:nowrap;">{{ mf.display }}</code>
-              </button>
-              {% endfor %}
-              {% endif %}
             </div>
           </div>
           {% endif %}
-        </div>
 
-        <!-- Action bar -->
-        <div class="action-bar">
-          <span class="action-note" id="action-note">Select an audience above to continue.</span>
-          <button type="submit" class="preview-send-btn">
-            Preview &amp; Send
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
+          {% if sub_programs %}
+          <div class="bc-filters__section" id="sec-sub-programs"{% if not form.include_submissions %} hidden{% endif %}>
+            <p class="pt-overline" id="afd-sub-program">Submission Program <span class="bc-filters__hint">(all if none selected)</span></p>
+            <div class="bc-options" role="group" aria-labelledby="afd-sub-program">
+              {% for prog in sub_programs %}
+              <button type="button" class="bc-option" data-filter="sub_programs" data-val="{{ prog }}" aria-pressed="{% if prog in form.sub_programs %}true{% else %}false{% endif %}">{{ prog }}</button>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
 
-      </div><!-- /compose-card -->
+          {% if school.features.student_tags_enabled %}
+          <div class="bc-filters__section" id="sec-sub-tags"{% if not form.include_submissions %} hidden{% endif %}>
+            <p class="pt-overline" id="afd-tags">Student tags</p>
+            <input type="search" class="pt-input" id="bc-tag-search" aria-label="Search student tags" placeholder="Search tags">
+            <div class="bc-tag-options" role="group" aria-labelledby="afd-tags">
+            {% for tag in student_tags %}
+              <label class="pt-check bc-tag-option">
+                <input type="checkbox" name="sub_tags" value="{{ tag.pk }}" data-label="{{ tag.name }}" {% if tag.pk|stringformat:'s' in form.sub_tags %}checked{% endif %}>
+                <span>{{ tag.name }}</span>
+              </label>
+            {% empty %}
+              <p class="pt-small">No tags yet.</p>
+            {% endfor %}
+            </div>
+            <p class="pt-small" id="bc-tag-empty" hidden>No matching tags.</p>
+          </div>
+          {% endif %}
+
+          <div class="bc-filters__foot">
+            <button type="button" class="pt-btn pt-btn--tertiary pt-btn--sm" id="afd-cancel">Cancel</button>
+            <button type="button" class="pt-btn pt-btn--primary pt-btn--sm" id="afd-apply">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      {% if school.features.student_tags_enabled %}
+      <div class="bc-contact-search" data-contacts-url="{% url 'school_broadcast_contacts' school.slug %}">
+        <input type="search" class="pt-input" id="bc-contact-search" aria-label="Add recipient" placeholder="Add student, contact or email..." autocomplete="off" aria-controls="bc-contact-options">
+        <div id="bc-contact-options" class="bc-contact-options" role="group" aria-label="Matching contacts"></div>
+        <p id="bc-contact-status" role="status" hidden></p>
+      </div>
+      {% endif %}
+
+      <!-- Live recipient list -->
+      <div class="bc-recipients" id="recip-panel" hidden>
+        <div class="bc-recipients__head">
+          <span id="recip-panel-title">Recipients</span>
+          <span id="recip-skipped-note" hidden></span>
+        </div>
+        <div class="bc-recipients__status" id="recip-loading" hidden><span class="bc-spinner" aria-hidden="true"></span>Loading recipients…</div>
+        <div class="bc-recipients__list" id="recip-list"></div>
+        <p class="bc-recipients__more" id="recip-more" hidden></p>
+        <p class="bc-recipients__status bc-recipients__status--error" id="recip-empty" hidden>No recipients match the current filters.</p>
+      </div>
+
+      <div class="bc-row">
+        <label class="bc-row__label" for="bc-subject">Subject</label>
+        <input class="bc-input bc-input--subject" id="bc-subject" type="text" name="subject" value="{{ form.subject|default:'' }}" placeholder="Give your email a subject…" required>
+      </div>
+
+      <div class="bc-row bc-row--split">
+        <div class="bc-field">
+          <label class="bc-row__label" for="bc-cc">CC</label>
+          <input class="bc-input" id="bc-cc" type="email" name="cc_email" value="{{ form.cc_email|default:'' }}" placeholder="CC (optional)">
+        </div>
+        <div class="bc-field">
+          <label class="bc-row__label" for="bc-bcc">BCC</label>
+          <input class="bc-input" id="bc-bcc" type="email" name="bcc_email" value="{{ form.bcc_email|default:'' }}" placeholder="BCC (optional)">
+        </div>
+      </div>
+
+      <textarea class="bc-body" name="body" aria-label="Message" placeholder="Write your message here…" required>{{ form.body|default:'' }}</textarea>
+
+      <!-- Merge field pills + more-tokens menu -->
+      <div class="bc-merge" role="group" aria-labelledby="bc-merge-label">
+        <span class="bc-merge__label" id="bc-merge-label">Merge&nbsp;fields:</span>
+        {% for mf in merge_pill_fields %}
+        <button type="button" class="pt-chip pt-chip--info bc-merge__token" data-token="{{ mf.key }}" title="{{ mf.label }}">{{ mf.display }}</button>
+        {% endfor %}
+        {% if merge_extra_auto or merge_custom %}
+        <div class="pt-menu-anchor">
+          <button type="button" class="pt-chip" id="more-tokens-btn" aria-expanded="false" aria-controls="more-tokens-dd">+ More<span class="bc-chev">{% pt_icon "chevron-down" "sm" %}</span></button>
+          <div class="pt-menu pt-menu--popover bc-more-menu" id="more-tokens-dd">
+            {% if merge_extra_auto %}
+            <p class="pt-menu__header pt-overline">Auto-filled</p>
+            {% for mf in merge_extra_auto %}
+            <button type="button" class="pt-menu__item" data-token="{{ mf.key }}"><span>{{ mf.label }}</span><code class="bc-token">{{ mf.display }}</code></button>
+            {% endfor %}
+            {% endif %}
+            {% if merge_custom %}
+            {% if merge_extra_auto %}<div class="pt-menu__sep"></div>{% endif %}
+            <p class="pt-menu__header pt-overline">Custom</p>
+            {% for mf in merge_custom %}
+            <button type="button" class="pt-menu__item" data-token="{{ mf.key }}"><span>{{ mf.label }}</span><code class="bc-token">{{ mf.display }}</code></button>
+            {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="bc-compose__actions">
+        <p class="bc-compose__note" id="action-note" role="status">Select an audience above to continue.</p>
+        <button type="submit" class="pt-btn pt-btn--primary">Preview &amp; Send{% pt_icon "arrow-right" "sm" %}</button>
+      </div>
     </form>
-  </div><!-- /view-compose -->
+  </section>
 
-  <!-- ═══ SENT VIEW ═══ -->
-  <div class="bc-view {% if active_tab == 'sent' %}active{% endif %}" id="view-sent">
-
-    <div class="sent-hd-row">
-      <div class="sent-title">Sent Messages</div>
-      <button class="new-bc-btn" onclick="switchTab('compose')">
-        <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        New broadcast
-      </button>
+  <!-- ═══ SENT ═══ -->
+  <section class="bc-view" id="view-sent" role="tabpanel" aria-labelledby="tab-sent"{% if active_tab != 'sent' %} hidden{% endif %}>
+    <div class="pt-section-header">
+      <h2 class="pt-title-3">Sent Messages</h2>
+      <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" id="new-broadcast-btn">{% pt_icon "plus" "sm" %}New broadcast</button>
     </div>
 
     {% if sent_broadcasts %}
-    <div class="sent-card">
-      <table class="sent-table">
-        <thead>
-          <tr>
-            <th style="width:50%;">Subject / Audience</th>
-            <th>Sent</th>
-            <th style="text-align:center;">Recipients</th>
-            <th style="width:24px;"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for bm in sent_broadcasts %}
-          <tr class="sent-row" id="bm-row-{{ bm.pk }}">
-            <td colspan="4" style="padding:0;border-bottom:1px solid #f3f4f6;">
-              <!-- Summary click row -->
-              <div class="sent-summary-tr" onclick="toggleDetail({{ bm.pk }})"
-                   style="display:grid;grid-template-columns:1fr auto auto 24px;gap:12px;padding:12px 16px;cursor:pointer;align-items:center;">
-                <div>
-                  <div class="sent-subject">{{ bm.subject|truncatechars:80 }}</div>
-                  <div class="sent-audience">{{ bm.audience_label }}</div>
-                </div>
-                <div>
-                  <div class="sent-date">{{ bm.sent_at|date:"M j, Y g:i A" }}</div>
-                  <div style="margin-top:3px;">
-                    {% if bm.delivery_state != 'complete' %}
-                    <span class="dash-badge">{{ bm.get_delivery_state_display }}</span>
-                    {% elif bm.failed_count and bm.sent_count == 0 %}
-                    <span class="dash-badge dash-badge--failed">Failed</span>
-                    {% else %}
-                    <span class="dash-badge dash-badge--sent">Sent</span>
-                    {% endif %}
-                  </div>
-                </div>
-                <div style="text-align:center;">
-                  <span class="sent-count">{{ bm.sent_count }}</span>
-                  {% if bm.failed_count %}
-                  <span style="font-size:11px;color:#dc2626;margin-left:4px;">+{{ bm.failed_count }} failed</span>
-                  {% endif %}
-                </div>
-                <div style="text-align:right;"><span class="chev" id="chev-{{ bm.pk }}">▶</span></div>
-              </div>
+    <ul class="pt-card pt-card--flush bc-sent-list" aria-label="Sent broadcasts">
+      {% for bm in sent_broadcasts %}
+      <li class="bc-sent-item">
+        <div class="bc-sent-row" id="bm-row-{{ bm.pk }}" data-detail="{{ bm.pk }}">
+          <div class="bc-sent-main">
+            <h3 class="bc-sent-subject">{{ bm.subject|truncatechars:80 }}</h3>
+            <span class="bc-sent-audience">{{ bm.audience_label }}</span>
+          </div>
+          <div class="bc-sent-when">
+            <span class="bc-sent-date">{{ bm.sent_at|date:"M j, Y g:i A" }}</span>
+            {% if bm.delivery_state != 'complete' %}<span class="pt-badge pt-badge--warning">{{ bm.get_delivery_state_display }}</span>
+            {% elif bm.failed_count and bm.sent_count == 0 %}<span class="pt-badge pt-badge--danger">Failed</span>
+            {% else %}<span class="pt-badge pt-badge--success">Sent</span>{% endif %}
+          </div>
+          <div class="bc-sent-count"><strong>{{ bm.sent_count }}</strong> recipient{{ bm.sent_count|pluralize }}{% if bm.failed_count %}<span class="bc-sent-failed">+{{ bm.failed_count }} failed</span>{% endif %}</div>
+          <button type="button" class="pt-icon-btn bc-sent-toggle" id="toggle-{{ bm.pk }}" aria-expanded="false" aria-controls="detail-{{ bm.pk }}" aria-label="Show details for {{ bm.subject|truncatechars:80 }}">{% pt_icon "chevron-down" %}</button>
+        </div>
+        <div class="bc-sent-detail" id="detail-{{ bm.pk }}" hidden>
+          <div class="bc-sent-detail__body">
+            {% if bm.delivery_state != 'complete' %}<div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<p>Delivery is not fully confirmed. Check recipient results and delivery logs before sending another copy. This broadcast will not retry automatically.</p></div>{% endif %}
+            {% if school.features.student_tags_enabled %}
+            <div class="bc-history-actions">
+              <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'school_broadcast_detail' school.slug bm.pk %}">{% pt_icon "mail" "sm" %}View email</a>
+              {% if bm.delivery_state == 'complete' %}<form method="post" action="{% url 'school_broadcast_detail' school.slug bm.pk %}">{% csrf_token %}<input type="hidden" name="action" value="resend"><button class="pt-btn pt-btn--secondary pt-btn--sm" type="submit">{% pt_icon "rotate-cw" "sm" %}Resend</button></form>{% endif %}
+            </div>
+            {% endif %}
 
-              <!-- Expandable detail -->
-              <div id="detail-{{ bm.pk }}" style="display:none;border-top:1px solid var(--dash-border,#e5e7eb);background:var(--dash-bg,#f4f5f7);padding:14px 16px;">
-                {% if bm.delivery_state != 'complete' %}<p role="status">Delivery is not fully confirmed. Check recipient results and delivery logs before sending another copy. This broadcast will not retry automatically.</p>{% endif %}
-                {% if school.features.student_tags_enabled %}
-                <div class="bc-history-actions">
-                  <a class="dash-action-btn dash-action-btn--secondary" href="{% url 'school_broadcast_detail' school.slug bm.pk %}"><i data-lucide="mail-open" aria-hidden="true"></i>View email</a>
-                  {% if bm.delivery_state == 'complete' %}<form method="post" action="{% url 'school_broadcast_detail' school.slug bm.pk %}">{% csrf_token %}<input type="hidden" name="action" value="resend"><button class="dash-action-btn dash-action-btn--secondary" type="submit"><i data-lucide="rotate-cw" aria-hidden="true"></i>Resend</button></form>{% endif %}
-                </div>
-                {% endif %}
+            <p class="pt-overline">Message</p>
+            <div class="bc-sent-body">{{ bm.body }}</div>
 
-                <!-- Body preview -->
-                <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted,#6b7280);margin-bottom:6px;">Message</div>
-                <div class="sent-body-pre">{{ bm.body }}</div>
+            {% if bm.cc_email or bm.bcc_email %}
+            <dl class="bc-sent-cc">
+              {% if bm.cc_email %}<div><dt class="pt-overline">CC</dt><dd>{{ bm.cc_email }}</dd></div>{% endif %}
+              {% if bm.bcc_email %}<div><dt class="pt-overline">BCC</dt><dd>{{ bm.bcc_email }}</dd></div>{% endif %}
+            </dl>
+            {% endif %}
 
-                <!-- CC / BCC -->
-                {% if bm.cc_email or bm.bcc_email %}
-                <div style="display:flex;gap:20px;margin-bottom:12px;font-size:12px;">
-                  {% if bm.cc_email %}
-                  <div><span style="font-weight:600;color:var(--dash-muted,#6b7280);text-transform:uppercase;font-size:11px;letter-spacing:.05em;">CC</span>&nbsp;&nbsp;{{ bm.cc_email }}</div>
-                  {% endif %}
-                  {% if bm.bcc_email %}
-                  <div><span style="font-weight:600;color:var(--dash-muted,#6b7280);text-transform:uppercase;font-size:11px;letter-spacing:.05em;">BCC</span>&nbsp;&nbsp;{{ bm.bcc_email }}</div>
-                  {% endif %}
-                </div>
-                {% endif %}
+            {% with recs=bm.recipients.all %}
+            {% if recs %}
+            <p class="pt-overline" id="bm-recipients-{{ bm.pk }}">Recipients ({{ recs|length }})</p>
+            <div class="bc-recip-scroll" role="region" aria-labelledby="bm-recipients-{{ bm.pk }}" tabindex="0">
+              <table class="pt-table bc-recip-table">
+                <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  {% for r in recs %}
+                  <tr>
+                    <td>{{ r.name|default:"—" }}</td>
+                    <td>{{ r.email }}</td>
+                    <td>{{ r.get_source_display }}</td>
+                    <td>
+                      {% if r.status == 'sent' %}<span class="pt-badge pt-badge--success">Sent</span>
+                      {% elif r.status == 'failed' %}<span class="pt-badge pt-badge--danger">Failed</span>
+                      {% else %}{{ r.get_status_display }}{% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% endif %}
+            {% endwith %}
 
-                <!-- Recipients table -->
-                {% with recs=bm.recipients.all %}
-                {% if recs %}
-                <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--dash-muted,#6b7280);margin-bottom:6px;">
-                  Recipients ({{ recs.count }})
-                </div>
-                <div style="max-height:240px;overflow-y:auto;border-radius:8px;border:1px solid var(--dash-border,#e5e7eb);">
-                  <table class="sent-recip-table">
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Source</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {% for r in recs %}
-                      <tr>
-                        <td>{{ r.name|default:"—" }}</td>
-                        <td style="color:var(--dash-muted,#6b7280);">{{ r.email }}</td>
-                        <td style="color:var(--dash-muted,#6b7280);text-transform:capitalize;">{{ r.get_source_display }}</td>
-                        <td>
-                          {% if r.status == 'sent' %}
-                          <span class="recip-st-sent">Sent</span>
-                          {% elif r.status == 'failed' %}
-                          <span class="recip-st-failed">Failed</span>
-                          {% else %}
-                          <span style="font-size:11px;color:var(--dash-muted);">{{ r.get_status_display }}</span>
-                          {% endif %}
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </div>
-                {% endif %}
-                {% endwith %}
-
-                {% if bm.created_by %}
-                <div style="margin-top:10px;font-size:11px;color:var(--dash-muted,#6b7280);">
-                  Sent by {{ bm.created_by.get_full_name|default:bm.created_by.username }} · {{ bm.sent_at|date:"N j, Y \a\t g:i A" }}
-                </div>
-                {% endif %}
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+            {% if bm.created_by %}
+            <p class="pt-caption">Sent by {{ bm.created_by.get_full_name|default:bm.created_by.username }} · {{ bm.sent_at|date:"N j, Y \a\t g:i A" }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
     {% else %}
-    <div class="sent-card">
-      <div class="empty-state">
-        <div class="empty-state-icon">📬</div>
-        <div class="empty-state-title">No broadcasts sent yet</div>
-        <div style="font-size:13px;color:var(--dash-muted);">Your sent messages will appear here after you send your first broadcast.</div>
+    <div class="pt-card">
+      <div class="pt-empty">
+        {% pt_icon "inbox" %}
+        <h3 class="pt-title-3">No broadcasts sent yet</h3>
+        <p>Your sent messages will appear here after you send your first broadcast.</p>
       </div>
     </div>
     {% endif %}
-
-  </div><!-- /view-sent -->
-
-</div><!-- /bc-page -->
+  </section>
+</main>
 {% endblock %}
 
 {% block extra_js %}
@@ -521,358 +275,330 @@
 {{ form.leads_programs|json_script:"bc-lead-programs" }}
 {{ form.sub_programs|json_script:"bc-sub-programs" }}
 {{ form.recipient_edits|json_script:"bc-recipient-edits" }}
+<template id="bc-chip-remove-icon">{% pt_icon "x" "sm" %}</template>
 {% if school.features.student_tags_enabled %}<script src="{% static 'admin/broadcast-recipients.js' %}?v=1"></script>{% endif %}
 <script>
-// ── State ─────────────────────────────────────────────────────
-var state = {
-  leads: {% if form.include_leads %}true{% else %}false{% endif %},
-  subs:  {% if form.include_submissions %}true{% else %}false{% endif %},
-  filters: {
-    leads_statuses: JSON.parse(document.getElementById('bc-lead-statuses').textContent),
-    leads_programs: JSON.parse(document.getElementById('bc-lead-programs').textContent),
-    sub_programs: JSON.parse(document.getElementById('bc-sub-programs').textContent)
-  }
-};
-var afdOpen = false;
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function readJson(id) { return JSON.parse($(id).textContent); }
 
-// ── Tab switching ─────────────────────────────────────────────
-function switchTab(name) {
-  document.querySelectorAll('.bc-view').forEach(function(v){ v.classList.remove('active'); });
-  document.getElementById('view-' + name).classList.add('active');
-  document.querySelectorAll('.bc-tab').forEach(function(b){ b.classList.remove('active'); });
-  document.getElementById('tab-' + name).classList.add('active');
-}
-
-// ── Filter dropdown ───────────────────────────────────────────
-function toggleAfd() {
-  afdOpen = !afdOpen;
-  document.getElementById('afd').classList.toggle('open', afdOpen);
-  document.getElementById('afd-btn').classList.toggle('active', afdOpen);
-  document.getElementById('people-arr').textContent = afdOpen ? '▲' : '▼';
-  document.getElementById('people-btn').classList.toggle('open', afdOpen);
-}
-
-function closeAfd() {
-  afdOpen = false;
-  document.getElementById('afd').classList.remove('open');
-  document.getElementById('afd-btn').classList.remove('active');
-  document.getElementById('people-arr').textContent = '▼';
-  document.getElementById('people-btn').classList.remove('open');
-}
-
-function toggleSource(src) {
-  if (src === 'leads' && !state.leads && selectedTags().length) return;
-  if (src === 'leads') {
-    state.leads = !state.leads;
-    document.getElementById('src-leads').classList.toggle('sel', state.leads);
-    var show = state.leads ? 'block' : 'none';
-    var s1 = document.getElementById('sec-lead-statuses');
-    var s2 = document.getElementById('sec-lead-programs');
-    if (s1) s1.style.display = show;
-    if (s2) s2.style.display = show;
-    if (!state.leads) {
-      state.filters.leads_statuses = [];
-      state.filters.leads_programs = [];
-      document.querySelectorAll('#sec-lead-statuses .afd-opt, #sec-lead-programs .afd-opt').forEach(function(b){
-        b.classList.remove('sel');
-      });
+  // ── State ─────────────────────────────────────────────────────
+  var state = {
+    leads: $('src-leads').getAttribute('aria-pressed') === 'true',
+    subs: $('src-subs').getAttribute('aria-pressed') === 'true',
+    filters: {
+      leads_statuses: readJson('bc-lead-statuses'),
+      leads_programs: readJson('bc-lead-programs'),
+      sub_programs: readJson('bc-sub-programs')
     }
-  } else {
-    state.subs = !state.subs;
-    document.getElementById('src-subs').classList.toggle('sel', state.subs);
-    var sp = document.getElementById('sec-sub-programs');
-    if (sp) sp.style.display = state.subs ? 'block' : 'none';
-    if (!state.subs) {
-      state.filters.sub_programs = [];
-      document.querySelectorAll('#sec-sub-programs .afd-opt').forEach(function(b){
-        b.classList.remove('sel');
-      });
-    }
-  }
-  var tagsSection = document.getElementById('sec-sub-tags');
-  if (tagsSection) tagsSection.hidden = !state.subs;
-  if (!state.subs || state.leads) {
-    selectedTags().forEach(function(input){ input.checked = false; });
-  }
-  // Don't fetch yet — wait for Apply
-  var parts = [];
-  if (state.leads) parts.push('Leads');
-  if (state.subs) parts.push('Submissions');
-  document.getElementById('people-label').textContent = parts.length ? parts.join(' + ') : 'Choose audience';
-}
+  };
+  var afd = $('afd');
+  var afdTriggers = [$('people-btn'), $('afd-btn')];
 
-function selectedTags() {
-  return Array.from(document.querySelectorAll('input[name="sub_tags"]:checked'));
-}
+  function setPressed(button, on) { button.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function optionsFor(key) { return document.querySelectorAll('.bc-option[data-filter="' + key + '"]'); }
+  function showSection(id, show) { var el = $(id); if (el) el.hidden = !show; }
 
-function tagsChanged() {
-  if (selectedTags().length && state.leads) toggleSource('leads');
-  renderChips();
-}
-
-function filterBroadcastTags(value) {
-  var term = value.trim().normalize('NFKC').toLowerCase();
-  var options = Array.from(document.querySelectorAll('.bc-tag-option'));
-  options.forEach(function(option) {
-    option.hidden = !option.textContent.trim().normalize('NFKC').toLowerCase().includes(term);
-  });
-  document.getElementById('bc-tag-empty').hidden = !term || options.some(function(option) { return !option.hidden; });
-}
-
-function toggleFilter(filterKey, btnId, label, val) {
-  var btn = document.getElementById(btnId);
-  var arr = state.filters[filterKey];
-  var idx = arr.indexOf(val);
-  if (idx === -1) { arr.push(val); btn.classList.add('sel'); }
-  else { arr.splice(idx, 1); btn.classList.remove('sel'); }
-}
-
-function applyAfd() {
-  closeAfd();
-  renderChips();
-  fetchAudience();
-}
-
-var _audienceDebounce = null;
-var _audienceVersion = 0;
-var _audienceApiUrl = '{% url "school_broadcast_audience" school_slug=school.slug %}';
-var _csrfToken = '{{ csrf_token }}';
-
-function updatePeopleLabel(count) {
-  var parts = [];
-  if (state.leads) parts.push('Leads');
-  if (state.subs) parts.push('Submissions');
-  var hasAudience = parts.length > 0 || (window.broadcastRecipients && window.broadcastRecipients.hasAudience());
-  var lbl = hasAudience
-    ? (count != null ? count + (count === 1 ? ' recipient' : ' recipients') : parts.join(' + '))
-    : 'Choose audience';
-  document.getElementById('people-label').textContent = lbl;
-  var note = document.getElementById('action-note');
-  if (hasAudience && count != null) {
-    note.innerHTML = 'Sending to <strong>' + count + (count === 1 ? ' recipient' : ' recipients') + '</strong> · each gets a separate email';
-  } else if (hasAudience) {
-    note.innerHTML = 'Sending to <strong>' + parts.join(' + ') + '</strong> matching your filters · each gets a separate email';
-  } else {
-    note.textContent = 'Select an audience above to continue.';
-  }
-}
-
-function fetchAudience() {
-  var version = ++_audienceVersion;
-  clearTimeout(_audienceDebounce);
-  if (!state.leads && !state.subs && !(window.broadcastRecipients && window.broadcastRecipients.hasAudience())) {
-    document.getElementById('recip-panel').classList.remove('visible');
-    updatePeopleLabel(null);
-    return;
-  }
-
-  // Show loading state
-  var panel = document.getElementById('recip-panel');
-  panel.classList.add('visible');
-  document.getElementById('recip-loading').style.display = 'flex';
-  document.getElementById('recip-list').innerHTML = '';
-  document.getElementById('recip-more').style.display = 'none';
-  document.getElementById('recip-empty').style.display = 'none';
-  document.getElementById('people-label').textContent = '…';
-
-  clearTimeout(_audienceDebounce);
-  _audienceDebounce = setTimeout(function() {
-    var body = new URLSearchParams();
-    body.append('csrfmiddlewaretoken', _csrfToken);
-    if (state.leads) body.append('include_leads', '1');
-    if (state.subs) body.append('include_submissions', '1');
-    state.filters.leads_statuses.forEach(function(v){ body.append('leads_statuses', v); });
-    state.filters.leads_programs.forEach(function(v){ body.append('leads_programs', v); });
-    state.filters.sub_programs.forEach(function(v){ body.append('sub_programs', v); });
-    selectedTags().forEach(function(input){ body.append('sub_tags', input.value); });
-    if (window.broadcastRecipients) window.broadcastRecipients.append(body);
-
-    fetch(_audienceApiUrl, {method:'POST', body:body})
-      .then(function(r){ return r.json(); })
-      .then(function(data) {
-        if (version !== _audienceVersion) return;
-        if (data.error) throw new Error(data.error);
-        document.getElementById('recip-loading').style.display = 'none';
-        updatePeopleLabel(data.count);
-        document.getElementById('recip-panel-title').textContent = data.count + ' recipient' + (data.count !== 1 ? 's' : '');
-        var skipNote = document.getElementById('recip-skipped-note');
-        if (data.skipped) {
-          skipNote.textContent = data.skipped + ' skipped (no email)';
-          skipNote.style.display = '';
-        } else {
-          skipNote.style.display = 'none';
-        }
-        if (data.recipients.length === 0) {
-          document.getElementById('recip-empty').textContent = 'No recipients match the current filters.';
-          document.getElementById('recip-empty').style.display = 'block';
-          return;
-        }
-        var list = document.getElementById('recip-list');
-        data.recipients.forEach(function(r) {
-          var pill = document.createElement('span');
-          pill.className = 'rp-pill';
-          var nameEl = document.createElement('span');
-          nameEl.className = 'rp-pill-name';
-          nameEl.textContent = r.email;
-          pill.appendChild(nameEl);
-          if (r.name) {
-            var contactEl = document.createElement('span');
-            contactEl.className = 'rp-pill-detail';
-            contactEl.textContent = 'Contact: ' + r.name;
-            pill.appendChild(contactEl);
-          }
-          if (r.student_names) {
-            var studentEl = document.createElement('span');
-            studentEl.className = 'rp-pill-detail';
-            studentEl.textContent = 'Students: ' + r.student_names;
-            pill.appendChild(studentEl);
-          } else {
-            var srcEl = document.createElement('span');
-            srcEl.className = 'rp-pill-src';
-            srcEl.textContent = r.source === 'manual' ? 'Email address' : r.source;
-            pill.appendChild(srcEl);
-          }
-          list.appendChild(pill);
-          if (window.broadcastRecipients) window.broadcastRecipients.addRemove(pill, r);
-        });
-        if (window.lucide) window.lucide.createIcons();
-        if (data.count > data.recipients.length) {
-          var more = document.getElementById('recip-more');
-          more.textContent = '+ ' + (data.count - data.recipients.length) + ' more not shown';
-          more.style.display = 'block';
-        }
-      })
-      .catch(function(error) {
-        if (version !== _audienceVersion) return;
-        document.getElementById('recip-loading').style.display = 'none';
-        var empty = document.getElementById('recip-empty');
-        empty.textContent = error.message || 'Could not load recipients. Try again.';
-        empty.style.display = 'block';
-        updatePeopleLabel(null);
-      });
-  }, 300);
-}
-
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-function renderChips() {
-  var leadsButton = document.getElementById('src-leads');
-  leadsButton.disabled = selectedTags().length > 0;
-  leadsButton.title = leadsButton.disabled ? 'Student tags apply to Submissions only' : '';
-  // Remove old filter chips (keep buttons)
-  document.querySelectorAll('.bc-chip').forEach(function(c){ c.remove(); });
-  var wrap = document.getElementById('chips-wrap');
-  var peopleBtn = document.getElementById('people-btn');
-
-  function addChip(label, key, val) {
-    var chip = document.createElement('span');
-    chip.className = 'fc bc-chip';
-    chip.appendChild(document.createTextNode(label + ' '));
-    var xBtn = document.createElement('button');
-    xBtn.type = 'button';
-    xBtn.className = 'fc-x';
-    xBtn.textContent = '×';
-    xBtn.setAttribute('aria-label', 'Remove filter ' + label);
-    xBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      removeFilter(key, val);
+  // ── Tabs (tablist with arrow-key navigation) ──────────────────
+  var tabNames = ['compose', 'sent'];
+  function switchTab(name, focus) {
+    tabNames.forEach(function (n) {
+      var tab = $('tab-' + n), on = n === name;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      $('view-' + n).hidden = !on;
     });
-    chip.appendChild(xBtn);
-    wrap.insertBefore(chip, peopleBtn);
+    if (focus) $('tab-' + name).focus();
+  }
+  tabNames.forEach(function (n, i) {
+    var tab = $('tab-' + n);
+    tab.addEventListener('click', function () { switchTab(n); });
+    tab.addEventListener('keydown', function (e) {
+      var next = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabNames.length - 1}[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      switchTab(tabNames[(next + tabNames.length) % tabNames.length], true);
+    });
+  });
+  $('new-broadcast-btn').addEventListener('click', function () { switchTab('compose', true); });
+
+  // ── Audience popover ──────────────────────────────────────────
+  function setAfd(open, returnFocus) {
+    afd.hidden = !open;
+    afdTriggers.forEach(function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    if (!open && returnFocus) $('people-btn').focus();
+  }
+  afdTriggers.forEach(function (b) { b.addEventListener('click', function () { setAfd(afd.hidden); }); });
+  $('afd-cancel').addEventListener('click', function () { setAfd(false, true); });
+  $('afd-apply').addEventListener('click', function () { setAfd(false, true); renderChips(); fetchAudience(); });
+
+  function selectedTags() { return Array.from(document.querySelectorAll('input[name="sub_tags"]:checked')); }
+
+  function audienceParts() {
+    var parts = [];
+    if (state.leads) parts.push('Leads');
+    if (state.subs) parts.push('Submissions');
+    return parts;
   }
 
-  state.filters.leads_statuses.forEach(function(v) { addChip(v, 'leads_statuses', v); });
-  state.filters.leads_programs.forEach(function(v) { addChip(v, 'leads_programs', v); });
-  state.filters.sub_programs.forEach(function(v) { addChip(v, 'sub_programs', v); });
-  selectedTags().forEach(function(input){ addChip(input.dataset.label, 'sub_tags', input.value); });
-}
-
-function removeFilter(key, val) {
-  if (key === 'sub_tags') {
-    selectedTags().forEach(function(input){ if (input.value === val) input.checked = false; });
-    renderChips(); fetchAudience(); return;
+  function toggleSource(src) {
+    if (src === 'leads' && !state.leads && selectedTags().length) return;
+    if (src === 'leads') {
+      state.leads = !state.leads;
+      setPressed($('src-leads'), state.leads);
+      showSection('sec-lead-statuses', state.leads);
+      showSection('sec-lead-programs', state.leads);
+      if (!state.leads) {
+        state.filters.leads_statuses = [];
+        state.filters.leads_programs = [];
+        ['leads_statuses', 'leads_programs'].forEach(function (k) { optionsFor(k).forEach(function (b) { setPressed(b, false); }); });
+      }
+    } else {
+      state.subs = !state.subs;
+      setPressed($('src-subs'), state.subs);
+      showSection('sec-sub-programs', state.subs);
+      if (!state.subs) {
+        state.filters.sub_programs = [];
+        optionsFor('sub_programs').forEach(function (b) { setPressed(b, false); });
+      }
+    }
+    showSection('sec-sub-tags', state.subs);
+    if (!state.subs || state.leads) selectedTags().forEach(function (input) { input.checked = false; });
+    // Don't fetch yet — wait for Apply
+    var parts = audienceParts();
+    $('people-label').textContent = parts.length ? parts.join(' + ') : 'Choose audience';
   }
-  var arr = state.filters[key];
-  var idx = arr.indexOf(val);
-  if (idx !== -1) arr.splice(idx, 1);
-  document.querySelectorAll('[data-val="' + val + '"]').forEach(function(b){ b.classList.remove('sel'); });
+
+  function toggleFilter(key, button) {
+    var arr = state.filters[key], val = button.dataset.val, idx = arr.indexOf(val);
+    if (idx === -1) arr.push(val); else arr.splice(idx, 1);
+    setPressed(button, idx === -1);
+  }
+
+  afd.addEventListener('click', function (e) {
+    var button = e.target.closest('.bc-option');
+    if (!button || button.disabled) return;
+    if (button.dataset.source) toggleSource(button.dataset.source);
+    else toggleFilter(button.dataset.filter, button);
+  });
+  afd.addEventListener('change', function (e) {
+    if (e.target.name !== 'sub_tags') return;
+    if (selectedTags().length && state.leads) toggleSource('leads');
+    renderChips();
+  });
+  var tagSearch = $('bc-tag-search');
+  if (tagSearch) tagSearch.addEventListener('input', function () {
+    var term = tagSearch.value.trim().normalize('NFKC').toLowerCase();
+    var options = Array.from(document.querySelectorAll('.bc-tag-option'));
+    options.forEach(function (option) {
+      option.hidden = !option.textContent.trim().normalize('NFKC').toLowerCase().includes(term);
+    });
+    $('bc-tag-empty').hidden = !term || options.some(function (option) { return !option.hidden; });
+  });
+
+  // ── Recipient count + live list ───────────────────────────────
+  var audienceDebounce = null, audienceVersion = 0;
+  var audienceApiUrl = '{% url "school_broadcast_audience" school_slug=school.slug %}';
+  var csrfToken = '{{ csrf_token }}';
+
+  function plural(count) { return count + (count === 1 ? ' recipient' : ' recipients'); }
+  function updatePeopleLabel(count) {
+    var parts = audienceParts();
+    var hasAudience = parts.length > 0 || (window.broadcastRecipients && window.broadcastRecipients.hasAudience());
+    $('people-label').textContent = hasAudience ? (count != null ? plural(count) : parts.join(' + ')) : 'Choose audience';
+    var note = $('action-note');
+    note.replaceChildren();
+    if (!hasAudience) { note.textContent = 'Select an audience above to continue.'; return; }
+    var strong = document.createElement('strong');
+    strong.textContent = count != null ? plural(count) : parts.join(' + ');
+    note.append('Sending to ', strong, (count != null ? '' : ' matching your filters') + ' · each gets a separate email');
+  }
+
+  function fetchAudience() {
+    var version = ++audienceVersion;
+    clearTimeout(audienceDebounce);
+    var panel = $('recip-panel');
+    if (!state.leads && !state.subs && !(window.broadcastRecipients && window.broadcastRecipients.hasAudience())) {
+      panel.hidden = true;
+      updatePeopleLabel(null);
+      return;
+    }
+    panel.hidden = false;
+    $('recip-loading').hidden = false;
+    $('recip-list').replaceChildren();
+    $('recip-more').hidden = true;
+    $('recip-empty').hidden = true;
+    $('people-label').textContent = '…';
+
+    audienceDebounce = setTimeout(function () {
+      var body = new URLSearchParams();
+      body.append('csrfmiddlewaretoken', csrfToken);
+      if (state.leads) body.append('include_leads', '1');
+      if (state.subs) body.append('include_submissions', '1');
+      state.filters.leads_statuses.forEach(function (v) { body.append('leads_statuses', v); });
+      state.filters.leads_programs.forEach(function (v) { body.append('leads_programs', v); });
+      state.filters.sub_programs.forEach(function (v) { body.append('sub_programs', v); });
+      selectedTags().forEach(function (input) { body.append('sub_tags', input.value); });
+      if (window.broadcastRecipients) window.broadcastRecipients.append(body);
+
+      fetch(audienceApiUrl, {method: 'POST', body: body})
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (version !== audienceVersion) return;
+          if (data.error) throw new Error(data.error);
+          $('recip-loading').hidden = true;
+          updatePeopleLabel(data.count);
+          $('recip-panel-title').textContent = plural(data.count);
+          var skipNote = $('recip-skipped-note');
+          skipNote.textContent = data.skipped ? data.skipped + ' skipped (no email)' : '';
+          skipNote.hidden = !data.skipped;
+          if (data.recipients.length === 0) {
+            $('recip-empty').textContent = 'No recipients match the current filters.';
+            $('recip-empty').hidden = false;
+            return;
+          }
+          var list = $('recip-list');
+          data.recipients.forEach(function (r) {
+            var pill = document.createElement('span');
+            pill.className = 'rp-pill';
+            function line(cls, text) { var el = document.createElement('span'); el.className = cls; el.textContent = text; pill.appendChild(el); }
+            line('rp-pill-name', r.email);
+            if (r.name) line('rp-pill-detail', 'Contact: ' + r.name);
+            if (r.student_names) line('rp-pill-detail', 'Students: ' + r.student_names);
+            else line('rp-pill-src', r.source === 'manual' ? 'Email address' : r.source);
+            list.appendChild(pill);
+            if (window.broadcastRecipients) window.broadcastRecipients.addRemove(pill, r);
+          });
+          if (window.lucide) window.lucide.createIcons();
+          if (data.count > data.recipients.length) {
+            $('recip-more').textContent = '+ ' + (data.count - data.recipients.length) + ' more not shown';
+            $('recip-more').hidden = false;
+          }
+        })
+        .catch(function (error) {
+          if (version !== audienceVersion) return;
+          $('recip-loading').hidden = true;
+          $('recip-empty').textContent = error.message || 'Could not load recipients. Try again.';
+          $('recip-empty').hidden = false;
+          updatePeopleLabel(null);
+        });
+    }, 300);
+  }
+  window.fetchAudience = fetchAudience;  // broadcast-recipients.js refreshes the list through this
+
+  // ── Filter chips ──────────────────────────────────────────────
+  var removeIcon = $('bc-chip-remove-icon').content;
+  function renderChips() {
+    var leadsButton = $('src-leads');
+    leadsButton.disabled = selectedTags().length > 0;
+    leadsButton.title = leadsButton.disabled ? 'Student tags apply to Submissions only' : '';
+    document.querySelectorAll('.bc-chip').forEach(function (c) { c.remove(); });
+    var wrap = $('chips-wrap'), peopleBtn = $('people-btn');
+
+    function addChip(label, key, val) {
+      var chip = document.createElement('span');
+      chip.className = 'pt-chip pt-chip--info bc-chip';
+      var text = document.createElement('span');
+      text.textContent = label;
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'pt-chip__remove';
+      remove.setAttribute('aria-label', 'Remove filter ' + label);
+      remove.appendChild(removeIcon.cloneNode(true));
+      remove.addEventListener('click', function (e) { e.stopPropagation(); removeFilter(key, val); });
+      chip.append(text, remove);
+      wrap.insertBefore(chip, peopleBtn);
+    }
+
+    state.filters.leads_statuses.forEach(function (v) {
+      var option = document.querySelector('.bc-option[data-filter="leads_statuses"][data-val="' + CSS.escape(v) + '"]');
+      addChip(option ? option.textContent : v, 'leads_statuses', v);
+    });
+    state.filters.leads_programs.forEach(function (v) { addChip(v, 'leads_programs', v); });
+    state.filters.sub_programs.forEach(function (v) { addChip(v, 'sub_programs', v); });
+    selectedTags().forEach(function (input) { addChip(input.dataset.label, 'sub_tags', input.value); });
+  }
+
+  function removeFilter(key, val) {
+    if (key === 'sub_tags') {
+      selectedTags().forEach(function (input) { if (input.value === val) input.checked = false; });
+    } else {
+      var arr = state.filters[key], idx = arr.indexOf(val);
+      if (idx !== -1) arr.splice(idx, 1);
+      optionsFor(key).forEach(function (b) { if (b.dataset.val === val) setPressed(b, false); });
+    }
+    renderChips();
+    fetchAudience();
+    $('people-btn').focus();
+  }
+
+  // ── Hidden inputs (set before submit) ────────────────────────
+  $('bc-form').addEventListener('submit', function () {
+    var hi = $('hidden-inputs');
+    hi.replaceChildren();
+    function addInput(name, val) {
+      var i = document.createElement('input');
+      i.type = 'hidden'; i.name = name; i.value = val;
+      hi.appendChild(i);
+    }
+    if (state.leads) addInput('include_leads', 'on');
+    if (state.subs) addInput('include_submissions', 'on');
+    state.filters.leads_statuses.forEach(function (v) { addInput('leads_statuses', v); });
+    state.filters.leads_programs.forEach(function (v) { addInput('leads_programs', v); });
+    state.filters.sub_programs.forEach(function (v) { addInput('sub_programs', v); });
+  });
+
+  // ── Sent detail expand (button, or a click anywhere on the summary row) ──
+  function toggleDetail(pk) {
+    var detail = $('detail-' + pk), button = $('toggle-' + pk);
+    detail.hidden = !detail.hidden;
+    button.setAttribute('aria-expanded', detail.hidden ? 'false' : 'true');
+  }
+  document.querySelectorAll('.bc-sent-row').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+      if (e.target.closest('a, form') || (e.target.closest('button') && !e.target.closest('.bc-sent-toggle'))) return;
+      toggleDetail(row.dataset.detail);
+    });
+  });
+
+  // ── More tokens menu + merge field insertion ─────────────────
+  var moreBtn = $('more-tokens-btn'), moreMenu = $('more-tokens-dd');
+  function setMore(open, returnFocus) {
+    if (!moreBtn) return;
+    moreMenu.toggleAttribute('data-open', open);
+    moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open && returnFocus) moreBtn.focus();
+  }
+  if (moreBtn) moreBtn.addEventListener('click', function () { setMore(!moreMenu.hasAttribute('data-open')); });
+
+  function insertMergeField(field) {
+    var ta = document.querySelector('[name="body"]');
+    var start = ta.selectionStart, end = ta.selectionEnd;
+    ta.value = ta.value.slice(0, start) + field + ta.value.slice(end);
+    ta.selectionStart = ta.selectionEnd = start + field.length;
+    ta.focus();
+  }
+  document.querySelector('.bc-merge').addEventListener('click', function (e) {
+    var button = e.target.closest('[data-token]');
+    if (!button) return;
+    insertMergeField(button.dataset.token);
+    setMore(false);
+  });
+
+  // ── Close popovers on outside click / Escape ─────────────────
+  document.addEventListener('click', function (e) {
+    if (!afd.hidden && !e.target.closest('#afd, #afd-btn, #people-btn, .bc-chip')) setAfd(false);
+    if (moreBtn && moreMenu.hasAttribute('data-open') && !e.target.closest('.bc-merge .pt-menu-anchor')) setMore(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!afd.hidden) setAfd(false, afd.contains(document.activeElement) || afdTriggers.indexOf(document.activeElement) !== -1);
+    if (moreBtn && moreMenu.hasAttribute('data-open')) setMore(false, moreMenu.contains(document.activeElement) || document.activeElement === moreBtn);
+  });
+
+  // ── Init ─────────────────────────────────────────────────────
   renderChips();
   fetchAudience();
-}
-
-// ── Hidden inputs (set before submit) ────────────────────────
-document.getElementById('bc-form').addEventListener('submit', function() {
-  var hi = document.getElementById('hidden-inputs');
-  hi.innerHTML = '';
-  function addInput(name, val) {
-    var i = document.createElement('input');
-    i.type = 'hidden'; i.name = name; i.value = val;
-    hi.appendChild(i);
-  }
-  if (state.leads) addInput('include_leads', 'on');
-  if (state.subs) addInput('include_submissions', 'on');
-  state.filters.leads_statuses.forEach(function(v){ addInput('leads_statuses', v); });
-  state.filters.leads_programs.forEach(function(v){ addInput('leads_programs', v); });
-  state.filters.sub_programs.forEach(function(v){ addInput('sub_programs', v); });
-});
-
-// ── Sent detail expand ────────────────────────────────────────
-function toggleDetail(pk) {
-  var detail = document.getElementById('detail-' + pk);
-  var chev = document.getElementById('chev-' + pk);
-  var isOpen = detail.style.display !== 'none';
-  detail.style.display = isOpen ? 'none' : 'block';
-  if (chev) {
-    chev.textContent = isOpen ? '▶' : '▼';
-    chev.style.transform = isOpen ? '' : 'rotate(90deg)';
-  }
-}
-
-// ── Close dropdown on outside click ──────────────────────────
-document.addEventListener('click', function(e) {
-  if (afdOpen && !e.target.closest('#afd') && !e.target.closest('#afd-btn') && !e.target.closest('#people-btn')) {
-    closeAfd();
-  }
-});
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeAfd(); });
-
-// ── More tokens dropdown ──────────────────────────────────────
-var _moreOpen = false;
-function toggleMoreTokens() {
-  _moreOpen = !_moreOpen;
-  var dd = document.getElementById('more-tokens-dd');
-  var chev = document.getElementById('more-tokens-chev');
-  if (dd) dd.style.display = _moreOpen ? 'block' : 'none';
-  if (chev) chev.textContent = _moreOpen ? '▲' : '▼';
-}
-function closeMoreTokens() {
-  _moreOpen = false;
-  var dd = document.getElementById('more-tokens-dd');
-  var chev = document.getElementById('more-tokens-chev');
-  if (dd) dd.style.display = 'none';
-  if (chev) chev.textContent = '▼';
-}
-document.addEventListener('click', function(e) {
-  if (_moreOpen && !e.target.closest('#more-tokens-btn') && !e.target.closest('#more-tokens-dd')) {
-    closeMoreTokens();
-  }
-});
-
-// ── Merge field insertion ─────────────────────────────────────
-function insertMergeField(field) {
-  var ta = document.querySelector('[name="body"]');
-  if (!ta) return;
-  var start = ta.selectionStart;
-  var end = ta.selectionEnd;
-  ta.value = ta.value.slice(0, start) + field + ta.value.slice(end);
-  ta.selectionStart = ta.selectionEnd = start + field.length;
-  ta.focus();
-}
-
-// ── Init ─────────────────────────────────────────────────────
-renderChips();
-fetchAudience();
+})();
 </script>
 {% endblock %}

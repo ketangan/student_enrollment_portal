@@ -993,8 +993,8 @@ def school_password_change_view(request, school_slug: str):
     Custom password change page in the school admin UI.
     GET/POST /schools/<slug>/admin/password/
     """
-    from django.contrib.auth.forms import PasswordChangeForm
     from django.contrib.auth import update_session_auth_hash
+    from core.forms_account import PasswordChangeForm
 
     school = _get_accessible_school_for_admin(request, school_slug)
 

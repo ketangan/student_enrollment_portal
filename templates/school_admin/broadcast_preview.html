@@ -1,286 +1,140 @@
 {% extends "school_admin/base.html" %}
+{% load static pontora %}
 {% block page_title %}Preview Broadcast{% endblock %}
 
-{% block extra_css %}
-<style>
-/* ── Page wrapper ── */
-.bp-page{max-width:880px;margin:0 auto;padding:24px 20px 80px;}
-
-/* ── Back link ── */
-.bp-back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dash-muted,#6b7280);text-decoration:none;margin-bottom:18px;font-weight:500;}
-.bp-back:hover{color:var(--dash-primary,#2563eb);}
-
-/* ── Header ── */
-.bp-header{margin-bottom:20px;}
-.bp-title{font-size:20px;font-weight:700;color:var(--dash-text,#111827);margin-bottom:3px;}
-.bp-subtitle{font-size:13px;color:var(--dash-muted,#6b7280);}
-
-/* ── Two-column layout ── */
-.bp-layout{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;}
-@media(max-width:680px){.bp-layout{grid-template-columns:1fr;}}
-
-/* ── Email preview card ── */
-.email-card{background:#fff;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.06);overflow:hidden;}
-.email-chrome{background:#f9fafb;border-bottom:1px solid var(--dash-border,#e5e7eb);padding:14px 18px;}
-.email-chrome-row{display:grid;grid-template-columns:42px 1fr;gap:6px;align-items:baseline;margin-bottom:5px;font-size:13px;}
-.email-chrome-row:last-child{margin-bottom:0;}
-.ecr-lbl{font-weight:600;color:var(--dash-muted,#6b7280);font-size:12px;padding-top:1px;}
-.ecr-val{color:var(--dash-text,#111827);}
-.email-subject-row{padding:14px 18px 10px;border-bottom:1px solid var(--dash-border,#e5e7eb);}
-.email-subject{font-size:16px;font-weight:700;color:var(--dash-text,#111827);}
-.email-body{padding:18px;font-size:14px;line-height:1.85;color:var(--dash-text,#111827);}
-.email-preview-note{padding:10px 18px;background:#fffbeb;border-top:1px solid #fde68a;font-size:12px;color:#92400e;display:flex;align-items:center;gap:6px;}
-
-/* ── Sidebar ── */
-.bp-sidebar{display:flex;flex-direction:column;gap:14px;}
-.sidebar-card{background:#fff;border:1px solid var(--dash-border,#e5e7eb);border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);}
-.sc-head{padding:12px 16px;background:var(--dash-bg,#f4f5f7);border-bottom:1px solid var(--dash-border,#e5e7eb);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dash-muted,#6b7280);}
-.sc-rows{padding:4px 0;}
-.sc-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 16px;align-items:center;font-size:13px;}
-.sc-row-lbl{color:var(--dash-muted,#6b7280);}
-.sc-row-val{font-weight:700;color:var(--dash-text,#111827);text-align:right;}
-.sc-row-val.green{color:#15803d;}
-.sc-row-val.red{color:#dc2626;}
-.sc-divider{height:1px;background:var(--dash-border,#e5e7eb);margin:4px 16px;}
-
-/* ── Recipients toggle ── */
-.recip-toggle{padding:10px 16px;font-size:13px;font-weight:600;color:var(--dash-primary,#2563eb);cursor:pointer;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--dash-border,#e5e7eb);user-select:none;}
-.recip-toggle:hover{background:var(--dash-bg,#f4f5f7);}
-.recip-toggle-chev{font-size:11px;transition:transform .15s;}
-.recip-toggle-chev.open{transform:rotate(180deg);}
-.recip-list{display:none;max-height:220px;overflow-y:auto;border-top:1px solid var(--dash-border,#e5e7eb);}
-.recip-list.open{display:block;}
-.recip-row{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:6px 12px;align-items:center;border-top:1px solid #f3f4f6;font-size:12px;}
-.recip-row:first-child{border-top:none;}
-.recip-avatar{width:26px;height:26px;border-radius:50%;background:var(--dash-primary,#2563eb);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.recip-info{}
-.recip-name{font-weight:600;color:var(--dash-text,#111827);font-size:12px;}
-.recip-email{color:var(--dash-muted,#6b7280);font-size:11px;}
-.src-badge{font-size:10px;font-weight:600;padding:1px 6px;border-radius:8px;background:#f3f4f6;color:#6b7280;text-transform:capitalize;}
-
-/* ── CTA buttons ── */
-.send-btn{display:block;width:100%;padding:12px 20px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;text-align:center;transition:background .1s;}
-.send-btn:hover{background:#15803d;}
-.send-btn:disabled{opacity:.6;cursor:not-allowed;}
-.edit-btn{display:block;width:100%;padding:10px 20px;background:#fff;color:var(--dash-text,#111827);border:1px solid var(--dash-border,#e5e7eb);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:center;text-decoration:none;transition:background .1s;}
-.edit-btn:hover{background:var(--dash-bg,#f4f5f7);}
-
-/* ── Warning ── */
-.no-recip-warn{background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:14px 16px;font-size:13px;color:#991b1b;display:flex;align-items:center;gap:10px;}
-.send-area{padding:16px;}
-.send-btn,.edit-btn{box-sizing:border-box;}
-.email-body{white-space:pre-wrap;overflow-wrap:anywhere;}
-.bp-layout{grid-template-columns:minmax(0,1fr) 320px;}
-.bp-layout>div,.recip-info{min-width:0;}
-.ecr-val,.recip-email,.recip-name,.sc-row-val{overflow-wrap:anywhere;}
-.recip-toggle{width:100%;border:0;min-height:44px;background:transparent;font-family:inherit;}
-.email-preview-note>span{min-width:0;}
-#preview-recipient-select{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;text-overflow:ellipsis;}
-@media(max-width:680px){.bp-layout{grid-template-columns:minmax(0,1fr);}.bp-page{padding:16px 0 40px;}}
-</style>
-{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'school_admin/broadcast.css' %}">{% endblock %}
 
 {% block content %}
-<div class="bp-page">
+<main class="pt-main bp-page">
+  <a href="{% url 'school_broadcast' school.slug %}" class="pt-back">{% pt_icon "arrow-left" "sm" %}Back to compose</a>
 
-  <a href="{% url 'school_broadcast' school.slug %}" class="bp-back">
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 2.5L5 7l4 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    Back to compose
-  </a>
-
-  <div class="bp-header">
-    <div class="bp-title">Preview &amp; Send</div>
-    <div class="bp-subtitle">Review how your email will look before sending.</div>
-  </div>
+  <header class="pt-page-header">
+    <div>
+      <h1 class="pt-title-1">Preview &amp; Send</h1>
+      <p class="pt-page-header__sub">Review how your email will look before sending.</p>
+    </div>
+  </header>
 
   <div class="bp-layout">
-
-    <!-- Left: email preview -->
-    <div>
-      <div class="email-card">
-        <!-- Email chrome -->
-        <div class="email-chrome">
-          <div class="email-chrome-row">
-            <span class="ecr-lbl">From</span>
-            <span class="ecr-val">{{ school.display_name|default:school.slug }}</span>
-          </div>
-          <div class="email-chrome-row">
-            <span class="ecr-lbl">To</span>
-            <span class="ecr-val">
-              {% if recipients %}
-                <span id="preview-to">{% if preview_recipient_name %}{{ preview_recipient_name }} &lt;{{ preview_recipient_email }}&gt;{% else %}{{ preview_recipient_email }}{% endif %}</span>
-                {% if recipient_count > 1 %}
-                  <span style="color:var(--dash-muted);font-size:12px;"> and {{ recipient_count|add:"-1" }} more…</span>
-                {% endif %}
-              {% else %}
-                <span style="color:var(--dash-muted);">No recipients</span>
-              {% endif %}
-            </span>
-          </div>
-          {% if draft.cc_email %}
-          <div class="email-chrome-row">
-            <span class="ecr-lbl">CC</span>
-            <span class="ecr-val">{{ draft.cc_email }}</span>
-          </div>
-          {% endif %}
-          {% if draft.bcc_email %}
-          <div class="email-chrome-row">
-            <span class="ecr-lbl">BCC</span>
-            <span class="ecr-val">{{ draft.bcc_email }}</span>
-          </div>
-          {% endif %}
-        </div>
-
-        <!-- Subject -->
-        <div class="email-subject-row">
-          <div class="email-subject" id="preview-subject">{{ preview_subject }}</div>
-        </div>
-
-        <!-- Body: rendered with first recipient's tokens; newlines preserved -->
-        <div class="email-body" id="preview-body">{{ preview_body }}</div>
-
-        <!-- Preview note -->
-        <div class="email-preview-note">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0;margin-top:2px;"><circle cx="7" cy="7" r="6" stroke="#92400e" stroke-width="1.3"/><path d="M7 4.5v3M7 9.5v.5" stroke="#92400e" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <!-- Email preview -->
+    <section class="pt-card pt-card--flush bp-email" aria-label="Email preview">
+      <dl class="bp-email__meta">
+        <div><dt>From</dt><dd>{{ school.display_name|default:school.slug }}</dd></div>
+        <div><dt>To</dt><dd>
           {% if recipients %}
-          <span style="flex:1;">
-            <label for="preview-recipient-select">Previewing as</label>
-            <select id="preview-recipient-select" onchange="updatePreview(this.value)" style="font-size:12px;font-weight:600;color:#92400e;background:transparent;border:none;border-bottom:1px dashed #b45309;cursor:pointer;padding:0 2px;font-family:inherit;appearance:none;-webkit-appearance:none;">
-              {% for r in recipients|slice:":50" %}
-              <option value="{{ forloop.counter0 }}">{{ r.email }}</option>
-              {% endfor %}
-            </select>
-            — each recipient gets their own personalised copy.
-          </span>
+            <span id="preview-to">{% if preview_recipient_name %}{{ preview_recipient_name }} &lt;{{ preview_recipient_email }}&gt;{% else %}{{ preview_recipient_email }}{% endif %}</span>
+            {% if recipient_count > 1 %}<span class="bp-muted"> and {{ recipient_count|add:"-1" }} more…</span>{% endif %}
           {% else %}
-          <span>No recipients — adjust your audience filters.</span>
+            <span class="bp-muted">No recipients</span>
           {% endif %}
-        </div>
-      </div>
-    </div>
+        </dd></div>
+        {% if draft.cc_email %}<div><dt>CC</dt><dd>{{ draft.cc_email }}</dd></div>{% endif %}
+        {% if draft.bcc_email %}<div><dt>BCC</dt><dd>{{ draft.bcc_email }}</dd></div>{% endif %}
+      </dl>
 
-    <!-- Right: sidebar -->
-    <div class="bp-sidebar">
+      <h2 class="bp-email__subject" id="preview-subject">{{ preview_subject }}</h2>
 
-      <!-- Summary card -->
-      <div class="sidebar-card">
-        <div class="sc-head">Sending Summary</div>
-        <div class="sc-rows">
-          {% if draft.submissions_filter.tags %}
-          <div class="sc-row">
-            <span class="sc-row-lbl">Tags</span>
-            <span class="sc-row-val">{{ draft.submissions_filter.tag_labels|join:", " }}</span>
-          </div>
-          {% endif %}
-          <div class="sc-row">
-            <span class="sc-row-lbl">Recipients</span>
-            <span class="sc-row-val {% if recipient_count > 0 %}green{% endif %}">{{ recipient_count }}</span>
-          </div>
-          {% if skipped_count %}
-          <div class="sc-row">
-            <span class="sc-row-lbl">Skipped (no email)</span>
-            <span class="sc-row-val" style="color:var(--pt-warning);">{{ skipped_count }}</span>
-          </div>
-          {% endif %}
-          <div class="sc-divider"></div>
-          <div class="sc-row">
-            <span class="sc-row-lbl">From</span>
-            <span class="sc-row-val" style="font-weight:500;font-size:12px;">{{ school.display_name|default:school.slug }}</span>
-          </div>
-          <div class="sc-row">
-            <span class="sc-row-lbl">Mode</span>
-            <span class="sc-row-val" style="font-weight:500;font-size:12px;">Individual emails</span>
-          </div>
-          <div class="sc-row">
-            <span class="sc-row-lbl">Audience</span>
-            <span class="sc-row-val" style="font-weight:500;font-size:12px;">
-              {% if draft.submissions_filter.resend_id %}Previous recipients{% if draft.include_leads or draft.include_submissions or draft.submissions_filter.extra_emails %} + additions{% endif %}
-              {% elif draft.include_leads and draft.include_submissions %}Leads + Submissions
-              {% elif draft.include_leads %}Leads
-              {% elif draft.include_submissions %}Submissions
-              {% elif draft.submissions_filter.extra_emails %}Selected email addresses
-              {% endif %}
-            </span>
-          </div>
-        </div>
+      <!-- Body: rendered with the selected recipient's tokens; newlines preserved -->
+      <div class="bp-email__body" id="preview-body">{{ preview_body }}</div>
 
+      <div class="bp-email__note">
+        {% pt_icon "info" "sm" %}
         {% if recipients %}
-        <!-- Recipients toggle -->
-        <button type="button" class="recip-toggle" id="recip-toggle" onclick="toggleRecipList()" aria-expanded="false">
-          <span>Show all {{ recipient_count }} recipient{{ recipient_count|pluralize }}</span>
-          <span class="recip-toggle-chev" id="recip-chev">▼</span>
-        </button>
-        <div class="recip-list" id="recip-list">
-          {% for r in recipients %}
-          <div class="recip-row">
-            <div class="recip-avatar">{{ r.name|first|upper|default:r.email|first|upper }}</div>
-            <div class="recip-info">
-              <div class="recip-name">{{ r.email }}</div>
-              {% if r.name %}<div class="recip-email">Contact: {{ r.name }}</div>{% endif %}
-              {% if r.student_names %}<div class="recip-email">Students: {{ r.student_names }}</div>{% endif %}
-            </div>
-            <span class="src-badge">{{ r.source }}</span>
-          </div>
-          {% endfor %}
+        <div class="bp-email__picker">
+          <label for="preview-recipient-select">Previewing as</label>
+          <select id="preview-recipient-select" class="pt-select">
+            {% for r in recipients|slice:":50" %}
+            <option value="{{ forloop.counter0 }}">{{ r.email }}</option>
+            {% endfor %}
+          </select>
+          <span>Each recipient gets their own personalised copy.</span>
         </div>
+        {% else %}
+        <span>No recipients — adjust your audience filters.</span>
         {% endif %}
       </div>
+    </section>
 
-      <!-- Send area -->
-      <div class="sidebar-card">
-        <div class="send-area">
-          {% if recipient_count == 0 %}
-          <div class="no-recip-warn" style="margin-bottom:12px;">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#991b1b" stroke-width="1.3"/><path d="M8 5v4M8 11v.5" stroke="#991b1b" stroke-width="1.3" stroke-linecap="round"/></svg>
-            No recipients match your filters. Go back and adjust the audience.
-          </div>
+    <!-- Sidebar -->
+    <aside class="bp-sidebar" aria-label="Sending">
+      <section class="pt-card pt-card--flush">
+        <h2 class="pt-overline bp-card-head">Sending Summary</h2>
+        <dl class="bp-summary">
+          {% if draft.submissions_filter.tags %}
+          <div><dt>Tags</dt><dd>{{ draft.submissions_filter.tag_labels|join:", " }}</dd></div>
           {% endif %}
+          <div><dt>Recipients</dt><dd class="bp-summary__strong{% if recipient_count > 0 %} bp-summary__ok{% endif %}">{{ recipient_count }}</dd></div>
+          {% if skipped_count %}
+          <div><dt>Skipped (no email)</dt><dd class="bp-summary__strong bp-summary__warn">{{ skipped_count }}</dd></div>
+          {% endif %}
+          <div class="bp-summary__rule"><dt>From</dt><dd>{{ school.display_name|default:school.slug }}</dd></div>
+          <div><dt>Mode</dt><dd>Individual emails</dd></div>
+          <div><dt>Audience</dt><dd>
+            {% if draft.submissions_filter.resend_id %}Previous recipients{% if draft.include_leads or draft.include_submissions or draft.submissions_filter.extra_emails %} + additions{% endif %}
+            {% elif draft.include_leads and draft.include_submissions %}Leads + Submissions
+            {% elif draft.include_leads %}Leads
+            {% elif draft.include_submissions %}Submissions
+            {% elif draft.submissions_filter.extra_emails %}Selected email addresses
+            {% endif %}
+          </dd></div>
+        </dl>
 
-          <form method="post">
-            {% csrf_token %}
-            <input type="hidden" name="preview_token" value="{{ preview_token }}">
-            <button type="submit" class="send-btn" {% if recipient_count == 0 %}disabled{% endif %}>
-              <svg width="15" height="15" viewBox="0 0 15 15" fill="none" style="display:inline;vertical-align:middle;margin-right:5px;"><path d="M1.5 7.5h12M9 3.5L13 7.5 9 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Send now — {{ recipient_count }} email{{ recipient_count|pluralize }}
-            </button>
-          </form>
+        {% if recipients %}
+        <button type="button" class="bp-recip-toggle" id="recip-toggle" aria-expanded="false" aria-controls="recip-list">
+          <span>Show all {{ recipient_count }} recipient{{ recipient_count|pluralize }}</span><span class="bc-chev">{% pt_icon "chevron-down" "sm" %}</span>
+        </button>
+        <ul class="bp-recip-list" id="recip-list" hidden>
+          {% for r in recipients %}
+          <li class="pt-person">
+            <span class="pt-avatar" aria-hidden="true">{{ r.name|first|upper|default:r.email|first|upper }}</span>
+            <span class="bp-recip-info">
+              <span class="bp-recip-email">{{ r.email }}</span>
+              {% if r.name %}<span class="pt-cell-sub">Contact: {{ r.name }}</span>{% endif %}
+              {% if r.student_names %}<span class="pt-cell-sub">Students: {{ r.student_names }}</span>{% endif %}
+            </span>
+            <span class="pt-badge">{{ r.source }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
 
-          <div style="margin-top:10px;">
-            <a href="{% url 'school_broadcast' school.slug %}" class="edit-btn">
-              ← Edit message
-            </a>
-          </div>
-
-        </div>
-      </div>
-
-    </div>
+      <section class="pt-card bp-send" aria-label="Send">
+        {% if recipient_count == 0 %}
+        <div class="pt-alert pt-alert--danger" role="alert">{% pt_icon "circle-alert" %}<p>No recipients match your filters. Go back and adjust the audience.</p></div>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="preview_token" value="{{ preview_token }}">
+          <button type="submit" class="pt-btn pt-btn--primary pt-btn--block" {% if recipient_count == 0 %}disabled{% endif %}>{% pt_icon "arrow-right" "sm" %}Send now — {{ recipient_count }} email{{ recipient_count|pluralize }}</button>
+        </form>
+        <a href="{% url 'school_broadcast' school.slug %}" class="pt-btn pt-btn--secondary pt-btn--block">{% pt_icon "arrow-left" "sm" %}Edit message</a>
+      </section>
+    </aside>
   </div>
-
-</div>
+</main>
 {% endblock %}
 
 {% block extra_js %}
 {{ preview_recipients|json_script:"bc-preview-recipients" }}
 <script>
-var PREVIEW_RECIPIENTS = JSON.parse(document.getElementById('bc-preview-recipients').textContent);
-
-function updatePreview(idx) {
-  var r = PREVIEW_RECIPIENTS[parseInt(idx, 10)];
-  if (!r) return;
-  document.getElementById('preview-subject').textContent = r.subject;
-  document.getElementById('preview-body').textContent = r.body;
-  var toEl = document.getElementById('preview-to');
-  if (toEl) toEl.textContent = r.name ? r.name + ' <' + r.email + '>' : r.email;
-}
-
-function toggleRecipList() {
-  var list = document.getElementById('recip-list');
-  var chev = document.getElementById('recip-chev');
-  var isOpen = list.classList.contains('open');
-  list.classList.toggle('open', !isOpen);
-  document.getElementById('recip-toggle').setAttribute('aria-expanded', String(!isOpen));
-  chev.classList.toggle('open', !isOpen);
-}
+(function () {
+  var recipients = JSON.parse(document.getElementById('bc-preview-recipients').textContent);
+  var select = document.getElementById('preview-recipient-select');
+  if (select) select.addEventListener('change', function () {
+    var r = recipients[parseInt(select.value, 10)];
+    if (!r) return;
+    document.getElementById('preview-subject').textContent = r.subject;
+    document.getElementById('preview-body').textContent = r.body;
+    var toEl = document.getElementById('preview-to');
+    if (toEl) toEl.textContent = r.name ? r.name + ' <' + r.email + '>' : r.email;
+  });
+  var toggle = document.getElementById('recip-toggle');
+  if (toggle) toggle.addEventListener('click', function () {
+    var list = document.getElementById('recip-list');
+    list.hidden = !list.hidden;
+    toggle.setAttribute('aria-expanded', list.hidden ? 'false' : 'true');
+  });
+})();
 </script>
 {% endblock %}

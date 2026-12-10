@@ -1,5 +1,6 @@
 """Touch-size, navigation and persistence checks for booking communication settings."""
 import os
+import re
 import time
 from pathlib import Path
 
@@ -86,6 +87,10 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     page.goto(path)
     page.get_by_role('link', name='Saved messages', exact=False).tap()
     page.get_by_role('link', name='Edit Saved wording', exact=True).tap()
+    expect(page).to_have_url(re.compile(rf'/settings/email/templates/{saved.pk}/$'))
+    # email-editor.js is deferred: it attaches the Delete handler and then reveals
+    # the rich editor in one run, so the editor's visibility proves Delete works.
+    expect(page.locator('[contenteditable]')).to_be_visible()
     expect(page.locator('.email-template-list')).to_contain_text('Saved wording')
     expect(page.locator('[name=is_active]')).to_have_count(0)
     expect(page.locator('[data-template-delete-open]')).to_have_css('color', 'rgb(185, 28, 28)')

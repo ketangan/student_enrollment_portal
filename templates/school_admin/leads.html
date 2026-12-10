@@ -1,433 +1,253 @@
-{% extends "school_admin/base.html" %}
+{% extends "school_admin/base.html" %}{% load static pontora %}
 
 {% block page_title %}Leads{% endblock %}
 
 {% block extra_css %}
-<style>
-/* ── Column filter panel ─────────────────────────────── */
-.col-filterable { position: relative; white-space: nowrap; cursor: pointer; user-select: none; }
-.col-filter-btn {
-  background: none; border: none; padding: 0 0 0 5px;
-  color: var(--dash-muted); vertical-align: middle; line-height: 1; opacity: .6;
-  display: inline-flex; align-items: center; pointer-events: none;
-}
-.col-filter-btn::after {
-  content: ''; display: inline-block;
-  width: 0; height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid currentColor;
-}
-.col-filterable.col-filtered .col-filter-btn { color: var(--dash-primary); opacity: 1; }
-.col-filter-panel {
-  display: none; position: fixed; top: 0; left: 0; z-index: 9999;
-  background: #fff; border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
-  min-width: 180px; padding: 6px 0;
-}
-.col-filter-panel.open { display: block; }
-.cf-title {
-  font-size: 11px; font-weight: 700; color: var(--dash-muted);
-  padding: 4px 14px 4px; text-transform: uppercase; letter-spacing: .04em;
-}
-.cf-option {
-  display: block; padding: 7px 14px; font-size: 13px; color: var(--dash-text);
-  text-decoration: none; white-space: nowrap;
-}
-.cf-option:hover { background: var(--dash-hover, #f8fafc); }
-.cf-option.cf-active { color: var(--dash-primary); font-weight: 600; }
-.cf-sep { border: none; border-top: 1px solid var(--dash-border, #e2e8f0); margin: 4px 0; }
-.col-hidden { display: none !important; }
-
-/* ── Column toggle panel ─────────────────────────────── */
-.col-toggle-wrap { position: relative; }
-.col-toggle-panel {
-  display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 9999;
-  background: #fff; border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
-  min-width: 180px; padding: 8px 0;
-}
-.col-toggle-panel.open { display: block; }
-.col-toggle-panel label {
-  display: flex; align-items: center; gap: 8px;
-  padding: 7px 14px; font-size: 13px; color: var(--dash-text);
-  cursor: pointer; user-select: none;
-}
-.col-toggle-panel label:hover { background: var(--dash-hover, #f8fafc); }
-
-/* ── Sort headers ────────────────────────────────────── */
-.col-sortable { white-space: nowrap; }
-.col-sort-link {
-  color: inherit; text-decoration: none;
-  display: inline-flex; align-items: center; gap: 4px;
-}
-.col-sort-link:hover { color: var(--dash-primary); }
-.col-sort-icon { font-size: 11px; color: var(--dash-muted); opacity: 0.35; }
-th.col-sorted-asc .col-sort-icon,
-th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
-
-/* ── Filter chip bar ─────────────────────────────────── */
-.filter-chip-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-.filter-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
-  background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
-}
-.filter-chip a {
-  color: #1d4ed8; text-decoration: none; font-size: 14px; line-height: 1; font-weight: 400;
-}
-.filter-chip a:hover { color: #dc2626; }
-</style>
+<link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
+<link rel="stylesheet" href="{% static 'school_admin/records.css' %}">
 {% endblock %}
 
 {% block content %}
-<main class="dash-main">
-
-  <!-- Page heading -->
-  <div class="dash-greeting" style="margin-bottom: 16px;">
-    <h1 class="dash-greeting-title" style="font-size: 18px;">Leads</h1>
-    <p class="dash-greeting-sub">
-      {% if lead_display_cap_hit %}Showing first 200 results
-      {% elif total_count == 1 %}1 lead
-      {% else %}{{ total_count }} lead{{ total_count|pluralize }}{% endif %}
-      {% if active_filter or status_filter or search_q or program_filter %} matching current filters{% endif %}
-    </p>
-  </div>
-
-  <!-- Metrics bar -->
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:stretch;">
-    <div class="dash-card" style="padding:14px 20px;flex:1;min-width:100px;text-align:center;margin-top:0;">
-      <div style="font-size:22px;font-weight:700;color:var(--dash-text);">{{ leads_metrics.new }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">New</div>
-    </div>
-    <div class="dash-card" style="padding:14px 20px;flex:1;min-width:100px;text-align:center;margin-top:0;">
-      <div style="font-size:22px;font-weight:700;color:var(--dash-text);">{{ leads_metrics.contacted }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">Contacted</div>
-    </div>
-    {% if "application_submitted" in leads_metrics %}
-    <div class="dash-card" style="padding:14px 20px;flex:1;min-width:140px;text-align:center;margin-top:0;">
-      <div style="font-size:22px;font-weight:700;color:var(--dash-text);">{{ leads_metrics.application_submitted }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">Application Submitted</div>
-    </div>
-    {% endif %}
-    <div class="dash-card" style="padding:14px 20px;flex:1;min-width:100px;text-align:center;margin-top:0;">
-      <div style="font-size:22px;font-weight:700;color:var(--dash-text);">{{ leads_metrics.enrolled }}</div>
-      <div style="font-size:12px;color:var(--dash-muted);margin-top:2px;">Enrolled</div>
+<main class="pt-main records-list">
+  <div class="pt-page-header">
+    <div>
+      <h1 class="pt-title-1">Leads</h1>
+      <p class="pt-page-header__sub">
+        {% if lead_display_cap_hit %}Showing first 200 results
+        {% elif total_count == 1 %}1 lead
+        {% else %}{{ total_count }} lead{{ total_count|pluralize }}{% endif %}
+        {% if active_filter or status_filter or search_q or program_filter %} matching current filters{% endif %}
+      </p>
     </div>
   </div>
 
-  <!-- Filter bar -->
-  <div class="dash-card" style="padding: 14px 18px; margin-bottom: 16px;">
-    <form method="get" action="{{ leads_url }}" style="display: flex; flex-direction: column; gap: 10px;">
-      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+  <div class="pt-stack">
+    <div class="pt-stats">
+      <div class="pt-stat"><span class="pt-overline">New</span><span class="pt-stat__value">{{ leads_metrics.new }}</span></div>
+      <div class="pt-stat"><span class="pt-overline">Contacted</span><span class="pt-stat__value">{{ leads_metrics.contacted }}</span></div>
+      {% if "application_submitted" in leads_metrics %}
+      <div class="pt-stat"><span class="pt-overline">Application Submitted</span><span class="pt-stat__value">{{ leads_metrics.application_submitted }}</span></div>
+      {% endif %}
+      <div class="pt-stat"><span class="pt-overline">Enrolled</span><span class="pt-stat__value">{{ leads_metrics.enrolled }}</span></div>
+    </div>
+
+    <div class="pt-card records-search">
+      <form method="get" action="{{ leads_url }}" class="pt-search" role="search" aria-label="Search leads">
         {% if active_filter %}<input type="hidden" name="filter" value="{{ active_filter }}">{% endif %}
         {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
         {% if program_filter %}<input type="hidden" name="program" value="{{ program_filter }}">{% endif %}
-        <input
-          type="text"
-          name="q"
-          value="{{ search_q|default:'' }}"
-          placeholder="Search name, email, phone, program…"
-          class="dash-search-input"
-        >
-        <button type="submit"
-                class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">
-          Search
-        </button>
+        <div class="pt-field">
+          <label class="pt-sr-only" for="lead-search">Search leads</label>
+          <input class="pt-input" type="text" id="lead-search" name="q" value="{{ search_q|default:'' }}" placeholder="Search name, email, phone, program…">
+        </div>
+        <button type="submit" class="pt-btn pt-btn--secondary">Search</button>
         {% if active_filter or status_filter or search_q or program_filter %}
-          <a href="{{ leads_url }}"
-             style="font-size: 13px; color: var(--dash-muted); text-decoration: none; padding: 7px 4px;">
-            Clear all
-          </a>
+        <a class="pt-btn pt-btn--tertiary" href="{{ leads_url }}">Clear all</a>
         {% endif %}
-      </div>
-    </form>
-  </div>
-
-  <!-- Action bar: create + export -->
-  <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;">
-    {% if leads_enabled and can_mutate %}
-    <a href="{% url 'school_lead_create' school_slug=school.slug %}"
-       class="dash-action-btn dash-action-btn--primary dash-action-btn--compact">+ New Lead</a>
-    {% endif %}
-    <a href="{{ export_url }}"
-       class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
-      Export CSV
-    </a>
-    <div class="col-toggle-wrap">
-      <button type="button" onclick="leadColPanelToggle(event)"
-              class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
-        Columns
-      </button>
-      <div class="col-toggle-panel" id="lead-col-panel" onclick="event.stopPropagation()">
-        <div class="cf-title">Show columns</div>
-        <label><input type="checkbox" data-col-cb="contact"> Contact</label>
-        {% if lead_appointment_field %}<label><input type="checkbox" data-col-cb="appointment"> {{ lead_appointment_field.label }}</label>{% endif %}
-        <label><input type="checkbox" data-col-cb="received"> Received</label>
-        <label><input type="checkbox" data-col-cb="followup"> Follow-up</label>
-        <label><input type="checkbox" data-col-cb="last_activity"> Last activity</label>
-      </div>
-    </div>
-  </div>
-
-  <!-- Active filter chips -->
-  {% if active_filter or status_filter or program_filter %}
-  <div class="filter-chip-bar">
-    {% if active_filter %}
-    <span class="filter-chip">{{ active_filter_label }} <a href="{{ clear_lead_filter_url }}" title="Remove filter">×</a></span>
-    {% endif %}
-    {% if status_filter %}
-    <span class="filter-chip">Status: {{ lead_status_filter_label }} <a href="{{ clear_lead_status_url }}" title="Remove filter">×</a></span>
-    {% endif %}
-    {% if program_filter %}
-    <span class="filter-chip">Program: {{ program_filter }} <a href="{{ clear_lead_program_url }}" title="Remove filter">×</a></span>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  <!-- Leads table -->
-  <div class="dash-card">
-    {% if leads %}
-    <div class="dash-table-scroll">
-      <table class="dash-table">
-        <thead>
-          <tr>
-            {% if workflow_actions_enabled and can_mutate %}<th style="width:32px;padding-right:0;"><input type="checkbox" id="select-all-checkbox" style="cursor:pointer;"></th>{% endif %}
-            <th class="col-sortable{% if sort_key == 'name' %} col-sorted-{{ sort_dir }}{% endif %}">
-              <a href="{{ lead_sort_urls.name }}" class="col-sort-link">
-                Name <span class="col-sort-icon">{% if sort_key == 'name' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
-              </a>
-            </th>
-            <!-- Program header with column filter dropdown -->
-            <th class="col-filterable{% if program_filter %} col-filtered{% endif %}" onclick="colPanelToggle('cf-lead-program', event)">
-              Program
-              {% if lead_program_options %}
-              <span class="col-filter-btn" aria-hidden="true"></span>
-              <div class="col-filter-panel" id="cf-lead-program" onclick="event.stopPropagation()">
-                <div class="cf-title">Program</div>
-                <a class="cf-option{% if not program_filter %} cf-active{% endif %}" href="{{ clear_lead_program_url }}">All programs</a>
-                <hr class="cf-sep">
-                {% for prog, prog_url in lead_program_filter_urls.items %}
-                <a class="cf-option{% if program_filter == prog %} cf-active{% endif %}" href="{{ prog_url }}">{{ prog }}</a>
-                {% endfor %}
-              </div>
-              {% endif %}
-            </th>
-            <!-- Status header with column filter dropdown -->
-            <th class="col-filterable{% if status_filter %} col-filtered{% endif %}" onclick="colPanelToggle('cf-lead-status', event)">
-              Status
-              <span class="col-filter-btn" aria-hidden="true"></span>
-              <div class="col-filter-panel" id="cf-lead-status" onclick="event.stopPropagation()">
-                <div class="cf-title">Status</div>
-                <a class="cf-option{% if not status_filter %} cf-active{% endif %}" href="{{ clear_lead_status_url }}">All statuses</a>
-                <hr class="cf-sep">
-                {% for val, st_url in lead_status_filter_urls.items %}
-                <a class="cf-option{% if status_filter == val %} cf-active{% endif %}" href="{{ st_url }}">
-                  {% for sv, sl in lead_status_choices %}{% if sv == val %}{{ sl }}{% endif %}{% endfor %}
-                </a>
-                {% endfor %}
-              </div>
-            </th>
-            <th class="dash-col-contact" data-col="contact">Contact</th>
-            {% if lead_appointment_field %}<th data-col="appointment">{{ lead_appointment_field.label }}</th>{% endif %}
-            <th class="col-sortable{% if sort_key == 'received' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="received">
-              <a href="{{ lead_sort_urls.received }}" class="col-sort-link">
-                Received <span class="col-sort-icon">{% if sort_key == 'received' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
-              </a>
-            </th>
-            <th class="col-sortable{% if sort_key == 'followup' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="followup">
-              <a href="{{ lead_sort_urls.followup }}" class="col-sort-link">
-                Follow-up <span class="col-sort-icon">{% if sort_key == 'followup' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
-              </a>
-            </th>
-            <th class="dash-col-last-activity col-sortable{% if sort_key == 'last_activity' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="last_activity">
-              <a href="{{ lead_sort_urls.last_activity }}" class="col-sort-link">
-                Last activity <span class="col-sort-icon">{% if sort_key == 'last_activity' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
-              </a>
-            </th>
-            <th class="dash-col-actions">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for lead in leads %}
-          <tr>
-            {% if workflow_actions_enabled and can_mutate %}<td style="padding-right:0;">{% if not lead.admissions_managed %}<input type="checkbox" class="lead-checkbox" value="{{ lead.id }}" style="cursor:pointer;">{% endif %}</td>{% endif %}
-            <td>
-              <a href="{{ lead.school_admin_url }}" class="dash-student-name">{{ lead.name }}</a>
-              {% if lead.has_notes %}<span title="Has notes" style="font-size:10px;padding:1px 5px;border-radius:3px;background:#ede9fe;color:#6d28d9;margin-left:5px;white-space:nowrap;flex-shrink:0;">Notes</span>{% endif %}
-            </td>
-            <td style="color: var(--dash-muted); font-size: 13px;">{{ lead.program }}</td>
-            <td>
-              {% if can_mutate and not lead.admissions_managed and lead.status_raw != "enrolled" and lead.status_raw != "application_submitted" %}
-              <form method="post"
-                    action="{% url 'school_lead_inline_status' school_slug=school.slug lead_id=lead.id %}"
-                    style="display:inline;">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <select name="new_status" onchange="this.form.submit()" aria-label="Status for {{ lead.name }}"
-                        style="font-size:12px;padding:3px 6px;border-radius:5px;
-                               border:1px solid var(--dash-border);background:var(--dash-bg);
-                               color:var(--dash-text);cursor:pointer;">
-                  {% for val, label in lead_status_choices %}
-                  {% if val != "enrolled" and val != "application_submitted" %}
-                  <option value="{{ val }}" {% if val == lead.status_raw %}selected{% endif %}>
-                    {{ label }}
-                  </option>
-                  {% endif %}
-                  {% endfor %}
-                </select>
-              </form>
-              {% else %}
-              <span class="dash-badge" style="font-size:11px;">{% if lead.status_override %}{{ lead.status_override }}{% else %}{{ lead.get_status_display }}{% endif %}</span>
-              {% endif %}
-            </td>
-            <td class="dash-col-contact" data-col="contact" style="font-size: 12px; color: var(--dash-muted);">
-              {% if lead.email %}<div>{{ lead.email }}</div>{% endif %}
-              {% if lead.phone %}<div>{{ lead.phone }}</div>{% endif %}
-            </td>
-            {% if lead_appointment_field %}<td data-col="appointment" style="font-size:12px;min-width:150px;max-width:220px;white-space:normal;overflow-wrap:anywhere;">{{ lead.appointment_value|default:"No time selected" }}</td>{% endif %}
-            <td data-col="received" style="color: var(--dash-muted); font-size: 12px; white-space: nowrap;">
-              {{ lead.created_at|date:"M j, Y" }}
-            </td>
-            <td data-col="followup" style="font-size: 12px; white-space: nowrap;">
-              {% if lead.next_follow_up_at %}
-                {% if lead.is_overdue %}
-                  <span style="color:var(--pt-danger);font-weight:600;">{{ lead.next_follow_up_at|date:"M j, Y" }}</span>
-                  <span class="dash-badge dash-badge--red" style="font-size:10px;display:block;margin-top:2px;">Overdue</span>
-                {% else %}
-                  <span style="color:var(--dash-muted);">{{ lead.next_follow_up_at|date:"M j, Y" }}</span>
-                {% endif %}
-              {% else %}
-                <span style="color:var(--dash-muted);">—</span>
-              {% endif %}
-            </td>
-            <td class="dash-col-last-activity" data-col="last_activity" style="color: var(--dash-muted); font-size: 12px; white-space: nowrap;">
-              {{ lead.last_activity|date:"M j, Y" }}
-            </td>
-            <td class="dash-col-actions">
-              <div class="dash-table-actions">
-              {% if lead.is_converted %}
-              <a href="{{ lead.converted_submission_admin_url }}"
-                 class="dash-action-btn dash-action-btn--secondary dash-action-btn--compact">
-                View Submission
-              </a>
-              {% endif %}
-              <a href="{{ lead.school_admin_url }}"
-                 class="dash-action-btn dash-action-btn--compact {% if lead.is_terminal %}dash-action-btn--secondary{% else %}dash-action-btn--primary{% endif %}">
-                {% if lead.is_terminal %}Open{% else %}Review{% endif %}
-              </a>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      </form>
     </div>
 
-    {% if lead_display_cap_hit %}
-    <div style="padding: 12px 18px; font-size: 12px; color: var(--dash-muted); border-top: 1px solid var(--dash-border);">
-      Showing first 200 results. Use filters to narrow down.
-    </div>
-    {% endif %}
-
-    {% else %}
-    <div class="dash-empty">
-      <div class="dash-empty-icon">📭</div>
-      <div class="dash-empty-title">No leads found</div>
-      <div class="dash-empty-sub">
-        {% if active_filter %}
-          {% for fk, fcfg in workflow_filters.items %}{% if fk == active_filter %}No leads need {{ fcfg.label }} right now.{% endif %}{% endfor %}
-          <a href="{{ leads_url }}" style="color: var(--dash-primary);">Clear</a>
-        {% elif status_filter or search_q or program_filter %}
-          No leads match the current filters.
-          <a href="{{ leads_url }}" style="color: var(--dash-primary);">Clear filters</a>
-        {% else %}
-          No leads yet. Share your interest form link so families can express interest.
-        {% endif %}
+    <div class="records-actions">
+      {% if leads_enabled and can_mutate %}
+      <a class="pt-btn pt-btn--primary pt-btn--sm" href="{% url 'school_lead_create' school_slug=school.slug %}">{% pt_icon "plus" "sm" %}New Lead</a>
+      {% endif %}
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ export_url }}">{% pt_icon "download" "sm" %}Export CSV</a>
+      <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" data-column-menu="lead-col-panel" aria-controls="lead-col-panel" aria-expanded="false">Columns</button>
+      <div class="col-filter-panel col-toggle-panel" id="lead-col-panel">
+        <p class="cf-title">Show columns</p>
+        <label class="pt-check"><input type="checkbox" data-col-cb="contact"><span>Contact</span></label>
+        {% if lead_appointment_field %}<label class="pt-check"><input type="checkbox" data-col-cb="appointment"><span>{{ lead_appointment_field.label }}</span></label>{% endif %}
+        <label class="pt-check"><input type="checkbox" data-col-cb="received"><span>Received</span></label>
+        <label class="pt-check"><input type="checkbox" data-col-cb="followup"><span>Follow-up</span></label>
+        <label class="pt-check"><input type="checkbox" data-col-cb="last_activity"><span>Last activity</span></label>
       </div>
-      {% if not active_filter and not status_filter and not search_q and not program_filter and lead_capture_url %}
-      <button type="button"
-              class="dash-copy-btn"
-              id="copy-lead-form-btn"
-              aria-label="Copy interest form link to clipboard"
-              onclick="navigator.clipboard.writeText('{{ lead_capture_url|escapejs }}').then(function(){var b=document.getElementById('copy-lead-form-btn');b.textContent='Copied!';setTimeout(function(){b.textContent='Copy Interest Form Link';},2000);}).catch(function(){var b=document.getElementById('copy-lead-form-btn');b.textContent='Copy failed';setTimeout(function(){b.textContent='Copy Interest Form Link';},2000);})">
-        Copy Interest Form Link
-      </button>
+    </div>
+
+    {% if active_filter or status_filter or program_filter %}
+    <div class="pt-chips">
+      {% if active_filter %}
+      <span class="pt-chip pt-chip--info"><span>{{ active_filter_label }}</span><a class="pt-chip__remove" href="{{ clear_lead_filter_url }}" aria-label="Remove filter {{ active_filter_label }}">{% pt_icon "x" "sm" %}</a></span>
+      {% endif %}
+      {% if status_filter %}
+      <span class="pt-chip pt-chip--info"><span>Status: {{ lead_status_filter_label }}</span><a class="pt-chip__remove" href="{{ clear_lead_status_url }}" aria-label="Remove status filter">{% pt_icon "x" "sm" %}</a></span>
+      {% endif %}
+      {% if program_filter %}
+      <span class="pt-chip pt-chip--info"><span>Program: {{ program_filter }}</span><a class="pt-chip__remove" href="{{ clear_lead_program_url }}" aria-label="Remove program filter">{% pt_icon "x" "sm" %}</a></span>
       {% endif %}
     </div>
     {% endif %}
-  </div>
 
-  {% if workflow_actions_enabled and can_mutate %}
-  <!-- Bulk action bar (fixed bottom, visible when ≥1 checkbox checked) -->
-  <div id="bulk-action-bar"
-       style="display:none;position:fixed;bottom:0;left:0;right:0;
-              background:#1e293b;color:#fff;padding:12px 20px;z-index:1000;
-              flex-direction:column;gap:8px;box-shadow:0 -2px 8px rgba(0,0,0,.2);">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-      <span id="bulk-count" style="font-size:13px;font-weight:600;min-width:80px;"></span>
-      <select id="bulk-status-select"
-              style="padding:6px 10px;border-radius:6px;border:none;font-size:13px;
-                     background:#fff;color:#1e293b;">
-        <option value="">— select status —</option>
-        {% for val, label in lead_status_choices %}
-        {% if val != "enrolled" and val != "application_submitted" %}
-        <option value="{{ val }}">{{ label }}</option>
+    <div class="pt-card pt-card--flush">
+      {% if leads %}
+      <div class="pt-table-scroll" role="region" aria-label="Leads" tabindex="0">
+        <table class="pt-table">
+          <thead>
+            <tr>
+              {% if workflow_actions_enabled and can_mutate %}<th scope="col" class="records-select"><label class="pt-check pt-check--box"><input type="checkbox" id="select-all-checkbox" aria-label="Select all visible leads"></label></th>{% endif %}
+              <th scope="col" class="col-sortable{% if sort_key == 'name' %} col-sorted-{{ sort_dir }}{% endif %}"{% if sort_key == 'name' %} aria-sort="{% if sort_dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+                <a href="{{ lead_sort_urls.name }}" class="col-sort-link">Name <span class="col-sort-icon" aria-hidden="true">{% if sort_key == 'name' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span></a>
+              </th>
+              <th scope="col" class="col-filterable{% if program_filter %} col-filtered{% endif %}">
+                {% if lead_program_options %}
+                <button type="button" class="records-col-menu" data-column-menu="cf-lead-program" aria-controls="cf-lead-program" aria-expanded="false">Program{% pt_icon "chevron-down" "sm" %}</button>
+                <div class="col-filter-panel" id="cf-lead-program">
+                  <p class="cf-title">Program</p>
+                  <a class="cf-option{% if not program_filter %} cf-active{% endif %}" href="{{ clear_lead_program_url }}">All programs</a>
+                  <hr class="cf-sep">
+                  {% for prog, prog_url in lead_program_filter_urls.items %}
+                  <a class="cf-option{% if program_filter == prog %} cf-active{% endif %}" href="{{ prog_url }}"{% if program_filter == prog %} aria-current="true"{% endif %}>{{ prog }}</a>
+                  {% endfor %}
+                </div>
+                {% else %}Program{% endif %}
+              </th>
+              <th scope="col" class="col-filterable{% if status_filter %} col-filtered{% endif %}">
+                <button type="button" class="records-col-menu" data-column-menu="cf-lead-status" aria-controls="cf-lead-status" aria-expanded="false">Status{% pt_icon "chevron-down" "sm" %}</button>
+                <div class="col-filter-panel" id="cf-lead-status">
+                  <p class="cf-title">Status</p>
+                  <a class="cf-option{% if not status_filter %} cf-active{% endif %}" href="{{ clear_lead_status_url }}">All statuses</a>
+                  <hr class="cf-sep">
+                  {% for val, st_url in lead_status_filter_urls.items %}
+                  <a class="cf-option{% if status_filter == val %} cf-active{% endif %}" href="{{ st_url }}"{% if status_filter == val %} aria-current="true"{% endif %}>{% for sv, sl in lead_status_choices %}{% if sv == val %}{{ sl }}{% endif %}{% endfor %}</a>
+                  {% endfor %}
+                </div>
+              </th>
+              <th scope="col" class="records-secondary" data-col="contact">Contact</th>
+              {% if lead_appointment_field %}<th scope="col" data-col="appointment">{{ lead_appointment_field.label }}</th>{% endif %}
+              <th scope="col" class="col-sortable{% if sort_key == 'received' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="received"{% if sort_key == 'received' %} aria-sort="{% if sort_dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+                <a href="{{ lead_sort_urls.received }}" class="col-sort-link">Received <span class="col-sort-icon" aria-hidden="true">{% if sort_key == 'received' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span></a>
+              </th>
+              <th scope="col" class="col-sortable{% if sort_key == 'followup' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="followup"{% if sort_key == 'followup' %} aria-sort="{% if sort_dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+                <a href="{{ lead_sort_urls.followup }}" class="col-sort-link">Follow-up <span class="col-sort-icon" aria-hidden="true">{% if sort_key == 'followup' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span></a>
+              </th>
+              <th scope="col" class="records-secondary col-sortable{% if sort_key == 'last_activity' %} col-sorted-{{ sort_dir }}{% endif %}" data-col="last_activity"{% if sort_key == 'last_activity' %} aria-sort="{% if sort_dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>
+                <a href="{{ lead_sort_urls.last_activity }}" class="col-sort-link">Last activity <span class="col-sort-icon" aria-hidden="true">{% if sort_key == 'last_activity' %}{% if sort_dir == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span></a>
+              </th>
+              <th scope="col" class="is-actions">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lead in leads %}
+            <tr>
+              {% if workflow_actions_enabled and can_mutate %}<td class="records-select">{% if not lead.admissions_managed %}<label class="pt-check pt-check--box"><input type="checkbox" class="lead-checkbox" value="{{ lead.id }}" aria-label="Select {{ lead.name }}"></label>{% endif %}</td>{% endif %}
+              <th scope="row">
+                <div class="pt-person">
+                  <a class="pt-link" href="{{ lead.school_admin_url }}">{{ lead.name }}</a>
+                  {% if lead.has_notes %}<span class="pt-badge" title="Has notes">Notes</span>{% endif %}
+                </div>
+              </th>
+              <td>{{ lead.program }}</td>
+              <td>
+                {% if can_mutate and not lead.admissions_managed and lead.status_raw != "enrolled" and lead.status_raw != "application_submitted" %}
+                <form method="post" action="{% url 'school_lead_inline_status' school_slug=school.slug lead_id=lead.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <select class="pt-select records-status" name="new_status" onchange="this.form.submit()" aria-label="Status for {{ lead.name }}">
+                    {% for val, label in lead_status_choices %}
+                    {% if val != "enrolled" and val != "application_submitted" %}
+                    <option value="{{ val }}" {% if val == lead.status_raw %}selected{% endif %}>{{ label }}</option>
+                    {% endif %}
+                    {% endfor %}
+                  </select>
+                </form>
+                {% else %}
+                <span class="dash-badge">{% if lead.status_override %}{{ lead.status_override }}{% else %}{{ lead.get_status_display }}{% endif %}</span>
+                {% endif %}
+              </td>
+              <td class="records-secondary" data-col="contact">
+                {% if lead.email %}<div>{{ lead.email }}</div>{% endif %}
+                {% if lead.phone %}<div>{{ lead.phone }}</div>{% endif %}
+              </td>
+              {% if lead_appointment_field %}<td class="records-appointment" data-col="appointment">{{ lead.appointment_value|default:"No time selected" }}</td>{% endif %}
+              <td class="records-date" data-col="received">{{ lead.created_at|date:"M j, Y" }}</td>
+              <td class="records-date" data-col="followup">
+                {% if lead.next_follow_up_at %}
+                  {% if lead.is_overdue %}
+                  <span class="records-overdue">{{ lead.next_follow_up_at|date:"M j, Y" }}</span>
+                  <span class="pt-badge pt-badge--danger">Overdue</span>
+                  {% else %}
+                  {{ lead.next_follow_up_at|date:"M j, Y" }}
+                  {% endif %}
+                {% else %}
+                —
+                {% endif %}
+              </td>
+              <td class="records-date records-secondary" data-col="last_activity">{{ lead.last_activity|date:"M j, Y" }}</td>
+              <td class="is-actions">
+                {% if lead.is_converted %}
+                <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ lead.converted_submission_admin_url }}">View Submission<span class="pt-sr-only"> for {{ lead.name }}</span></a>
+                {% endif %}
+                <a class="pt-btn pt-btn--sm {% if lead.is_terminal %}pt-btn--secondary{% else %}pt-btn--primary{% endif %}" href="{{ lead.school_admin_url }}">{% if lead.is_terminal %}Open{% else %}Review{% endif %}<span class="pt-sr-only"> {{ lead.name }}</span></a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if lead_display_cap_hit %}
+      <p class="pt-card__footer pt-caption">Showing first 200 results. Use filters to narrow down.</p>
+      {% endif %}
+      {% else %}
+      <div class="pt-empty">
+        {% pt_icon "search" %}
+        <p class="pt-title-3">No leads found</p>
+        <p>
+          {% if active_filter %}
+            {% for fk, fcfg in workflow_filters.items %}{% if fk == active_filter %}No leads need {{ fcfg.label }} right now.{% endif %}{% endfor %}
+          {% elif status_filter or search_q or program_filter %}
+            No leads match the current filters.
+          {% else %}
+            No leads yet. Share your interest form link so families can express interest.
+          {% endif %}
+        </p>
+        {% if active_filter or status_filter or search_q or program_filter %}<a class="pt-btn pt-btn--secondary" href="{{ leads_url }}">Clear filters</a>{% endif %}
+        {% if not active_filter and not status_filter and not search_q and not program_filter and lead_capture_url %}
+        <button type="button"
+                class="pt-btn pt-btn--secondary"
+                id="copy-lead-form-btn"
+                aria-label="Copy interest form link to clipboard"
+                onclick="navigator.clipboard.writeText('{{ lead_capture_url|escapejs }}').then(function(){var b=document.getElementById('copy-lead-form-btn');b.textContent='Copied!';setTimeout(function(){b.textContent='Copy Interest Form Link';},2000);}).catch(function(){var b=document.getElementById('copy-lead-form-btn');b.textContent='Copy failed';setTimeout(function(){b.textContent='Copy Interest Form Link';},2000);})">Copy Interest Form Link</button>
         {% endif %}
-        {% endfor %}
-      </select>
-      <button type="button" onclick="bulkSubmit()"
-              style="padding:6px 16px;background:var(--dash-primary,#4f46e5);color:#fff;
-                     border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        Update Status
-      </button>
-      <button type="button" onclick="bulkMarkContacted()"
-              style="padding:6px 14px;background:#059669;color:#fff;
-                     border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        Mark Contacted
-      </button>
-      <input type="date" id="bulk-followup-date"
-             style="padding:6px 10px;border-radius:6px;border:none;font-size:13px;
-                    background:#fff;color:#1e293b;">
-      <button type="button" onclick="bulkSetFollowUp()"
-              style="padding:6px 14px;background:#0284c7;color:#fff;
-                     border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        Set Follow-Up
-      </button>
-      <button type="button" onclick="bulkClearFollowUp()"
-              style="padding:6px 14px;background:#64748b;color:#fff;
-                     border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        Clear Follow-up
-      </button>
-      <button type="button" onclick="bulkClear()"
-              style="padding:6px 12px;background:transparent;color:#94a3b8;
-                     border:1px solid #475569;border-radius:6px;font-size:13px;cursor:pointer;">
-        Cancel
-      </button>
+      </div>
+      {% endif %}
     </div>
   </div>
 
-  <form id="bulk-action-form" method="post" action="{{ bulk_update_url }}" style="display:none;">
+  {% if workflow_actions_enabled and can_mutate %}
+  <div id="bulk-action-bar" class="records-bulk-bar" role="region" aria-label="Bulk actions" hidden>
+    <span id="bulk-count" class="records-bulk-bar__count" aria-live="polite"></span>
+    <label class="pt-sr-only" for="bulk-status-select">New status</label>
+    <select id="bulk-status-select" class="pt-select">
+      <option value="">— select status —</option>
+      {% for val, label in lead_status_choices %}
+      {% if val != "enrolled" and val != "application_submitted" %}
+      <option value="{{ val }}">{{ label }}</option>
+      {% endif %}
+      {% endfor %}
+    </select>
+    <button type="button" class="pt-btn pt-btn--primary pt-btn--sm" onclick="bulkSubmit()">Update Status</button>
+    <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="bulkMarkContacted()">Mark Contacted</button>
+    <label class="pt-sr-only" for="bulk-followup-date">Follow-up date</label>
+    <input type="date" id="bulk-followup-date" class="pt-input">
+    <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="bulkSetFollowUp()">Set Follow-Up</button>
+    <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" onclick="bulkClearFollowUp()">Clear Follow-up</button>
+    <button type="button" class="pt-btn pt-btn--tertiary pt-btn--sm" onclick="bulkClear()">Cancel</button>
+  </div>
+
+  <form id="bulk-action-form" method="post" action="{{ bulk_update_url }}" hidden>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <input type="hidden" name="new_status" id="bulk-new-status" value="">
   </form>
-  <form id="bulk-mark-contacted-form" method="post"
-        action="{% url 'school_lead_bulk_mark_contacted' school_slug=school.slug %}"
-        style="display:none;">
+  <form id="bulk-mark-contacted-form" method="post" action="{% url 'school_lead_bulk_mark_contacted' school_slug=school.slug %}" hidden>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
   </form>
-  <form id="bulk-follow-up-form" method="post"
-        action="{% url 'school_lead_bulk_follow_up' school_slug=school.slug %}"
-        style="display:none;">
+  <form id="bulk-follow-up-form" method="post" action="{% url 'school_lead_bulk_follow_up' school_slug=school.slug %}" hidden>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <input type="hidden" name="follow_up_date" id="bulk-follow-up-date-val" value="">
   </form>
-  <form id="bulk-clear-follow-up-form" method="post"
-        action="{% url 'school_lead_bulk_clear_follow_up' school_slug=school.slug %}"
-        style="display:none;">
+  <form id="bulk-clear-follow-up-form" method="post" action="{% url 'school_lead_bulk_clear_follow_up' school_slug=school.slug %}" hidden>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
   </form>
@@ -448,7 +268,7 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
       var all     = boxes();
       var checked = Array.prototype.filter.call(all, function(c){ return c.checked; });
       var n       = checked.length;
-      bar.style.display = n > 0 ? 'flex' : 'none';
+      bar.hidden = n === 0;
       cntEl.textContent = n === 1 ? '1 selected' : n + ' selected';
       if (selAll) {
         selAll.checked       = n > 0 && n === all.length;
@@ -520,41 +340,10 @@ th.col-sorted-desc .col-sort-icon { opacity: 1; color: var(--dash-primary); }
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'school_admin/column-filters.js' %}"></script>
 <script>
 (function () {
-  // ── Panel close helpers ───────────────────────────────
-  function closeAllPanels() {
-    document.querySelectorAll('.col-filter-panel.open').forEach(function(p){ p.classList.remove('open'); });
-    document.querySelectorAll('.col-toggle-panel.open').forEach(function(p){ p.classList.remove('open'); });
-  }
-
-  // position: fixed lets filter panels escape overflow:auto on .dash-table-scroll
-  window.colPanelToggle = function(id, evt) {
-    evt.stopPropagation();
-    var panel = document.getElementById(id);
-    if (!panel) return;
-    var wasOpen = panel.classList.contains('open');
-    closeAllPanels();
-    if (!wasOpen) {
-      var rect = evt.currentTarget.getBoundingClientRect();
-      panel.style.top = (rect.bottom + 4) + 'px';
-      panel.style.left = rect.left + 'px';
-      panel.classList.add('open');
-    }
-  };
-
-  window.leadColPanelToggle = function(evt) {
-    evt.stopPropagation();
-    var panel = document.getElementById('lead-col-panel');
-    var wasOpen = panel.classList.contains('open');
-    closeAllPanels();
-    if (!wasOpen) panel.classList.add('open');
-  };
-
-  document.addEventListener('click', function() { closeAllPanels(); });
-  window.addEventListener('scroll', function() { closeAllPanels(); }, true);
-
-  // ── Column visibility (localStorage) ─────────────────
+  // Column visibility (localStorage). The Columns panel itself is a column-filters.js popover.
   var SLUG = '{{ school.slug|escapejs }}';
   var LS_KEY = 'pontora_lead_cols_' + SLUG;
   var COLS_DEFAULT = {

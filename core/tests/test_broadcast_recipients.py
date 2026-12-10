@@ -179,3 +179,35 @@ def test_changed_individual_audience_invalidates_reviewed_preview(client, audien
         assert client.post(response.url, {'preview_token':preview.context['preview_token']}).status_code == 302
     send.assert_not_called()
     assert not BroadcastMessage.objects.exists()
+
+
+
+@pytest.mark.django_db
+def test_audience_order_and_duplicate_winner_do_not_depend_on_storage_order():
+    """Submission recipients come out in creation (id) order, as the tagged path already does, so
+    the previewed family, the household name used for a shared email ("first seen wins") and the
+    preview fingerprint are stable. An unordered query returns rows in storage order instead; here
+    the rows are stored in the reverse of their ids."""
+    from datetime import timedelta
+    from django.utils import timezone
+    from core.models import Lead
+    school = SchoolFactory()
+    rows = [(9003, 'Cy Other', 'cy@example.invalid'), (9002, 'Ben Newer', 'shared@example.invalid'),
+            (9001, 'Ada Older', 'shared@example.invalid')]
+    for pk, name, email in rows:  # stored newest id first
+        Submission.objects.create(pk=pk, school=school, form_key='enrollment', status='New',
+                                  data={'parent_name': name, 'parent_email': email})
+    subs, _ = _build_audience(school, False, True, {}, {})
+    assert [r['email'] for r in subs] == ['shared@example.invalid', 'cy@example.invalid']
+    assert subs[0]['name'] == 'Ada Older'
+
+    # Leads keep their existing newest-first order; leads created in the same instant (an import)
+    # fall back to the newest id.
+    now = timezone.now()
+    Lead.objects.create(pk=9101, school=school, name='Old', email='old@example.invalid')
+    for pk in (9102, 9103):
+        Lead.objects.create(pk=pk, school=school, name=f'Lead {pk}', email=f'l{pk}@example.invalid')
+    Lead.objects.filter(pk=9101).update(created_at=now - timedelta(days=1))
+    Lead.objects.filter(pk__in=[9102, 9103]).update(created_at=now)
+    leads, _ = _build_audience(school, True, False, {}, {})
+    assert [r['email'] for r in leads] == ['l9103@example.invalid', 'l9102@example.invalid', 'old@example.invalid']

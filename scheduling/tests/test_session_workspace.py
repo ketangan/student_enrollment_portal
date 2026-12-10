@@ -117,7 +117,7 @@ def test_record_headers_keep_established_navigation_in_both_layouts(integrated, 
         page = client.get(reverse(route, kwargs={"school_slug": profile.school.slug, **kwargs}))
         assert page.status_code == 200
         assert (b'assets/lucide.js' in page.content) is simplified
-        assert b'class="record-back-link"' in page.content
+        assert b'class="pt-back record-back-link"' in page.content
         assert (b'All Leads' if route == "school_lead_detail" else b'All Submissions') in page.content
-        assert b'class="dash-card record-header' in page.content
+        assert b'class="pt-card record-header' in page.content
         assert b'class="school-record-header' not in page.content

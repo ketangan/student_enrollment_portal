@@ -845,12 +845,12 @@
   /* Enrollment admin pages (settings pages size their own controls in settings.css):
      controls and buttons grow to 44px, since min-height wins over their inline heights;
      text links get a hit area. Visually hidden elements keep their 1px box. */
-  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page, .bc-page)
+  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page)
       :is(button, select, .dash-action-btn,
           input:not([type=checkbox], [type=radio], [type=hidden], [type=range], [type=color], [type=file])):not(.sr-only, .copy-btn) {
     min-height: 44px; box-sizing: border-box;
   }
-  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page, .bc-page) button:not(.sr-only, .copy-btn) { min-width: 44px; }
+  .dash-body:not(.booking-admin) :is(.dash-main:not(.settings-page), .rp-page) button:not(.sr-only, .copy-btn) { min-width: 44px; }
   .dash-body:not(.booking-admin) .dash-main:not(.settings-page) .dash-action-btn { display: inline-flex; align-items: center; justify-content: center; }
   /* A row holding a text link is 44px tall, so the link's 44px hit area stays inside its own row:
      with shorter rows the next row's hit area would cover the bottom of this row's link text. */

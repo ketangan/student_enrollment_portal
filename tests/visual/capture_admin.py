@@ -16,7 +16,7 @@ import pytest
 from django.core.management import call_command
 from django.db import connection
 
-from admin_fixture import BOOKING_DEMOS, CONFIGS, FIXED_NOW, seed
+from admin_fixture import BOOKING_DEMOS, CONFIGS, CEDAR, FIXED_NOW, broadcast_draft, seed
 from fixture_capture import (capture_screens, config_base_dir, frozen_clock, regression_lock,  # noqa: F401 (fixture)
                              selected_screens, session_for)
 
@@ -46,7 +46,18 @@ def test_capture_admin(regression_lock, live_server, settings, browser_endpoint,
         users = placeholders.pop("users")
         # Sessions are written before the browser starts: Django refuses database
         # calls inside Playwright's event loop.
-        sessions = {name: session_for(users[name]) for name in {s["signedIn"] for s in screens if s.get("signedIn")}}
+        sessions = {key(s): session_for(users[s["signedIn"]], extra=session_state(s))
+                    for s in screens if s.get("signedIn")}
         capture_screens(screens=screens, live_server=live_server, browser_endpoint=browser_endpoint,
                         placeholders=placeholders, output=output, label=label, now=FIXED_NOW,
-                        prepare=lambda screen: [("sessionid", sessions[screen["signedIn"]])] if screen.get("signedIn") else [])
+                        prepare=lambda screen: [("sessionid", sessions[key(screen)])] if screen.get("signedIn") else [])
+
+
+def key(screen):
+    return screen["signedIn"], tuple(screen.get("fixtureState", []))
+
+
+def session_state(screen):
+    """Session data a screen's fixtureState puts in place before the page loads."""
+    states = set(screen.get("fixtureState", []))
+    return {"broadcast_draft": broadcast_draft(CEDAR)} if "broadcast-draft" in states else {}

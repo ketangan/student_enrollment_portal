@@ -449,9 +449,8 @@ def test_leads_action_link_points_to_school_admin_detail(client):
 
     expected_link = reverse("school_lead_detail", kwargs={"school_slug": school.slug, "lead_id": lead.id})
     assert expected_link in content
-    assert '<th class="dash-col-actions">Action</th>' in content
-    assert '<td class="dash-col-actions">' in content
-    assert '<div class="dash-table-actions">' in content
+    assert '<th scope="col" class="is-actions">Action</th>' in content
+    assert '<td class="is-actions">' in content
 
 
 # ── Reports ───────────────────────────────────────────────────────────────

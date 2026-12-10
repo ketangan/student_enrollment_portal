@@ -6,6 +6,8 @@
 .pt-page { margin: 0; font-family: var(--pt-font-text); font-size: 14px; line-height: 20px; color: var(--pt-ink); background: var(--pt-canvas); -webkit-font-smoothing: antialiased; }
 :is([class^="pt-"], [class*=" pt-"]), :is([class^="pt-"], [class*=" pt-"]) *, :is([class^="pt-"], [class*=" pt-"]) ::before, :is([class^="pt-"], [class*=" pt-"]) ::after { box-sizing: border-box; }
 :is([class^="pt-"], [class*=" pt-"], :is([class^="pt-"], [class*=" pt-"]) :is(a, button, input, select, textarea, summary, [tabindex])):focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
+/* The hidden attribute wins over a component's display (a hidden .pt-btn would otherwise stay inline-flex). */
+:is([class^="pt-"], [class*=" pt-"])[hidden] { display: none; }
 
 /* Native <dialog> used by the pt_dialog template tag. */
 dialog.pt-dialog { padding: 0; max-height: calc(100vh - 2 * var(--pt-space-6)); }
@@ -316,6 +318,14 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-chip--warning strong { color: var(--pt-warning); }
 .pt-chip--info { border-color: var(--pt-info-line); color: var(--pt-info); }
 .pt-chip--info strong { color: var(--pt-info); }
+/* A removable filter chip: the label wraps inside a narrow column, and the x covers the chip's full outer
+   height, border included (32px wide for a mouse, 44px square on touch screens). */
+.pt-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-2); }
+.pt-chips .pt-chip { max-width: 100%; }
+.pt-chip:has(> .pt-chip__remove) { padding-right: 0; }
+.pt-chips .pt-chip > span { min-width: 0; overflow-wrap: anywhere; }
+.pt-chip__remove { display: inline-grid; place-items: center; flex: 0 0 32px; align-self: stretch; margin: -1px -1px -1px 0; padding: 0; border: 0; border-radius: var(--pt-radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
+.pt-chip__remove:hover { color: var(--pt-danger); }
 
 .pt-avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--pt-radius-full); background: var(--pt-subtle); color: var(--pt-ink-secondary); font-size: 12px; font-weight: 700; flex-shrink: 0; }
 .pt-avatar--account { background: var(--pt-accent); color: var(--pt-on-accent); }
@@ -440,6 +450,8 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
    smaller only for mouse users), and field text is 16px because iOS Safari zooms into smaller text. */
 @media (pointer: coarse) {
   .pt-btn--sm, .pt-segment, .pt-appbar__link, .pt-appbar__end .pt-select { min-height: var(--pt-control-height); }
+  .pt-chip:has(> .pt-chip__remove) { min-height: var(--pt-control-height); }
+  .pt-chip__remove { flex-basis: var(--pt-control-height); }
   /* Links leading a table cell or value: the cell padding becomes the target. A sole link keeps the row
      height; a link above a .pt-cell-sub line borrows only the top padding so it never covers that line. */
   .pt-table :is(th, td) > .pt-link, dd > .pt-link { display: inline-flex; align-items: center; min-height: var(--pt-control-height); min-width: var(--pt-control-height); }

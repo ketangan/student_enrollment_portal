@@ -16,7 +16,7 @@
     <select id="history-recipient" name="recipient">
       {% for r in recipients %}<option value="{{ r.pk }}" {% if r.pk == recipient.pk %}selected{% endif %}>{{ r.email }}{% if r.name %} · {{ r.name }}{% endif %} · {{ r.get_status_display }}</option>{% endfor %}
     </select>
-    <button type="submit" class="dash-action-btn dash-action-btn--secondary">View</button>
+    <button type="submit" class="pt-btn pt-btn--secondary">View</button>
   </form>
   <div class="communication-email-detail">
     {% include 'shared/email_preview.html' with fit_content=True preview_title='Broadcast email preview' %}
@@ -26,7 +26,7 @@
         <div><dt>Sent</dt><dd>{{ item.sent_at|date:'M j, Y, g:i A' }}</dd></div>
       </dl>
       {% if item.delivery_state == 'complete' and recipient %}
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resend"><button type="submit" class="dash-action-btn dash-action-btn--secondary"><i data-lucide="rotate-cw" aria-hidden="true"></i>Resend</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resend"><button type="submit" class="pt-btn pt-btn--secondary"><i data-lucide="rotate-cw" aria-hidden="true"></i>Resend</button></form>
       {% endif %}
     </div>
   </div>

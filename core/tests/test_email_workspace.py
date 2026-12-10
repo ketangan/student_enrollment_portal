@@ -40,9 +40,12 @@ def test_legacy_school_editor_and_output_unchanged(mailoutbox):
     assert b'data-brand-mode-form' not in page.content
     create = client.get(reverse('school_email_template_create', args=[school.slug]))
     assert 'school_admin/email_template_form.html' in [t.name for t in create.templates]
-    assert b'flex:1 1 340px;min-width:0;max-width:100%;box-sizing:border-box' in create.content
+    # The legacy editor (not the branding workspace): a flexible form column beside the token list,
+    # stacked on narrow screens by Pontora's aside columns.
+    assert b'id="body-editor"' in create.content and b'data-brand-mode-form' not in create.content
+    assert b'class="pt-columns pt-columns--aside"' in create.content
     assert b'min-width:320px' not in create.content
-    assert b'class="dash-form-back"' in create.content
+    assert b'class="pt-back"' in create.content
     text, html = admin_message_bodies(message='<p>Hello</p>', school_name=school.display_name, school=school, is_html=True)
     assert text == '<p>Hello</p>'.replace('<p>', '').replace('</p>', '') + '\n\n\u2014 Legacy school'
     assert html == ('<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">'

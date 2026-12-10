@@ -160,8 +160,8 @@ def test_record_controls_are_scoped_and_converted_lead_has_one_application_actio
     page = client.get(reverse("school_lead_detail", kwargs={"school_slug": profile.school.slug, "lead_id": lead.pk}))
     assert page.status_code == 200
     html = page.content.decode()
-    assert 'class="dash-card record-contact"' in html
-    assert 'class="dash-card record-header"' in html
+    assert 'class="pt-card record-contact"' in html
+    assert 'class="pt-card record-header"' in html
     if page.context["admissions_managed"]:
         assert 'name="new_status"' not in html
         assert f'aria-current="step">{escape(page.context["lead_status_label"])}</span>' in html

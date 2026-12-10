@@ -60,8 +60,8 @@ def test_linked_lead_action_preserves_shared_button_layout(portal):
     parser = LinkParser()
     parser.feed(response.content.decode())
     assert parser.attributes is not None
-    assert 'dash-action-btn' in parser.attributes['class'].split()
-    assert 'display:' not in parser.attributes.get('style', '').replace(' ', '')
+    assert 'pt-btn' in parser.attributes['class'].split()
+    assert 'style' not in parser.attributes
     assert client.get(href).status_code == 200
 
 

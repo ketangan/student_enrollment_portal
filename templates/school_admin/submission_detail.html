@@ -1,137 +1,23 @@
 {% extends "school_admin/base.html" %}
 {% load audit_labels %}
-{% load static %}
+{% load static pontora %}
 
 {% block extra_css %}
-{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=5">{% endif %}
-<style>
-  /* ── Command bar ─────────────────────────────────────────────── */
-  .sub-cmd-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 12px 18px;
-    background: #f8fafc;
-    border: 1px solid var(--dash-border, #e2e8f0);
-    border-radius: 10px;
-    margin-bottom: 14px;
-  }
-  .sub-cmd-bar__sep {
-    width: 1px; height: 26px;
-    background: var(--dash-border, #e2e8f0);
-    margin: 0 2px;
-    flex-shrink: 0;
-  }
-
-  /* Pipeline breadcrumb: admin/dashboard.css (shared with the other record page). */
-
-  /* ── Snapshot table ──────────────────────────────────────────── */
-  .snapshot-table { width:100%; border-collapse:collapse; }
-  .snapshot-table td { padding:5px 0; font-size:13px; vertical-align:top; }
-  .snapshot-table td:first-child {
-    font-size:11px; color:var(--dash-muted); width:36%; padding-right:12px;
-  }
-
-  /* ── Full application collapsible ────────────────────────────── */
-  details.full-app summary {
-    font-size:12px; font-weight:600; color:var(--dash-primary,#2563eb);
-    cursor:pointer; padding:8px 0 4px; list-style:none; user-select:none;
-  }
-  details.full-app summary::-webkit-details-marker { display:none; }
-  details.full-app summary::before { content:"▶ "; font-size:9px; }
-  details.full-app[open] summary::before { content:"▼ "; font-size:9px; }
-
-  /* ── Activity timeline ───────────────────────────────────────── */
-  .activity-row {
-    display:flex; align-items:flex-start; gap:12px;
-    padding:8px 0; border-bottom:1px solid var(--dash-border,#e2e8f0);
-  }
-  .activity-row:last-child { border-bottom:none; }
-  .activity-time {
-    font-size:11px; color:var(--dash-muted); white-space:nowrap;
-    min-width:100px; flex-shrink:0; padding-top:1px;
-  }
-
-  /* ── Copy button ─────────────────────────────────────────────── */
-  .copy-btn {
-    background:none; border:none; cursor:pointer;
-    color:var(--dash-muted); font-size:13px; padding:0 4px;
-    vertical-align:middle; line-height:1;
-  }
-  .copy-btn:hover { color:var(--dash-primary,#2563eb); }
-
-  /* ── Sidebar section label ───────────────────────────────────── */
-  .sidebar-label {
-    font-size:11px; font-weight:700; text-transform:uppercase;
-    letter-spacing:.06em; color:var(--dash-muted); margin:0 0 12px;
-  }
-
-  /* ── Mobile ─────────────────────────────────────────────────── */
-  @media (max-width:600px) {
-    .sub-send-grid { grid-template-columns: 1fr !important; }
-    .sub-form-grid { grid-template-columns: 1fr !important; }
-    .sub-form-grid > [style*="grid-column"] { grid-column: 1 !important; }
-  }
-
-  /* ── Print-only elements hidden on screen ─────────────────────── */
-  .print-only { display:none; }
-
-  /* ── Print ───────────────────────────────────────────────────── */
-  @media print {
-    @page { margin:0.65in 0.6in; }
-
-    /* Hide page chrome (the AppHeader and notices hide themselves in print) */
-    .no-print,
-    .sub-cmd-bar,
-    .activity-card { display:none !important; }
-
-    /* Remove max-width / centering / padding so content fills the full printable area */
-    body  { background:#fff !important; }
-    .dash-main { padding:0 !important; max-width:none !important; margin:0 !important; }
-
-    /* Collapse the 2-column detail grid — the ghost 280px right column was
-       shifting the left content toward the centre of the page */
-    .dash-detail-grid { display:block !important; }
-
-    /* Cards: clean borders, no shadows, let content flow across page breaks */
-    .dash-card {
-      box-shadow:none !important;
-      border:1px solid #d0d0d0 !important;
-      margin-bottom:14px !important;
-      page-break-inside:auto;
-    }
-
-    /* Typography */
-    body, .dash-text { color:#000 !important; }
-    a { color:#000 !important; text-decoration:none; }
-
-    /* Full application: always expanded — belt-and-suspenders alongside the JS */
-    details.full-app summary { display:none !important; }
-    details.full-app > div   { display:block !important; }
-
-    /* Show print-only header */
-    .print-only { display:block !important; }
-  }
-</style>
+<link rel="stylesheet" href="{% static 'school_admin/record.css' %}">
+<link rel="stylesheet" href="{% static 'admin/email-template-editor.css' %}">
+{% if student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/student_tags.css' %}?v=6">{% endif %}
 {% endblock %}
 
 {% block page_title %}{{ submission.student_display_name|default:"Application" }} — Submission{% endblock %}
 
 {% block content %}
-<main class="dash-main record-page">
+<main class="pt-main record-page">
 
   <!-- ── Print-only application header ────────────────────────── -->
-  <div class="print-only" style="padding:0 0 14px;margin-bottom:16px;
-                                  border-bottom:2px solid #111;">
-    <div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;
-                color:#555;margin-bottom:4px;">
-      {{ school.display_name }}
-    </div>
-    <div style="font-size:22px;font-weight:700;color:#000;line-height:1.2;margin-bottom:4px;">
-      {{ submission.student_display_name|default:"Application" }}
-    </div>
-    <div style="font-size:11px;color:#444;display:flex;flex-wrap:wrap;gap:14px;">
+  <div class="print-only record-print-header">
+    <div class="record-print-header__school">{{ school.display_name }}</div>
+    <div class="record-print-header__name">{{ submission.student_display_name|default:"Application" }}</div>
+    <div class="record-print-header__meta">
       <span>Submitted {{ submission.created_at|date:"M j, Y" }}</span>
       {% if submission.school_submission_number %}
       <span>#{{ submission.school_submission_number }}</span>
@@ -141,173 +27,130 @@
   </div>
 
   <!-- ── Header (screen only) ──────────────────────────────────── -->
-  <div class="dash-card record-header no-print" style="padding:10px 20px 14px;margin-bottom:12px;">
-    <!-- Nav row: back + prev/next -->
-    <div class="no-print" style="display:flex;align-items:center;justify-content:space-between;
-                margin-bottom:10px;padding-bottom:10px;
-                border-bottom:1px solid var(--dash-border,#e2e8f0);">
-      <a href="{{ submissions_url }}" class="record-back-link"
-         style="font-size:12px;color:var(--dash-muted);text-decoration:none;
-                display:flex;align-items:center;gap:4px;">
-        &larr; All Submissions
-      </a>
-      <div style="display:flex;align-items:center;gap:6px;" class="no-print">
-        {% if prev_url %}
-        <a href="{{ prev_url }}"
-           class="dash-action-btn dash-action-btn--secondary"
-           style="font-size:12px;padding:3px 10px;">
-          &larr; Prev
-        </a>
-        {% endif %}
-        {% if next_url %}
-        <a href="{{ next_url }}"
-           class="dash-action-btn dash-action-btn--secondary"
-           style="font-size:12px;padding:3px 10px;">
-          Next &rarr;
-        </a>
-        {% endif %}
+  <div class="pt-card record-header no-print">
+    <div class="record-header__nav">
+      <a href="{{ submissions_url }}" class="pt-back record-back-link">{% pt_icon "arrow-left" "sm" %}All Submissions</a>
+      <div class="pt-btn-group">
+        {% if prev_url %}<a href="{{ prev_url }}" class="pt-btn pt-btn--secondary pt-btn--sm">{% pt_icon "arrow-left" "sm" %}Prev</a>{% endif %}
+        {% if next_url %}<a href="{{ next_url }}" class="pt-btn pt-btn--secondary pt-btn--sm">Next{% pt_icon "arrow-right" "sm" %}</a>{% endif %}
       </div>
     </div>
-    <!-- Name + status -->
-    <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-      <div style="min-width:0;flex:1;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
-          <h1 style="font-size:18px;font-weight:700;margin:0;">
-            {{ submission.student_display_name|default:"—" }}
-          </h1>
-          <span class="dash-badge {{ status_css }}" style="font-size:11px;">
-            {{ submission.status }}
-          </span>
-          {% if submission.school_submission_number %}
-          <span style="font-size:12px;color:var(--dash-muted);">#{{ submission.school_submission_number }}</span>
-          {% endif %}
-        </div>
-        <p style="font-size:12px;color:var(--dash-muted);margin:0;">
-          Submitted {{ submission.created_at|date:"M j, Y" }}{% if is_multi_form %} &middot; Form: {{ submission.form_key|default:"default" }}{% endif %}
-        </p>
-        {% if status_choices or status_is_system %}
-        <div style="margin-top:10px;">
-        {% if status_is_system and not scheduling_entry.simplified %}
-        <div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;
-                    background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;
-                    font-size:11px;color:#1d4ed8;margin-bottom:6px;">
-          <span>&#9432;</span>
-          System-set status: <strong>{{ submission.status }}</strong>
-        </div>
+    <div class="record-header__title">
+      <h1 class="pt-title-1">{{ submission.student_display_name|default:"—" }}</h1>
+      <span class="dash-badge {{ status_css }}">{{ submission.status }}</span>
+      {% if submission.school_submission_number %}
+      <span class="record-muted">#{{ submission.school_submission_number }}</span>
+      {% endif %}
+    </div>
+    <p class="record-header__meta">
+      Submitted {{ submission.created_at|date:"M j, Y" }}{% if is_multi_form %} &middot; Form: {{ submission.form_key|default:"default" }}{% endif %}
+    </p>
+    {% if status_choices or status_is_system %}
+    {% if status_is_system and not scheduling_entry.simplified %}
+    <p><span class="pt-badge pt-badge--info">{% pt_icon "info" "sm" %}System-set status: <strong>{{ submission.status }}</strong></span></p>
+    {% endif %}
+    {% if status_choices %}
+    {% if can_mutate %}
+    <form method="post" class="no-print"
+          action="{% url 'school_submission_status_update' school_slug=school_slug submission_id=submission.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ detail_url }}">
+      <div class="sub-pipeline">
+        {% if status_is_system %}
+          <span class="sub-pipeline__step sub-pipeline__step--active sub-pipeline__step--system" aria-current="step">{{ submission.status }} (system)</span>
         {% endif %}
-        {% if status_choices %}
-        {% if can_mutate %}
-        <form method="post" class="no-print"
-              action="{% url 'school_submission_status_update' school_slug=school_slug submission_id=submission.id %}">
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ detail_url }}">
-          <div class="sub-pipeline">
-            {% if status_is_system %}
-              <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step"
-                    style="background:#dbeafe;color:#1d4ed8;border-color:#93c5fd;font-size:11px;">
-                {{ submission.status }} (system)
-              </span>
-            {% endif %}
-            {% for s in status_choices %}
-              {% if not forloop.first or status_is_system %}<span class="sub-pipeline__arrow">›</span>{% endif %}
-              {% if s == submission.status %}
-                <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ s }}</span>
-              {% else %}
-                <button type="submit" name="new_status" value="{{ s }}"
-                        class="sub-pipeline__step--clickable" title="Move to {{ s }}">{{ s }}</button>
-              {% endif %}
-            {% endfor %}
-          </div>
-        </form>
+        {% for s in status_choices %}
+          {% if not forloop.first or status_is_system %}<span class="sub-pipeline__arrow">›</span>{% endif %}
+          {% if s == submission.status %}
+            <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ s }}</span>
+          {% else %}
+            <button type="submit" name="new_status" value="{{ s }}"
+                    class="sub-pipeline__step--clickable" title="Move to {{ s }}">{{ s }}</button>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </form>
+    {% else %}
+    <div class="sub-pipeline">
+      {% if status_is_system %}
+        <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ submission.status }}</span>
+      {% endif %}
+      {% for s in status_choices %}
+        {% if not forloop.first or status_is_system %}<span class="sub-pipeline__arrow">›</span>{% endif %}
+        {% if s == submission.status %}
+          <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ s }}</span>
         {% else %}
-        <div class="sub-pipeline">
-          {% if status_is_system %}
-            <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ submission.status }}</span>
-          {% endif %}
-          {% for s in status_choices %}
-            {% if not forloop.first or status_is_system %}<span class="sub-pipeline__arrow">›</span>{% endif %}
-            {% if s == submission.status %}
-              <span class="sub-pipeline__step sub-pipeline__step--active" aria-current="step">{{ s }}</span>
-            {% else %}
-              <span class="sub-pipeline__step sub-pipeline__step--unavailable">{{ s }}</span>
-            {% endif %}
-          {% endfor %}
-        </div>
+          <span class="sub-pipeline__step sub-pipeline__step--unavailable">{{ s }}</span>
         {% endif %}
-        {% endif %}
-        </div>
-        {% endif %}
-      </div>
+      {% endfor %}
     </div>
+    {% endif %}
+    {% endif %}
+    {% endif %}
   </div>
 
   <!-- ── Two-column layout ─────────────────────────────────────── -->
-  <div class="dash-detail-grid{% if student_tags_enabled %} dash-detail-grid--tags{% endif %}">
+  <div class="record-grid{% if student_tags_enabled %} record-grid--tags{% endif %}">
     {% if student_tags_enabled %}{% include 'school_admin/partials/student_tags.html' %}{% endif %}
 
     <!-- ── LEFT: AI Summary + Application + Activity ─────────── -->
-    <div class="submission-main" style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+    <div class="record-col submission-main">
 
       {% if related_trials %}
-      <section aria-labelledby="related-trials-heading">
-        <h2 id="related-trials-heading" class="sidebar-label" style="margin:0;">Related trials</h2>
-        {% for trial in related_trials %}
-        <a href="{{ trial.url }}" style="display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere;">
-          {{ trial.student }}{% if trial.service %} &middot; {{ trial.service }}{% endif %} &middot; {{ trial.reference }}
-        </a>
-        {% endfor %}
+      <section class="pt-card" aria-labelledby="related-trials-heading">
+        <h2 id="related-trials-heading" class="pt-overline record-label">Related trials</h2>
+        <ul class="pt-col record-links">
+          {% for trial in related_trials %}
+          <li><a class="pt-link--quiet pt-link" href="{{ trial.url }}">{{ trial.student }}{% if trial.service %} &middot; {{ trial.service }}{% endif %} &middot; {{ trial.reference }}</a></li>
+          {% endfor %}
+        </ul>
       </section>
       {% endif %}
 
       <!-- AI Summary -->
       {% if ai_summary_enabled %}
-      <div class="dash-card{% if not ai_summary_text %} no-print{% endif %}" style="padding:18px 22px;border-left:4px solid var(--dash-primary,#2563eb);">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-          <h2 class="sidebar-label" style="margin:0;">AI Summary</h2>
+      <div class="pt-card record-card--accent{% if not ai_summary_text %} no-print{% endif %}">
+        <div class="record-card__head">
+          <h2 class="pt-overline record-label">AI Summary</h2>
           {% if can_mutate %}
           <form method="post" class="no-print"
                 action="{% url 'school_submission_generate_summary' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
-            <button type="submit" class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:11px;padding:3px 8px;">
+            <button type="submit" class="pt-btn pt-btn--secondary pt-btn--sm">
               {% if ai_summary_text %}Regenerate{% else %}Generate{% endif %}
             </button>
           </form>
           {% endif %}
         </div>
         {% if ai_summary_text %}
-        <p style="font-size:13px;color:var(--dash-text);margin:0;white-space:pre-line;line-height:1.65;">{{ ai_summary_text }}</p>
+        <p class="record-text record-summary">{{ ai_summary_text }}</p>
         {% if submission.ai_summary_at %}
-        <p style="font-size:11px;color:var(--dash-muted);margin:6px 0 0;">Generated {{ submission.ai_summary_at|date:"M j, Y" }}</p>
+        <p class="pt-caption">Generated {{ submission.ai_summary_at|date:"M j, Y" }}</p>
         {% endif %}
         {% else %}
-        <p style="font-size:13px;color:var(--dash-muted);margin:0;">No summary yet. Click Generate to create one.</p>
+        <p class="record-text record-muted">No summary yet. Click Generate to create one.</p>
         {% endif %}
       </div>
       {% endif %}
 
       <!-- Application Snapshot (view + inline edit) -->
-      <div class="dash-card record-contact" style="padding:18px 22px;">
+      <div class="pt-card record-contact">
 
         <!-- VIEW MODE -->
         <div id="snap-view">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <h2 class="sidebar-label" style="margin:0;">Application</h2>
+          <div class="record-card__head">
+            <h2 class="pt-overline record-label">Application</h2>
             {% if yaml_sections and can_mutate %}
-            <button onclick="toggleEdit(true)"
-                    class="dash-action-btn dash-action-btn--secondary no-print"
-                    style="font-size:11px;padding:3px 10px;">
-              ✎ Edit
-            </button>
+            <button type="button" onclick="toggleEdit(true)" class="pt-btn pt-btn--secondary pt-btn--sm no-print">{% pt_icon "pencil" "sm" %}Edit</button>
             {% endif %}
           </div>
 
           <!-- Key snapshot -->
-          <table class="snapshot-table" style="margin-bottom:14px;">
+          <table class="snapshot-table">
             {% if submission.student_display_name %}
             <tr>
               <td>Applicant</td>
-              <td style="font-weight:600;">{{ submission.student_display_name }}</td>
+              <td><strong>{{ submission.student_display_name }}</strong></td>
             </tr>
             {% endif %}
             {% if program_display %}
@@ -320,8 +163,8 @@
             <tr>
               <td>Parent Email</td>
               <td>
-                <a href="mailto:{{ parent_email }}" style="color:var(--dash-text);">{{ parent_email }}</a>
-                <button class="copy-btn no-print" onclick="copyText('{{ parent_email }}')" title="Copy email"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;"><rect x="4" y="4" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M2 9V2.5A.5.5 0 012.5 2H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                <a class="pt-link" href="mailto:{{ parent_email }}">{{ parent_email }}</a>
+                <button type="button" class="pt-icon-btn record-copy no-print" onclick="copyText('{{ parent_email }}')" title="Copy email" aria-label="Copy email">{% pt_icon "copy" "sm" %}</button>
               </td>
             </tr>
             {% endif %}
@@ -329,8 +172,8 @@
             <tr>
               <td>Parent Phone</td>
               <td>
-                <a href="tel:{{ parent_phone }}" style="color:var(--dash-text);">{{ parent_phone }}</a>
-                <button class="copy-btn no-print" onclick="copyText('{{ parent_phone }}')" title="Copy phone"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;"><rect x="4" y="4" width="8" height="8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M2 9V2.5A.5.5 0 012.5 2H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                <a class="pt-link" href="tel:{{ parent_phone }}">{{ parent_phone }}</a>
+                <button type="button" class="pt-icon-btn record-copy no-print" onclick="copyText('{{ parent_phone }}')" title="Copy phone" aria-label="Copy phone">{% pt_icon "copy" "sm" %}</button>
               </td>
             </tr>
             {% endif %}
@@ -338,22 +181,18 @@
 
           <!-- Full application collapsible -->
           {% if yaml_sections %}
-          <details class="full-app">
-            <summary>Show full application</summary>
-            <div style="margin-top:10px;">
+          <details class="pt-disclosure full-app">
+            <summary>{% pt_icon "chevron-right" "sm" %}Show full application</summary>
+            <div>
               {% for section in yaml_sections %}
                 {% if section.title and yaml_sections|length > 1 %}
-                <h3 style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
-                           color:var(--dash-muted);margin:16px 0 6px;padding-top:12px;
-                           border-top:1px solid var(--dash-border,#e2e8f0);">{{ section.title }}</h3>
+                <h3 class="pt-overline record-subhead">{{ section.title }}</h3>
                 {% endif %}
-                <table style="width:100%;border-collapse:collapse;">
+                <table class="snapshot-table snapshot-table--ruled">
                   {% for f in section.fields %}
-                  <tr style="border-bottom:1px solid var(--dash-border,#e2e8f0);">
-                    <td style="padding:5px 0;width:40%;font-size:11px;color:var(--dash-muted);
-                               vertical-align:top;padding-right:12px;">{{ f.label }}</td>
-                    <td style="padding:5px 0;font-size:13px;color:var(--dash-text);
-                               vertical-align:top;word-break:break-word;">
+                  <tr>
+                    <td>{{ f.label }}</td>
+                    <td>
                       {% if f.type == "waiver" %}
                         {% if f.value.agreed %}Signed{% if f.value.timestamp %} — {{ f.value.timestamp|slice:":10" }}{% endif %}
                         {% else %}Not signed{% endif %}
@@ -374,21 +213,17 @@
             </div>
           </details>
           {% else %}
-          <p style="font-size:13px;color:var(--dash-muted);margin:0;">
-            Form configuration unavailable.
-            </p>
+          <p class="record-text record-muted">Form configuration unavailable.</p>
           {% endif %}
 
         </div><!-- /snap-view -->
 
         <!-- EDIT MODE (inline) — only rendered for editors/owners -->
         {% if can_mutate %}
-        <div id="snap-edit" style="display:none;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-            <h2 class="sidebar-label" style="margin:0;">Edit Application</h2>
-            <button onclick="toggleEdit(false)" type="button"
-                    class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:11px;padding:3px 10px;">✕ Cancel</button>
+        <div id="snap-edit" hidden>
+          <div class="record-card__head">
+            <h2 class="pt-overline record-label">Edit Application</h2>
+            <button type="button" onclick="toggleEdit(false)" class="pt-btn pt-btn--secondary pt-btn--sm">{% pt_icon "x" "sm" %}Cancel</button>
           </div>
           {% if yaml_sections %}
           <form method="post"
@@ -397,37 +232,27 @@
             <input type="hidden" name="next" value="{{ detail_url }}">
             {% for section in yaml_sections %}
               {% if section.title and yaml_sections|length > 1 %}
-              <h3 style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
-                         color:var(--dash-muted);margin:18px 0 10px;padding-top:14px;
-                         border-top:1px solid var(--dash-border,#e2e8f0);">{{ section.title }}</h3>
+              <h3 class="pt-overline record-subhead">{{ section.title }}</h3>
               {% endif %}
-              <div class="sub-form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-bottom:10px;">
+              <div class="pt-fields">
                 {% for field in section.fields %}
                 {% if field.type == 'textarea' or field.type == 'waiver' or field.full_width %}
-                <div style="grid-column:1/-1;">
+                <div class="pt-field pt-fields__full">
                 {% else %}
-                <div>
+                <div class="pt-field">
                 {% endif %}
 
                   {% if field.type != "checkbox" and field.type != "waiver" %}
                     {% if field.type != "multiselect" or field.ui != "checkboxes" %}
-                    <label for="ei_{{ field.key }}"
-                           style="display:block;font-size:11px;color:var(--dash-muted);margin-bottom:3px;">
-                      {{ field.label }}{% if field.required %}<span style="color:#dc2626;margin-left:1px;">*</span>{% endif %}
-                    </label>
+                    <label class="pt-label" for="ei_{{ field.key }}">{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</label>
                     {% endif %}
                   {% endif %}
 
                   {% if field.type == "textarea" %}
-                    <textarea id="ei_{{ field.key }}" name="{{ field.key }}" rows="3"
-                              style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                     border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;
-                                     box-sizing:border-box;">{{ field.value|default:'' }}</textarea>
+                    <textarea class="pt-textarea" id="ei_{{ field.key }}" name="{{ field.key }}" rows="3">{{ field.value|default:'' }}</textarea>
 
                   {% elif field.type == "select" %}
-                    <select id="ei_{{ field.key }}" name="{{ field.key }}"
-                            style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                   border-radius:6px;font-size:13px;background:#fff;box-sizing:border-box;">
+                    <select class="pt-select" id="ei_{{ field.key }}" name="{{ field.key }}">
                       <option value="">— Select —</option>
                       {% for opt in field.options %}
                       <option value="{{ opt.value }}" {% if opt.value == field.value %}selected{% endif %}>{{ opt.label }}</option>
@@ -435,107 +260,74 @@
                     </select>
 
                   {% elif field.type == "multiselect" and field.ui == "checkboxes" %}
-                    <div style="font-size:11px;color:var(--dash-muted);margin-bottom:5px;">
-                      {{ field.label }}{% if field.required %}<span style="color:#dc2626;margin-left:1px;">*</span>{% endif %}
-                    </div>
-                    <div style="display:flex;flex-direction:column;gap:4px;">
+                    <fieldset class="pt-fieldset">
+                      <legend class="pt-label">{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</legend>
                       {% for opt in field.options %}
-                      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                      <label class="pt-check">
                         <input type="checkbox" name="{{ field.key }}" value="{{ opt.value }}"
                                {% if field.value and opt.value in field.value %}checked{% endif %}>
-                        {{ opt.label }}
+                        <span>{{ opt.label }}</span>
                       </label>
                       {% endfor %}
-                    </div>
+                    </fieldset>
 
                   {% elif field.type == "multiselect" %}
-                    <select id="ei_{{ field.key }}" name="{{ field.key }}" multiple
-                            style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                   border-radius:6px;font-size:13px;background:#fff;box-sizing:border-box;">
+                    <select class="pt-select" id="ei_{{ field.key }}" name="{{ field.key }}" multiple>
                       {% for opt in field.options %}
                       <option value="{{ opt.value }}" {% if field.value and opt.value in field.value %}selected{% endif %}>{{ opt.label }}</option>
                       {% endfor %}
                     </select>
 
                   {% elif field.type == "checkbox" %}
-                    <div style="display:flex;align-items:center;gap:6px;">
+                    <label class="pt-check" for="ei_{{ field.key }}">
                       <input type="checkbox" id="ei_{{ field.key }}" name="{{ field.key }}" value="true"
                              {% if field.value %}checked{% endif %}>
-                      <label for="ei_{{ field.key }}" style="font-size:13px;cursor:pointer;">
-                        {{ field.checkbox_label|default:field.label }}{% if field.required %}<span style="color:#dc2626;margin-left:1px;">*</span>{% endif %}
+                      <span>{{ field.checkbox_label|default:field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</span>
+                    </label>
+
+                  {% elif field.type == "waiver" %}
+                    <div class="record-waiver">
+                      <p class="pt-label">{{ field.label }}{% if field.required %}<span class="pt-req" aria-hidden="true">*</span>{% endif %}</p>
+                      {% if field.text %}<p>{{ field.text }}</p>{% endif %}
+                      {% if field.link_url %}
+                      <p><a class="pt-link" href="{{ field.link_url }}" target="_blank" rel="noopener">{{ field.link_text|default:"View terms" }}</a></p>
+                      {% endif %}
+                      <label class="pt-check" for="ei_{{ field.key }}">
+                        <input type="checkbox" id="ei_{{ field.key }}" name="{{ field.key }}" value="agreed"
+                               {% if field.value.agreed %}checked{% endif %}>
+                        <span>{{ field.checkbox_label|default:"I agree" }}</span>
                       </label>
                     </div>
 
-                  {% elif field.type == "waiver" %}
-                    <div style="background:#f8fafc;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;padding:12px 14px;">
-                      <div style="font-size:11px;color:var(--dash-muted);margin-bottom:6px;">
-                        {{ field.label }}{% if field.required %}<span style="color:#dc2626;margin-left:1px;">*</span>{% endif %}
-                      </div>
-                      {% if field.text %}<p style="font-size:12px;margin:0 0 6px;">{{ field.text }}</p>{% endif %}
-                      {% if field.link_url %}
-                      <a href="{{ field.link_url }}" target="_blank" rel="noopener"
-                         style="font-size:12px;color:var(--dash-primary);display:block;margin-bottom:6px;">
-                        {{ field.link_text|default:"View terms" }}
-                      </a>
-                      {% endif %}
-                      <div style="display:flex;align-items:center;gap:6px;">
-                        <input type="checkbox" id="ei_{{ field.key }}" name="{{ field.key }}" value="agreed"
-                               {% if field.value.agreed %}checked{% endif %}>
-                        <label for="ei_{{ field.key }}" style="font-size:13px;cursor:pointer;">
-                          {{ field.checkbox_label|default:"I agree" }}
-                        </label>
-                      </div>
-                    </div>
-
                   {% elif field.type == "email" %}
-                    <input type="email" id="ei_{{ field.key }}" name="{{ field.key }}"
-                           value="{{ field.value|default:'' }}"
-                           style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                  border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    <input class="pt-input" type="email" id="ei_{{ field.key }}" name="{{ field.key }}" value="{{ field.value|default:'' }}">
 
                   {% elif field.type == "phone" or field.type == "tel" %}
-                    <input type="tel" id="ei_{{ field.key }}" name="{{ field.key }}"
-                           value="{{ field.value|default:'' }}"
-                           style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                  border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    <input class="pt-input" type="tel" id="ei_{{ field.key }}" name="{{ field.key }}" value="{{ field.value|default:'' }}">
 
                   {% elif field.type == "date" %}
-                    <input type="date" id="ei_{{ field.key }}" name="{{ field.key }}"
-                           value="{{ field.value|default:'' }}"
-                           style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                  border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    <input class="pt-input" type="date" id="ei_{{ field.key }}" name="{{ field.key }}" value="{{ field.value|default:'' }}">
 
                   {% elif field.type == "number" %}
-                    <input type="number" id="ei_{{ field.key }}" name="{{ field.key }}"
-                           value="{{ field.value|default:'' }}"
-                           style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                  border-radius:6px;font-size:13px;box-sizing:border-box;">
+                    <input class="pt-input" type="number" id="ei_{{ field.key }}" name="{{ field.key }}" value="{{ field.value|default:'' }}">
 
                   {% else %}
-                    <input type="text" id="ei_{{ field.key }}" name="{{ field.key }}"
+                    <input class="pt-input" type="text" id="ei_{{ field.key }}" name="{{ field.key }}"
                            value="{{ field.value|default:'' }}"
-                           placeholder="{{ field.placeholder|default:'' }}"
-                           style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                                  border-radius:6px;font-size:13px;box-sizing:border-box;">
+                           placeholder="{{ field.placeholder|default:'' }}">
                   {% endif %}
 
                 </div>
                 {% endfor %}
               </div>
             {% endfor %}
-            <div style="display:flex;gap:10px;margin-top:14px;padding-top:14px;
-                        border-top:1px solid var(--dash-border,#e2e8f0);">
-              <button type="submit" class="dash-action-btn dash-action-btn--primary" style="font-size:13px;">
-                Save Changes
-              </button>
-              <button type="button" onclick="toggleEdit(false)"
-                      class="dash-action-btn dash-action-btn--secondary" style="font-size:13px;">
-                Cancel
-              </button>
+            <div class="pt-form-actions">
+              <button type="button" onclick="toggleEdit(false)" class="pt-btn pt-btn--secondary">Cancel</button>
+              <button type="submit" class="pt-btn pt-btn--primary">Save Changes</button>
             </div>
           </form>
           {% else %}
-          <p style="font-size:13px;color:var(--dash-muted);">No form configuration available for inline editing.</p>
+          <p class="record-text record-muted">No form configuration available for inline editing.</p>
           {% endif %}
         </div><!-- /snap-edit -->
         {% endif %}{# can_mutate #}
@@ -544,103 +336,93 @@
 
       <!-- Attachments -->
       {% if submission_files %}
-      <div class="dash-card" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Attachments</h2>
-        <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="pt-card">
+        <h2 class="pt-overline record-label">Attachments</h2>
+        <ul class="record-files">
           {% for f in submission_files %}
-          <div style="display:flex;align-items:center;justify-content:space-between;
-                      padding:6px 10px;background:#f8fafc;border-radius:5px;
-                      border:1px solid var(--dash-border,#e2e8f0);">
-            <div style="min-width:0;">
-              <span style="font-size:13px;font-weight:500;word-break:break-all;">{{ f.original_name|default:f.field_key }}</span>
-              <span style="font-size:11px;color:var(--dash-muted);margin-left:6px;white-space:nowrap;">
-                {% if f.size_bytes %}{{ f.size_bytes|filesizeformat }}{% endif %}
-              </span>
+          <li class="record-file">
+            <div>
+              <span class="record-file__name">{{ f.original_name|default:f.field_key }}</span>
+              {% if f.size_bytes %}<span class="record-file__size">{{ f.size_bytes|filesizeformat }}</span>{% endif %}
             </div>
-            <div style="display:flex;gap:6px;flex-shrink:0;margin-left:8px;">
+            <div class="pt-btn-group">
               <a href="{% url 'admin_download_submission_file' file_id=f.id %}" target="_blank"
-                 class="dash-action-btn dash-action-btn--secondary"
-                 style="font-size:11px;padding:3px 10px;">View</a>
+                 class="pt-btn pt-btn--secondary pt-btn--sm">View<span class="pt-sr-only"> {{ f.original_name|default:f.field_key }}</span></a>
               <a href="{% url 'admin_download_submission_file' file_id=f.id %}?download=1" target="_blank"
-                 class="dash-action-btn dash-action-btn--secondary"
-                 style="font-size:11px;padding:3px 10px;">Download</a>
+                 class="pt-btn pt-btn--secondary pt-btn--sm">{% pt_icon "download" "sm" %}Download<span class="pt-sr-only"> {{ f.original_name|default:f.field_key }}</span></a>
             </div>
-          </div>
+          </li>
           {% endfor %}
-        </div>
+        </ul>
       </div>
       {% endif %}
 
       <!-- Send Message (left column, directly below Application) -->
       {% if can_mutate and email_enabled and parent_email %}
-      <div class="dash-card no-print" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Send Message</h2>
-        <form method="post" id="send-msg-form"
+      <div class="pt-card no-print">
+        <h2 class="pt-overline record-label">Send Message</h2>
+        <form method="post" id="send-msg-form" class="pt-col"
               action="{% url 'school_submission_send_message' school_slug=school_slug submission_id=submission.id %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ detail_url }}">
           <input type="hidden" name="message_is_html" id="msg-is-html" value="0">
 
           {% if email_templates_json != "[]" %}
-          <div style="margin-bottom:8px;">
-            <label for="tmpl-select" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Template</label>
-            <select id="tmpl-select"
-                    style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                           border-radius:6px;font-size:13px;background:var(--dash-bg);color:var(--dash-text);"
-                    onchange="applyTemplate(this.value)">
+          <div class="pt-field">
+            <label class="pt-label" for="tmpl-select">Template</label>
+            <select class="pt-select" id="tmpl-select" onchange="applyTemplate(this.value)">
               <option value="">— No template —</option>
             </select>
           </div>
           {% endif %}
 
           <!-- Unfilled token warning — shown/hidden by JS -->
-          <div id="token-warning" style="display:none;margin-bottom:8px;padding:8px 12px;
-               background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;font-size:12px;color:#92400e;">
-            <strong>Unfilled placeholders:</strong> <span id="token-warning-list"></span> — replace them before sending.
+          <div id="token-warning" class="pt-alert pt-alert--warning" hidden>
+            {% pt_icon "triangle-alert" %}
+            <p><strong>Unfilled placeholders:</strong> <span id="token-warning-list"></span> — replace them before sending.</p>
           </div>
 
-          <div class="sub-send-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-            <div>
-              <label for="msg-to" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">To</label>
-              <input type="email" name="to_email" id="msg-to" value="{{ parent_email }}"
-                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                            border-radius:6px;font-size:13px;box-sizing:border-box;">
+          <div class="pt-fields">
+            <div class="pt-field">
+              <label class="pt-label" for="msg-to">To</label>
+              <input class="pt-input" type="email" name="to_email" id="msg-to" value="{{ parent_email }}">
             </div>
-            <div>
-              <label for="msg-subject" style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Subject</label>
-              <input type="text" name="subject" id="msg-subject"
-                     value="Regarding your enrollment application"
-                     style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                            border-radius:6px;font-size:13px;box-sizing:border-box;">
+            <div class="pt-field">
+              <label class="pt-label" for="msg-subject">Subject</label>
+              <input class="pt-input" type="text" name="subject" id="msg-subject" value="Regarding your enrollment application">
             </div>
           </div>
 
           <!-- Body: contenteditable with toolbar -->
-          <div style="margin-bottom:10px;">
-            <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Message</label>
-            <div style="border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;overflow:hidden;">
-              <div style="display:flex;gap:2px;padding:4px 6px;border-bottom:1px solid var(--dash-border,#e2e8f0);background:var(--dash-bg);">
-                <button type="button" title="Bold" onclick="document.execCommand('bold')"
-                        style="width:24px;height:24px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;font-weight:700;font-size:12px;">B</button>
-                <button type="button" title="Italic" onclick="document.execCommand('italic')"
-                        style="width:24px;height:24px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;font-style:italic;font-size:12px;">I</button>
-                <button type="button" title="Underline" onclick="document.execCommand('underline')"
-                        style="width:24px;height:24px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;text-decoration:underline;font-size:12px;">U</button>
-                <button type="button" title="Insert link" onclick="insertEmailLink()"
-                        style="height:24px;padding:0 6px;border:1px solid var(--dash-border,#e2e8f0);border-radius:3px;background:#fff;cursor:pointer;font-size:11px;color:#4f46e5;">🔗</button>
+          <div class="pt-field">
+            <span class="pt-label" id="msg-body-label">Message</span>
+            <div class="email-body-editor">
+              <div class="email-body-editor__toolbar" role="toolbar" aria-label="Formatting">
+                <button type="button" class="pt-icon-btn" aria-label="Bold" title="Bold" onclick="document.execCommand('bold')"><b aria-hidden="true">B</b></button>
+                <button type="button" class="pt-icon-btn" aria-label="Italic" title="Italic" onclick="document.execCommand('italic')"><i aria-hidden="true">I</i></button>
+                <button type="button" class="pt-icon-btn" aria-label="Underline" title="Underline" onclick="document.execCommand('underline')"><u aria-hidden="true">U</u></button>
+                <span class="email-body-editor__sep" aria-hidden="true"></span>
+                <button type="button" class="pt-icon-btn email-body-editor__link" title="Insert link" onclick="insertEmailLink()"><span aria-hidden="true">🔗</span> Link</button>
               </div>
-              <div id="msg-body-editor" contenteditable="true"
-                   style="min-height:80px;padding:8px;font-size:13px;line-height:1.6;outline:none;background:var(--dash-bg);color:var(--dash-text);"
+              <div id="msg-body-editor" class="email-body-editor__body" contenteditable="true"
+                   role="textbox" aria-multiline="true" aria-labelledby="msg-body-label"
                    data-placeholder="Write your message…"></div>
             </div>
             <input type="hidden" name="message" id="msg-body-input">
           </div>
 
-          <button type="submit" class="dash-action-btn dash-action-btn--primary"
-                  style="font-size:12px;padding:6px 14px;">
-            Send
-          </button>
+          <div><button type="submit" class="pt-btn pt-btn--primary">{% pt_icon "mail" "sm" %}Send</button></div>
         </form>
+      </div>
+
+      <!-- Link-preview popover (positioned by the script below, which looks it up when it runs) -->
+      <div id="sub-link-popover" class="record-link-popover" hidden>
+        <p class="record-link-popover__url">URL: <span id="sub-link-pop-url"></span></p>
+        <div class="pt-btn-group">
+          <button id="sub-link-pop-edit" type="button" class="pt-btn pt-btn--primary pt-btn--sm">Edit URL</button>
+          <button id="sub-link-pop-remove" type="button" class="pt-btn pt-btn--danger-secondary pt-btn--sm">Remove link</button>
+          <button id="sub-link-pop-close" type="button" class="pt-icon-btn" aria-label="Close" title="Close">{% pt_icon "x" "sm" %}</button>
+        </div>
       </div>
 
       <script>
@@ -692,12 +474,8 @@
             editor ? editor.innerHTML : '',
             subjectEl ? subjectEl.value : ''
           );
-          if (unresolved.length > 0) {
-            tokenWarningList.textContent = unresolved.join(', ');
-            tokenWarningEl.style.display = '';
-          } else {
-            tokenWarningEl.style.display = 'none';
-          }
+          tokenWarningList.textContent = unresolved.join(', ');
+          tokenWarningEl.hidden = unresolved.length === 0;
         }
 
         window.applyTemplate = function(id) {
@@ -725,8 +503,8 @@
           var plain = editor.innerText.trim();
           if (!plain) {
             e.preventDefault();
-            editor.style.border = '1px solid #ef4444';
             editor.focus();
+            editor.setAttribute('aria-invalid', 'true');
             return;
           }
           // Save to sessionStorage so we can restore if server returns an error
@@ -757,9 +535,9 @@
           if (!hasError) { sessionStorage.removeItem(storageKey); }
         })();
 
-        // Placeholder behaviour
+        // The empty-message mark stays until the user writes something
         if (editor) {
-          editor.addEventListener('focus', function() { editor.style.border = ''; });
+          editor.addEventListener('input', function() { editor.removeAttribute('aria-invalid'); });
         }
       })();
 
@@ -789,9 +567,9 @@
           var r = a.getBoundingClientRect();
           pop.style.top = (r.bottom + window.scrollY + 4) + 'px';
           pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.innerWidth - 330)) + 'px';
-          pop.style.display = 'block';
+          pop.hidden = false;
         }
-        function hidePop() { pop.style.display = 'none'; activeA = null; }
+        function hidePop() { pop.hidden = true; activeA = null; }
         document.addEventListener('click', function(e) {
           if (pop && pop.contains(e.target)) return;
           var editor = document.getElementById('msg-body-editor');
@@ -817,101 +595,51 @@
       })();
       </script>
 
-      <!-- Link-preview popover (fixed, shared by email editor) -->
-      <div id="sub-link-popover" style="display:none;position:absolute;z-index:1000;
-        background:#fff;border:1px solid var(--dash-border,#e2e8f0);border-radius:8px;
-        box-shadow:0 4px 14px rgba(0,0,0,.12);padding:10px 12px;width:300px;">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-          <span style="font-size:10px;color:var(--dash-muted);flex-shrink:0;">URL:</span>
-          <span id="sub-link-pop-url" style="font-size:11px;font-family:monospace;color:#4f46e5;
-            overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></span>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button id="sub-link-pop-edit" type="button"
-                  style="flex:1;padding:4px 8px;font-size:11px;font-weight:600;
-                         background:var(--dash-primary,#4f46e5);color:#fff;
-                         border:none;border-radius:4px;cursor:pointer;">Edit URL</button>
-          <button id="sub-link-pop-remove" type="button"
-                  style="flex:1;padding:4px 8px;font-size:11px;font-weight:600;
-                         background:#fee2e2;color:#b91c1c;
-                         border:1px solid #fecaca;border-radius:4px;cursor:pointer;">Remove link</button>
-          <button id="sub-link-pop-close" type="button"
-                  style="padding:4px 8px;font-size:11px;
-                         background:#f1f5f9;color:var(--dash-text);
-                         border:1px solid var(--dash-border,#e2e8f0);border-radius:4px;cursor:pointer;">✕</button>
-        </div>
-      </div>
       {% endif %}
 
       <!-- Family Status Page (family_portal_enabled) -->
       {% if family_portal_enabled %}
-      <div class="dash-card no-print" style="padding:18px 22px;">
-        {% if scheduling_entry.simplified %}<details class="record-details"><summary>Family status page</summary>{% endif %}
-        <h2 class="sidebar-label" style="display:flex;align-items:center;justify-content:space-between;">
-          <span>Family Status Page</span>
-          <a href="{{ family_status_url }}" target="_blank" rel="noopener noreferrer"
-             style="font-size:11px;font-weight:500;color:var(--dash-primary,#4f46e5);text-decoration:none;">
-            View page ↗
-          </a>
-        </h2>
+      <div class="pt-card no-print">
+        {% if scheduling_entry.simplified %}<details class="record-details pt-disclosure"><summary>{% pt_icon "chevron-right" "sm" %}Family status page</summary>{% endif %}
+        <div class="record-card__head">
+          <h2 class="pt-overline record-label">Family Status Page</h2>
+          <a class="pt-link" href="{{ family_status_url }}" target="_blank" rel="noopener noreferrer">View page{% pt_icon "external-link" "sm" %}</a>
+        </div>
 
         <!-- Copyable status link -->
-        <div style="margin-bottom:14px;">
-          <p style="font-size:12px;color:var(--dash-muted);margin:0 0 6px;">
-            Share this link with the family so they can track their application status.
-          </p>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input id="status-link" type="text" readonly value="{{ family_status_url }}" aria-label="Family status page link"
-                   style="flex:1;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                          border-radius:6px;font-size:11px;font-family:monospace;
-                          color:var(--dash-text);background:#f8fafc;min-width:0;">
-            <button type="button"
-                    onclick="(function(btn){navigator.clipboard.writeText(document.getElementById('status-link').value).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);}).catch(function(){var i=document.getElementById('status-link');i.select();document.execCommand('copy');btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);});})( this)"
-                    style="padding:6px 14px;background:#f1f5f9;border:1px solid var(--dash-border,#e2e8f0);
-                           border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">
-              Copy
-            </button>
+        <div class="pt-col">
+          <p class="record-text record-muted">Share this link with the family so they can track their application status.</p>
+          <div class="pt-input-row">
+            <input class="pt-input pt-mono" id="status-link" type="text" readonly value="{{ family_status_url }}" aria-label="Family status page link">
+            <button type="button" class="pt-btn pt-btn--secondary"
+                    onclick="(function(btn){navigator.clipboard.writeText(document.getElementById('status-link').value).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);}).catch(function(){var i=document.getElementById('status-link');i.select();document.execCommand('copy');btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},2000);});})( this)">Copy</button>
           </div>
           {% if email_enabled and parent_email %}
-          <form method="post"
-                action="{% url 'school_submission_resend_status_link' school_slug=school_slug submission_id=submission.id %}"
-                style="margin-top:10px;">
+          <form method="post" class="record-inline-form"
+                action="{% url 'school_submission_resend_status_link' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
-            <button type="submit"
-                    style="padding:6px 14px;background:var(--dash-primary,#4f46e5);color:#fff;
-                           border:none;border-radius:6px;font-size:12px;font-weight:600;
-                           cursor:pointer;white-space:nowrap;">
-              Email this link →
-            </button>
-            <span style="font-size:11px;color:var(--dash-muted);margin-left:8px;">Sends to {{ parent_email }}</span>
+            <button type="submit" class="pt-btn pt-btn--primary">{% pt_icon "mail" "sm" %}Email this link</button>
+            <span class="pt-caption">Sends to {{ parent_email }}</span>
           </form>
           {% endif %}
         </div>
 
-        <div style="border-top:1px solid var(--dash-border,#e2e8f0);padding-top:14px;">
+        <div class="record-rule pt-col">
           {% if submission.public_notes %}
-          <div style="background:#f8fafc;border-left:3px solid var(--dash-primary,#4f46e5);
-                      border-radius:0 6px 6px 0;padding:10px 12px;margin-bottom:12px;
-                      white-space:pre-wrap;font-size:13px;line-height:1.5;color:var(--dash-text,#1e293b);">{{ submission.public_notes }}</div>
+          <div class="record-note">{{ submission.public_notes }}</div>
           {% else %}
-          <p style="font-size:12px;color:var(--dash-muted);margin:0 0 12px;">No notes posted yet. Families see a generic status message until you add one.</p>
+          <p class="record-text record-muted">No notes posted yet. Families see a generic status message until you add one.</p>
           {% endif %}
           {% if can_mutate %}
-          <form method="post"
+          <form method="post" class="pt-col"
                 action="{% url 'school_submission_post_public_note' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
-            <div style="margin-bottom:8px;">
-              <label style="font-size:11px;color:var(--dash-muted);display:block;margin-bottom:3px;">Add note for family</label>
-              <textarea name="public_note" rows="2" placeholder="e.g. We've received your application and will follow up by Friday."
-                        style="width:100%;padding:6px 8px;border:1px solid var(--dash-border,#e2e8f0);
-                               border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;
-                               box-sizing:border-box;"></textarea>
+            <div class="pt-field">
+              <label class="pt-label" for="public-note">Add note for family</label>
+              <textarea class="pt-textarea" id="public-note" name="public_note" rows="2" placeholder="e.g. We've received your application and will follow up by Friday."></textarea>
             </div>
-            <button type="submit" class="dash-action-btn dash-action-btn--primary"
-                    style="font-size:12px;padding:6px 14px;">
-              Post Note
-            </button>
+            <div><button type="submit" class="pt-btn pt-btn--primary">Post Note</button></div>
           </form>
           {% endif %}
         </div>
@@ -922,33 +650,28 @@
       <!-- Scheduling Change Request -->
       {% if not playdate %}
       {% if schedule_change_requested or sched_fields %}
-      <div class="dash-card no-print" style="padding:18px 22px;">
-        <h2 class="sidebar-label" style="display:flex;align-items:center;justify-content:space-between;">
-          <span>Lesson Scheduling</span>
-          {% if schedule_change_requested %}
-          <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
-                       background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;">
-            Change Requested
-          </span>
-          {% endif %}
-        </h2>
+      <div class="pt-card no-print">
+        <div class="record-card__head">
+          <h2 class="pt-overline record-label">Lesson Scheduling</h2>
+          {% if schedule_change_requested %}<span class="pt-badge pt-badge--danger">Change Requested</span>{% endif %}
+        </div>
 
         {% if sched_fields %}
-        <table class="snapshot-table" style="width:100%;margin-bottom:12px;">
+        <table class="snapshot-table">
           {% for f in sched_fields %}
           <tr>
             <td>{{ f.label }}</td>
-            <td style="font-size:13px;color:var(--dash-text);">{{ f.value }}</td>
+            <td>{{ f.value }}</td>
           </tr>
           {% endfor %}
         </table>
         {% else %}
-        <p style="font-size:12px;color:var(--dash-muted);margin:0 0 12px;">No scheduling preferences recorded.</p>
+        <p class="record-text record-muted">No scheduling preferences recorded.</p>
         {% endif %}
 
         {% if schedule_change_requested and can_mutate %}
-        <div style="border-top:1px solid var(--dash-border,#e2e8f0);padding-top:12px;">
-          <p style="font-size:12px;color:var(--dash-muted);margin:0 0 8px;">
+        <div class="record-rule pt-col">
+          <p class="record-text record-muted">
             The family requested this scheduling update
             {% if schedule_change_requested_at %}on {{ schedule_change_requested_at|date:"M j, Y" }}{% endif %}.
             Once you've processed it, mark it acknowledged.
@@ -957,12 +680,7 @@
                 action="{% url 'school_submission_ack_schedule_change' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
-            <button type="submit"
-                    style="padding:6px 14px;background:var(--dash-primary,#4f46e5);color:#fff;
-                           border:none;border-radius:6px;font-size:12px;font-weight:600;
-                           cursor:pointer;">
-              Mark Acknowledged
-            </button>
+            <button type="submit" class="pt-btn pt-btn--primary">Mark Acknowledged</button>
           </form>
         </div>
         {% endif %}
@@ -971,22 +689,22 @@
       {% endif %}
 
       <!-- Activity -->
-      <div class="dash-card activity-card no-print" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Activity</h2>
+      <div class="pt-card activity-card no-print">
+        <h2 class="pt-overline record-label">Activity</h2>
         {% if audit_log %}
         <div>
           {% for entry in audit_log %}
           <div class="activity-row">
             <div class="activity-time">{{ entry.created_at|date:"M j, g:i A" }}</div>
-            <div style="font-size:13px;flex:1;min-width:0;">
+            <div class="activity-body">
               {% if entry.actor %}
-                <span style="font-weight:600;">{{ entry.actor.get_full_name|default:entry.actor.username }}</span>
+                <strong>{{ entry.actor.get_full_name|default:entry.actor.username }}</strong>
               {% else %}
-                <span style="color:var(--dash-muted);">System</span>
+                <span class="record-muted">System</span>
               {% endif %}
               {% if entry.extra.name == "status_update" %}
                 changed status:
-                <span style="color:var(--dash-muted);">{{ entry.extra.from }}</span> &rarr;
+                <span class="record-muted">{{ entry.extra.from }}</span> &rarr;
                 <strong>{{ entry.extra.to }}</strong>
               {% elif entry.extra.name == "submission_update" %}
                 {% if scheduling_entry.simplified %}{{ entry|record_audit_summary:'application' }}{% else %}added an internal note{% endif %}
@@ -1001,7 +719,7 @@
               {% elif entry.extra.name == "resend_status_link" %}
                 sent status page link{% if entry.extra.to %} &rarr; {{ entry.extra.to }}{% endif %}
               {% elif entry.extra.name == "manual_message_sent" %}
-                sent message to parent{% if entry.extra.to %} &rarr; {{ entry.extra.to }}{% endif %}{% if entry.extra.subject %}<br><span style="font-size:11px;color:var(--dash-muted);"><strong>Subject:</strong> {{ entry.extra.subject }}</span>{% endif %}{% if entry.extra.body %}<br><span style="font-size:11px;color:var(--dash-muted);white-space:pre-wrap;">{{ entry.extra.body|striptags }}</span>{% endif %}
+                sent message to parent{% if entry.extra.to %} &rarr; {{ entry.extra.to }}{% endif %}{% if entry.extra.subject %}<span class="activity-extra"><strong>Subject:</strong> {{ entry.extra.subject }}</span>{% endif %}{% if entry.extra.body %}<span class="activity-extra">{{ entry.extra.body|striptags }}</span>{% endif %}
               {% elif entry.extra.name == "mark_contacted" %}
                 marked as contacted{% if entry.extra.follow_up_date %} &mdash; follow-up set for {{ entry.extra.follow_up_date }}{% endif %}
               {% elif entry.extra.name == "follow_up_set" %}
@@ -1010,10 +728,10 @@
                 exported to CSV
               {% elif entry.extra.name == "bulk_status_update" %}
                 updated status (bulk):
-                <span style="color:var(--dash-muted);">{{ entry.extra.from }}</span> &rarr; <strong>{{ entry.extra.to }}</strong>
+                <span class="record-muted">{{ entry.extra.from }}</span> &rarr; <strong>{{ entry.extra.to }}</strong>
               {% elif entry.extra.name == "inline_status_update" %}
                 updated status:
-                <span style="color:var(--dash-muted);">{{ entry.extra.from }}</span> &rarr; <strong>{{ entry.extra.to }}</strong>
+                <span class="record-muted">{{ entry.extra.from }}</span> &rarr; <strong>{{ entry.extra.to }}</strong>
               {% elif entry.extra.name == "bulk_mark_contacted" %}
                 marked as contacted (bulk){% if entry.extra.follow_up_date %} &mdash; follow-up {{ entry.extra.follow_up_date }}{% endif %}
               {% elif entry.extra.name == "bulk_follow_up_set" %}
@@ -1041,74 +759,56 @@
           {% endfor %}
         </div>
         {% else %}
-        <p style="font-size:13px;color:var(--dash-muted);margin:0;">No activity recorded yet.</p>
+        <p class="record-text record-muted">No activity recorded yet.</p>
         {% endif %}
       </div>
 
     </div><!-- /LEFT -->
 
     <!-- ── RIGHT sidebar ─────────────────────────────────────────── -->
-    <div class="no-print submission-sidebar" style="display:flex;flex-direction:column;gap:14px;">
+    <div class="record-col no-print submission-sidebar">
 
       <!-- 1. Actions (follow-up + tools + meta — consolidated) -->
-      <div class="dash-card" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Actions</h2>
+      <div class="pt-card">
+        <h2 class="pt-overline record-label">Actions</h2>
 
         <!-- Follow-up -->
-        <div style="margin-bottom:14px;">
-          <div style="font-size:11px;color:var(--dash-muted);margin-bottom:3px;display:flex;align-items:center;gap:6px;">
-            Follow-up
-            {% if is_followup_overdue %}
-            <span class="dash-badge dash-badge--red" style="font-size:10px;">Overdue</span>
-            {% endif %}
-          </div>
+        <div class="record-block">
+          <p class="pt-caption record-followup__label">
+            <span>Follow-up</span>
+            {% if is_followup_overdue %}<span class="pt-badge pt-badge--danger">Overdue</span>{% endif %}
+          </p>
           {% if submission.next_follow_up_at %}
-          <div style="font-size:14px;font-weight:600;margin-bottom:6px;">
-            {{ submission.next_follow_up_at|date:"M j, Y" }}
-          </div>
+          <p class="record-followup__date">{{ submission.next_follow_up_at|date:"M j, Y" }}</p>
           {% endif %}
           {% if can_mutate %}
-          <form method="post" class="no-print"
-                action="{% url 'school_submission_follow_up_set' school_slug=school_slug submission_id=submission.id %}"
-                style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+          <form method="post" class="record-inline-form no-print"
+                action="{% url 'school_submission_follow_up_set' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
-            <input type="date" name="next_follow_up_at"
+            <input class="pt-input" type="date" name="next_follow_up_at"
                    aria-label="Follow-up date"
-                   {% if submission.next_follow_up_at %}value="{{ submission.next_follow_up_at|date:'Y-m-d' }}"{% endif %}
-                   style="font-size:12px;padding:4px 6px;border:1px solid var(--dash-border,#e2e8f0);
-                          border-radius:4px;flex:1;min-width:{% if scheduling_entry.simplified %}140{% else %}90{% endif %}px;">
-            <button type="submit" class="dash-action-btn dash-action-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}"
-                    style="{% if scheduling_entry.simplified %}font-size:13px;padding:8px 12px;{% else %}font-size:11px;padding:4px 8px;{% endif %}">{% if scheduling_entry.simplified %}Save{% else %}Set{% endif %}</button>
+                   {% if submission.next_follow_up_at %}value="{{ submission.next_follow_up_at|date:'Y-m-d' }}"{% endif %}>
+            <button type="submit" class="pt-btn pt-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}">{% if scheduling_entry.simplified %}Save{% else %}Set{% endif %}</button>
             {% if not scheduling_entry.simplified %}
-            <button type="submit" name="follow_up_delta" value="2"
-                    class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:11px;padding:4px 8px;">+2d</button>
-            <button type="submit" name="follow_up_delta" value="7"
-                    class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:11px;padding:4px 8px;">+7d</button>
+            <button type="submit" name="follow_up_delta" value="2" class="pt-btn pt-btn--secondary" aria-label="Follow up in 2 days">+2d</button>
+            <button type="submit" name="follow_up_delta" value="7" class="pt-btn pt-btn--secondary" aria-label="Follow up in 7 days">+7d</button>
             {% endif %}
           </form>
           {% elif not submission.next_follow_up_at %}
-          <span style="font-size:12px;color:var(--dash-muted);">None set</span>
+          <span class="record-muted">None set</span>
           {% endif %}
         </div>
 
         <!-- Tools -->
-        <div style="padding-top:12px;border-top:1px solid var(--dash-border,#e2e8f0);
-                    display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
-          <button onclick="window.print()"
-                  class="dash-action-btn dash-action-btn--secondary no-print"
-                  style="font-size:12px;width:100%;text-align:center;">
-            Print / PDF
-          </button>
+        <div class="record-block pt-col">
+          <button type="button" onclick="window.print()" class="pt-btn pt-btn--secondary pt-btn--block no-print">{% pt_icon "printer" "sm" %}Print / PDF</button>
           {% if can_mutate %}
           {% if ai_summary_enabled %}
           <form method="post" class="no-print"
                 action="{% url 'school_submission_generate_summary' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
-            <button type="submit" class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:12px;width:100%;">
+            <button type="submit" class="pt-btn pt-btn--secondary pt-btn--block">
               {% if ai_summary_text %}Regenerate AI Summary{% else %}Generate AI Summary{% endif %}
             </button>
           </form>
@@ -1118,10 +818,7 @@
                 action="{% url 'school_submission_resend_confirmation' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
-            <button type="submit" class="dash-action-btn dash-action-btn--secondary"
-                    style="font-size:12px;width:100%;">
-              Resend Confirmation
-            </button>
+            <button type="submit" class="pt-btn pt-btn--secondary pt-btn--block">Resend Confirmation</button>
           </form>
           {% endif %}
           {% endif %}{# can_mutate #}
@@ -1129,104 +826,102 @@
 
         <!-- Linked lead -->
         {% if linked_lead %}
-        <div style="padding-top:12px;border-top:1px solid var(--dash-border,#e2e8f0);margin-bottom:14px;">
-          <div style="font-size:11px;color:var(--dash-muted);margin-bottom:3px;">Linked Lead</div>
-          <strong style="font-size:13px;display:block;">{{ linked_lead.name }}</strong>
+        <div class="record-block record-tight">
+          <p class="pt-caption">Linked Lead</p>
+          <p><strong>{{ linked_lead.name }}</strong></p>
           <a href="{% url 'school_lead_detail' school_slug=school_slug lead_id=linked_lead.id %}"
-             class="dash-action-btn dash-action-btn--secondary"
-             style="font-size:11px;padding:3px 8px;margin-top:5px;">
-            Open Lead →
-          </a>
+             class="pt-btn pt-btn--secondary pt-btn--sm">Open Lead{% pt_icon "arrow-right" "sm" %}</a>
         </div>
         {% endif %}
 
         <!-- Metadata -->
-        {% if scheduling_entry.simplified %}<details class="record-details"><summary>Record details</summary>{% endif %}
-        <div style="padding-top:12px;border-top:1px solid var(--dash-border,#e2e8f0);
-                    display:flex;flex-direction:column;gap:6px;">
-          <div>
-            <span style="font-size:10px;color:var(--dash-muted);display:block;">Submitted</span>
-            <span style="font-size:12px;">{{ submission.created_at|date:"M j, Y g:i A" }}</span>
-          </div>
-          {% if submission.last_contacted_at %}
-          <div>
-            <span style="font-size:10px;color:var(--dash-muted);display:block;">Last contacted</span>
-            <span style="font-size:12px;">{{ submission.last_contacted_at|date:"M j, Y" }}</span>
-          </div>
-          {% endif %}
-          <div>
-            <span style="font-size:10px;color:var(--dash-muted);display:block;">Submission ID</span>
-            <span style="font-family:monospace;font-size:11px;color:var(--dash-muted);">{{ submission.public_id }}</span>
-          </div>
-        </div>
+        <div class="record-block">
+        {% if scheduling_entry.simplified %}<details class="record-details pt-disclosure"><summary>{% pt_icon "chevron-right" "sm" %}Record details</summary>{% endif %}
+          <dl class="record-meta">
+            <div>
+              <dt>Submitted</dt>
+              <dd>{{ submission.created_at|date:"M j, Y g:i A" }}</dd>
+            </div>
+            {% if submission.last_contacted_at %}
+            <div>
+              <dt>Last contacted</dt>
+              <dd>{{ submission.last_contacted_at|date:"M j, Y" }}</dd>
+            </div>
+            {% endif %}
+            <div>
+              <dt>Submission ID</dt>
+              <dd class="pt-mono record-muted">{{ submission.public_id }}</dd>
+            </div>
+          </dl>
         {% if scheduling_entry.simplified %}</details>{% endif %}
+        </div>
       </div>
 
       {% if booking_admissions %}
-      <section class="dash-card" style="padding:18px 22px;">
-        {% if scheduling_entry.simplified %}<details class="record-details"><summary>Visit details</summary>{% endif %}
-        <h2 class="sidebar-label">Playdate</h2>
-        {% if booking_admissions.booking %}
-        <p>{{ booking_admissions.booking.get_state_display }} &middot; {{ booking_admissions.booking.child_name }}</p>
-        {% include 'scheduling/visits/time.html' with slot=booking_admissions.booking.slot %}
-        {% endif %}
-        <p>{{ booking_admissions.message|default:'Ready for the family to choose a playdate.' }}</p>
-        {% if linked_lead %}<p><a href="{% url 'scheduling:admission_case' school_slug=school_slug lead_pk=linked_lead.pk %}">Admissions progress</a></p>{% endif %}
-        <a href="{{ booking_admissions.url }}">Parent playdate page</a>
+      <section class="pt-card">
+        {% if scheduling_entry.simplified %}<details class="record-details pt-disclosure"><summary>{% pt_icon "chevron-right" "sm" %}Visit details</summary>{% endif %}
+        <h2 class="pt-overline record-label">Playdate</h2>
+        <div class="pt-col">
+          {% if booking_admissions.booking %}
+          <p>{{ booking_admissions.booking.get_state_display }} &middot; {{ booking_admissions.booking.child_name }}</p>
+          {% include 'scheduling/visits/time.html' with slot=booking_admissions.booking.slot %}
+          {% endif %}
+          <p>{{ booking_admissions.message|default:'Ready for the family to choose a playdate.' }}</p>
+          {% if linked_lead %}<p><a class="pt-link" href="{% url 'scheduling:admission_case' school_slug=school_slug lead_pk=linked_lead.pk %}">Admissions progress</a></p>{% endif %}
+          <p><a class="pt-link" href="{{ booking_admissions.url }}">Parent playdate page</a></p>
+        </div>
         {% if scheduling_entry.simplified %}</details>{% endif %}
       </section>
       {% elif playdate %}
-      <section class="dash-card" id="playdate-schedule" aria-labelledby="playdate-heading" style="padding:18px 22px;">
-        <h2 class="sidebar-label" id="playdate-heading">Playdate Schedule</h2>
+      <section class="pt-card" id="playdate-schedule" aria-labelledby="playdate-heading">
+        <h2 class="pt-overline record-label" id="playdate-heading">Playdate Schedule</h2>
         {% if playdate.label %}
-        <div style="font-size:11px;color:var(--dash-muted);margin-bottom:4px;">Date &amp; time</div>
-        <p style="font-size:13px;color:var(--dash-text);line-height:1.5;margin:0;overflow-wrap:anywhere;">{{ playdate.label }}</p>
+        <div class="record-tight">
+          <p class="pt-caption">Date &amp; time</p>
+          <p class="record-text">{{ playdate.label }}</p>
+        </div>
         {% else %}
-        <p style="font-size:12px;color:var(--dash-muted);margin:0;">No playdate scheduled yet.</p>
+        <p class="record-text record-muted">No playdate scheduled yet.</p>
         {% endif %}
         {% if can_mutate and playdate.can_schedule %}
         {% if playdate.options %}
-        <form method="post" action="{% url 'school_submission_schedule_playdate' school_slug=school_slug submission_id=submission.id %}" style="margin-top:12px;">
+        <form method="post" class="record-gap pt-col" action="{% url 'school_submission_schedule_playdate' school_slug=school_slug submission_id=submission.id %}">
           {% csrf_token %}
-          <label for="admin-playdate-slot" style="display:block;font-size:12px;color:var(--dash-muted);margin-bottom:4px;">Date &amp; time</label>
-          <select id="admin-playdate-slot" name="playdate_slot" required style="width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;font-size:12px;background:#fff;">
-            <option value="">Select a playdate time</option>
-            {% for slot in playdate.options %}
-            <option value="{{ slot.value }}" {% if playdate.value == slot.value %}selected{% endif %}>{{ slot.label }}</option>
-            {% endfor %}
-          </select>
-          <button type="submit" class="dash-action-btn dash-action-btn--primary" style="margin-top:8px;font-size:12px;">{% if playdate.value %}Save Playdate{% else %}Schedule Playdate{% endif %}</button>
+          <div class="pt-field">
+            <label class="pt-label" for="admin-playdate-slot">Date &amp; time</label>
+            <select class="pt-select" id="admin-playdate-slot" name="playdate_slot" required>
+              <option value="">Select a playdate time</option>
+              {% for slot in playdate.options %}
+              <option value="{{ slot.value }}" {% if playdate.value == slot.value %}selected{% endif %}>{{ slot.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div><button type="submit" class="pt-btn pt-btn--primary">{% if playdate.value %}Save Playdate{% else %}Schedule Playdate{% endif %}</button></div>
         </form>
         {% else %}
-        <p style="font-size:12px;color:var(--dash-muted);margin:8px 0 0;">No times are currently available.</p>
+        <p class="record-text record-muted">No times are currently available.</p>
         {% endif %}
         {% endif %}
       </section>
       {% endif %}
 
       <!-- 2. Internal Notes -->
-      <div class="dash-card" style="padding:18px 22px;">
-        <h2 class="sidebar-label">Internal Notes</h2>
+      <div class="pt-card">
+        <h2 class="pt-overline record-label">Internal Notes</h2>
         {% if submission.internal_notes %}
-        <pre style="margin:0 0 12px;padding:8px 10px;background:#f8fafc;
-                    border:1px solid var(--dash-border,#e2e8f0);border-radius:6px;
-                    font-size:12px;font-family:inherit;white-space:pre-wrap;
-                    word-break:break-word;color:var(--dash-text);
-                    max-height:160px;overflow-y:auto;">{{ submission.internal_notes }}</pre>
+        <pre class="record-notes" tabindex="0" aria-label="Internal notes">{{ submission.internal_notes }}</pre>
         {% endif %}
         {% if can_mutate %}
-        <form method="post" class="no-print"
+        <form method="post" class="pt-col no-print"
               action="{% url 'school_submission_update' school_slug=school_slug submission_id=submission.id %}">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ detail_url }}">
-          <textarea name="new_note" rows="2" placeholder="Add internal note…"
-                    style="width:100%;padding:7px 9px;border:1px solid var(--dash-border,#e2e8f0);
-                           border-radius:6px;font-size:13px;font-family:inherit;resize:vertical;
-                           box-sizing:border-box;margin-bottom:6px;"></textarea>
-          <p style="font-size:10px;color:var(--dash-muted);margin:0 0 8px;">Visible to school staff only.</p>
-          <button type="submit" class="dash-action-btn dash-action-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}" style="font-size:12px;">
-            Add Note
-          </button>
+          <div class="pt-field">
+            <label class="pt-sr-only" for="new-internal-note">Add internal note</label>
+            <textarea class="pt-textarea" id="new-internal-note" name="new_note" rows="2" placeholder="Add internal note…" aria-describedby="new-internal-note_helptext"></textarea>
+            <p class="pt-help" id="new-internal-note_helptext">Visible to school staff only.</p>
+          </div>
+          <div><button type="submit" class="pt-btn pt-btn--{% if scheduling_entry.simplified %}primary{% else %}secondary{% endif %}">Add Note</button></div>
         </form>
         {% endif %}
       </div>
@@ -1236,12 +931,7 @@
 
   <!-- Back navigation -->
   {% if not scheduling_entry.simplified %}
-  <div style="padding:6px 0 32px;" class="no-print">
-    <a href="{{ submissions_url }}" class="back-link"
-       style="font-size:13px;color:var(--pt-ink-secondary);text-decoration:none;">
-      &larr; All Submissions
-    </a>
-  </div>
+  <a href="{{ submissions_url }}" class="pt-back back-link no-print">{% pt_icon "arrow-left" "sm" %}All Submissions</a>
   {% endif %}
 
 </main>
@@ -1251,8 +941,8 @@ function toggleEdit(on) {
   var view = document.getElementById('snap-view');
   var edit = document.getElementById('snap-edit');
   if (!view || !edit) return;
-  view.style.display = on ? 'none' : 'block';
-  edit.style.display = on ? 'block' : 'none';
+  view.hidden = on;
+  edit.hidden = !on;
   if (on) {
     edit.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
