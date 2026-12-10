@@ -1,6 +1,33 @@
 # Release Tracker
 
-### December 10 · Design system step 6b: shared staff pages (in progress, not committed)
+### December 10 · Design system step 6d: Plushie (in progress; batches push to main as they pass)
+
+- **Batch 1, booking flow frame and tokens (pushed to main Dec 10; demo after CI; production pending approval):**
+  `scheduling/experience.css` has no colour literals left (72 replaced with tokens). The progress
+  steps use `pt-steps`, so the step class is now `is-done`, including the party flow's
+  `party-experience.js`. Errors use `pt-alert--danger`, and the paused-bookings notice uses
+  `pt-alert--warning`. The selection thumbnail's inline CSS is now custom properties. The
+  design baseline was tightened by 4 entries.
+  - **Plushie config:** `branding.tokens` gains `accent` (#222222), `accent_hover` and `on_accent`,
+    so Continue/Pay stay near-black. No other Plushie customer page uses accent.
+  - **Owner-visible changes:** on phones, only the current step's label shows (the others stay
+    available to screen readers), replacing the 10px labels. Step text is 13px instead of
+    12px. Schools without an `accent` token get Pontora's default blue primary buttons, and
+    the participant tab follows the school's brand colour instead of a hard-coded Plushie
+    pink. Only Plushie uses the booking flow today.
+  - **Verification:** 471 booking, checkout, party, workshop, Plushie and design-system tests and 20
+    booking browser tests passed. Compared with the end of 6b, the bookings and shell captures
+    changed only on the booking flow start and session pages (12 screens, all reviewed); every
+    other screen was unchanged. The Plushie workshop and party pages were checked on the local
+    preview server at 1440x900, 390x844, 768x1024 and 1024x768 (Chromium): no script errors,
+    and the party step change marks step 1 done in Plushie's step colour. Party times were
+    forced by script because the preview data has none. Physical tablet, Android Chrome and
+    iOS: pending.
+  - **Not yet migrated (batch 2):** `catalog-picker.css` still hard-codes a pink selected state
+    (`#fff1f3`) and greys, and it is shared with the party flow. Buttons and form controls in
+    the workshop and party flows also remain.
+
+### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 
 - **Batch 1, settings (done, uncommitted):** `school_admin/settings.html` (all panels),
   `shared/email_recipients.html`, the tag manager, the school admin section tabs, the shared
@@ -121,8 +148,8 @@
   accessibility findings, no overflow, every capture healthy. New pending screens:
   `adm-dashboard-queue-overdue`, `adm-dashboard-define`, plus batch 1's three. Physical tablet,
   Android Chrome and iOS checks: pending.
-- **Full regression:** started detached Dec 10 (`test-results/regression-20261210-step6b`); result
-  pending until checked.
+- **Full regression:** `test-results/regression-20261210-step6b` passed (7959 tests, exit 0, source
+  unchanged during the run, fingerprint 296e06b1). CI for e36c26d: pending at push time.
 - **Remaining in 6b:** the regression result and the owner's review. Flagged follow-ups: `templates/billing.html` and `admin/reports_hub.html` (Django-admin
   mounted, removal candidates); about 30 already-dead classes in `dashboard.css`
   (`dash-insight-*`, `dash-bar*`, `dash-form-*` and others) predating this step. Bookings section tabs

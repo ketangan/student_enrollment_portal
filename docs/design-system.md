@@ -220,6 +220,11 @@ Colours must be `#rrggbb`; font stacks are plain names; font files must be stati
 files. Invalid values are dropped and logged, and `core/tests/test_design_system.py`
 rejects them in every repository config, including on-brand and focus contrast.
 
+In the booking flow (`scheduling/experience.css`), primary actions (Continue, Pay) use
+`accent` / `accent_hover` / `on_accent`. A school that sets none gets the Pontora blue
+default. The participant tab and boundary notes use `brand` / `brand_soft`, and completed
+steps use `step_done`.
+
 `branding.tokens` styles Pontora-hosted pages (booking, parties). It is a different
 setting from `branding.theme` / `branding.custom_css`, which style the **embedded
 enrollment and trial forms** to match each school's own website. Those forms are

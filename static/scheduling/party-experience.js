@@ -86,7 +86,7 @@
     document.querySelectorAll('[data-booking-step]').forEach(step => {
       const n = Number(step.dataset.bookingStep);
       if (n === next) step.setAttribute('aria-current','step'); else step.removeAttribute('aria-current');
-      step.classList.toggle('done', n < next);
+      step.classList.toggle('is-done', n < next);
     });
     update();
     if (focus) { panels[next-1].tabIndex = -1; panels[next-1].focus(); }

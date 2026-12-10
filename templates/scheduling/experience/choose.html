@@ -1,7 +1,7 @@
-{% extends 'scheduling/experience/base.html' %}{% load booking_policies %}{% block content %}<h1>{{ demo.choose_title|default:"A plushie for every personality." }}</h1><p class="lead">Choose a design and color for each participant.</p>
+{% extends 'scheduling/experience/base.html' %}{% load booking_policies pontora %}{% block content %}<h1>{{ demo.choose_title|default:"A plushie for every personality." }}</h1><p class="lead">Choose a design and color for each participant.</p>
 <form method="post" id="choices-form">{% csrf_token %}<input type="hidden" name="request_token" value="{{ request_token }}">{{ participants.management_form }}{{ participants.non_form_errors }}
 {% if editing_booking %}<input type="hidden" name="edit_revision" value="{{ edit_revision }}">{% endif %}
-{% if purchaser.non_field_errors %}<div class="alert" role="alert">{{ purchaser.non_field_errors }}</div>{% endif %}
+{% if purchaser.non_field_errors %}<div class="pt-alert pt-alert--danger" role="alert">{% pt_icon "circle-alert" %}<div>{{ purchaser.non_field_errors }}</div></div>{% endif %}
 <div class="split selection-layout"><section class="selection-main" aria-label="Participant choices">
 {% if selection_deadline_days %}<p class="muted">Choosing later? Complete your designs at least {{ selection_deadline_days }} days before your workshop. Within that window, choose your designs now.</p>{% endif %}
 {% include 'scheduling/design_guide_link.html' %}

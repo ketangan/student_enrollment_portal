@@ -1,7 +1,7 @@
-{% extends 'scheduling/experience/base.html' %}{% block content %}
+{% extends 'scheduling/experience/base.html' %}{% load pontora %}{% block content %}
 <div class="eyebrow">Make something uniquely yours</div><h1>{{ demo.start_title|default:"Let's plan your plushie day." }}</h1><p class="lead">{{ demo.start_description|default:"Pick a workshop, then choose a plushie for each maker." }}</p>
 {% if customer_copy.participant_note %}<p>{{ customer_copy.participant_note }}</p><p>{{ customer_copy.sharing_note }}</p>{% endif %}
-{% if not profile.native_reservations_enabled %}<p class="alert" role="status">New bookings are temporarily paused. Existing booking confirmations remain available.</p>{% else %}
+{% if not profile.native_reservations_enabled %}<div class="pt-alert pt-alert--warning" role="status">{% pt_icon "triangle-alert" %}<p>New bookings are temporarily paused. Existing booking confirmations remain available.</p></div>{% else %}
 <div class="split"><section aria-label="Choose your workshop">
 <div class="fields"><label>Studio<select id="studio"></select></label><label>Participants<select id="count">{% for n in '12345678' %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></label></div>
 <label class="workshop-field" for="workshop">Workshop<select id="workshop"></select></label>

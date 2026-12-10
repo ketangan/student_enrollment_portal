@@ -11,6 +11,10 @@ branding:
     on_brand: "#252525"
     focus: "#b63858"
     step_done: "#e3ffc2"
+    # Primary actions (Continue, Pay) stay near-black, as before the booking flow moved to pt- buttons.
+    accent: "#222222"
+    accent_hover: "#454545"
+    on_accent: "#ffffff"
     font_family: "Jakarta, Arial, sans-serif"
   fonts:
     - {family: Jakarta, src: demo/plushumi/assets/regular.ttf, weight: 400}
