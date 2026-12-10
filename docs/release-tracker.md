@@ -23,7 +23,7 @@
     and the party step change marks step 1 done in Plushie's step colour. Party times were
     forced by script because the preview data has none. Physical tablet, Android Chrome and
     iOS: pending.
-- **Batch 2, buttons, picker and payment choice (pushed to main Dec 10; demo after CI; production pending approval):**
+- **Batch 2, buttons, picker and payment choice (pushed to main Dec 10 as 4a4d582; demo after CI; production pending approval):**
   - Every button in the workshop and party flows (start, session, review, booking, party steps,
     party payment) is now `pt-btn` primary or secondary. The legacy `.button` and `.quiet` rules
     are gone from `experience.css`. The disabled "Choose your plushies" link relies on
@@ -49,9 +49,12 @@
     buttons are #222, 44px tall and 14px semibold, and fields are 16px on touch, at 1440x900,
     390x844, 768x1024 and 1024x768 (Chromium), with no script errors. Physical devices: pending.
   - **Left for the staff batches:** `date-picker.css` (shared with staff reservation forms) still
-    hard-codes blue and a red weekend colour. On Plushie's party calendar, the hover, selected
-    and today states are branded; the red weekends come from the original integration and are
-    kept until the owner decides.
+    hard-codes blue. On Plushie's party calendar, the hover, selected and today states are branded.
+- **Weekend colour (owner decision Dec 10, pushed to main):** weekends are no longer red in the
+  shared date picker (Plushie party calendar and staff date fields), so every day uses the same
+  text colour. The CSS rule and the script hook that tagged weekend days were removed. 262 date
+  picker, party and design-system tests and 20 browser tests passed; on 8002, enabled and
+  disabled weekend days match weekdays.
 
 ### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 

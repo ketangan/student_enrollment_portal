@@ -36,9 +36,6 @@
       disableMobile: true, monthSelectorType: 'static',
       static: false, appendTo: input.closest('dialog') || undefined,
       minDate: input.min || undefined, maxDate: input.max || undefined,
-      onDayCreate: (_, __, picker, day) => {
-        if ([0, 6].includes(day.dateObj.getDay())) day.classList.add('weekend');
-      },
       onReady: (_, __, picker) => {
         const popup = picker.calendarContainer;
         if (input.closest('dialog')) popup.style.position = 'fixed';

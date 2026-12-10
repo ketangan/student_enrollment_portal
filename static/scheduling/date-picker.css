@@ -9,7 +9,6 @@
 .booking-calendar .flatpickr-weekdays {margin:8px 0;height:30px}
 .booking-calendar .flatpickr-weekday {font-size:12px;font-weight:500;color:#6b7280}
 .booking-calendar .flatpickr-day {height:39px;line-height:37px;border-radius:6px;max-width:none;flex-basis:14.2857%;color:#374151}
-.booking-calendar .flatpickr-day.weekend {color:#b45353}
 .booking-calendar .flatpickr-day.prevMonthDay,.booking-calendar .flatpickr-day.nextMonthDay,.booking-calendar .flatpickr-day.flatpickr-disabled {color:#b6bac2}
 .booking-calendar .flatpickr-day:hover,.booking-calendar .flatpickr-day:focus {background:#dbeafe;border-color:#93c5fd;outline:none}
 .booking-calendar .flatpickr-day.selected {background:#2563eb;border-color:#2563eb;color:white}
