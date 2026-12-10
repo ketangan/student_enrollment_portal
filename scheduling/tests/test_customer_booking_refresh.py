@@ -48,8 +48,9 @@ def assert_review_actions(content):
     parser.feed(content.decode())
     assert parser.bars == 1
     assert len(parser.controls) == 2
-    assert "quiet" in parser.controls[0]["class"].split()
-    assert "button" in parser.controls[1]["class"].split()
+    # Edit is the secondary action, Continue the primary one (Pontora buttons since step 6d).
+    assert {"pt-btn", "pt-btn--secondary"} <= set(parser.controls[0]["class"].split())
+    assert {"pt-btn", "pt-btn--primary"} <= set(parser.controls[1]["class"].split())
 
 
 @pytest.mark.parametrize("payment_option", ["due", "full"])
