@@ -71,7 +71,7 @@ def test_dashboard_session_counts_and_labels(client, inventory, second_studio, b
     page = client.get(url(profile), {"location": inventory[1].location_id})
     assert page.status_code == 200
     assert b"Upcoming Sessions" in page.content
-    assert b"View pending &rarr;" in page.content
+    assert b'>View pending<svg class="pt-icon' in page.content
     assert b"View customer schedule" not in page.content
     assert b"View bookings" not in page.content
     assert b"<strong>2</strong> confirmed reservations" in page.content

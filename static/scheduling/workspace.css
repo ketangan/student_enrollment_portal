@@ -160,34 +160,14 @@ button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" p
 .message-table:focus-visible { outline: 2px solid #1675c1; outline-offset: 2px; }
 .location-section > .setup-form + .setup-form { margin-top: 32px; }
 .workbench-section { margin: 32px 0; }
-.attention-list, .agenda-list, .setup-checklist ol { list-style: none; padding: 0; margin: 0; }
-.attention-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-block: 1px solid #dce2de; }
-.attention-list a { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 16px; min-height: 76px; color: #202724; text-decoration: none; }
-.attention-list a:hover { background: #edf2f7; }
-.attention-count { font-size: 24px; font-variant-numeric: tabular-nums; color: #66736c; }
-.attention-count.has-items { color: #9b441d; }
-.agenda-list li { display: grid; grid-template-columns: 190px minmax(0,1fr) auto; gap: 24px; align-items: center; padding: 20px 0; border-bottom: 1px solid #dce2de; }
-.agenda-list li > * { min-width: 0; overflow-wrap: anywhere; }
-.agenda-list p { margin: 6px 0 0; }
-.agenda-time { display: grid; gap: 6px; font-size: 14px; }
-.agenda-list .empty-state { display: block; }
-.setup-checklist { padding: 24px 0; border-block: 1px solid #dce2de; }
-.setup-checklist summary { cursor: pointer; font-weight: 600; }
-.setup-checklist summary span { margin-left: 12px; font-weight: 400; }
-.setup-checklist li { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 14px 0; }
-.setup-checklist .status { flex-shrink: 0; }
 .feature-form #id_capabilities label { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .feature-form input[type=checkbox] { width: 20px; height: 20px; }
-.workspace-role { margin-top: 24px; }
 .request-table table { min-width: 640px; }
 .request-table:focus-visible { outline: 2px solid #1675c1; outline-offset: 2px; }
 .list-filter { margin-bottom: 20px; gap: 12px; }
 .list-filter a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 0; text-decoration: none; border-bottom: 2px solid transparent; }
 .list-filter a[aria-current] { border-color: #256549; font-weight: 600; }
 @media (max-width: 600px) {
-  .agenda-list li { grid-template-columns: 1fr; gap: 10px; }
-  .agenda-list .status { justify-self: start; }
-  .setup-checklist li { align-items: flex-start; }
   .tabs { flex-wrap: wrap; gap: 0 20px; overflow: visible; }
   .tabs a { flex-shrink: 1; }
 }

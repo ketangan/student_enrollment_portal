@@ -1,8 +1,11 @@
-/* School admin dashboard (templates/dashboard.html and dashboard/_*.html). The two-column layout is the
-   shared .dash-grid (admin/dashboard.css), which the bookings workspace also uses until it migrates. */
+/* Dashboards: school admin (templates/dashboard.html and dashboard/_*.html) and bookings
+   (scheduling/workspace.html) share the stat cards (.home-kpis, .home-kpi-link) and the activity feed
+   (.home-feed). The school two-column layout is the shared .dash-grid (admin/dashboard.css); bookings
+   uses scheduling/booking-dashboard.css. */
 
 /* KPI cards */
-.home-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+/* 240px: four stats sit 2x2 on a portrait tablet rather than 3+1. */
+.home-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .home-kpi-link { display: inline-flex; align-items: center; gap: var(--pt-space-1); margin-top: var(--pt-space-2); font-size: 14px; font-weight: 600; }
 .home-define { font-size: 13px; color: var(--pt-ink-secondary); }
 .home-define > summary { min-height: var(--pt-control-height-sm); color: var(--pt-ink-muted); }

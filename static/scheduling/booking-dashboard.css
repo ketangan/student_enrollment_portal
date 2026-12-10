@@ -1,0 +1,40 @@
+/* Bookings dashboard (templates/scheduling/workspace.html). Stats and the activity feed reuse
+   school_admin/home.css; this file holds only the agenda, the setup checklist and the layout. */
+.booking-dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--pt-space-4); align-items: start; }
+.booking-dashboard-grid > * { min-width: 0; }
+.booking-agenda-range { margin: 2px 0 0; }
+/* On the page canvas: muted grey fails contrast there. */
+.booking-dashboard-role { margin: 0; color: var(--pt-ink-secondary); }
+
+.booking-agenda { list-style: none; margin: 0; padding: 0; }
+.booking-agenda > li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--pt-space-2) var(--pt-space-4); padding: var(--pt-space-3) var(--pt-space-5); border-bottom: 1px solid var(--pt-row-border); font-size: 13px; }
+.booking-agenda > li:last-child { border-bottom: 0; }
+.booking-agenda-time { display: flex; flex-direction: column; gap: 2px; }
+.booking-agenda-time span { color: var(--pt-ink-secondary); font-size: 12px; white-space: nowrap; }
+.booking-agenda-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.booking-agenda-body > .pt-link { font-weight: 600; }
+.booking-agenda-meta { margin: 0; color: var(--pt-ink-secondary); font-size: 12px; }
+.booking-agenda-meta strong { color: var(--pt-ink); }
+.booking-agenda > .booking-agenda-empty { display: block; color: var(--pt-ink-muted); }
+.booking-agenda-note { margin: 0; padding: var(--pt-space-3) var(--pt-space-5); border-top: 1px solid var(--pt-row-border); }
+
+.booking-setup-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-2) var(--pt-space-3); min-height: var(--pt-control-height); padding: var(--pt-space-3) var(--pt-space-5); cursor: pointer; list-style: none; }
+.booking-setup-summary::-webkit-details-marker { display: none; }
+.booking-setup-summary > .pt-icon { color: var(--pt-ink-muted); transition: transform .12s; }
+.booking-setup[open] > .booking-setup-summary { border-bottom: 1px solid var(--pt-border); }
+.booking-setup[open] > .booking-setup-summary > .pt-icon { transform: rotate(90deg); }
+.booking-setup-list { list-style: none; margin: 0; padding: 0; }
+.booking-setup-list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--pt-space-4); min-height: 52px; padding: var(--pt-space-2) var(--pt-space-5); border-bottom: 1px solid var(--pt-row-border); }
+.booking-setup-list > li:last-child { border-bottom: 0; }
+
+@media (max-width: 900px) {
+  .booking-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .booking-agenda > li { grid-template-columns: minmax(0, 1fr); }
+  .booking-setup-list > li { align-items: flex-start; }
+}
+/* Touch screens: agenda and checklist links get a 44px target without changing the row layout. */
+@media (pointer: coarse) {
+  .booking-agenda-body > .pt-link, .booking-setup-list .pt-link { display: inline-flex; align-items: center; min-height: var(--pt-control-height); }
+}

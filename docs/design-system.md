@@ -21,7 +21,7 @@ gallery rendered by the real templates and CSS is at **`/ops/design-system/`**
 | Disclosure behaviour | `static/pontora/disclosure.js` | `data-pt-toggle="id"` toggles `data-open` on the target and keeps `aria-expanded` in step. A target with `data-pt-dismiss` also closes on outside click or Escape (focus returns to the trigger). Used by the app header menus and expandable table rows (`tr.pt-collapsible`). |
 | Copy behaviour | `static/pontora/copy.js` | `data-pt-copy="id"` copies the target's value or text; `[data-pt-copy-label]` inside the button reads "Copied" for 1.5s |
 | Page layout | `components.css` | `pt-main` (`--form`, `--wide`), `pt-stack`, `pt-columns` (`--aside`), collapsing to one column at 900px; `pt-appbar--wide-nav` collapses a long nav at 1180px |
-| Icons | `core/design_system/icons/` | Approved Lucide subset (ISC). `{% pt_icon "trash-2" %}`, `size="sm"` for 16px. Added in Ops migration: `menu`, `external-link`, `copy`, `log-out`; in step 6a: `rotate-cw`, `inbox`. Copy the SVG from the bundled Lucide (`static/demo/plushumi/assets/lucide.js`, v0.468) so paths match. |
+| Icons | `core/design_system/icons/` | Approved Lucide subset (ISC). `{% pt_icon "trash-2" %}`, `size="sm"` for 16px. Added in Ops migration: `menu`, `external-link`, `copy`, `log-out`; in step 6a: `rotate-cw`, `inbox`; in step 6d: `layout-dashboard`, `calendar-days`. Copy the SVG from the bundled Lucide (`static/demo/plushumi/assets/lucide.js`, v0.468) so paths match. |
 
 ## Using it on a page
 

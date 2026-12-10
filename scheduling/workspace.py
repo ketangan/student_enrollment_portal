@@ -74,9 +74,9 @@ def overview(profile, *, location=None):
         attention.append({"label": "Reservations needing payment review",
             "count": metrics["review"], "url": list_url("reservations", attention=1, hide_completed=0)})
         cards.extend([
-            {"label": "Reservations", "count": metrics["total"], "sub": "All reservations", "color": "red", "accent": "primary", "icon": "calendar-check", "url": list_url("reservations", hide_completed=0), "action": "View reservations"},
-            {"label": "Payment follow-up", "count": metrics["review"], "sub": "Need review", "color": "amber", "accent": "amber", "icon": "triangle-alert", "url": list_url("reservations", attention=1, hide_completed=0), "action": "Review now"},
-            {"label": "Preparation Pending", "count": metrics["preparation"], "sub": "Upcoming confirmed bookings", "color": "blue", "icon": "clipboard-list", "url": list_url("reservations", preparation=1), "action": "View pending"},
+            {"label": "Reservations", "count": metrics["total"], "sub": "All reservations", "url": list_url("reservations", hide_completed=0), "action": "View reservations"},
+            {"label": "Payment follow-up", "count": metrics["review"], "sub": "Need review", "tone": "warning", "url": list_url("reservations", attention=1, hide_completed=0), "action": "Review now"},
+            {"label": "Preparation Pending", "count": metrics["preparation"], "sub": "Upcoming confirmed bookings", "url": list_url("reservations", preparation=1), "action": "View pending"},
         ])
         from .dashboard_activity import recent_activity
         activity = recent_activity(profile, reservations)
@@ -112,7 +112,7 @@ def overview(profile, *, location=None):
         if "payment review" not in item["label"]:
             if profile.native_reservations_enabled and "Workshop requests" in item["label"] and not item["count"]:
                 continue
-            cards.append({**item, "sub": "Need follow-up", "color": "green", "icon": "users", "action": "View all"})
+            cards.append({**item, "sub": "Need follow-up", "action": "View all"})
     hour = timezone.localtime(now).hour
     return {"attention_items": attention, "setup_steps": steps, "agenda": agenda[:20],
         "dashboard_cards": cards, "recent_activity": activity,

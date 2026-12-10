@@ -79,6 +79,11 @@ LEGACY_CLASSES = {
     **dict.fromkeys('rp-col-metric rp-tabnum rp-tabnum--prev rp-muted-dash'.split(), 'pt-table (.is-num, th scope=row)'),
     **dict.fromkeys('rp-bar-track rp-bar-track--funnel rp-bar-fill rp-bar-fill--lead rp-bar-pct rp-funnel-fill rp-funnel-fill--apps rp-funnel-fill--enrolled rp-funnel-fill--leads rp-funnel-stage-header'.split(), 'rp-track / rp-fill (--rp-w)'),
     **dict.fromkeys('rp-chart-legend rp-chart-wrap rp-legend-dot rp-legend-dot--apps rp-legend-dot--enrolled rp-legend-dot--leads rp-legend-item'.split(), 'rp-legend / rp-key'),
+    # Step 6d: bookings dashboard (scheduling/workspace.html).
+    **dict.fromkeys('dash-kpi-grid dash-kpi-card dash-kpi-header dash-kpi-icon dash-kpi-label dash-kpi-count dash-kpi-sub dash-kpi-link attention-list attention-count'.split(), 'pt-stats / pt-stat'),
+    **dict.fromkeys('dash-greeting dash-greeting-title dash-greeting-sub booking-dashboard-tools'.split(), 'pt-page-header'),
+    **dict.fromkeys('agenda-list agenda-time agenda-range agenda-reservations'.split(), 'booking-agenda (scheduling/booking-dashboard.css)'),
+    **dict.fromkeys('setup-checklist workspace-role'.split(), 'booking-setup / pt-caption'),
 }
 
 STYLE_ATTR = re.compile(r"""(?<![\w-])style\s*=\s*(["'])(.*?)\1""", re.S)

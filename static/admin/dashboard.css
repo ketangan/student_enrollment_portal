@@ -53,126 +53,6 @@
 
 /* ── Trial banner ────────────────────────────────────────────────────── */
 
-/* ── Greeting ────────────────────────────────────────────────────────── */
-
-.dash-greeting {
-  margin-bottom: 20px;
-}
-
-.dash-greeting-title {
-  font-size: 22px;
-  font-weight: 700;
-  margin: 0 0 4px;
-  color: var(--dash-text);
-}
-
-.dash-greeting-sub {
-  font-size: 14px;
-  /* On the page canvas: muted grey fails contrast there. */
-  color: var(--pt-ink-secondary);
-  margin: 0;
-}
-
-/* ── KPI cards ───────────────────────────────────────────────────────── */
-
-.dash-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.dash-kpi-card {
-  background: var(--dash-card);
-  border: 1px solid var(--dash-border);
-  border-radius: var(--dash-radius);
-  padding: 14px 16px;
-  box-shadow: var(--dash-shadow);
-}
-
-/* Primary action card — slightly stronger top border */
-.dash-kpi-card--primary {
-  border-top: 3px solid #dc2626;
-}
-.dash-kpi-card--amber {
-  border-top: 3px solid #d97706;
-}
-
-.dash-kpi-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.dash-kpi-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.dash-kpi-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.dash-kpi-icon--red   { background: #fef2f2; color: #dc2626; }
-.dash-kpi-icon--orange { background: #fff7ed; color: #ea580c; }
-.dash-kpi-icon--amber { background: #fffbeb; color: #d97706; }
-.dash-kpi-icon--green { background: #f0fdf4; color: #16a34a; }
-.dash-kpi-icon--gray  { background: #f3f4f6; color: #6b7280; }
-.dash-kpi-icon--blue  { background: #eff6ff; color: #2563eb; }
-
-.dash-kpi-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--dash-muted);
-  text-transform: uppercase;
-  letter-spacing: .05em;
-}
-
-.dash-kpi-count {
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--dash-text);
-  margin-bottom: 2px;
-}
-
-.dash-kpi-sub {
-  font-size: 12px;
-  color: var(--dash-muted);
-  margin-bottom: 8px;
-}
-
-.dash-kpi-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-/* Status tokens keep 4.5:1 on the white cards. Scoped to .dash-body so they outrank the
-   bookings shell's generic link colour (.booking-admin a:where(...)). */
-.dash-body .dash-kpi-link--red    { color: var(--pt-danger); }
-.dash-body .dash-kpi-link--orange,
-.dash-body .dash-kpi-link--amber  { color: var(--pt-warning); }
-.dash-body .dash-kpi-link--green  { color: var(--pt-success); }
-.dash-body .dash-kpi-link--gray   { color: var(--pt-ink-muted); }
-.dash-body .dash-kpi-link--blue   { color: var(--pt-accent); }
-
-/* Tooltip (info icon + hover card) */
-
-.dash-kpi-link:hover {
-  text-decoration: underline;
-}
-
 /* ── Two-column main grid ────────────────────────────────────────────── */
 
 .dash-grid {
@@ -544,9 +424,9 @@
    and row heights stay put; controls grow. Bookings adds its own in admin-theme.css. */
 @media (max-width: 1024px), (pointer: coarse) {
   .dash-body :is(td, th, dd) > a:not([class]),
-  .dash-body :is(.dash-kpi-link, .dash-card-link, .dash-student-name) { position: relative; }
+  .dash-body :is(.dash-card-link, .dash-student-name) { position: relative; }
   .dash-body :is(td, th, dd) > a:not([class])::after,
-  .dash-body :is(.dash-kpi-link, .dash-card-link, .dash-student-name)::after { content: ""; position: absolute; inset: -14px 0; }
+  .dash-body :is(.dash-card-link, .dash-student-name)::after { content: ""; position: absolute; inset: -14px 0; }
   /* A link alone in its cell, and an activity row's name, take the whole cell or row: no overlap
      between short rows, and no clipping by the name's ellipsis box. */
   .dash-body :is(td, th):has(> a:not([class]):only-child), .dash-body .dash-activity-item { position: relative; }
@@ -637,10 +517,6 @@
 }
 
 @media (max-width: 768px) {
-  .dash-kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .dash-main {
     padding: 20px 16px 40px;
   }
@@ -671,31 +547,5 @@
   .dash-table {
     width: auto;
     min-width: 100%;
-  }
-
-  /* Shrink KPI icon + label so "Overdue / Needs Follow-Up" fits in 2 lines
-     rather than 3 inside the 2-col grid at 390px. */
-  .dash-kpi-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-  }
-  .dash-kpi-icon svg {
-    width: 14px;
-    height: 14px;
-  }
-  .dash-kpi-label {
-    font-size: 10px;
-    letter-spacing: .03em;
-  }
-}
-
-@media (max-width: 480px) {
-  .dash-kpi-count {
-    font-size: 22px;
-  }
-
-  .dash-kpi-card {
-    padding: 12px 14px;
   }
 }

@@ -112,7 +112,7 @@ def test_rendered_navigation_and_existing_links(client, booking_member, route, s
     assert [link["text"] for link in nav if link.get("aria-current") == "page"] == [section]
     assert b'<span class="pt-appbar__name"><span>Workshop Test</span>' in response.content
     if route == "workspace":
-        assert b'class="dash-greeting-title"' in response.content
+        assert b'<h1 class="pt-title-1">' in response.content
         assert b'Recent Activity' in response.content
     elif route == "studio_preparation":
         assert b"<h1>Studio prep</h1>" in response.content

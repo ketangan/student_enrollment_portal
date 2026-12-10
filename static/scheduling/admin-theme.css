@@ -19,8 +19,10 @@
 /* Element rules below carry :where(:not(pt-…)): they keep off Pontora components (AppHeader, alerts,
    CustomerHeader) without changing their own specificity. The file goes in the step 6 cleanup. */
 .booking-admin a:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { color: var(--dash-primary); }
-.booking-admin h1 { font-size: 20px; }
-.booking-admin h2 { font-size: 16px; }
+/* Legacy headings only: Pontora titles (pt-title-*) keep their own size and margin. :where() keeps
+   these rules at their old specificity, so page rules such as the school layout's still win. */
+.booking-admin h1:where(:not([class*="pt-title"])) { font-size: 20px; }
+.booking-admin h2:where(:not([class*="pt-title"])) { font-size: 16px; }
 
 .booking-admin .booking-page-heading { margin-bottom: 20px; }
 .booking-admin .booking-page-heading h1 { margin: 0 0 4px; font-weight: 700; }
@@ -42,10 +44,7 @@
 .booking-admin input:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)), .booking-admin select:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)), .booking-admin textarea:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { color: var(--dash-text); font-family: inherit; max-width: 100%; }
 .booking-admin input[type=checkbox], .booking-admin input[type=radio] { min-height: 18px; width: 18px; accent-color: var(--dash-primary); }
 .booking-admin :focus-visible { outline-color: var(--dash-primary); }
-.booking-admin .attention-list, .booking-admin .agenda-list li, .booking-admin .setup-checklist,
 .booking-admin .payment-operation { border-color: var(--dash-border); }
-.booking-admin .attention-list a { color: var(--dash-text); }
-.booking-admin .attention-list a:hover { background: var(--dash-card); }
 .booking-admin .workspace-list span, .booking-admin .help-text { color: var(--dash-muted); }
 .booking-admin .notice { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; color: #166534; font-size: 13px; }
 .booking-admin .notice.error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
@@ -127,7 +126,7 @@
 .booking-admin .catalog-stock-table th:first-child { width: 55%; }
 /* Shared admin components mirror enrollment, without changing public booking pages. */
 .booking-admin main { line-height: normal; }
-.booking-admin h2 { margin-bottom: 18px; font-weight: 700; }
+.booking-admin h2:where(:not([class*="pt-title"])) { margin-bottom: 18px; font-weight: 700; }
 .booking-admin .section-heading :is(h2, h3) { margin: 0; }
 .booking-admin h3, .booking-admin .section-heading h3 { font-size: 14px; font-weight: 600; }
 .booking-admin .muted, .booking-admin .help-text { font-size: 13px; }
@@ -198,16 +197,6 @@
 .booking-admin .pagination { justify-content: flex-end; gap: 16px; font-size: 13px; color: var(--dash-muted); }
 .booking-admin .pagination a { border: 1px solid var(--dash-border); border-radius: 6px; background: var(--dash-card); text-decoration: none; }
 .booking-admin .pagination a:hover { background: var(--dash-bg); }
-.booking-admin .attention-list { border: 0; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
-.booking-admin .attention-list a { background: var(--dash-card); border: 1px solid var(--dash-border); border-radius: 8px; box-shadow: var(--dash-shadow); font-size: 13px; height: 100%; }
-.booking-admin .attention-count { color: var(--dash-text); font-size: 24px; }
-.booking-admin .attention-count.has-items { color: #c2410c; }
-.booking-admin .agenda-list { border-block: 1px solid var(--dash-border); }
-.booking-admin .agenda-list li { padding: 14px 0; font-size: 13px; }
-.booking-admin .agenda-list li:last-child { border-bottom: 0; }
-.booking-admin .agenda-time { font-size: 13px; }
-.booking-admin .agenda-list a { color: var(--dash-text); text-decoration: none; font-weight: 600; }
-.booking-admin .agenda-list a:hover { color: var(--dash-primary); text-decoration: underline; }
 .booking-admin .session-row { font-size: 13px; }
 .booking-admin .session-row p { font-size: 13px; }
 .booking-admin :is(.back-link, .button) { gap: 8px; }
@@ -307,23 +296,9 @@
 .booking-admin .location-filter { flex-wrap: wrap; margin-bottom: 20px; font-size: 13px; }
 .booking-admin .location-filter select { max-width: 240px; }
 
-.booking-admin .dash-greeting-title { font-size: 22px; line-height: normal; }
-.booking-admin .dash-kpi-label { letter-spacing: 0; }
-.booking-admin .booking-dashboard-tools { margin-bottom: 16px; }
 .booking-admin .booking-dashboard-heading { display: flex; gap: 16px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
-.booking-admin .booking-dashboard-tools .button { min-height: 30px; padding: 4px 12px; font-size: 12px; }
-.booking-admin .booking-dashboard-grid { margin: 20px 0; grid-template-columns: minmax(0, 1fr) 300px; }
-.booking-admin .booking-dashboard-grid > .dash-card { margin: 0; min-width: 0; }
 .booking-admin .dash-card-header h2 { font-size: 14px; margin: 0; }
-.booking-admin .agenda-list { padding: 0; margin: 0; border: 0; }
-.booking-admin .agenda-list li { grid-template-columns: 150px minmax(0, 1fr); gap: 8px 12px; }
-.booking-admin .agenda-time span { white-space: nowrap; font-size: 12px; }
-.booking-admin .agenda-list .status { font-size: 10px; }
-.booking-admin .agenda-range { margin: 4px 0 0; font-size: 12px; }
-.booking-admin .agenda-reservations { color: var(--dash-muted); font-size: 12px; }
-.booking-admin .agenda-reservations strong { color: var(--dash-text); }
 .booking-admin thead th a { color: var(--dash-muted); }
-.booking-admin .agenda-list .status { grid-column: 2; justify-self: start; }
 .booking-admin .dash-activity-who a, .booking-admin .dash-student-name { color: var(--dash-text); text-decoration: none; }
 .booking-admin .booking-list-metrics { display: flex; gap: 12px; margin: 0 0 16px; }
 .booking-admin .booking-list-metrics .dash-card { margin: 0; padding: 14px 20px; flex: 1; min-width: 100px; text-align: center; text-decoration: none; }
@@ -532,14 +507,7 @@
   .booking-admin .preparation-table :is(th, td) { padding: 6px; }
   .booking-admin .preparation-table tr, .booking-admin .materials li { break-inside: avoid; }
 }
-@media(max-width:900px) {
-
-  .booking-admin .booking-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
-  .booking-admin .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media(max-width:600px) {
-  .booking-admin .agenda-list li { grid-template-columns: minmax(0,1fr); }
-  .booking-admin .agenda-list .status { grid-column: 1; }
   .booking-admin main { padding: 20px 16px 40px; }
   .booking-admin .catalog-summary { align-items: flex-start; flex-direction: column; gap: 14px; }
   .booking-admin .intake-form { width: 100%; justify-content: space-between; gap: 12px; }
@@ -842,8 +810,7 @@
 .booking-admin .catalog-summary .muted,
 .booking-admin .catalog-usage > summary,
 .booking-admin .booking-dashboard-heading .muted,
-.booking-admin .booking-view-toggle a:not([aria-current]),
-.booking-admin .workspace-role { color: var(--pt-ink-secondary); }
+.booking-admin .booking-view-toggle a:not([aria-current]) { color: var(--pt-ink-secondary); }
 .booking-admin .settings-tabs .settings-tab:not(.active, [aria-current=page]):hover { color: var(--pt-ink); }
 
 /* Touch screens (Plushie staff use tablets): every target reaches 44px, as in pontora/components.css.
@@ -852,14 +819,11 @@
    and take the full control height. */
 @media (pointer: coarse) {
   .booking-admin :is(.prep-booking-title > a, .prep-completed-link),
-  .booking-admin :is(.agenda-list, .setup-checklist ol) a,
   .booking-admin p > a:only-child:not([class]) { position: relative; }
   .booking-admin :is(.prep-booking-title > a, .prep-completed-link)::after,
-  .booking-admin :is(.agenda-list, .setup-checklist ol) a::after,
   .booking-admin p > a:only-child:not([class])::after { content: ""; position: absolute; inset: -14px 0; }
   .booking-admin :is(.back-link, .quick-filter),
   .booking-admin .reservation-action-menu :is(a, button) { display: inline-flex; align-items: center; min-height: var(--pt-control-height); }
-  .booking-admin :is(.setup-checklist > summary, #audit-title, [data-prep-reservation-details] > summary) { padding-block: 12px; line-height: 20px; }
-  .booking-admin .setup-checklist > summary { margin-block: -12px; }
+  .booking-admin :is(#audit-title, [data-prep-reservation-details] > summary) { padding-block: 12px; line-height: 20px; }
   .booking-admin button[aria-label]:has(> svg:only-child) { min-width: var(--pt-control-height); }
 }

@@ -1,4 +1,4 @@
-<nav class="booking-view-toggle" aria-label="Dashboard view">
-  <a href="?view=overview{% if selected_location %}&amp;location={{ selected_location.pk }}{% endif %}"{% if active_view == 'dashboard' %} aria-current="page"{% endif %}><i data-lucide="layout-dashboard" aria-hidden="true"></i> Dashboard</a>
-  <a href="?view=calendar{% if selected_location %}&amp;location={{ selected_location.pk }}{% endif %}"{% if active_view == 'calendar' %} aria-current="page"{% endif %}><i data-lucide="calendar-days" aria-hidden="true"></i> Calendar</a>
+{% load pontora %}<nav class="pt-segmented" aria-label="Dashboard view">
+  <a class="pt-segment" href="?view=overview{% if selected_location %}&amp;location={{ selected_location.pk }}{% endif %}"{% if active_view == 'dashboard' %} aria-current="page"{% endif %}>{% pt_icon "layout-dashboard" "sm" %} Dashboard</a>
+  <a class="pt-segment" href="?view=calendar{% if selected_location %}&amp;location={{ selected_location.pk }}{% endif %}"{% if active_view == 'calendar' %} aria-current="page"{% endif %}>{% pt_icon "calendar-days" "sm" %} Calendar</a>
 </nav>

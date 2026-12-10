@@ -50,11 +50,58 @@
     390x844, 768x1024 and 1024x768 (Chromium), with no script errors. Physical devices: pending.
   - **Left for the staff batches:** `date-picker.css` (shared with staff reservation forms) still
     hard-codes blue. On Plushie's party calendar, the hover, selected and today states are branded.
-- **Weekend colour (owner decision Dec 10, pushed to main):** weekends are no longer red in the
+- **Weekend colour (owner decision Dec 10, pushed to main as c301d55):** weekends are no longer red in the
   shared date picker (Plushie party calendar and staff date fields), so every day uses the same
   text colour. The CSS rule and the script hook that tagged weekend days were removed. 262 date
   picker, party and design-system tests and 20 browser tests passed; on 8002, enabled and
   disabled weekend days match weekdays.
+
+- **Batch 3, bookings dashboard (pushed to main Dec 10; demo after CI; production pending approval):**
+  `scheduling/workspace.html` now uses `pt-page-header`, `pt-stats`/`pt-stat` (the payment follow-up
+  count turns warning-coloured when it is not zero), `pt-card` for the agenda and activity, a
+  `pt-segmented` Dashboard/Calendar toggle, `pt-badge` statuses, and a `pt-card` setup checklist.
+  It reuses `school_admin/home.css` for the stat links and the activity feed (shared with the
+  school dashboard); the agenda, checklist and layout live in a new token-only
+  `scheduling/booking-dashboard.css`. The cards no longer carry `color`/`accent`/`icon` fields.
+  - **Removed:** the `dash-kpi-*` and `dash-greeting*` rules in `dashboard.css` (the bookings
+    dashboard was their last user) and the agenda, setup-checklist, attention-list and
+    workspace-role rules in `workspace.css` and `admin-theme.css`. These classes are now in the
+    audit's legacy list. The baseline was tightened.
+  - **Shared fixes:**
+    - `admin-theme.css` set every bookings `h1` to 20px and every `h2` to 16px bold with an
+      18px bottom margin, overriding Pontora titles. Those rules now skip `pt-title-*`
+      headings, so bookings settings titles become 24px like school admin (6b had kept 20px),
+      and Pontora dialog, team and billing card titles on bookings pages lose a stray margin.
+    - `home.css` stats now sit 2x2 on a portrait tablet instead of 3+1 (school dashboard
+      too).
+  - **New icons:** `layout-dashboard` and `calendar-days`, copied from the bundled Lucide.
+  - **Tests:**
+    - New `scheduling/tests/test_booking_dashboard_browser.py` (desktop mouse, both tablet
+      orientations and phone on touch): stats, agenda, checklist disclosure, view toggle,
+      fit, accessibility, target sizes, and stat labels at most two lines. It replaces the
+      CSS-string check for `.dash-kpi-label`'s 10px phone font.
+    - `test_admin_navigation` and `test_dashboard_locations` assert the new markup.
+    - It caught one issue that is now fixed: the role line failed contrast on the page
+      canvas.
+  - **Verification:** 421 dashboard, navigation, parity, workspace, layout and design-system tests;
+    47 browser tests (both dashboards, settings, billing, bookings regression, notification and
+    payment settings). On 8002 the real Plushie dashboard renders at 1440x900, 390x844, 768x1024 and
+    1024x768 (Chromium) with 4 stats, no overflow, no small targets and no script errors.
+    Captures, compared with batch 2 for bookings and shell and with the end of 6b for school and
+    admin, all reviewed:
+    - Bookings: the dashboard (both roles), the calendar's view toggle, and the settings pages
+      (24px title, team card title) changed.
+    - School layout: Programs and Staff access changed (the shared settings title and team card
+      title).
+    - Shell: the bookings admin and settings pages changed.
+    - Admin: one 1px underline anti-aliasing difference on the Overdue tab (phone); that page's
+      CSS did not change.
+    - A first capture showed school-layout headings shrinking: the `:not()` exclusion raised
+      the legacy rules' specificity. Fixed with `:where()` before the push.
+- **CI fix (CI #383/#384):** `test_customer_booking_refresh.assert_review_actions` still expected the
+  `quiet`/`button` classes that batch 2 replaced. It now asserts `pt-btn--secondary`/`pt-btn--primary`;
+  all 34 tests in the file pass, including the checkout steps the failing check had hidden. My batch 2
+  search only matched class strings in markup, so it missed this parser-based check.
 
 ### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 

@@ -394,21 +394,9 @@ def test_table_action_column_fits_buttons():
     assert ".dash-table-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: max-content;\n}" in css
 
 
-def test_css_kpi_label_has_mobile_shrink():
-    """
-    Regression guard: dashboard.css must reduce .dash-kpi-label font size in
-    the 768px media query so long labels like 'Overdue / Needs Follow-Up' don't
-    wrap to 3 lines inside 2-column KPI cards at 390px viewport.
-    """
-    css = _read_css()
-    # Check for the kpi-label mobile override — it's inside a @media block
-    # We just check both strings appear in the file; ordering is implicit from
-    # the fact we wrote them together in the media query.
-    assert ".dash-kpi-label" in css, "CSS must define .dash-kpi-label"
-    # The mobile rule sets font-size:10px (vs the default 12px)
-    assert "font-size: 10px;" in css, (
-        "CSS missing font-size:10px override for .dash-kpi-label in mobile media query"
-    )
+# The bookings dashboard's stat cards moved to pt-stat; the two-line label guard that this file
+# used to check in dashboard.css is now a browser assertion at 390px in
+# scheduling/tests/test_booking_dashboard_browser.py.
 
 
 @pytest.mark.django_db

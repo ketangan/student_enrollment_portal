@@ -1,12 +1,12 @@
 {
  "counts": {
   "color_literal": {
-   "static/admin/dashboard.css": 47,
+   "static/admin/dashboard.css": 33,
    "static/admin/reports.css": 5,
    "static/admin/settings.css": 5,
    "static/admin/student_tags.css": 10,
    "static/admin/submission_yaml_form.css": 18,
-   "static/scheduling/admin-theme.css": 96,
+   "static/scheduling/admin-theme.css": 95,
    "static/scheduling/booking-document.css": 12,
    "static/scheduling/calendar.css": 96,
    "static/scheduling/date-picker.css": 25,
@@ -31,7 +31,7 @@
    "static/scheduling/teacher-removal.css": 11,
    "static/scheduling/teachers.css": 28,
    "static/scheduling/trial-booking.css": 6,
-   "static/scheduling/workspace.css": 122,
+   "static/scheduling/workspace.css": 115,
    "static/school_admin/column-filters.css": 5,
    "templates/429.html": 7,
    "templates/admin/base_site.html": 14,
