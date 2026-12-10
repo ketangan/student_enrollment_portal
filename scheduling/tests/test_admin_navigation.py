@@ -115,7 +115,7 @@ def test_rendered_navigation_and_existing_links(client, booking_member, route, s
         assert b'<h1 class="pt-title-1">' in response.content
         assert b'Recent Activity' in response.content
     elif route == "studio_preparation":
-        assert b"<h1>Studio prep</h1>" in response.content
+        assert b'<h1 class="pt-title-1">Studio prep</h1>' in response.content
     else:
         # Settings pages use the shared pt-page-header heading; Setup pages their own.
         assert re.search(rf'<h1( class="pt-title-1")?>{re.escape(section)}</h1>'.encode(), response.content)

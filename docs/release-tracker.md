@@ -169,6 +169,11 @@
         - The new states were reviewed by eye: the actions menu, and the record-payment dialog on desktop and phone.
         - Not recaptured after the late fixes. These were checked on 8002 instead: the documents, the print sheet, the Save button, and a sweep of 90 Plushie pages for every primary and secondary Pontora button colour.
     - Tests: 354 JS, 14 visual-contract, 49 browser (6 files) and the affected Python files all pass.
+    - Pushed as 761b526. `regression-20261210-step6d` (started 21:32 UTC on 761b526, clean tree apart from the local-only files) FAILED.
+        - 4 tests in application-2 still expected the old markup: `test_admin_navigation` (Studio Prep `<h1>`) and 3 in `test_calendar_actions` (class-less Cancel / Keep reservation buttons). Behaviour was unchanged. I had not run these 2 files locally.
+        - The test-inventory step failed only because of those 4 failures.
+        - Everything else passed: application-1 3901, application-2 3897, browser 122, migrations 38, JS, visual JS, coverage 92.05%.
+        - Fixed in the follow-up commit; both files pass (84 tests). CI on 761b526 is expected to fail on the same 4 tests. No full re-run yet.
 
 ### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 
