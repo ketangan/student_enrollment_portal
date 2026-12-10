@@ -110,7 +110,17 @@
       `photo-art--*` classes. The tests now assert those, with the same image and framing expectations.
   The JS suite was not in my local checks for batches 2 and 3. It now passes locally (354 tests),
   and so do the 14 visual-contract tests. This step stopped the job, so the Python coverage gates
-  after it were skipped from 4a4d582 onward. They are unverified until the next CI run.
+  after it were skipped from 4a4d582 onward. CI on 0eed599 is green (owner-confirmed), including those gates.
+- **Calendar (step 6d, slice 1):**
+    - `calendar.css`: 96 colour literals become tokens (the calendar event tokens from step 1), and `--dash-*` becomes `pt-*`.
+    - `calendar.js`: 5 inline styles become `--tip-*`/`--menu-*`/`--fill` custom properties.
+    - The heading moves to `pt-page-header` (retires `booking-dashboard-heading`).
+    - Two new inventory states: `bk-calendar-session` and `bk-calendar-new`.
+    - Tests: 354 JS and 417 Python passed.
+    - Captures against step6d-dash3:
+        - Bookings: only the calendar ×4 changed (header layout, chip tokens). The new states were compared with a capture of the pre-change code: token-level shifts only.
+        - School (SBMC, language, maple schedules): 0–3 px, from the segment link's computed colour.
+        - Shell and admin: unchanged.
 
 ### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 

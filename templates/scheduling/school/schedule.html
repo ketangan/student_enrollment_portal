@@ -3,8 +3,8 @@
 {% block title %}Schedule{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'vendor/event-calendar/event-calendar.min.css' %}">
-<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261209-school-a11y">
-{% if school_policy.compact_schedule %}<link rel="stylesheet" href="{% static 'scheduling/schedule-compact.css' %}?v=20261209-school-a11y">{% endif %}
+<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261210-tokens">
+{% if school_policy.compact_schedule %}<link rel="stylesheet" href="{% static 'scheduling/schedule-compact.css' %}?v=20261210-tokens">{% endif %}
 {% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='calendar' %}

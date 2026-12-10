@@ -29,8 +29,8 @@
     sessionTooltip.textContent = text; sessionTooltip.hidden = false;
     el.setAttribute('aria-describedby', sessionTooltip.id);
     const bounds = el.getBoundingClientRect(), tip = sessionTooltip.getBoundingClientRect();
-    sessionTooltip.style.left = `${Math.max(8, Math.min(bounds.left, window.innerWidth - tip.width - 8))}px`;
-    sessionTooltip.style.top = `${Math.max(8, bounds.top >= tip.height + 8 ? bounds.top - tip.height : Math.min(bounds.bottom, window.innerHeight - tip.height - 8))}px`;
+    sessionTooltip.style.setProperty('--tip-x', `${Math.max(8, Math.min(bounds.left, window.innerWidth - tip.width - 8))}px`);
+    sessionTooltip.style.setProperty('--tip-y', `${Math.max(8, bounds.top >= tip.height + 8 ? bounds.top - tip.height : Math.min(bounds.bottom, window.innerHeight - tip.height - 8))}px`);
   }
   if (sessionTooltip) {
     sessionTooltip.addEventListener('mouseleave', hideSessionTooltip);
@@ -447,7 +447,7 @@
           if (format === 'Group' && p.occupancyState === 'partial') {
             const progress = node('span', undefined, 'session-capacity-track');
             progress.setAttribute('aria-hidden', 'true');
-            const fill = node('span'); fill.style.width = `${p.occupancyPercent}%`;
+            const fill = node('span'); fill.style.setProperty('--fill', `${p.occupancyPercent}%`);
             progress.append(fill); nodes.push(progress);
           }
           return {domNodes:nodes};
@@ -627,8 +627,8 @@
   }
   function clearSelection() {calendar.removeEventById('calendar-pending-slot');}
   function placeMenu(x, y) {
-    newMenu.style.left = `${Math.max(12, Math.min(x, window.innerWidth - 352))}px`;
-    newMenu.style.top = `${Math.max(12, Math.min(y, window.innerHeight - 320))}px`;
+    newMenu.style.setProperty('--menu-x', `${Math.max(12, Math.min(x, window.innerWidth - 352))}px`);
+    newMenu.style.setProperty('--menu-y', `${Math.max(12, Math.min(y, window.innerHeight - 320))}px`);
   }
   function showNewChoices(start, locationId, event) {
     setCreationOptions(true);

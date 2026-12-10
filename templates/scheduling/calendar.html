@@ -2,14 +2,17 @@
 {% block title %}Calendar{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'vendor/event-calendar/event-calendar.min.css' %}">
-<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261209-school-a11y">
+<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261210-tokens">
 {% endblock %}
 {% block page_heading %}{% endblock %}
 {% block content %}
-<div class="booking-dashboard-heading">
-  <div><h1>Calendar</h1><p class="muted">{% if selected_location %}{{ selected_location.name }}{% elif school_wide_access %}All locations{% else %}All assigned locations{% endif %}</p></div>
-  {% include 'scheduling/dashboard_toggle.html' with active_view='calendar' %}
-</div>
+<header class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Calendar</h1>
+    <p class="pt-page-header__sub">{% if selected_location %}{{ selected_location.name }}{% elif school_wide_access %}All locations{% else %}All assigned locations{% endif %}</p>
+  </div>
+  <div class="pt-btn-group">{% include 'scheduling/dashboard_toggle.html' with active_view='calendar' %}</div>
+</header>
 {% include 'scheduling/calendar_surface.html' %}
 {% endblock %}
 {% block scripts %}{% include 'scheduling/calendar_scripts.html' %}{% endblock %}

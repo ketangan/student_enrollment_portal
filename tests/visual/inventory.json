@@ -1426,6 +1426,46 @@
       ]
     },
     {
+      "id": "bk-calendar-session",
+      "title": "Bookings / Calendar session details",
+      "path": "/bookings/{bookings}/?view=calendar",
+      "role": "staff",
+      "state": "session details dialog with roster, metrics and payment badges",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#booking-calendar .ec-event"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-new",
+      "title": "Bookings / Calendar New menu",
+      "path": "/bookings/{bookings}/?view=calendar",
+      "role": "staff",
+      "state": "New menu open under the New button",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#calendar-add-session"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-experience-start",
       "title": "Bookings / Booking flow start",
       "path": "/bookings/{bookings}/experience/",

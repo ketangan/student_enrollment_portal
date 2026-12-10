@@ -1,5 +1,5 @@
 /* Opt-in density for the shared school schedule; mobile targets stay unchanged. */
-.schedule-compact #calendar-session-tooltip {position:fixed;z-index:1000;max-width:min(380px,calc(100vw - 16px));max-height:45vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;padding:8px 10px;border-radius:4px;background:#25272b;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 2px 8px #0003;}
+.schedule-compact #calendar-session-tooltip {position:fixed;left:var(--tip-x);top:var(--tip-y);z-index:1000;max-width:min(380px,calc(100vw - 16px));max-height:45vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;padding:8px 10px;border-radius:4px;background:#25272b;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 2px 8px #0003;}
 .schedule-compact #calendar-session-tooltip[hidden] {display:none;}
 .booking-admin:has(.schedule-compact) main {padding:24px 24px 48px;}
 .schedule-compact .calendar-compact-heading .actions > :not(.school-schedule-views) {display:none;}
@@ -50,7 +50,7 @@
 .schedule-compact .session-occupancy-badge {flex-shrink:0;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700;padding:0 4px;border:1px solid currentColor;border-radius:8px;line-height:14px;background:white;}
 .schedule-compact .occupancy-full .session-occupancy-badge {background:transparent;}
 .schedule-compact .session-capacity-track {position:absolute;bottom:0;left:0;right:0;height:3px;background:#d5dce8;}
-.schedule-compact .session-capacity-track > span {display:block;height:100%;background:#2563eb;}
+.schedule-compact .session-capacity-track > span {display:block;width:var(--fill);height:100%;background:#2563eb;}
 .schedule-compact .highlight-open-spots .no-open-spots:not(:focus):not(:hover) {opacity:.5;}
 .schedule-compact .highlight-open-spots .has-open-spots {outline:2px solid currentColor;outline-offset:-2px;}
 .schedule-compact .ec-event:focus-visible {outline:2px solid #18191b;outline-offset:2px;}

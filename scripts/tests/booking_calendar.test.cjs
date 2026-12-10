@@ -161,7 +161,7 @@ test('occupancy styling stays separate from format and preserves shared defaults
 });
 
 function element(tag = 'div') {
-  return {tag, children: [], listeners: {}, attrs: {}, dataset: {}, style: {}, textContent: '', clientWidth: 1200,
+  return {tag, children: [], listeners: {}, attrs: {}, dataset: {}, style: {setProperty(name, value) {this[name] = value;}}, textContent: '', clientWidth: 1200,
     getBoundingClientRect() {return {left:20,top:60,right:1000,bottom:100,width:200,height:40};},
     contains(other) {return other === this || this.children.includes(other);},
     showPopover() {this.open=true;}, hidePopover() {this.open=false;},

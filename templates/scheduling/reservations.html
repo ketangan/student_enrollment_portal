@@ -1,6 +1,6 @@
 {% extends 'scheduling/base.html' %}{% load static tz booking_navigation %}
 {% block title %}Reservations{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261209-school-a11y">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261210-tokens">{% endblock %}
 {% block content %}
 <nav class="booking-quick-filters" aria-label="Reservation quick filters">
   <a class="quick-filter" href="{{ total_url }}"{% if not attention_only and not preparation_only and not balance_only %} aria-current="page"{% endif %}>All <span>{{ total_count }}</span></a>

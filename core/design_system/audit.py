@@ -84,6 +84,8 @@ LEGACY_CLASSES = {
     **dict.fromkeys('dash-greeting dash-greeting-title dash-greeting-sub booking-dashboard-tools'.split(), 'pt-page-header'),
     **dict.fromkeys('agenda-list agenda-time agenda-range agenda-reservations'.split(), 'booking-agenda (scheduling/booking-dashboard.css)'),
     **dict.fromkeys('setup-checklist workspace-role'.split(), 'booking-setup / pt-caption'),
+    # Step 6d: bookings calendar (scheduling/calendar.html).
+    'booking-dashboard-heading': 'pt-page-header',
 }
 
 STYLE_ATTR = re.compile(r"""(?<![\w-])style\s*=\s*(["'])(.*?)\1""", re.S)

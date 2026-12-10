@@ -8,7 +8,6 @@
    "static/admin/submission_yaml_form.css": 18,
    "static/scheduling/admin-theme.css": 95,
    "static/scheduling/booking-document.css": 12,
-   "static/scheduling/calendar.css": 96,
    "static/scheduling/date-picker.css": 25,
    "static/scheduling/email-settings.css": 58,
    "static/scheduling/family.css": 5,
@@ -70,7 +69,6 @@
    "templates/school_unavailable.html": 3
   },
   "js_inline_style": {
-   "static/scheduling/calendar.js": 5,
    "static/scheduling/date-picker.js": 5,
    "static/scheduling/email-preview-size.js": 5,
    "static/scheduling/reservation-list.js": 2,

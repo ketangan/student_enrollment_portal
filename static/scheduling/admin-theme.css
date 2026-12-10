@@ -296,7 +296,6 @@
 .booking-admin .location-filter { flex-wrap: wrap; margin-bottom: 20px; font-size: 13px; }
 .booking-admin .location-filter select { max-width: 240px; }
 
-.booking-admin .booking-dashboard-heading { display: flex; gap: 16px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .booking-admin .dash-card-header h2 { font-size: 14px; margin: 0; }
 .booking-admin thead th a { color: var(--dash-muted); }
 .booking-admin .dash-activity-who a, .booking-admin .dash-student-name { color: var(--dash-text); text-decoration: none; }
@@ -809,7 +808,6 @@
 .booking-admin .pagination > span,
 .booking-admin .catalog-summary .muted,
 .booking-admin .catalog-usage > summary,
-.booking-admin .booking-dashboard-heading .muted,
 .booking-admin .booking-view-toggle a:not([aria-current]) { color: var(--pt-ink-secondary); }
 .booking-admin .settings-tabs .settings-tab:not(.active, [aria-current=page]):hover { color: var(--pt-ink); }
 
