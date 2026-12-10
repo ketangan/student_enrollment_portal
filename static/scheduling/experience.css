@@ -3,11 +3,11 @@
 body{margin:0;background:var(--pt-surface);color:var(--pt-ink);font:15px/1.6 var(--pt-font-text);letter-spacing:0}
 a{color:inherit;text-underline-offset:4px}
 button,input,select{font:inherit}
-button,a.button{cursor:pointer}
+button{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.4}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--pt-focus);outline-offset:3px}
-button{border:1px solid var(--pt-border-control);border-radius:4px;padding:10px 16px;background:var(--pt-surface);color:inherit;min-height:44px}
-input,select{min-height:46px;width:100%;min-width:0;padding:10px 12px;border:1px solid var(--pt-border-control);background:var(--pt-surface);border-radius:4px;color:inherit}
+button{border:1px solid var(--pt-border-control);border-radius:var(--pt-radius-md);padding:10px 16px;background:var(--pt-surface);color:inherit;min-height:44px}
+input,select{min-height:46px;width:100%;min-width:0;padding:10px 12px;border:1px solid var(--pt-border-control);background:var(--pt-surface);border-radius:var(--pt-radius-md);color:inherit}
 input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--pt-accent);flex-shrink:0}
 label{font-weight:700;display:grid;gap:8px;font-size:14px}
 h1{font-size:34px;line-height:1.25;margin:8px 0 14px}
@@ -27,12 +27,6 @@ main{max-width:1280px;padding:38px 46px 48px;margin:auto}
 .split>section,.split>aside{min-width:0}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
 .fields:first-child{margin-top:0}
-.button{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:var(--pt-accent);color:var(--pt-on-accent);border:1px solid var(--pt-accent);font-weight:700;padding:13px 20px;border-radius:4px;text-decoration:none;max-width:100%}
-.button:hover{background:var(--pt-accent-hover)}
-.button.disabled{pointer-events:none;opacity:.4}
-.quiet{background:var(--pt-surface);border:1px solid var(--pt-border-control);display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.bottom-actions a.quiet,#review-payment a.quiet{min-height:44px;padding:12px 20px;border-radius:4px;color:var(--pt-ink);text-decoration:none;font-weight:700;box-sizing:border-box}
-.bottom-actions a.quiet:hover,#review-payment a.quiet:hover{background:var(--pt-subtle)}
 .lucide{width:18px;height:18px;flex-shrink:0}
 .workshop-field{margin-bottom:26px}
 .session-schedule{display:grid;grid-template-columns:minmax(245px,310px) minmax(170px,260px);gap:24px;align-items:start}
@@ -69,7 +63,6 @@ main{max-width:1280px;padding:38px 46px 48px;margin:auto}
 summary{cursor:pointer;font-weight:700}
 .toolbar,.bottom-actions,.heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .toolbar{font-size:12px}
-.toolbar button{font-size:12px;padding:9px 12px}
 .person-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 18px}
 .person-tabs button{font-size:13px;min-width:100px;overflow-wrap:anywhere}
 .person-tabs [aria-pressed=true]{font-weight:700}
@@ -77,7 +70,7 @@ summary{cursor:pointer;font-weight:700}
 .participant legend{padding:0;margin-bottom:14px;font-size:13px;font-weight:700}
 .person-fields{display:grid;grid-template-columns:2fr 1fr;gap:16px}
 .person-fields label{font-size:12px}
-.remove-person{margin-top:20px;font-size:12px}
+.remove-person{margin-top:20px}
 .group-person{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:16px 0;border-bottom:1px solid var(--pt-row-border);overflow-wrap:anywhere}
 .group-person strong,.group-person span.muted{display:block}
 .group-person strong{font-size:13px}
@@ -86,14 +79,12 @@ summary{cursor:pointer;font-weight:700}
 .selection-completeness.all-ready{background:var(--pt-success-soft);color:var(--pt-success)}
 .group-color{display:flex;align-items:end;gap:12px;margin:20px 0}
 .group-color label{max-width:240px;font-size:12px}
-.group-color button{font-size:12px}
 .contact{border-top:1px solid var(--pt-border);padding:24px 0;margin-top:26px}
 .contact .fields{margin:18px 0}
 .contact details{font-size:12px}
 .check{display:flex;align-items:center;font-weight:400;margin-top:18px;font-size:12px}
 .bottom-actions{border-top:1px solid var(--pt-border);padding:24px 0;margin-top:24px;font-size:13px}
 .bottom-actions.end{justify-content:flex-end}
-.bottom-actions[data-booking-review-actions]>button,.bottom-actions[data-booking-review-actions]>a{min-height:48px;line-height:20px;padding:12px 16px;box-sizing:border-box}
 .errorlist{color:var(--pt-danger)}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -112,9 +103,6 @@ td{overflow-wrap:anywhere}
 .selection-thumbnail{width:72px;aspect-ratio:4/5;background:var(--pt-subtle);border-radius:6px;position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:center}
 .selection-thumbnail img{width:100%;height:100%;object-fit:contain}
 .selection-thumbnail:has(img){aspect-ratio:1;background:transparent}
-.selection-thumbnail .photo-art{background-image:var(--art-image);background-position:var(--art-x) var(--art-y)}
-.selection-thumbnail .photo-art--middle{aspect-ratio:1/1.08}
-.selection-thumbnail .photo-art--bottom{aspect-ratio:1/1.15}
 .review-person h3{margin:0 0 8px}
 .review-person .selections{display:flex;gap:12px 22px;flex-wrap:wrap;font-size:13px;color:var(--pt-ink-secondary)}
 .review-person .selections strong{color:var(--pt-ink)}
@@ -125,7 +113,6 @@ td{overflow-wrap:anywhere}
 .confirmation-layout>section{min-width:0}
 .confirmation-layout .details{border-top:1px solid var(--pt-border);padding:22px 0}
 .confirmation-layout h3{margin-top:0}
-.confirmation-layout .button{font-size:13px}
 [hidden]{display:none!important}
 @media(max-width:1050px){
  main{padding:32px 28px 40px}.split{grid-template-columns:minmax(0,1fr) 260px;gap:28px}
@@ -148,9 +135,9 @@ td{overflow-wrap:anywhere}
  .workshop-summary{display:block}.workshop-summary .workshop-photo{max-width:330px;margin:0 0 20px}
  .designs{grid-template-columns:repeat(3,minmax(0,1fr))}.color-preview{grid-template-columns:minmax(0,1fr) 168px;gap:12px}
  .color-option{font-size:10px}.colors{grid-template-columns:repeat(auto-fit,48px);gap:8px 4px}.color-option::before{width:27px;height:27px}
- .person-fields{grid-template-columns:2fr 1fr;gap:12px}
+ .person-fields{grid-template-columns:minmax(0,1fr);gap:12px}
  .toolbar{gap:12px}.person-tabs{gap:6px}.person-tabs button{min-width:90px;font-size:12px}
- .bottom-actions .button{padding:12px 16px}.group-color{flex-wrap:wrap}
+ .group-color{flex-wrap:wrap}
  .confirmation-layout{grid-template-columns:1fr;gap:20px}.confirmation-heading{text-align:left}.confirmation-icon{margin-left:0}
  .confirmation-heading .success{justify-content:flex-start}
 }
@@ -167,9 +154,9 @@ td{overflow-wrap:anywhere}
 .person-tabs .participant-icon .lucide{width:14px;height:14px}
 .person-tabs button:focus-visible{outline:2px solid var(--pt-focus);outline-offset:2px}
 .person-tabs .participant-icon,.participant-icon{width:44px;height:44px;min-width:44px;padding:10px;display:inline-flex;align-items:center;justify-content:center}
-.person-tabs button,.toolbar button{min-height:44px}
+.person-tabs button{min-height:44px}
 .group-person{grid-template-columns:52px minmax(0,1fr) auto}
-.party-experience textarea{font:inherit;width:100%;min-height:100px;border:1px solid var(--pt-border-control);border-radius:4px;padding:10px 12px;resize:vertical}
+.party-experience textarea{font:inherit;width:100%;min-height:100px;border:1px solid var(--pt-border-control);border-radius:var(--pt-radius-md);padding:10px 12px;resize:vertical}
 .party-experience{max-width:1080px;margin-inline:auto}
 .party-experience .split{grid-template-columns:minmax(0,680px) minmax(240px,300px);gap:32px}
 .party-experience #party-location-form{max-width:340px}
@@ -202,6 +189,7 @@ td{overflow-wrap:anywhere}
 .party-experience .booking-calendar .flatpickr-day{height:44px;line-height:42px}
 .party-experience .booking-calendar .flatpickr-day.selected{background:var(--pt-brand);border-color:var(--pt-brand);color:var(--pt-on-brand)}
 .party-experience .booking-calendar .flatpickr-day:not(.flatpickr-disabled):hover{background:var(--pt-brand-soft);border-color:var(--pt-brand-strong)}
+.party-experience .booking-calendar .flatpickr-day.today:not(.selected){border-color:var(--pt-brand-strong)}
 .party-experience .booking-calendar .flatpickr-prev-month,.party-experience .booking-calendar .flatpickr-next-month{height:44px;width:44px}
 .party-experience #party-time-date{font-size:16px;margin:5px 0 18px}
 .party-experience .booking-payment-choice label{display:flex}
@@ -226,5 +214,6 @@ td{overflow-wrap:anywhere}
 .calendar-choices nav { display: flex; flex-direction: column; padding: 6px 0; }
 .calendar-choices nav a { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; }
 
-/* Touch screens: text links among the step actions reach 44px. */
-@media (pointer:coarse){.bottom-actions a{display:inline-flex;align-items:center;min-height:44px}}
+/* Touch screens: text links among the step actions reach 44px, and field text is 16px so iOS Safari
+   does not zoom into the form. */
+@media (pointer:coarse){.bottom-actions a{display:inline-flex;align-items:center;min-height:44px}input,select,textarea{font-size:16px}}

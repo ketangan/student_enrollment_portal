@@ -22,7 +22,7 @@
 {% if ready %}
 <form method="post" action="{{ payment_form_url }}">{% csrf_token %}
 {% include 'scheduling/payment_choice.html' %}
-<div class="bottom-actions" data-booking-review-actions>{% if customer_edit_url %}<a class="quiet" href="{{ customer_edit_url }}">Edit details</a>{% endif %}<button class="button" type="submit">Continue to payment</button></div>
+<div class="bottom-actions" data-booking-review-actions>{% if customer_edit_url %}<a class="pt-btn pt-btn--secondary" href="{{ customer_edit_url }}">Edit details</a>{% endif %}<button class="pt-btn pt-btn--primary" type="submit">Continue to payment</button></div>
 </form>
 {% elif amounts.outstanding_cents > 0 and item.state != 'canceled' and item.state != 'review' %}<p role="status">Online payment is unavailable. Please contact the studio about the remaining balance.</p>{% endif %}
 {% endif %}

@@ -3,7 +3,7 @@
 {% block title %}Reservation payment{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'scheduling/square_checkout.css' %}?v=20261102-confirmation">
-<link rel="stylesheet" href="{% static 'scheduling/payment-choice.css' %}">
+<link rel="stylesheet" href="{% static 'scheduling/payment-choice.css' %}?v=20261210-tokens">
 <section class="payment-summary">
 {% if customer_edit_url %}<p><a href="{{ customer_edit_url }}">Edit booking details</a></p>{% endif %}
 {% if item.party_request_id %}<a class="back-link" href="{% url 'scheduling:party_start' school_slug=business.slug %}">&larr; Back to parties</a>

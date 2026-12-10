@@ -4,4 +4,4 @@
 <div class="person-fields">{% for field in form %}{% if field.name != 'selections_deferred' %}<label data-field="{{ field.label }}">{{ field.label }}{{ field }}{{ field.errors }}</label>{% endif %}{% endfor %}</div>
 {% include 'scheduling/catalog_picker.html' %}
 <p class="selection-error pt-alert pt-alert--danger" role="alert" hidden></p>
-<button class="remove-person quiet" type="button" title="Remove this participant"><i data-lucide="trash-2" aria-hidden="true"></i> Remove participant</button></fieldset>
+<button class="remove-person pt-btn pt-btn--secondary pt-btn--sm" type="button" title="Remove this participant"><i data-lucide="trash-2" aria-hidden="true"></i> Remove participant</button></fieldset>

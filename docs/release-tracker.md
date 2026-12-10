@@ -2,7 +2,7 @@
 
 ### December 10 · Design system step 6d: Plushie (in progress; batches push to main as they pass)
 
-- **Batch 1, booking flow frame and tokens (pushed to main Dec 10; demo after CI; production pending approval):**
+- **Batch 1, booking flow frame and tokens (pushed to main Dec 10 as 450c001; demo after CI; production pending approval):**
   `scheduling/experience.css` has no colour literals left (72 replaced with tokens). The progress
   steps use `pt-steps`, so the step class is now `is-done`, including the party flow's
   `party-experience.js`. Errors use `pt-alert--danger`, and the paused-bookings notice uses
@@ -23,9 +23,35 @@
     and the party step change marks step 1 done in Plushie's step colour. Party times were
     forced by script because the preview data has none. Physical tablet, Android Chrome and
     iOS: pending.
-  - **Not yet migrated (batch 2):** `catalog-picker.css` still hard-codes a pink selected state
-    (`#fff1f3`) and greys, and it is shared with the party flow. Buttons and form controls in
-    the workshop and party flows also remain.
+- **Batch 2, buttons, picker and payment choice (pushed to main Dec 10; demo after CI; production pending approval):**
+  - Every button in the workshop and party flows (start, session, review, booking, party steps,
+    party payment) is now `pt-btn` primary or secondary. The legacy `.button` and `.quiet` rules
+    are gone from `experience.css`. The disabled "Choose your plushies" link relies on
+    `aria-disabled`, and Pontora dims it and blocks clicks.
+  - `catalog-picker.css` and `payment-choice.css` have no colour literals left. The selected design
+    uses `brand-soft` with an ink outline instead of a hard-coded pink. `catalog-picker.js` sets
+    custom properties and classes instead of inline styles, so the photo-art rules now live once
+    in `catalog-picker.css`. The design baseline was tightened by 3 entries.
+  - **Form controls:** the flow's inputs keep their element-level styling, now with token radius,
+    and use 16px text on touch screens (iOS Safari zoomed into the old 15px fields). They did not
+    move to `pt-input` because `PartyInquiryForm` is shared with other schools' public party
+    pages; that adoption belongs with those pages.
+  - **Fixes:** on phones, participant name and age stack, so the age select no longer reads
+    "Choose ag" (this was already broken before the change). The Plushie party calendar's
+    "today" outline uses the brand colour instead of the shared date picker's blue.
+  - **Shared side effect:** the party inquiry, guest list and workshop follow-up pages load
+    `catalog-picker.css`. Only the swatch border and the empty-preview "?" change colour slightly
+    (captured on party inquiry).
+  - **Verification:** 541 booking, checkout, party, workshop, follow-up, Plushie and design-system
+    tests and 20 booking browser tests passed. Compared with batch 1, only the booking flow start
+    and session pages and the party inquiry page changed (12 screens, all reviewed); no new
+    accessibility findings, small targets or overflow. On the 8002 preview server, Plushie
+    buttons are #222, 44px tall and 14px semibold, and fields are 16px on touch, at 1440x900,
+    390x844, 768x1024 and 1024x768 (Chromium), with no script errors. Physical devices: pending.
+  - **Left for the staff batches:** `date-picker.css` (shared with staff reservation forms) still
+    hard-codes blue and a red weekend colour. On Plushie's party calendar, the hover, selected
+    and today states are branded; the red weekends come from the original integration and are
+    kept until the owner decides.
 
 ### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 

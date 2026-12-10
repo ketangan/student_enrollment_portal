@@ -11,8 +11,8 @@
 <input type="hidden" name="review_token" value="{{ review_token }}">
 {% if stripe_checkout and not editing_booking %}{% include 'scheduling/payment_choice.html' %}{% elif not stripe_checkout %}<input type="hidden" name="simulate_checkout" value="1"><p class="tiny">Preview only. No payment is collected.</p>{% endif %}
 <div class="bottom-actions" data-booking-review-actions>
-{% if saved_review %}<a class="quiet" href="{{ customer_edit_url }}">Edit details</a>{% else %}<button name="action" value="edit" class="quiet">Edit selections</button>{% endif %}
-<button name="action" value="checkout" class="button">{% if editing_booking %}Save and continue{% elif stripe_checkout %}Continue to payment{% else %}Simulate booking{% endif %} <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+{% if saved_review %}<a class="pt-btn pt-btn--secondary" href="{{ customer_edit_url }}">Edit details</a>{% else %}<button name="action" value="edit" class="pt-btn pt-btn--secondary">Edit selections</button>{% endif %}
+<button name="action" value="checkout" class="pt-btn pt-btn--primary">{% if editing_booking %}Save and continue{% elif stripe_checkout %}Continue to payment{% else %}Simulate booking{% endif %} <i data-lucide="arrow-right" aria-hidden="true"></i></button>
 </div></form>
 </section><aside class="summary"><h2>Your workshop</h2><h3>{{ session.offering.name }}</h3><p>{{ session.offering.location.name }}<br>{{ session.starts_at|date:'D, M j, Y' }} at {{ session.starts_at|date:'g:i A' }}</p>
 <p>{{ rows|length }} participant{{ rows|pluralize }} &times; ${{ unit_price|floatformat:2 }}</p><p class="total">Subtotal <strong>${{ subtotal|floatformat:2 }}</strong></p><p class="total">Tax <strong>${{ tax|floatformat:2 }}</strong></p><p class="total">Total <strong>${{ total|floatformat:2 }}</strong></p>

@@ -54,7 +54,7 @@
         node.disabled = s.places < places; node.title = `${s.places} places available`;
         node.setAttribute('aria-pressed', String(selected?.id === s.id)); return node;
       }));
-      const link = $('#start-booking'); link.classList.toggle('disabled', !selected);
+      const link = $('#start-booking');
       link.setAttribute('aria-disabled', String(!selected));
       if (selected) link.href = link.dataset.editUrl ? `${link.dataset.editUrl}?session=${selected.id}&participants=${places}` : link.dataset.url.replace('/0/', `/${selected.id}/`) + `?participants=${places}`;
       else link.removeAttribute('href');

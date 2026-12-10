@@ -5,10 +5,13 @@
   function photo(node, design, image) {
     let art = $('.photo-art', node);
     if (!art) { art = document.createElement('span'); art.className = 'photo-art'; node.append(art); }
-    art.style.backgroundImage = design?.image_url ? `url("${design.image_url}")` : design?.x ? `url("${image}")` : 'none';
-    art.style.backgroundSize = design?.image_url ? 'contain' : '';
-    art.style.backgroundPosition = design?.image_url ? 'center' : `${design?.x || '50%'} ${design?.y || '50%'}`;
-    art.style.aspectRatio = design?.image_url ? '1 / 1' : design?.y === '50%' ? '1 / 1.08' : design?.y === '100%' ? '1 / 1.15' : '4 / 5';
+    const own = Boolean(design?.image_url), url = own ? design.image_url : design?.x ? image : '';
+    art.style.setProperty('--art-image', url ? `url("${url}")` : 'none');
+    art.style.setProperty('--art-x', design?.x || '50%');
+    art.style.setProperty('--art-y', design?.y || '50%');
+    art.classList.toggle('photo-art--contain', own);
+    art.classList.toggle('photo-art--middle', !own && design?.y === '50%');
+    art.classList.toggle('photo-art--bottom', !own && design?.y === '100%');
     node.classList.toggle('individual-photo', Boolean(design?.image_url));
     node.classList.toggle('no-photo', !design?.image_url && !design?.x);
   }

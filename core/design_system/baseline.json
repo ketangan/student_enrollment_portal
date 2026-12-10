@@ -9,7 +9,6 @@
    "static/scheduling/admin-theme.css": 96,
    "static/scheduling/booking-document.css": 12,
    "static/scheduling/calendar.css": 96,
-   "static/scheduling/catalog-picker.css": 9,
    "static/scheduling/date-picker.css": 26,
    "static/scheduling/email-settings.css": 58,
    "static/scheduling/family.css": 5,
@@ -19,7 +18,6 @@
    "static/scheduling/integrations/preview.css": 5,
    "static/scheduling/location-editors.css": 3,
    "static/scheduling/materials.css": 34,
-   "static/scheduling/payment-choice.css": 2,
    "static/scheduling/preparation-print.css": 17,
    "static/scheduling/rooms.css": 2,
    "static/scheduling/schedule-compact.css": 28,
@@ -73,7 +71,6 @@
   },
   "js_inline_style": {
    "static/scheduling/calendar.js": 5,
-   "static/scheduling/catalog-picker.js": 4,
    "static/scheduling/date-picker.js": 5,
    "static/scheduling/email-preview-size.js": 5,
    "static/scheduling/reservation-list.js": 2,

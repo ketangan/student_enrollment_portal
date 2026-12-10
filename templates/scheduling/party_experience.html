@@ -27,7 +27,7 @@
 {% include 'scheduling/party_experience_field.html' with field=form.starts_at %}
 <div data-party-field="party_slot" class="form-field"><label for="id_party_slot">Party date and time</label>{{ form.party_slot }}{{ form.party_slot.errors }}
 <div id="party-time-picker" class="party-time-picker" hidden><div id="party-date-calendar"><input id="party-date" class="party-date-input" aria-label="Party date"></div><div><h2 id="party-time-date">Choose a date</h2><div id="party-time-buttons" class="party-time-buttons" role="group" aria-label="Available party times"></div></div></div></div>
-<div class="bottom-actions end"><button type="button" class="button" data-party-next="2">Your group <i data-lucide="arrow-right" aria-hidden="true"></i></button></div>
+<div class="bottom-actions end"><button type="button" class="pt-btn pt-btn--primary" data-party-next="2">Your group <i data-lucide="arrow-right" aria-hidden="true"></i></button></div>
 </fieldset>
 <fieldset data-party-panel="2"><legend class="skip">Your group</legend>
 <h2>Your group</h2>
@@ -44,7 +44,7 @@
 {% include 'scheduling/party_experience_field.html' with field=form.customer_notes %}</section>
 <p>{{ customer_copy.accessories_note }}</p>{% include 'scheduling/design_guide_link.html' %}
 <div id="party-materials"></div>
-<div class="bottom-actions"><button type="button" class="quiet" data-party-next="1"><i data-lucide="arrow-left" aria-hidden="true"></i> Back</button><button type="button" class="button" data-party-next="3">Review &amp; pay <i data-lucide="arrow-right" aria-hidden="true"></i></button></div>
+<div class="bottom-actions"><button type="button" class="pt-btn pt-btn--secondary" data-party-next="1"><i data-lucide="arrow-left" aria-hidden="true"></i> Back</button><button type="button" class="pt-btn pt-btn--primary" data-party-next="3">Review &amp; pay <i data-lucide="arrow-right" aria-hidden="true"></i></button></div>
 </fieldset>
 <fieldset data-party-panel="3"><legend class="skip">Review party details</legend><h2>One last look before the party.</h2>
 <dl id="party-review-details" class="party-review-list"></dl>
@@ -61,7 +61,7 @@
 </section>
 {% else %}{% booking_policy business 'party' %}<p>{{ customer_copy.waiver_note }}</p>{% endif %}
 <p id="party-next-step" class="muted">Your party is confirmed after payment.</p>
-<div class="bottom-actions" data-booking-review-actions><button type="button" class="quiet" data-party-next="2">Edit details</button><button class="button" type="submit" id="party-submit">Continue to payment</button></div>
+<div class="bottom-actions" data-booking-review-actions><button type="button" class="pt-btn pt-btn--secondary" data-party-next="2">Edit details</button><button class="pt-btn pt-btn--primary" type="submit" id="party-submit">Continue to payment</button></div>
 </fieldset></form>{% endif %}
 </section><aside class="summary"><img class="workshop-photo" src="{{ demo.photo }}" alt="Plushie-making workshop"{% if not demo.photo %} hidden{% endif %}>
 <h2>Your party</h2><h3 id="party-summary-name">Choose a package</h3><p>{{ offering.location.name }}</p><p id="party-summary-time"></p><p id="party-summary-guests"></p>

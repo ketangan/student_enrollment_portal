@@ -2,7 +2,7 @@
 {% block title %}{% if item.snapshot.staff_workshop %}Participant details{% else %}Choose your designs{% endif %}{% endblock %}
 {% block public_home %}{{ request.path }}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'scheduling/catalog-picker.css' %}?v=20261103-compact-photos">
+<link rel="stylesheet" href="{% static 'scheduling/catalog-picker.css' %}?v=20261210-tokens">
 <div class="workshop-followup">
 <h1>{% if item.snapshot.staff_workshop %}Participant details{% else %}Choose your designs{% endif %}</h1>
 {% if item.snapshot.staff_workshop and item.snapshot.customer_policy.text %}<p>{{ item.snapshot.customer_policy.text }} <a href="{{ item.snapshot.customer_policy.source_url }}" target="_blank" rel="noopener">Workshop policies</a></p>{% endif %}

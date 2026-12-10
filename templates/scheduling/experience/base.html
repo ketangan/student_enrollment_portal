@@ -1,11 +1,11 @@
 {% load static booking_policies pontora %}{% customer_presentation business as shell %}{% with customer_copy=shell.copy %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ demo.name }} | {% if party_experience %}Book a party{% else %}Book a workshop{% endif %}</title>
 {% pontora_tokens %}{% pontora_components %}{% brand_style shell.brand %}
-<link rel="stylesheet" href="{% static 'scheduling/experience.css' %}?v=20261210-tokens">
-<link rel="stylesheet" href="{% static 'scheduling/payment-choice.css' %}">
-<link rel="stylesheet" href="{% static 'scheduling/catalog-picker.css' %}?v=20261103-compact-photos">
-<script defer src="{% static 'scheduling/catalog-picker.js' %}?v=20261103-compact-photos"></script>
-<script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script><script defer src="{% static 'scheduling/material-availability.js' %}"></script><script defer src="{% static 'scheduling/experience.js' %}?v=20261116-price-summary"></script>{% block extra_head %}{% endblock %}</head>
+<link rel="stylesheet" href="{% static 'scheduling/experience.css' %}?v=20261210-buttons">
+<link rel="stylesheet" href="{% static 'scheduling/payment-choice.css' %}?v=20261210-tokens">
+<link rel="stylesheet" href="{% static 'scheduling/catalog-picker.css' %}?v=20261210-tokens">
+<script defer src="{% static 'scheduling/catalog-picker.js' %}?v=20261210-tokens"></script>
+<script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script><script defer src="{% static 'scheduling/material-availability.js' %}"></script><script defer src="{% static 'scheduling/experience.js' %}?v=20261210-buttons"></script>{% block extra_head %}{% endblock %}</head>
 <body><a class="pt-skip-link" href="#content">Skip to content</a>
 {% if party_experience %}{% url 'scheduling:party_start' school_slug=business.slug as home_url %}{% else %}{% url 'scheduling:experience_start' school_slug=business.slug as home_url %}{% endif %}
 {% include 'ui/customer_header.html' with logo=demo.logo name=demo.name start_template='scheduling/experience/header_start.html' end_template='scheduling/experience/header_location.html' %}
