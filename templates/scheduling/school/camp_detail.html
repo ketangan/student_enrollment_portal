@@ -5,7 +5,7 @@
   <div><h1>{{ camp.name }}</h1><p>{{ camp.offering.location.name }}</p></div>
   <div class="actions">
     <span class="status{% if not camp.is_open %} inactive{% endif %}">{% if camp.is_open %}Registration open{% else %}Registration closed{% endif %}</span>
-    {% if can_edit_setup %}<a class="button" href="{% url 'scheduling:camp_edit' school_slug=business.slug offering_pk=camp.offering_id pk=camp.pk %}"><i data-lucide="pencil" aria-hidden="true"></i>Edit details</a>{% endif %}
+    {% if can_edit_setup %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:camp_edit' school_slug=business.slug offering_pk=camp.offering_id pk=camp.pk %}"><i data-lucide="pencil" aria-hidden="true"></i>Edit details</a>{% endif %}
   </div>
 </div>
 <section class="workshop-materials workshop-payment-summary">
@@ -15,10 +15,10 @@
   <dl><dt>Payment</dt><dd>{% if camp.online %}Online{% else %}At the studio{% endif %}</dd></dl>
 </section>
 {% if camp.description %}<p>{{ camp.description|linebreaksbr }}</p>{% endif %}
-{% if registration_error %}<p class="notice">{{ registration_error }}</p>{% endif %}
+{% if registration_error %}<p class="pt-alert pt-alert--success">{{ registration_error }}</p>{% endif %}
 <section class="workshop-sessions" aria-labelledby="sessions-heading">
   <div class="section-heading"><h2 id="sessions-heading">Sessions</h2>
-    {% if can_edit_setup %}<a class="button primary" href="{% url 'scheduling:camp_edit' school_slug=business.slug offering_pk=camp.offering_id pk=camp.pk %}"><i data-lucide="calendar-days" aria-hidden="true"></i>Edit dates</a>{% endif %}
+    {% if can_edit_setup %}<a class="pt-btn pt-btn--primary" href="{% url 'scheduling:camp_edit' school_slug=business.slug offering_pk=camp.offering_id pk=camp.pk %}"><i data-lucide="calendar-days" aria-hidden="true"></i>Edit dates</a>{% endif %}
   </div>
   <div class="dash-card workshop-session-table"><div class="dash-table-scroll" role="region" aria-label="Program sessions" tabindex="0">
     <table class="dash-table"><thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Capacity</th><th>Status</th></tr></thead><tbody>

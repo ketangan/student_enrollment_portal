@@ -2,7 +2,7 @@
 {% block title %}{% if simplified_school %}Cancel booking{% else %}Cancel lessons{% endif %}{% endblock %}
 {% block page_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
-{% if booking %}<a class="back-link" href="{% url 'scheduling:lesson_booking_detail' school_slug=business.slug public_id=booking.public_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to booking</a>{% else %}<a class="back-link" href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Lesson schedule</a>{% endif %}
+{% if booking %}<a class="pt-back" href="{% url 'scheduling:lesson_booking_detail' school_slug=business.slug public_id=booking.public_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to booking</a>{% else %}<a class="pt-back" href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=occurrence.series.public_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>Lesson schedule</a>{% endif %}
 <section data-inline-editor data-calendar-editor{% if simplified_school %} class="school-lesson-editor"{% endif %}>
 <h2>{% if simplified_school %}Cancel booking{% else %}Cancel lessons{% endif %}</h2>
 <p>{{ occurrence.series.snapshot.student }} &middot; {{ occurrence.series.snapshot.service }} &middot; {{ occurrence.starts_at|date:'M j, Y' }} at {{ occurrence.starts_at|time:'g:i A' }}</p>
@@ -16,7 +16,7 @@
 {% else %}<p>{{ occurrence.starts_at|date:'D, M j, Y' }} at {{ occurrence.starts_at|time:'g:i A' }} &middot; {{ occurrence.series.snapshot.teacher }}</p>{% endif %}
 <p>Billing is unchanged. No refund or notification will be sent.</p>
 <input type="hidden" name="preview_token" value="{{ token }}">{% endif %}
-<div class="actions form-actions"><button{% if simplified_school and not rows %} class="primary"{% endif %} type="submit" name="action" value="preview">Preview cancellation</button>{% if rows %}<button class="primary" type="submit" name="action" value="confirm">Confirm cancellation</button>{% endif %}</div>
+<div class="actions form-actions"><button{% if simplified_school and not rows %} class="pt-btn pt-btn--primary"{% endif %} type="submit" name="action" value="preview">Preview cancellation</button>{% if rows %}<button class="pt-btn pt-btn--primary" type="submit" name="action" value="confirm">Confirm cancellation</button>{% endif %}</div>
 </form>
 </section>
 {% endblock %}

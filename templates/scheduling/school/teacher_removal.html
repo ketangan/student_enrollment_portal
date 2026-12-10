@@ -6,21 +6,21 @@
 {% include 'scheduling/school/schedule_navigation.html' with section='teachers' %}
 <div class="teacher-removal">
   {% url 'scheduling:lesson_setup' school_slug=business.slug as teachers_url %}
-  <a class="back-link" href="{{ teachers_url }}?teacher={{ removal_teacher.pk }}"><span aria-hidden="true">&larr;</span> Back to {{ staff_terms.singular_lower }}</a>
+  <a class="pt-back" href="{{ teachers_url }}?teacher={{ removal_teacher.pk }}"><span aria-hidden="true">&larr;</span> Back to {{ staff_terms.singular_lower }}</a>
   <h1>Delete {{ removal_teacher.name }}?</h1>
-  {% if not removal_teacher.is_active %}<p>This {{ staff_terms.singular_lower }} has already been removed from the active roster.</p><a class="button" href="{{ teachers_url }}">{{ staff_terms.plural }}</a>
+  {% if not removal_teacher.is_active %}<p>This {{ staff_terms.singular_lower }} has already been removed from the active roster.</p><a class="pt-btn pt-btn--secondary" href="{{ teachers_url }}">{{ staff_terms.plural }}</a>
   {% else %}
   <p>Historical lessons, student records and payments will be kept. The {{ staff_terms.singular_lower }} will no longer appear in the active roster or be available for new bookings.</p>
   {% if impact.count %}
   <div class="teacher-impact-warning" role="status"><h2>{{ impact.count }} scheduled item{{ impact.count|pluralize }} need{{ impact.count|pluralize:'s,' }} attention</h2><p>Reassign or cancel these sessions before deleting this {{ staff_terms.singular_lower }}. Pending bookings and empty assigned classes must also be resolved.</p></div>
-  <div class="teacher-impact-list" aria-label="Sessions blocking deletion">{% for item in impact.rows %}<article class="teacher-impact-row"><div><span>{{ item.kind }} · {{ item.status }}</span><h3>{{ item.label }}</h3><p>{{ item.person }}</p><time>{{ item.when|date:'D, M j, Y' }} · {{ item.when|time:'g:i A T' }}</time></div><a class="button" href="{{ item.url }}">Review session</a></article>{% endfor %}</div>
+  <div class="teacher-impact-list" aria-label="Sessions blocking deletion">{% for item in impact.rows %}<article class="teacher-impact-row"><div><span>{{ item.kind }} · {{ item.status }}</span><h3>{{ item.label }}</h3><p>{{ item.person }}</p><time>{{ item.when|date:'D, M j, Y' }} · {{ item.when|time:'g:i A T' }}</time></div><a class="pt-btn pt-btn--secondary" href="{{ item.url }}">Review session</a></article>{% endfor %}</div>
   {% if impact.truncated %}<p>Showing the first 100 items of each type. All future sessions are checked before deletion, including items not shown here.</p>{% endif %}
-  <a class="button" href="{% url 'scheduling:teacher_delete' school_slug=business.slug pk=removal_teacher.pk %}"><i data-lucide="refresh-cw" aria-hidden="true"></i>Check again</a>
+  <a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:teacher_delete' school_slug=business.slug pk=removal_teacher.pk %}"><i data-lucide="refresh-cw" aria-hidden="true"></i>Check again</a>
   {% else %}<div class="teacher-impact-clear" role="status"><h2>No scheduled sessions will be affected</h2><p>No upcoming or in-progress lessons, pending trial bookings, assigned classes or hosted visits remain for this {{ staff_terms.singular_lower }}.</p></div>{% endif %}
   <section class="teacher-removal-effects"><h2>What will change</h2><ul><li>The {{ staff_terms.singular_lower }}'s saved availability will stop being offered.</li><li>{{ impact.offers|length }} published booking offer{{ impact.offers|length|pluralize }} will be unpublished.</li><li>Historical records and saved settings will remain intact. Any separate team account is unchanged.</li></ul></section>
   <form method="post">{% csrf_token %}{{ form.non_field_errors }}{{ form.revision }}{{ form.revision.errors }}
     {% if not impact.count %}<label class="teacher-remove-confirm">{{ form.confirm }}<span>{{ form.confirm.label }}</span></label>{{ form.confirm.errors }}{% endif %}
-    <footer><a class="button" href="{{ teachers_url }}?teacher={{ removal_teacher.pk }}">Cancel</a><button type="submit" class="button teacher-delete-confirm"{% if impact.count %} disabled{% endif %}>Delete {{ staff_terms.singular_lower }}</button></footer>
+    <footer><a class="pt-btn pt-btn--secondary" href="{{ teachers_url }}?teacher={{ removal_teacher.pk }}">Cancel</a><button type="submit" class="pt-btn pt-btn--secondary teacher-delete-confirm"{% if impact.count %} disabled{% endif %}>Delete {{ staff_terms.singular_lower }}</button></footer>
   </form>
   {% endif %}
 </div>

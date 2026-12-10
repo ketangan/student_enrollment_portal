@@ -11,9 +11,9 @@
 {% else %}<p>No tour booked.</p>{% endif %}</section>
 <section><h3>2. Application</h3>
 {% if case.submission_id %}<p>Submitted</p><a href="{% url 'school_submission_detail' school_slug=business.slug submission_id=case.submission_id %}">View application</a>
-{% elif application_reason %}<p>{{ application_reason }}</p>{% else %}<p>Ready for the family to apply.</p>{% if can_approve %}<form method="post" action="{% url 'school_lead_start_enrollment' school_slug=business.slug lead_id=case.lead_id %}">{% csrf_token %}<button class="primary">Open application</button></form>{% endif %}{% endif %}
+{% elif application_reason %}<p>{{ application_reason }}</p>{% else %}<p>Ready for the family to apply.</p>{% if can_approve %}<form method="post" action="{% url 'school_lead_start_enrollment' school_slug=business.slug lead_id=case.lead_id %}">{% csrf_token %}<button class="pt-btn pt-btn--primary">Open application</button></form>{% endif %}{% endif %}
 {% if can_approve and case.policy.application_release == 'staff' and not case.submission_id and not case.application_released_at %}
-<form method="post">{% csrf_token %}<input type="hidden" name="action" value="release_application"><input type="hidden" name="revision" value=""><button class="primary">Release application</button></form>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="release_application"><input type="hidden" name="revision" value=""><button class="pt-btn pt-btn--primary">Release application</button></form>{% endif %}
 </section>
 <section><h3>3. Playdate</h3>
 {% if booking_admissions.booking %}{% with item=booking_admissions.booking %}{% timezone item.slot.program.offering.location.timezone_name %}
@@ -24,7 +24,7 @@
 {% else %}<p>{{ playdate_reason|default:'Ready for the family to choose a playdate.' }}</p>{% endif %}
 {% if case.submission_id %}<p><a href="{% url 'family_status' school_slug=business.slug token=case.submission.status_token %}">Parent status page</a></p>{% endif %}
 {% if can_approve and case.policy.playdate_release == 'staff' and case.submission_id and not case.playdate_released_at %}
-<form method="post">{% csrf_token %}<input type="hidden" name="action" value="release_playdate"><input type="hidden" name="revision" value=""><button class="primary">Release playdate booking</button></form>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="release_playdate"><input type="hidden" name="revision" value=""><button class="pt-btn pt-btn--primary">Release playdate booking</button></form>{% endif %}
 </section>
 </div>
 {% endblock %}

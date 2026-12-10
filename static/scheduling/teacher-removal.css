@@ -3,11 +3,11 @@
 .teacher-removal h2 { font-size:17px; margin:0 0 8px; }
 .teacher-removal h3 { font-size:15px; margin:5px 0; }
 .teacher-removal p { line-height:1.6; }
-.teacher-impact-warning,.teacher-impact-clear { padding:18px; border-left:4px solid #b45309; background:#fffbeb; margin:20px 0; }
-.teacher-impact-clear { border-left-color:#15803d; background:#f0fdf4; }
+.teacher-impact-warning,.teacher-impact-clear { padding:18px; border-left:4px solid var(--pt-warning); background:var(--pt-warning-soft); margin:20px 0; }
+.teacher-impact-clear { border-left-color:var(--pt-success); background:var(--pt-success-soft); }
 .teacher-impact-warning p,.teacher-impact-clear p { margin:0; }
 .teacher-impact-list { display:grid; gap:10px; margin-bottom:16px; }
-.teacher-impact-row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px; border:1px solid #f5d2a5; border-left:4px solid #d97706; border-radius:6px; background:white; }
+.teacher-impact-row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px; border:1px solid var(--pt-warning-line); border-left:4px solid var(--pt-warning); border-radius:6px; background:white; }
 .teacher-impact-row > div { min-width:0; overflow-wrap:anywhere; }
 .teacher-impact-row span,.teacher-impact-row time { font-size:12px; color:var(--dash-muted); }
 .teacher-impact-row p { margin:4px 0; }
@@ -17,6 +17,6 @@
 .teacher-remove-confirm { display:flex; align-items:center; gap:12px; min-height:44px; text-transform:none; letter-spacing:0; font-size:14px; }
 .teacher-remove-confirm input { width:20px; height:20px; flex-shrink:0; }
 .teacher-removal footer { display:flex; justify-content:flex-end; gap:12px; padding:20px 0; }
-.school-scheduling .teacher-removal .teacher-delete-confirm { color:white; background:#b91c1c; border-color:#b91c1c; }
-.school-scheduling .teacher-removal .teacher-delete-confirm:disabled { background:#e5e7eb; color:#6b7280; border-color:#d1d5db; cursor:not-allowed; }
+.school-scheduling .teacher-removal .teacher-delete-confirm { color:white; background:var(--pt-danger); border-color:var(--pt-danger); }
+.school-scheduling .teacher-removal .teacher-delete-confirm:disabled { background:var(--pt-border); color:var(--pt-ink-muted); border-color:var(--pt-border-control); cursor:not-allowed; }
 @media(max-width:600px) { .teacher-impact-row { align-items:stretch; flex-direction:column; } .teacher-removal h1 { font-size:22px; } }

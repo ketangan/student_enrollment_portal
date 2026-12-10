@@ -1,4 +1,4 @@
-.school-journeys { --journey-line: var(--dash-border, #e5e7eb); --journey-muted: var(--dash-muted, #6b7280); --journey-accent: var(--dash-primary, #2563eb); color: var(--dash-text, #111827); letter-spacing: 0; overflow-wrap: anywhere; }
+.school-journeys { --journey-line: var(--dash-border, var(--pt-border)); --journey-muted: var(--dash-muted, var(--pt-ink-muted)); --journey-accent: var(--dash-primary, var(--pt-accent)); color: var(--dash-text, var(--pt-ink)); letter-spacing: 0; overflow-wrap: anywhere; }
 .school-journeys *, .school-journeys *::before, .school-journeys *::after { box-sizing: border-box; }
 /* Navigation uses the shared enrollment header without scheduling overrides. */
 html:has(.school-shell) { scrollbar-gutter: stable; }
@@ -7,9 +7,9 @@ html:has(.school-shell) { scrollbar-gutter: stable; }
 .school-shell .school-settings-table tbody tr:last-child th { border-bottom: 0; }
 .school-shell .school-report-scroll { max-width: 100%; overflow-x: auto; }
 .school-shell .settings-tab { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; box-sizing: border-box; }
-.school-shell .back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 12px; }
+.school-shell :is(.back-link, .pt-back) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 12px; }
 .school-shell .back-link { font-size: 14px; color: var(--dash-primary); text-underline-offset: 3px; }
-.school-shell .back-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+.school-shell :is(.back-link, .pt-back) svg { width: 16px; height: 16px; flex-shrink: 0; }
 .school-shell .record-header .dash-action-btn,
 .school-shell .dash-main .record-header button { min-width: 0; min-height: 0; }
 /* Keep the established compact header on desktop, with touch-sized controls on smaller screens. */
@@ -68,13 +68,13 @@ html:has(.school-shell) { scrollbar-gutter: stable; }
 .journey-heading > *, .journey-actions > *, .journey-records li > *, .journey-agenda-row > * { min-width: 0; max-width: 100%; }
 .journey-actions a, .journey-heading > a, .journey-section-links a, .journey-pagination a, .journey-filters > a, .journey-title { display: inline-flex; align-items: center; min-height: 44px; }
 .school-public .button { min-height: 44px; padding: 10px 16px; border-radius: 6px; white-space: normal; text-align: center; justify-content: center; flex-shrink: 0; line-height: 1.35; }
-.school-public .primary { background: var(--journey-accent); color: #fff; border-color: var(--journey-accent); }
+.school-public .primary { background: var(--journey-accent); color: var(--pt-on-accent); border-color: var(--journey-accent); }
 .school-public .primary:hover { background: var(--journey-accent); filter: brightness(.92); }
 .journey-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 0 0 20px; }
 .journey-filters > div { flex: 1 1 180px; min-width: 0; }
 .journey-filters label { display: block; margin-bottom: 6px; }
 .journey-filters input, .journey-filters select { width: 100%; max-width: 100%; min-width: 0; }
-.journey-filters .errorlist { color: #9d2525; padding-left: 20px; }
+.journey-filters .errorlist { color: var(--pt-danger-hover); padding-left: 20px; }
 .journey-records, .journey-choices { list-style: none; margin: 0; padding: 0; }
 .journey-muted { color: var(--journey-muted); }
 .journey-kind { font-size: 12px; font-weight: 650; color: var(--journey-muted); display: block; }
@@ -87,10 +87,10 @@ html:has(.school-shell) { scrollbar-gutter: stable; }
 .journey-records > li > div:first-child { flex: 1; }
 .journey-records h3 a { display: inline-flex; align-items: center; min-height: 44px; }
 .journey-records .journey-actions { justify-content: flex-end; }
-.journey-notice { padding: 12px 16px; border-left: 3px solid var(--journey-accent); background: var(--dash-bg, #f9fafb); line-height: 1.6; }
+.journey-notice { padding: 12px 16px; border-left: 3px solid var(--journey-accent); background: var(--dash-bg, var(--pt-surface-sunken)); line-height: 1.6; }
 .journey-pagination { justify-content: flex-end; margin-top: 16px; }
 .journey-pagination a { padding: 8px 12px; }
-.school-public { margin: 0; background: #fff; font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+.school-public { margin: 0; background: var(--pt-surface); font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
 .school-public main { max-width: 1120px; padding: 32px 24px; margin: 0 auto; }
 .journey-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 32px; }
 .journey-choices > li { border-top: 3px solid var(--journey-line); padding: 24px 0; display: flex; align-items: start; flex-direction: column; gap: 20px; }

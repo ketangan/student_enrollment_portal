@@ -7,14 +7,14 @@
   <title>{% block title %}{{ booking_navigation.section.label|default:'Bookings' }}{% endblock %} | Pontora</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
   {% pontora_tokens %}{% pontora_components %}{% pt_backdrop_style demo_admin_logo_backdrop %}
-  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261210-pontora">
-  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261210-bookings-dash">
-  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261210-pontora">
+  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261210-6c">
+  <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261210-6c">
+  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261210-6c">
   <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261210-pontora">
   <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
-<link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261210-pontora">
-{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261210-home">{% endif %}
-{% if simplified_school %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261129-school-scheduling">{% endif %}
+<link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261210-6c">
+{% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261210-6c">{% endif %}
+{% if simplified_school %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261210-6c">{% endif %}
 {% include 'scheduling/date_picker_assets.html' %}
 {% block extra_css %}{% endblock %}
 <link rel="stylesheet" href="{% static 'scheduling/staff-notification.css' %}?v=20261210-pontora">

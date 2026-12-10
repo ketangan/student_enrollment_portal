@@ -4,7 +4,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'vendor/event-calendar/event-calendar.min.css' %}">
 <link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261210-tokens">
-{% if school_policy.compact_schedule %}<link rel="stylesheet" href="{% static 'scheduling/schedule-compact.css' %}?v=20261210-tokens">{% endif %}
+{% if school_policy.compact_schedule %}<link rel="stylesheet" href="{% static 'scheduling/schedule-compact.css' %}?v=20261210-6c">{% endif %}
 {% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='calendar' %}
@@ -12,16 +12,16 @@
   <header class="section-heading booking-page-heading{% if school_policy.compact_schedule and schedule_calendar_config %} calendar-compact-heading{% endif %}">
     <h1>{% if school_policy.compact_schedule and schedule_calendar_config %}Calendar{% else %}Schedule{% endif %}</h1>
     <div class="actions">
-      {% if journey_features.workshops and school_workflows.class_setup == 'requests' %}<a class="button" href="{% url 'scheduling:requests' school_slug=business.slug %}">Class requests</a>{% endif %}
-      {% if journey_features.lessons and not school_policy.schedule_sections %}<a class="button" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=teachers">{{ staff_terms.plural }} &amp; availability</a>{% endif %}
-      {% if family_management_enabled %}<a class="button" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=students">Students</a>{% endif %}
+      {% if journey_features.workshops and school_workflows.class_setup == 'requests' %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:requests' school_slug=business.slug %}">Class requests</a>{% endif %}
+      {% if journey_features.lessons and not school_policy.schedule_sections %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=teachers">{{ staff_terms.plural }} &amp; availability</a>{% endif %}
+      {% if family_management_enabled %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=students">Students</a>{% endif %}
       {% if calendar_available %}<nav class="calendar-segment school-schedule-views" aria-label="Schedule view">
         <a href="{{ schedule_calendar_url }}" data-calendar-view="calendar"{% if schedule_view == 'calendar' %} aria-current="page"{% endif %}><i data-lucide="calendar-days" aria-hidden="true"></i>Calendar</a>
         <a href="{{ schedule_list_url }}" data-calendar-view="list" data-calendar-list{% if schedule_view == 'list' %} aria-current="page"{% endif %}><i data-lucide="list" aria-hidden="true"></i>List</a>
       </nav>{% endif %}
       {% if not schedule_calendar_config %}{% if can_edit_sessions %}{% if trial_booking_available or 'recurring_lessons' in school_workflows.optional_features %}
       <details class="reservation-action-menu school-booking-actions">
-        <summary class="button primary"><i data-lucide="plus" aria-hidden="true"></i>Add booking<i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+        <summary class="pt-btn pt-btn--primary"><i data-lucide="plus" aria-hidden="true"></i>Add booking<i data-lucide="chevron-down" aria-hidden="true"></i></summary>
         <div>
           {% if 'recurring_lessons' in school_workflows.optional_features %}<a href="{% url 'scheduling:lesson_series_new' school_slug=business.slug %}">Recurring lessons</a>{% endif %}
           {% if trial_booking_available %}<a href="{% url 'scheduling:staff_lesson_trials' school_slug=business.slug %}">Trial lesson</a>{% endif %}
@@ -35,7 +35,7 @@
   {% if schedule_filter.errors or location_filter.errors %}<div class="journey-notice" role="alert">Correct the filters to see your schedule.{{ schedule_filter.non_field_errors }}</div>{% else %}
   {% if schedule_range and not schedule_calendar_config %}
   <div class="calendar-toolbar school-schedule-toolbar">
-    <a class="button" href="{{ schedule_today }}">Today</a>
+    <a class="pt-btn pt-btn--secondary" href="{{ schedule_today }}">Today</a>
     {% if schedule_previous %}<a class="button icon-button" href="{{ schedule_previous }}" aria-label="Previous {{ schedule_range }}" title="Previous {{ schedule_range }}"><i data-lucide="chevron-left" aria-hidden="true"></i></a>{% endif %}
     {% if schedule_next %}<a class="button icon-button" href="{{ schedule_next }}" aria-label="Next {{ schedule_range }}" title="Next {{ schedule_range }}"><i data-lucide="chevron-right" aria-hidden="true"></i></a>{% endif %}
     <h2>{% if schedule_range == 'month' %}{{ schedule_day|date:'F Y' }}{% else %}{{ schedule_start|date:'M j, Y' }}{% if schedule_start != schedule_end %} &ndash; {{ schedule_end|date:'M j, Y' }}{% endif %}{% endif %}</h2>

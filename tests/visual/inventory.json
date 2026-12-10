@@ -2379,6 +2379,32 @@
       ]
     },
     {
+      "id": "sch-lesson-change",
+      "title": "School layout / Lesson change",
+      "path": "/bookings/{school}/lessons/occurrences/{occurrence}/change/",
+      "role": "staff",
+      "state": "one weekly lesson: move or skip (lesson changes: single)",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lesson-cancel",
+      "title": "School layout / Lesson cancel",
+      "path": "/bookings/{school}/lessons/occurrences/{occurrence}/cancel/",
+      "role": "staff",
+      "state": "cancel one weekly lesson",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
       "id": "sch-trial-booking",
       "title": "School layout / Trial booking detail",
       "path": "/bookings/{school}/lessons/bookings/{trial_booking}/",

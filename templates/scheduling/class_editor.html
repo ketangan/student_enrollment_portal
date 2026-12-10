@@ -16,7 +16,7 @@
 </div>
 {% for field in form.visible_fields %}{% if field.name != 'name' and field.name != 'description' %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
 <details class="class-description"{% if form.description.value or form.description.errors %} open{% endif %}>
-<summary><span class="description-closed">+ Add a description</span><span class="description-open">Description <span class="muted">(optional)</span></span></summary>
+<summary><span class="description-closed">+ Add a description</span><span class="description-open">Description <span class="pt-small">(optional)</span></span></summary>
 <div class="form-field"><label class="sr-only" for="{{ form.description.id_for_label }}">Description (optional):</label>{{ form.description }}{{ form.description.errors }}</div>
 </details>
 </section>
@@ -25,6 +25,6 @@
 {% for field in form.schedule_form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 {% include 'scheduling/new_session_fields.html' with form=form.schedule_form scheduling_only=True class_layout=True %}
 {% endif %}
-<div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{% url 'scheduling:school_schedule' school_slug=business.slug %}">Cancel</a>{% endif %}<button class="primary" type="submit">{% if editing %}Save{% else %}Create class{% endif %}</button></div>
+<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:school_schedule' school_slug=business.slug %}">Cancel</a>{% endif %}<button class="pt-btn pt-btn--primary" type="submit">{% if editing %}Save{% else %}Create class{% endif %}</button></div>
 </form></section>
 {% endblock %}

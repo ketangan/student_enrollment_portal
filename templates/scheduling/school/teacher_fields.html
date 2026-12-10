@@ -8,7 +8,7 @@
 </div>{% endif %}{% endfor %}
 {% if form.login_username %}
 <details class="teacher-access"{% if form.login_username.errors or form.login_verified.errors %} open{% endif %}><summary>{{ staff_terms.singular }} login{% if form.login_username.value %}: {{ form.login_username.value }}{% endif %}</summary>
-<div class="form-field"><label for="{{ form.login_username.id_for_label }}">Existing account username</label>{{ form.login_username }}{{ form.login_username.errors }}<p class="muted">Access to this {{ staff_terms.singular_lower }}'s own schedule, hours and time off.</p></div>
+<div class="form-field"><label for="{{ form.login_username.id_for_label }}">Existing account username</label>{{ form.login_username }}{{ form.login_username.errors }}<p class="pt-small">Access to this {{ staff_terms.singular_lower }}'s own schedule, hours and time off.</p></div>
 <div class="form-field check-field"><label for="{{ form.login_verified.id_for_label }}">{{ form.login_verified.label }}</label>{{ form.login_verified }}{{ form.login_verified.errors }}</div>
 </details>
 {% endif %}

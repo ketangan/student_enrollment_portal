@@ -5,9 +5,9 @@
 <div class="trial-receipt-heading">{% if confirmed %}<span class="trial-success-mark" aria-hidden="true">&#10003;</span>{% endif %}<h1 id="trial-payment-heading">{% if confirmed %}Trial lesson confirmed{% elif booking_state == 'review' %}Payment received{% else %}Trial lesson payment{% endif %}</h1></div>
 {% if confirmed %}<p>You're all set! Your trial lesson is booked.</p>
 {% elif booking_state == 'review' %}<p>Please contact the school to confirm a time. Your payment was received, but this time could not be confirmed.</p>
-{% elif hold_expired or booking_state == 'expired' %}<p class="notice">This time is no longer held.</p><a class="back-link" href="{% url 'school_lead_form' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Choose another time</a>
+{% elif hold_expired or booking_state == 'expired' %}<p class="pt-alert pt-alert--success">This time is no longer held.</p><a class="pt-back" href="{% url 'school_lead_form' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Choose another time</a>
 {% elif booking_state == 'held' %}<p>Complete payment to confirm your trial lesson.</p>{% endif %}
-{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="pt-alert pt-alert--danger" role="alert">{{ error }}</p>{% endif %}
 {% timezone booking.booked_snapshot.timezone %}
 <div class="trial-receipt-date">
   <div class="trial-date-tile" aria-hidden="true"><span>{{ item.starts_at|date:'M' }}</span><strong>{{ item.starts_at|date:'j' }}</strong></div>
@@ -25,6 +25,6 @@
 {% else %}
 <dl class="details"><div><dt>Total</dt><dd>${{ amounts.total|floatformat:2 }}</dd></div><div><dt>Paid</dt><dd>${{ amounts.net|floatformat:2 }}</dd></div><div><dt>Balance</dt><dd>${{ amounts.outstanding|floatformat:2 }}</dd></div></dl>
 {% endif %}
-{% if ready %}<p class="notice">Test payment only. No real charge.</p>{% include 'scheduling/payment_submit.html' %}{% endif %}
+{% if ready %}<p class="pt-alert pt-alert--success">Test payment only. No real charge.</p>{% include 'scheduling/payment_submit.html' %}{% endif %}
 </section>
 {% endblock %}

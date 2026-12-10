@@ -2,11 +2,11 @@
 {% block title %}Continue your trial booking{% endblock %}
 {% block content %}
 <h1>Choose your trial lesson</h1>
-{% if error %}<p class="notice error" role="alert">{{ error }}</p><a href="{% url 'school_lead_form' school_slug=business.slug %}">Start again</a>{% endif %}
+{% if error %}<p class="pt-alert pt-alert--danger" role="alert">{{ error }}</p><a href="{% url 'school_lead_form' school_slug=business.slug %}">Start again</a>{% endif %}
 <form method="post" class="setup-form" id="family-entry">{% csrf_token %}
 <input type="hidden" name="access_token" id="access-token" value="">
 <p id="access-help" data-ready="Your information is saved. Continue to choose your {{ staff_terms.singular_lower }} and time.">Continue from the trial inquiry form.</p>
-<button type="submit" class="primary btn-submit" id="open-schedule" disabled>Choose your {{ staff_terms.singular_lower }}</button>
+<button type="submit" class="pt-btn pt-btn--primary btn-submit" id="open-schedule" disabled>Choose your {{ staff_terms.singular_lower }}</button>
 </form><noscript><p>JavaScript is required to continue from the embedded form.</p></noscript>
 {% endblock %}
 {% block scripts %}<script src="{% static 'scheduling/family_access.js' %}" defer></script>{% endblock %}

@@ -6,7 +6,7 @@
 .room-form-heading .button { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:10px; }
 .room-form-page .teacher-contact-grid { grid-template-columns:2fr 1fr; }
 .room-equipment { margin-top:20px; }
-.room-form-page .teacher-program-options input:checked + span { background:#18181b; border-color:#18181b; color:white; }
+.room-form-page .teacher-program-options input:checked + span { background:var(--pt-ink); border-color:var(--pt-ink); color:white; }
 .room-impact-link { display:inline-block; padding:14px 0; margin-top:8px; }
 .rooms-page .teacher-profile { border:0; border-radius:0; }
 .room-impact-list { padding:0; list-style:none; }

@@ -10,7 +10,7 @@
 <div class="form-field">{% include 'scheduling/weekday_choices.html' with field=form.weekdays expanded_days=True %}{{ form.weekdays.errors }}</div>
 <div class="form-grid"><div class="form-field">{{ form.last_date.label_tag }}{{ form.last_date }}{{ form.last_date.errors }}</div></div>
 <details class="recurrence-dates class-date-summary" data-recurrence-dates hidden>
-<summary><span><strong data-recurrence-count></strong><span class="muted" data-recurrence-summary></span></span><span class="class-see-dates">See dates</span></summary><ul></ul>
+<summary><span><strong data-recurrence-count></strong><span class="pt-small" data-recurrence-summary></span></span><span class="class-see-dates">See dates</span></summary><ul></ul>
 </details>
 <details class="class-options"{% if form.room.errors or form.visibility.errors %} open{% endif %}><summary>Room &amp; visibility</summary>
 {% if not form.room.is_hidden %}<div class="form-field">{{ form.room.label_tag }}{{ form.room }}{{ form.room.errors }}</div>{% endif %}

@@ -6,7 +6,7 @@ body { margin: 0; padding: 24px; font-size: 14px; line-height: 1.6; }
 a { color: var(--pt-accent); }
 button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; background: white; border: 1px solid var(--pt-border-control); border-radius: 6px; color: var(--pt-ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .primary { background: var(--pt-accent); border-color: var(--pt-accent); color: white; }
-.document-actions::is(button, .button) { gap: 8px; }
+.document-actions :is(button, .button) { gap: 8px; }
 .document-actions svg { width: 18px; height: 18px; flex: none; }
 .booking-document { max-width: 816px; margin: auto; padding: 48px; background: white; }
 .business-name { font-weight: 700; margin: 0 0 16px; }

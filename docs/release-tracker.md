@@ -1,5 +1,70 @@
 # Release Tracker
 
+### December 10 · Design system step 6c: school layout, teacher and family pages (pushed to main Dec 10; demo after CI; production pending approval; full regression not re-run after the last fixes)
+
+- **Owner decisions (Dec 10):**
+    1. New `--pt-format-{private,trial,group}` tokens (fill, line, ink, partial and full fills), with today's school-schedule values. Both the schedule and the session editor use them; the editor's title swatches now match the chips.
+    2. Other schools' pages (camps, visits, credits, admissions, appointments, teacher self-service, school public) are converted here too: mechanical conversion plus a breakage check.
+    3. `workspace.css` is tokenized in 6c, with a Plushie capture.
+- **Markup:** 63 templates move to `pt-btn`, `pt-icon-btn`, `pt-alert`, `pt-small` and `pt-back` (246 class changes).
+    - The text Cancel/Close dialog buttons become Pontora secondary buttons.
+    - The camp register button drops its school-layout-only `button` class.
+    - Out of scope: the branded trial page (exempt) and Plushie customer pages (6d leftovers).
+    - `school/public_navigation.html` keeps its inline styles: it renders on the exempt enrollment forms, which load none of our stylesheets.
+- **CSS:** these stylesheets are now literal-free:
+    - workspace, schedule-compact, session-editor, teachers, teacher-create
+    - school-workspace, teacher-removal, school-journeys, family, rooms
+
+  The design audit moves from 539 to 301 colour literals.
+    - Greens in the family portal base styles stay green (`--pt-event-camp-ink`, as in step 3).
+    - The instructor availability grid keeps its amber/teal blocks. Aligning them with the format colours would be a design change.
+    - `.lesson-session-editor button` now skips Pontora buttons. The enrollment link and the school agenda drop their inline styles.
+- **Fixes for 6d regressions found while preparing 6c** (they are on demo since 761b526):
+    - `pt-icon-btn` gets `flex-shrink: 0`: the Plushie materials edit buttons were 20 px wide on phones.
+    - The catalog-settings edit buttons keep 44 px. A 6d selector extension had shrunk them to 32 px; my 6d note that they were still 44 px was wrong.
+    - Muted text that 6d moved onto canvas or tinted panels uses `--pt-ink-secondary`. It failed axe colour contrast at 4.43:1. Affected:
+        - Studio Prep times and its empty-week line
+        - workshop-prep material and note lines
+        - the party setup and features pages
+        - the record-payment totals
+        - the email-branding hint and link-kind chips
+- **Broken selectors from my token script (6d and 6c):** its declaration regex also matched selector text, so a selector like `.x :is(...)` became `.x::is(...)`, and the browser drops that whole rule.
+    - 9 rules were affected:
+        - 6d, live on demo since 761b526: `booking-document.css` (document action gap); `email-settings.css` (44 px heading and template action buttons).
+        - 6c, never pushed: `school-workspace.css` (trial-settings table wrapping, enrollment dashboard buttons, the 44 px lesson-change/teacher-access summary, the 44 px session actions); `teacher-create.css` (label style).
+    - All are restored to their original text. A scan finds no other invalid `::` in any stylesheet.
+    - Every changed selector was compared with its pre-6d version; the only differences are the intended ones.
+    - Found when the new `sch-lesson-change` capture flagged a 16 px summary.
+- **Process change:** capture reviews now compare the capture's accessibility, overflow and small-target totals, not only pixels. Test-string checks now cover every test file, not just the expected ones.
+- **Tests (local, before the fixes patch unless noted):**
+    - Application group (`--regression-group=application`, all 7,802 tests): 7,801 passed. The 1 failure was the design-debt ratchet; the baseline is now tightened (12 entries), and the test passes after the fixes.
+    - JS: 354 and 14 passed.
+    - Browser group: 120 of 122 passed. `test_record_pages_browser` and `test_settings_browser` failed at touch-390 (a click waiting for stability, a copy-button label not yet reset) while an axe crawl loaded the machine. Re-run alone, all 8 of their cases pass.
+    - axe colour-contrast and touch crawl on 8002, after the fixes, 70 pages each, no issues:
+        - SBMC review at desktop, phone and tablet portrait
+        - Plushie at desktop and phone
+        - Brigitte at desktop
+- **Capture review** (`step6c-before` vs `step6c-after2`, Chromium emulation; desktop, phone, and tablet for Plushie):
+    - School: 64 changed, 4 new screens. Accessibility 1 → 1, small targets 64 → 64. `sch-schedule` is pixel-identical, so the format tokens match exactly.
+    - SBMC-shaped screens (schedule list, instructors, rooms, session editor) change only to Pontora buttons and alerts.
+    - Bookings (Plushie): 49 changed. Accessibility 11 → 5, small targets 312 → 216. Every change is one of:
+        - the 6d fixes above (catalog-settings and materials icon buttons, contrast);
+        - ink shifts below the visible threshold on the customer pages;
+        - the public schedule.
+    - **Customer-visible:** on the public schedule (`/bookings/<slug>/schedule/`), "Request places" and camp buttons move from a hardcoded green to `pt-btn--primary`. Pontora blue is the unbranded default, and Plushie's own `branding.tokens.accent` near-black (#222222) applies on Plushie. Checked on 8002 with Plushie's config: its demo data shows only "Plan a party" (44 px secondary), under the brand header.
+    - Admin: 10 changed, all email screens, from the contrast fix. Accessibility 10 → 0.
+    - Shell: 16 changed, small targets 87 → 88. The extra target is a "View schedule →" link that has its own `::after` hit area.
+- **Regression found in that review, fixed:** on a phone, the teacher availability table split "Wednesday" and the timezone mid-word. The converter had given table-row actions full-size buttons, and the established convention for table rows (leads) is `pt-btn--sm`.
+    - The 7 table-row buttons in teacher availability, teacher setup and the school agenda now use `pt-btn--sm`.
+    - The classless agenda "Details" `<button>` gets the same classes, so both Details variants match.
+    - Teacher pages keep 44 px on desktop: `teacher-workspace.css` adds `.pt-btn--sm` to its touch-sizing rule.
+    - Teacher tables use `overflow-wrap: break-word` instead of the inherited `anywhere`, so cells keep whole words and the table scrolls in its region.
+    - Re-captured (`step6c-after3` to `after5`): schedule list, teacher availability, schedule and time off, and the language-school teacher setup. Small targets and accessibility are equal to or better than before on every one.
+    - Targeted tests: 288 passed. Design-system tests: 158 passed.
+    - Known leftover, pre-existing: the SBMC schedule list's Room column is 30 px wide on phones.
+- **Inventory:** adds `sch-lesson-change` and `sch-lesson-cancel`.
+    - Still uncaptured, because they need new fixture data: a non-trial lesson booking, and the family self-booking pages.
+
 ### December 10 · Design system step 6d: Plushie (in progress; batches push to main as they pass)
 
 - **Batch 1, booking flow frame and tokens (pushed to main Dec 10 as 450c001; demo after CI; production pending approval):**

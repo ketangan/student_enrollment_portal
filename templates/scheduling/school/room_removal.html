@@ -1,7 +1,7 @@
 {% extends 'scheduling/school/base.html' %}
 {% load static %}
 {% block title %}Remove room{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261209-school-a11y"><link rel="stylesheet" href="{% static 'scheduling/rooms.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261210-6c"><link rel="stylesheet" href="{% static 'scheduling/rooms.css' %}">{% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='rooms' %}
 <div class="teacher-create-page"><h1>Remove {{ room.name }}</h1>
@@ -11,6 +11,6 @@
 <ul class="room-impact-list">{% for row in impact.rows %}<li><div><strong>{{ row.label }}</strong><p>{{ row.person }}{% if row.when %} · {{ row.when|date:'M j, Y g:i A' }}{% endif %}</p></div><a href="{{ row.url }}">Review</a></li>{% endfor %}</ul>
 {% if impact.other_count %}<p>{{ impact.other_count }} other active reservation or party commitment{{ impact.other_count|pluralize }} must also be resolved.</p>{% endif %}{% if impact.truncated %}<p>Showing the first 100 items of each type. All impacts must be resolved.</p>{% endif %}
 {% else %}<h2>No schedule impacts</h2><p>No upcoming lessons, classes or published trial configurations use this room. Its history will be retained.</p><label>{{ form.confirm }} {{ form.confirm.label }}</label>{% endif %}
-</div><footer class="teacher-create-footer"><a class="button" href="{% url 'scheduling:school_rooms' school_slug=business.slug %}?room={{ room.pk }}">Cancel</a>{% if impact.count %}<a class="button" href="">Check again</a>{% else %}<button class="button primary" type="submit">Remove room</button>{% endif %}</footer>
+</div><footer class="teacher-create-footer"><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:school_rooms' school_slug=business.slug %}?room={{ room.pk }}">Cancel</a>{% if impact.count %}<a class="pt-btn pt-btn--secondary" href="">Check again</a>{% else %}<button class="pt-btn pt-btn--primary" type="submit">Remove room</button>{% endif %}</footer>
 </form></div>
 {% endblock %}

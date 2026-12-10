@@ -13,10 +13,10 @@
 #calendar-editor .lesson-session-editor .session-weekdays input {position:static;opacity:1;width:16px;height:16px;appearance:auto;}
 #calendar-editor .lesson-session-editor .session-weekdays label {width:auto;min-width:62px;height:36px;min-height:36px;display:flex;flex-direction:row;gap:5px;white-space:nowrap;padding:6px 9px;box-sizing:border-box;border-radius:20px;}
 #calendar-editor .lesson-session-editor .session-weekdays label:has(input:checked) {background:var(--pt-info-soft);color:var(--pt-accent-hover);border:1px solid var(--pt-accent);}
-#calendar-editor:has([data-lesson-session-editor]) #calendar-editor-title::before {content:"";display:inline-block;width:15px;height:15px;margin-right:10px;vertical-align:middle;border-radius:4px;border:1px solid #f59b50;background:var(--pt-event-party);}
-#calendar-editor:has([data-format=trial]) #calendar-editor-title::before {border:2px dashed #8355db;background:white;}
+#calendar-editor:has([data-lesson-session-editor]) #calendar-editor-title::before {content:"";display:inline-block;width:15px;height:15px;margin-right:10px;vertical-align:middle;border-radius:4px;border:1px solid var(--pt-format-private-line);background:var(--pt-format-private);}
+#calendar-editor:has([data-format=trial]) #calendar-editor-title::before {border:2px dashed var(--pt-format-trial-line);background:var(--pt-surface);}
 .lesson-session-editor [hidden] {display:none!important;}
-#calendar-editor:has([data-format=group]) #calendar-editor-title::before {border-color:#98a8ff;background:var(--pt-event-session);}
+#calendar-editor:has([data-format=group]) #calendar-editor-title::before {border-color:var(--pt-format-group-line);background:var(--pt-format-group);}
 .lesson-session-editor progress {width:100%;height:8px;accent-color:var(--pt-accent-hover);display:block;margin:0 0 14px;}
 .session-roster-row {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--pt-border);margin-bottom:12px;}
 .session-roster-row div {min-width:0;overflow-wrap:anywhere;}
@@ -25,7 +25,7 @@
 .lesson-session-editor fieldset {border:0;padding:0;margin:0;min-width:0;}
 .lesson-session-editor label {display:block;font-size:14px;font-weight:600;margin:0 0 6px;}
 .lesson-session-editor input:not([type=radio]):not([type=checkbox]):not([type=hidden]),.lesson-session-editor select {width:100%;height:40px;min-height:40px;padding:8px 10px;border:1px solid var(--pt-border-control);border-radius:7px;font:inherit;background:var(--pt-surface);box-sizing:border-box;}
-.lesson-session-editor button,.lesson-session-editor .button {min-height:40px;padding:8px 14px;font-size:14px;border-radius:7px;}
+.lesson-session-editor button:where(:not([class^="pt-"],[class*=" pt-"])),.lesson-session-editor .button {min-height:40px;padding:8px 14px;font-size:14px;border-radius:7px;}
 .booking-admin .lesson-session-editor .class-duration input {padding-right:64px;}
 .lesson-session-editor .class-duration {position:relative;}
 .lesson-session-editor .class-duration > span {position:absolute;top:50%;transform:translateY(-50%);color:var(--pt-ink-secondary);font-size:13px;}
@@ -61,4 +61,4 @@
 .session-editor-footer {position:sticky;bottom:-24px;z-index:2;display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:20px;padding:16px 0;background:white;border-top:1px solid var(--pt-border);}
 .session-editor-footer > div {display:flex;gap:8px;margin-left:auto;}
 .lesson-session-editor .session-cancel {color:var(--pt-danger);border-color:var(--pt-danger-line);}
-@media(max-width:600px) {.session-two-columns {gap:12px;}.lesson-session-editor button,.lesson-session-editor .button,.lesson-session-editor select,.lesson-session-editor input:not([type=checkbox]):not([type=radio]):not([type=hidden]) {min-height:44px;}.session-editor-footer {flex-wrap:wrap;}.program-choices > div > div {min-width:40%;}}
+@media(max-width:600px) {.session-two-columns {gap:12px;}.lesson-session-editor button:where(:not([class^="pt-"],[class*=" pt-"])),.lesson-session-editor .button,.lesson-session-editor select,.lesson-session-editor input:not([type=checkbox]):not([type=radio]):not([type=hidden]) {min-height:44px;}.session-editor-footer {flex-wrap:wrap;}.program-choices > div > div {min-width:40%;}}

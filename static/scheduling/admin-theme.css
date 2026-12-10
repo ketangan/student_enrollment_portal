@@ -600,7 +600,7 @@
 .booking-admin .payment-corrections { margin-top:16px; font-size:13px; }
 .booking-admin .reservation-payment-dialog { width:min(520px,calc(100vw - 32px)); border-radius:8px; }
 .booking-admin .payment-dialog-totals { display:grid; grid-template-columns:repeat(3,1fr); padding:14px; background:var(--dash-bg,#f3f4f6); border-radius:6px; gap:12px; }
-.booking-admin .payment-dialog-totals dt { font-size:12px; color:var(--dash-muted); }
+.booking-admin .payment-dialog-totals dt { font-size:12px; color:var(--pt-ink-secondary); }
 .booking-admin .payment-dialog-totals dd { margin:4px 0 0; font-weight:600; }
 .booking-admin .payment-method { border:0; padding:0; margin:16px 0; }
 .booking-admin .payment-method legend { font-weight:500; font-size:14px; margin-bottom:8px; }
@@ -811,6 +811,7 @@
 .booking-admin .section-heading :is(.muted, .pt-small, p:not([class])),
 .booking-admin .pagination > span,
 .booking-admin .catalog-summary :is(.muted, .pt-small),
+.booking-admin :is(.studio-prep, .reservation-section, .reservation-note, .workshop-settings-section, .feature-form) > :is(.muted, .pt-small),
 .booking-admin .catalog-usage > summary,
 .booking-admin .booking-view-toggle a:not([aria-current]) { color: var(--pt-ink-secondary); }
 .booking-admin .settings-tabs .settings-tab:not(.active, [aria-current=page]):hover { color: var(--pt-ink); }

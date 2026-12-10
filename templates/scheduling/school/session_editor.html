@@ -23,7 +23,7 @@
         <input type="search" id="session-student-query" placeholder="Search name or email" autocomplete="off" aria-controls="session-student-results">
         <button type="button" class="session-text-action" data-show-students>Show students</button>
         <div id="session-student-results" data-student-results hidden aria-live="polite"></div>
-        <button type="button" data-more-students hidden>Load more</button>
+        <button class="pt-btn pt-btn--secondary" type="button" data-more-students hidden>Load more</button>
       </section>
       {% else %}
       <section class="session-student">
@@ -31,14 +31,14 @@
         {% include 'scheduling/school/session_field_error.html' with field=form.student %}{% include 'scheduling/school/session_field_error.html' with field=form.enrollment %}
         <div data-selected-student {% if not selected_student %}hidden{% endif %}>
           <div><strong data-student-name>{{ selected_student.name }}</strong><span data-student-email>{{ selected_student.household.email }}</span></div>
-          <button type="button" data-change-student>Change</button>
+          <button class="pt-btn pt-btn--secondary" type="button" data-change-student>Change</button>
         </div>
         <div data-student-search {% if selected_student %}hidden{% endif %}>
           <label for="session-student-query">Student</label>
           <input type="search" id="session-student-query" placeholder="Search name or email" autocomplete="off" aria-controls="session-student-results">
           <button type="button" class="session-text-action" data-show-students>Show students</button>
           <div id="session-student-results" data-student-results hidden aria-live="polite"></div>
-          <button type="button" data-more-students hidden>Load more</button>
+          <button class="pt-btn pt-btn--secondary" type="button" data-more-students hidden>Load more</button>
           <button type="button" class="session-text-action" data-cancel-student-change hidden>Cancel change</button>
         </div>
       </section>
@@ -70,8 +70,8 @@
       </section>
     </fieldset>
     <footer class="session-editor-footer">
-      {% if editing and not read_only %}<a class="button session-cancel" data-calendar-load href="{{ cancel_url }}">Cancel session</a>{% endif %}
-      <div><button type="button" data-calendar-close>{% if read_only %}Close{% else %}Cancel{% endif %}</button>{% if not read_only %}<button class="primary" type="submit" data-save-session>{% if editing %}Save changes{% else %}Create session{% endif %}</button>{% endif %}</div>
+      {% if editing and not read_only %}<a class="pt-btn pt-btn--secondary session-cancel" data-calendar-load href="{{ cancel_url }}">Cancel session</a>{% endif %}
+      <div><button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>{% if read_only %}Close{% else %}Cancel{% endif %}</button>{% if not read_only %}<button class="pt-btn pt-btn--primary" type="submit" data-save-session>{% if editing %}Save changes{% else %}Create session{% endif %}</button>{% endif %}</div>
     </footer>
   </form>
 </section>

@@ -2,7 +2,7 @@
 {% load static pontora %}
 
 {% block page_title %}Settings{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'school_admin/settings-panels.css' %}"><link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261210-pontora">{% if school.features.student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/tag-settings.css' %}?v=6">{% endif %}{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'school_admin/settings-panels.css' %}"><link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261210-6c">{% if school.features.student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/tag-settings.css' %}?v=6">{% endif %}{% endblock %}
 {% block extra_js %}<script src="{% static 'school_admin/settings.js' %}" defer></script><script src="{% static 'admin/notification-recipients.js' %}" defer></script><script src="{% static 'admin/email-delivery.js' %}" defer></script><script src="{% static 'scheduling/team-access.js' %}?v=20261210-pontora" defer></script>{% if school.features.student_tags_enabled %}<script src="{% static 'admin/tag-settings.js' %}?v=1" defer></script>{% endif %}{% endblock %}
 
 {% block settings_content %}

@@ -19,7 +19,7 @@ def test_back_controls_have_arrows():
             body = match[2]
             label = re.sub(r'<[^>]+>', '', body).strip()
             is_back = label.startswith(('Back', 'Go back', 'Return to')) or (
-                re.search(r'class="[^"]*back-link', match[0])
+                re.search(r'class="[^"]*(back-link|pt-back)', match[0])
                 and label not in FORWARD_LABELS)
             if is_back and not ARROW.search(body):
                 missing.append(f'{path.relative_to(settings.BASE_DIR)}: {label}')
@@ -52,7 +52,7 @@ def test_back_arrows_are_not_conditional_on_school_layout(name, simplified):
 def test_instructor_removal_back_link_keeps_destination_and_terminology(label):
     source = (Path(settings.BASE_DIR) / 'templates/scheduling/school/teacher_removal.html').read_text()
     link = next(match[0] for match in CONTROLS.finditer(source)
-                if 'class="back-link"' in match[0])
+                if re.search(r'class="(back-link|pt-back)"', match[0]))
     rendered = Template(link).render(Context({
         'teachers_url': '/bookings/example/lessons/setup/',
         'removal_teacher': {'pk': 13}, 'staff_terms': {'singular_lower': label},

@@ -67,7 +67,7 @@ dialog.pt-dialog::backdrop { background: var(--pt-overlay); }
 .pt-btn-group--end { justify-content: flex-end; }
 
 /* Icon button: always 44×44 hit area */
-.pt-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--pt-control-height); height: var(--pt-control-height); padding: 0; border: 1px solid transparent; border-radius: var(--pt-radius-md); background: transparent; color: var(--pt-ink-secondary); cursor: pointer; }
+.pt-icon-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: var(--pt-control-height); height: var(--pt-control-height); padding: 0; border: 1px solid transparent; border-radius: var(--pt-radius-md); background: transparent; color: var(--pt-ink-secondary); cursor: pointer; }
 .pt-icon-btn:hover { background: var(--pt-accent-soft); color: var(--pt-ink); }
 .pt-icon-btn--outlined { border-color: var(--pt-border-control); background: var(--pt-surface); }
 .pt-icon-btn--danger { color: var(--pt-danger); }

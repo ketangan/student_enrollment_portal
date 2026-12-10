@@ -1,7 +1,7 @@
 {% extends 'scheduling/school/base.html' %}
 {% load static %}
 {% block title %}{% if editing_teacher %}Edit{% else %}Add{% endif %} {{ staff_terms.singular_lower }}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261209-school-a11y">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261210-6c">{% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='teachers' %}
 <div class="teacher-create-page">
@@ -43,7 +43,7 @@
             <div><label for="{{ row.end.id_for_label }}">End</label>{{ row.end }}{{ row.end.errors }}</div>
           </div>
         </div>{% endfor %}
-        <button type="button" class="button teacher-copy" data-copy-monday>Copy Monday's hours to Tue&ndash;Fri</button>
+        <button type="button" class="pt-btn pt-btn--secondary teacher-copy" data-copy-monday>Copy Monday's hours to Tue&ndash;Fri</button>
       </fieldset>
       <div class="teacher-date-grid">
         <div><label for="{{ hours.effective_date.id_for_label }}">{{ hours.effective_date.label }}</label>{{ hours.effective_date }}{{ hours.effective_date.errors }}</div>
@@ -55,7 +55,7 @@
         {{ hours.location.errors }}
       </div>
     </div>
-    <footer class="teacher-create-footer"><a class="button" href="{{ return_url }}">Cancel</a><button type="submit" class="button primary">{% if editing_teacher %}Save changes{% else %}Add {{ staff_terms.singular_lower }}{% endif %}</button></footer>
+    <footer class="teacher-create-footer"><a class="pt-btn pt-btn--secondary" href="{{ return_url }}">Cancel</a><button type="submit" class="pt-btn pt-btn--primary">{% if editing_teacher %}Save changes{% else %}Add {{ staff_terms.singular_lower }}{% endif %}</button></footer>
   </form>
 </div>
 {% endblock %}

@@ -1,13 +1,13 @@
 {% extends 'scheduling/school/base.html' %}
 {% load static %}
 {% block title %}{% if editing %}Edit{% else %}Add{% endif %} room{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261209-school-a11y"><link rel="stylesheet" href="{% static 'scheduling/rooms.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261210-6c"><link rel="stylesheet" href="{% static 'scheduling/rooms.css' %}">{% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='rooms' %}
 <div class="teacher-create-page room-form-page">
   <form method="post" class="teacher-create-form" novalidate>
     {% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
-    <header class="room-form-heading"><h1>{% if editing %}Edit {{ form.instance.name }}{% else %}Add room{% endif %}</h1><a class="button" href="{{ return_url }}" aria-label="Close" title="Close"><i data-lucide="x" aria-hidden="true"></i></a></header>
+    <header class="room-form-heading"><h1>{% if editing %}Edit {{ form.instance.name }}{% else %}Add room{% endif %}</h1><a class="pt-btn pt-btn--secondary" href="{{ return_url }}" aria-label="Close" title="Close"><i data-lucide="x" aria-hidden="true"></i></a></header>
     <div class="teacher-create-body">
       {{ form.non_field_errors }}
       <div class="teacher-contact-grid"><div><label for="{{ form.name.id_for_label }}">Room name</label>{{ form.name }}{{ form.name.errors }}</div><div><label for="{{ form.capacity.id_for_label }}">Max students</label>{{ form.capacity }}{{ form.capacity.errors }}</div></div>
@@ -16,7 +16,7 @@
       <div class="room-equipment"><label for="{{ form.equipment.id_for_label }}">Equipment</label>{{ form.equipment }}{{ form.equipment.errors }}</div>
       {% if editing %}<a class="room-impact-link" href="{% url 'scheduling:room_delete' school_slug=business.slug pk=form.instance.pk %}">Review schedule impacts</a>{% endif %}
     </div>
-    <footer class="teacher-create-footer"><a class="button" href="{{ return_url }}">Cancel</a><button type="submit" class="button primary">{% if editing %}Save changes{% else %}Add room{% endif %}</button></footer>
+    <footer class="teacher-create-footer"><a class="pt-btn pt-btn--secondary" href="{{ return_url }}">Cancel</a><button type="submit" class="pt-btn pt-btn--primary">{% if editing %}Save changes{% else %}Add room{% endif %}</button></footer>
   </form>
 </div>
 {% endblock %}

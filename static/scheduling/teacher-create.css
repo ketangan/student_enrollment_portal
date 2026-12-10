@@ -1,54 +1,54 @@
-.teacher-create-page { max-width: 720px; margin: 0 auto; color: var(--dash-text, #111827); }
+.teacher-create-page { max-width: 720px; margin: 0 auto; color: var(--dash-text, var(--pt-ink)); }
 .teacher-create-page h1 { font-size: 20px; margin: 0 0 16px; }
 .teacher-periods { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; font-size: 13px; }
 .teacher-periods a { padding: 10px 0; min-height: 44px; box-sizing: border-box; }
 .teacher-periods [aria-current=page] { font-weight: 700; }
-.teacher-create-form { background: #fff; border: 1px solid var(--dash-border, #d1d5db); border-radius: 8px; }
+.teacher-create-form { background: var(--pt-surface); border: 1px solid var(--dash-border, var(--pt-border-control)); border-radius: 8px; }
 .teacher-create-body { padding: 20px; }
 .teacher-create-body fieldset { border: 0; padding: 0; margin: 18px 0 0; min-width: 0; }
 .teacher-create-body :is(label, legend) { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
 .teacher-create-body legend { margin-bottom: 8px; }
 .teacher-contact-grid, .teacher-date-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.teacher-create-body input:not([type=checkbox]):not([type=range]), .teacher-create-body select { width: 100%; min-width: 0; min-height: 38px; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--dash-border, #d1d5db); border-radius: 6px; box-sizing: border-box; background: #fff; color: inherit; font: inherit; font-size: 14px; }
-.teacher-create-body input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #2563eb; flex-shrink: 0; }
-.teacher-create-body .teacher-programs p { color: var(--dash-muted, #6b7280); margin: 0 0 10px; font-size: 13px; }
+.teacher-create-body input:not([type=checkbox]):not([type=range]), .teacher-create-body select { width: 100%; min-width: 0; min-height: 38px; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--dash-border, var(--pt-border-control)); border-radius: 6px; box-sizing: border-box; background: var(--pt-surface); color: inherit; font: inherit; font-size: 14px; }
+.teacher-create-body input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--pt-accent); flex-shrink: 0; }
+.teacher-create-body .teacher-programs p { color: var(--dash-muted, var(--pt-ink-muted)); margin: 0 0 10px; font-size: 13px; }
 .teacher-program-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .teacher-program-options label { position: relative; display: flex; min-height: 38px; cursor: pointer; }
 .teacher-program-options input { position: absolute; opacity: 0; }
-.teacher-program-options span { display: flex; align-items: center; justify-content: center; width: 100%; text-align: center; padding: 8px 6px; box-sizing: border-box; border: 1px solid var(--dash-border, #d1d5db); border-radius: 6px; overflow-wrap: anywhere; }
-.teacher-program-options input:checked + span { background: #eff6ff; color: #1d4ed8; border-color: #2563eb; }
-.teacher-program-options input:focus-visible + span { outline: 2px solid #2563eb; outline-offset: 2px; }
+.teacher-program-options span { display: flex; align-items: center; justify-content: center; width: 100%; text-align: center; padding: 8px 6px; box-sizing: border-box; border: 1px solid var(--dash-border, var(--pt-border-control)); border-radius: 6px; overflow-wrap: anywhere; }
+.teacher-program-options input:checked + span { background: var(--pt-info-soft); color: var(--pt-accent-hover); border-color: var(--pt-accent); }
+.teacher-program-options input:focus-visible + span { outline: 2px solid var(--pt-accent); outline-offset: 2px; }
 .teacher-formats > div { display: flex; flex-wrap: wrap; gap: 22px; }
 .teacher-formats label, .teacher-day > label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .teacher-formats label { font-size: 14px; font-weight: 400; }
 .teacher-day { display: grid; grid-template-columns: 76px minmax(0, 1fr) 130px; align-items: center; column-gap: 14px; min-height: 44px; }
 .teacher-create-body .teacher-copy { min-height: 38px; font-size: 13px; padding: 8px 12px; margin-top: 8px; white-space: normal; text-align: left; }
 .teacher-date-grid { margin-top: 18px; }
-.teacher-location p { color: var(--dash-muted, #6b7280); font-size: 14px; overflow-wrap: anywhere; margin: 14px 0 0; }
+.teacher-location p { color: var(--dash-muted, var(--pt-ink-muted)); font-size: 14px; overflow-wrap: anywhere; margin: 14px 0 0; }
 /* The sticky save bar (69px, one row) covers the bottom of the page; reserving it as scroll padding
    makes the browser scroll keyboard focus clear of the bar (WCAG 2.4.11). */
 html:has(.teacher-create-footer) { scroll-padding-bottom: 84px; }
-.teacher-create-footer { display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--dash-border, #d1d5db); padding: 12px 20px; z-index: 2; border-radius: 0 0 8px 8px; }
+.teacher-create-footer { display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: var(--pt-surface); border-top: 1px solid var(--dash-border, var(--pt-border-control)); padding: 12px 20px; z-index: 2; border-radius: 0 0 8px 8px; }
 .teacher-create-footer .button { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; padding: 8px 14px; box-sizing: border-box; }
-.teacher-time-scale { display: none; justify-content: space-between; margin: 0 144px 0 90px; color: var(--dash-muted, #6b7280); font-size: 11px; }
+.teacher-time-scale { display: none; justify-content: space-between; margin: 0 144px 0 90px; color: var(--dash-muted, var(--pt-ink-muted)); font-size: 11px; }
 .has-time-sliders .teacher-time-scale { display: flex; }
 .teacher-range { position: relative; height: 44px; min-width: 0; }
-.teacher-range-track { position: absolute; left: 12px; right: 12px; top: 19px; height: 6px; border-radius: 3px; background: #dbe3f7; }
-.teacher-range-track span { position: absolute; height: 100%; left: var(--start); right: calc(100% - var(--end)); background: #2563eb; }
+.teacher-range-track { position: absolute; left: 12px; right: 12px; top: 19px; height: 6px; border-radius: 3px; background: var(--pt-event-session); }
+.teacher-range-track span { position: absolute; height: 100%; left: var(--start); right: calc(100% - var(--end)); background: var(--pt-accent); }
 .teacher-range input[type=range] { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; appearance: none; pointer-events: none; }
-.teacher-range input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border: 2px solid #2563eb; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0002; pointer-events: auto; cursor: ew-resize; }
-.teacher-range input::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid #2563eb; border-radius: 50%; background: white; pointer-events: auto; cursor: ew-resize; }
+.teacher-range input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border: 2px solid var(--pt-accent); border-radius: 50%; background: white; box-shadow: 0 1px 3px color-mix(in srgb, var(--pt-ink) 13%, transparent); pointer-events: auto; cursor: ew-resize; }
+.teacher-range input::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid var(--pt-accent); border-radius: 50%; background: white; pointer-events: auto; cursor: ew-resize; }
 .teacher-range input:focus-visible { outline: none; z-index: 1; }
-.teacher-range input:focus-visible::-webkit-slider-thumb { outline: 3px solid #93c5fd; outline-offset: 3px; }
-.teacher-range input:focus-visible::-moz-range-thumb { outline: 3px solid #93c5fd; outline-offset: 3px; }
+.teacher-range input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--pt-event-session-line); outline-offset: 3px; }
+.teacher-range input:focus-visible::-moz-range-thumb { outline: 3px solid var(--pt-event-session-line); outline-offset: 3px; }
 .school-scheduling .teacher-create-form button.teacher-time-label { min-height: 44px; padding: 4px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; border-radius: 4px; box-shadow: none; }
-.teacher-time-label:hover:not(:disabled) { color: #1d4ed8; background: #eff6ff; }
+.teacher-time-label:hover:not(:disabled) { color: var(--pt-accent-hover); background: var(--pt-info-soft); }
 .teacher-exact-times { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 4px 0 10px; }
 .teacher-create-form [hidden] { display: none; }
-.is-off .teacher-range-track { background: #eceef2; }
+.is-off .teacher-range-track { background: var(--pt-subtle); }
 .is-off .teacher-range-track span { display: none; }
 .is-off .teacher-range input { visibility: hidden; }
-.school-scheduling .teacher-create-form .is-off button.teacher-time-label { color: var(--dash-muted, #6b7280); cursor: default; }
+.school-scheduling .teacher-create-form .is-off button.teacher-time-label { color: var(--dash-muted, var(--pt-ink-muted)); cursor: default; }
 @media (max-width: 480px) {
   .teacher-create-body { padding: 14px 12px; }
   .teacher-contact-grid { grid-template-columns: minmax(0, 1fr); }
@@ -57,8 +57,8 @@ html:has(.teacher-create-footer) { scroll-padding-bottom: 84px; }
   .teacher-time-scale { margin-left: 66px; margin-right: 112px; font-size: 9px; }
   .teacher-create-body input:not([type=checkbox]):not([type=range]), .teacher-create-body select { min-height: 44px; font-size: 16px; }
   .teacher-program-options label, .teacher-create-footer .button, .teacher-create-body .teacher-copy { min-height: 44px; }
-  .teacher-range input::-webkit-slider-thumb { width: 44px; height: 44px; border: 0; background: radial-gradient(circle, white 0 11px, #2563eb 12px 13px, transparent 14px); box-shadow: none; }
-  .teacher-range input::-moz-range-thumb { width: 44px; height: 44px; border: 0; background: radial-gradient(circle, white 0 11px, #2563eb 12px 13px, transparent 14px); }
+  .teacher-range input::-webkit-slider-thumb { width: 44px; height: 44px; border: 0; background: radial-gradient(circle, white 0 11px, var(--pt-accent) 12px 13px, transparent 14px); box-shadow: none; }
+  .teacher-range input::-moz-range-thumb { width: 44px; height: 44px; border: 0; background: radial-gradient(circle, white 0 11px, var(--pt-accent) 12px 13px, transparent 14px); }
   .teacher-range-track { left: 22px; right: 22px; }
   .school-scheduling .teacher-create-form button.teacher-time-label { font-size: 12px; }
   .teacher-formats > div { gap: 14px; }

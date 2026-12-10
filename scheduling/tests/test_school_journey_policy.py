@@ -136,7 +136,7 @@ def test_child_pages_have_top_back_arrow_and_valid_destination(integrated, clien
 
         def handle_starttag(self, tag, attrs):
             attrs = dict(attrs)
-            if tag == "a" and "back-link" in attrs.get("class", "").split() and not self.href:
+            if tag == "a" and {"back-link", "pt-back"} & set(attrs.get("class", "").split()) and not self.href:
                 self.href = attrs["href"]
             if self.href and attrs.get("data-lucide") == "arrow-left":
                 self.arrow = True

@@ -13,5 +13,5 @@
   </th>
   <td>{% if show_location_filter %}{{ event.location.name }}{% endif %}{% if event.room %}<p>{{ event.room.name }}</p>{% endif %}</td>
   <td><span class="status">{{ event.status }}</span></td>
-  <td>{% if event.editor_url %}<button type="button" data-session-editor-url="{{ event.editor_url }}" aria-label="Open {{ event.title }} details">Details</button>{% else %}<a class="button" href="{{ event.url }}" aria-label="Open {{ event.title }} details">Details</a>{% endif %}</td>
+  <td>{% if event.editor_url %}<button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" data-session-editor-url="{{ event.editor_url }}" aria-label="Open {{ event.title }} details">Details</button>{% else %}<a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ event.url }}" aria-label="Open {{ event.title }} details">Details</a>{% endif %}</td>
 </tr>

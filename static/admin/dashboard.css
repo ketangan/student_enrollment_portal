@@ -549,3 +549,5 @@
     min-width: 100%;
   }
 }
+/* School-layout agenda rows are links (step 6c: was inline). */
+a.dash-activity-item.dash-agenda-link { color: inherit; text-decoration: none; min-height: 44px; }

@@ -10,9 +10,9 @@
 <form method="post" class="setup-form">{% csrf_token %}
 {{ form.non_field_errors }}
 <div class="form-field"><label for="{{ form.application.id_for_label }}">{{ form.application.label }}</label>{{ form.application }}{{ form.application.errors }}</div>
-<label style="display:flex;align-items:center;gap:12px;min-height:44px;">{{ form.verified }}<span>{{ form.verified.label }}</span></label>{{ form.verified.errors }}
-<div class="actions"><button type="submit" class="pt-btn pt-btn--primary" style="min-height:44px;">Link application</button>
-{% if can_create %}<a style="display:inline-flex;align-items:center;min-height:44px;" href="{% url 'scheduling:lesson_enrollment_create' school_slug=business.slug public_id=booking.public_id %}">New application</a>{% endif %}</div>
+<label class="enrollment-link-verified">{{ form.verified }}<span>{{ form.verified.label }}</span></label>{{ form.verified.errors }}
+<div class="actions"><button type="submit" class="pt-btn pt-btn--primary">Link application</button>
+{% if can_create %}<a class="enrollment-link-new" href="{% url 'scheduling:lesson_enrollment_create' school_slug=business.slug public_id=booking.public_id %}">New application</a>{% endif %}</div>
 </form>
 {% endif %}
 {% endblock %}

@@ -3,10 +3,12 @@
 .teacher-workspace .section-heading { flex-wrap: wrap; }
 .teacher-workspace .table-wrap { max-width: 100%; }
 .teacher-workspace .dash-table tbody th { text-transform: none; letter-spacing: 0; }
+/* Cells keep whole words and the table scrolls in its region; "anywhere" let one wider button split words. */
+.teacher-workspace .dash-table :is(th, td) { overflow-wrap: break-word; }
 .teacher-workspace .form-field { min-width: 0; }
 .teacher-workspace .form-field.check-field { min-height: 44px; }
 .teacher-workspace .form-field.check-field label { display: flex; align-items: center; min-height: 44px; }
 .teacher-workspace .actions a { display: inline-flex; align-items: center; min-height: 44px; }
 .teacher-workspace .actions .button { white-space: normal; }
-.teacher-workspace.booking-admin .dash-main :is(button, .button, select, input:not([type=checkbox]):not([type=radio]):not([type=hidden])) { min-height: 44px; }
+.teacher-workspace.booking-admin .dash-main :is(button, .button, .pt-btn--sm, select, input:not([type=checkbox]):not([type=radio]):not([type=hidden])) { min-height: 44px; }
 

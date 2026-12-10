@@ -1,5 +1,5 @@
 /* Opt-in density for the shared school schedule; mobile targets stay unchanged. */
-.schedule-compact #calendar-session-tooltip {position:fixed;left:var(--tip-x);top:var(--tip-y);z-index:1000;max-width:min(380px,calc(100vw - 16px));max-height:45vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;padding:8px 10px;border-radius:4px;background:#25272b;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 2px 8px #0003;}
+.schedule-compact #calendar-session-tooltip {position:fixed;left:var(--tip-x);top:var(--tip-y);z-index:1000;max-width:min(380px,calc(100vw - 16px));max-height:45vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;padding:8px 10px;border-radius:4px;background:var(--pt-ink);color:var(--pt-surface);font-size:13px;line-height:1.5;box-shadow:var(--pt-shadow-menu);}
 .schedule-compact #calendar-session-tooltip[hidden] {display:none;}
 .booking-admin:has(.schedule-compact) main {padding:24px 24px 48px;}
 .schedule-compact .calendar-compact-heading .actions > :not(.school-schedule-views) {display:none;}
@@ -10,18 +10,18 @@
 .schedule-compact .calendar-inline-filters .lesson-toolbar {display:flex;align-items:center;gap:12px;margin:0;padding:0;flex-wrap:wrap;}
 .schedule-compact .calendar-inline-filters .form-field {margin:0;min-width:0;}
 .schedule-compact .calendar-inline-filters label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-.schedule-compact .calendar-inline-filters select {width:auto;max-width:200px;min-height:40px;font-size:13px;background:white;}
+.schedule-compact .calendar-inline-filters select {width:auto;max-width:200px;min-height:40px;font-size:13px;background:var(--pt-surface);}
 .schedule-compact .calendar-inline-filters [type=submit] {display:none;}
 .schedule-compact .calendar-inline-filters a[aria-label="Reset filters"] {display:none;}
 .schedule-compact .calendar-format-filters {display:flex;gap:8px;}
-.schedule-compact .calendar-format-filters button {display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 12px;border:1px solid #d5d9e0;border-radius:24px;background:white;color:#18191b;}
+.schedule-compact .calendar-format-filters button {display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 12px;border:1px solid var(--pt-border-control);border-radius:24px;background:var(--pt-surface);color:var(--pt-ink);}
 .schedule-compact .calendar-format-filters button[aria-pressed="false"] {opacity:.5;}
 .schedule-compact .format-swatch {width:14px;height:14px;border-radius:4px;display:inline-block;flex-shrink:0;}
-.schedule-compact .format-swatch.private,.schedule-compact .ec-event.session-private {background:#ffdfbd;border:1px solid #ff963f;color:#633308;}
-.schedule-compact .format-swatch.trial,.schedule-compact .ec-event.session-trial {background:#e1d7ff;border:1px solid #7755e8;color:#432a9b;}
-.schedule-compact .format-swatch.group,.schedule-compact .ec-event.session-group {background:#dfe6ff;border:1px solid #8ea3ff;color:#182b70;}
+.schedule-compact .format-swatch.private,.schedule-compact .ec-event.session-private {background:var(--pt-format-private);border:1px solid var(--pt-format-private-line);color:var(--pt-format-private-ink);}
+.schedule-compact .format-swatch.trial,.schedule-compact .ec-event.session-trial {background:var(--pt-format-trial);border:1px solid var(--pt-format-trial-line);color:var(--pt-format-trial-ink);}
+.schedule-compact .format-swatch.group,.schedule-compact .ec-event.session-group {background:var(--pt-format-group);border:1px solid var(--pt-format-group-line);color:var(--pt-format-group-ink);}
 /* The dashed border, grey fill and Canceled badge mark it; the text stays readable (secondary ink). */
-.schedule-compact .ec-event.session-cancelled {background:#f5f6f8;border:1px dashed #b5bbc5;color:var(--pt-ink-secondary);}
+.schedule-compact .ec-event.session-cancelled {background:var(--pt-surface-sunken);border:1px dashed var(--pt-event-empty-line);color:var(--pt-ink-secondary);}
 .booking-admin .schedule-compact #booking-calendar {font-size:13px;}
 .schedule-compact .ec-event .ec-event-time {display:none;}
 .schedule-compact .session-event-heading {display:flex;gap:6px;align-items:center;min-width:0;font-size:11px;line-height:16px;}
@@ -30,30 +30,30 @@
 .schedule-compact .calendar-event-title {font-size:13px;line-height:18px;}
 .schedule-compact .calendar-event-meta {font-size:12px;line-height:1.4;}
 .schedule-compact .session-day-heading {text-align:left;display:grid;gap:3px;padding:6px 8px;}
-.schedule-compact .session-day-heading.is-today {background:#eef1ff;color:#254bd4;}
-.schedule-compact .ec-day.ec-today {background:white;}
+.schedule-compact .session-day-heading.is-today {background:var(--pt-today);color:var(--pt-accent-hover);}
+.schedule-compact .ec-day.ec-today {background:var(--pt-surface);}
 .schedule-compact .session-occupancy-legend {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-left:auto;font-size:12px;color:var(--dash-muted);}
 .schedule-compact .session-occupancy-legend > span {display:flex;align-items:center;gap:6px;}
 .schedule-compact .calendar-inline-filters .session-occupancy-legend label {position:static;width:auto;height:auto;overflow:visible;clip-path:none;min-height:44px;display:flex;align-items:center;gap:8px;}
-.schedule-compact .occupancy-key {display:inline-block;width:24px;height:12px;border:1px solid #8ea3ff;border-left:4px solid #2563eb;border-radius:3px;}
-.schedule-compact .occupancy-key.empty {border-style:dashed;background:white;}
-.schedule-compact .occupancy-key.partial {background:#eaf0ff;}
-.schedule-compact .occupancy-key.full {background:#c7d8ff;}
+.schedule-compact .occupancy-key {display:inline-block;width:24px;height:12px;border:1px solid var(--pt-format-group-line);border-left:4px solid var(--pt-accent);border-radius:3px;}
+.schedule-compact .occupancy-key.empty {border-style:dashed;background:var(--pt-surface);}
+.schedule-compact .occupancy-key.partial {background:var(--pt-format-group-partial);}
+.schedule-compact .occupancy-key.full {background:var(--pt-format-group-full);}
 .schedule-compact .ec-event:is(.session-private,.session-trial,.session-group) {border-left-width:4px;}
-.schedule-compact .ec-event.occupancy-empty:not(.session-cancelled) {background:white;border-style:dashed;}
-.schedule-compact .ec-event.session-group.occupancy-partial {background:#eaf0ff;}
-.schedule-compact .ec-event.session-group.occupancy-full {background:#c7d8ff;}
-.schedule-compact .ec-event.session-private.occupancy-full {background:#f8d3a9;}
+.schedule-compact .ec-event.occupancy-empty:not(.session-cancelled) {background:var(--pt-surface);border-style:dashed;}
+.schedule-compact .ec-event.session-group.occupancy-partial {background:var(--pt-format-group-partial);}
+.schedule-compact .ec-event.session-group.occupancy-full {background:var(--pt-format-group-full);}
+.schedule-compact .ec-event.session-private.occupancy-full {background:var(--pt-format-private-full);}
 .schedule-compact .session-card-heading {display:flex;align-items:center;gap:5px;min-width:0;}
 .schedule-compact .session-card-heading > :is(i,svg) {width:14px;height:14px;flex-shrink:0;}
 .schedule-compact .session-card-heading .calendar-event-title {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
-.schedule-compact .session-occupancy-badge {flex-shrink:0;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700;padding:0 4px;border:1px solid currentColor;border-radius:8px;line-height:14px;background:white;}
+.schedule-compact .session-occupancy-badge {flex-shrink:0;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700;padding:0 4px;border:1px solid currentColor;border-radius:8px;line-height:14px;background:var(--pt-surface);}
 .schedule-compact .occupancy-full .session-occupancy-badge {background:transparent;}
-.schedule-compact .session-capacity-track {position:absolute;bottom:0;left:0;right:0;height:3px;background:#d5dce8;}
-.schedule-compact .session-capacity-track > span {display:block;width:var(--fill);height:100%;background:#2563eb;}
+.schedule-compact .session-capacity-track {position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--pt-border-control);}
+.schedule-compact .session-capacity-track > span {display:block;width:var(--fill);height:100%;background:var(--pt-accent);}
 .schedule-compact .highlight-open-spots .no-open-spots:not(:focus):not(:hover) {opacity:.5;}
 .schedule-compact .highlight-open-spots .has-open-spots {outline:2px solid currentColor;outline-offset:-2px;}
-.schedule-compact .ec-event:focus-visible {outline:2px solid #18191b;outline-offset:2px;}
+.schedule-compact .ec-event:focus-visible {outline:2px solid var(--pt-ink);outline-offset:2px;}
 @media(max-width:767px) {
   .booking-admin .schedule-compact .calendar-toolbar h2 {font-size:18px;min-width:150px;}
   .schedule-compact .calendar-inline-filters {gap:8px;}

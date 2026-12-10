@@ -53,7 +53,9 @@ span.design-catalog-photo {background-image:var(--photo,none);background-size:50
 .booking-admin .catalog-settings-group .catalog-option-grid li {min-height:48px;padding:6px 0;gap:8px}
 .booking-admin .catalog-settings-group .option-label {flex:0 1 auto;color:var(--dash-text)}
 .booking-admin .catalog-settings-group .color-swatch {width:20px;height:20px;flex:none}
-.booking-admin .catalog-settings-group :is(.icon-button, .pt-icon-btn) {width:32px;height:32px;color:var(--dash-muted)}
+.booking-admin .catalog-settings-group .icon-button {width:32px;height:32px;color:var(--dash-muted)}
+/* Pontora icon buttons keep their 44px target (step 6d fix). */
+.booking-admin .catalog-settings-group .pt-icon-btn {color:var(--pt-ink-secondary)}
 .booking-admin .catalog-settings-group :is(.icon-button, .pt-icon-btn) svg {width:15px;height:15px}
 .booking-admin .catalog-settings-group :is(.icon-button, .pt-icon-btn):hover {color:var(--dash-primary)}
 .color-picker {display:flex;align-items:center;gap:10px;max-width:250px}

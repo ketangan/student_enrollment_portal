@@ -3,7 +3,7 @@
 {% block content %}
 <div class="booking-page-heading section-heading">
   <h1>My availability</h1>
-  <div class="actions"><a class="button primary" href="{% url 'scheduling:teacher_availability_new' school_slug=business.slug %}">Add availability</a><a class="button" href="{% url 'scheduling:teacher_time_off' school_slug=business.slug %}">Add time off</a></div>
+  <div class="actions"><a class="pt-btn pt-btn--primary" href="{% url 'scheduling:teacher_availability_new' school_slug=business.slug %}">Add availability</a><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:teacher_time_off' school_slug=business.slug %}">Add time off</a></div>
 </div>
 <h2 id="weekly-availability">Weekly availability</h2>
 <div class="table-wrap" role="region" aria-labelledby="weekly-availability" tabindex="0">
@@ -17,7 +17,7 @@
         <td>{{ item.start_time|time:'g:i A' }} - {{ item.end_time|time:'g:i A' }}</td>
         <td>{{ item.location }}<p>{{ item.location.timezone_name }}</p></td>
         <td>{% if item.effective_from %}From {{ item.effective_from|date:'M j, Y' }}{% endif %}{% if item.effective_until %}<p>Through {{ item.effective_until|date:'M j, Y' }}</p>{% endif %}{% if not item.effective_from and not item.effective_until %}Ongoing{% endif %}</td>
-        <td><a class="button" href="{% url 'scheduling:teacher_availability_edit' school_slug=business.slug pk=item.pk %}">Edit<span class="sr-only"> {{ day.label }} availability</span></a></td>
+        <td><a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'scheduling:teacher_availability_edit' school_slug=business.slug pk=item.pk %}">Edit<span class="sr-only"> {{ day.label }} availability</span></a></td>
       </tr>
       {% empty %}<tr><th scope="row">{{ day.label }}</th><td colspan="4">Not available</td></tr>{% endfor %}
       {% endfor %}
