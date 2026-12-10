@@ -281,25 +281,25 @@ test('base-image policy suppresses tinting and variant photo replacement', () =>
   first.name.value = 'Riley'; first.fields.Design.value = '1'; first.fields.Color.value = '3'; first.fields.Age.value = '8';
   first.name.listeners.change();
   assert.equal(first.parts['.tint'].hidden, true);
-  assert.equal(first.parts['.plushie-image'].children[0].style.backgroundImage, 'url("/bear.jpg")');
+  assert.equal(first.parts['.plushie-image'].children[0].style['--art-image'], 'url("/bear.jpg")');
   assert.equal(p['group-summary-list'].children[0].children[0].children.length, 1);
   first.fields.Color.value = '4'; first.fields.Color.listeners.change();
   assert.equal(first.parts['.tint'].hidden, true);
-  assert.equal(first.parts['.plushie-image'].children[0].style.backgroundImage, 'url("/bear.jpg")');
+  assert.equal(first.parts['.plushie-image'].children[0].style['--art-image'], 'url("/bear.jpg")');
   first.fields.Color.value = '3'; first.fields.Color.listeners.change();
   assert.equal(first.fields.Color.value, '3');
   assert.equal(first.parts['.selection-label'].textContent, 'Blue Bear');
-  assert.equal(first.parts['.plushie-image'].children[0].style.backgroundImage, 'url("/bear.jpg")');
+  assert.equal(first.parts['.plushie-image'].children[0].style['--art-image'], 'url("/bear.jpg")');
 });
 
 test('photo-only fallback keeps the default image when a color has no photo', () => {
   const p = choicesPage({tintFallback:false, variantPhoto:'/blue-bear.jpg', customPhoto:true});
   const person = p['participant-list'].children[0];
   person.fields.Design.value = '1'; person.fields.Color.value = '3'; person.fields.Design.listeners.change();
-  assert.equal(person.parts['.plushie-image'].children[0].style.backgroundImage, 'url("/blue-bear.jpg")');
+  assert.equal(person.parts['.plushie-image'].children[0].style['--art-image'], 'url("/blue-bear.jpg")');
   assert.equal(person.parts['.tint'].hidden, true);
   person.fields.Color.value = '4'; person.fields.Color.listeners.change();
-  assert.equal(person.parts['.plushie-image'].children[0].style.backgroundImage, 'url("/bear.jpg")');
+  assert.equal(person.parts['.plushie-image'].children[0].style['--art-image'], 'url("/bear.jpg")');
   assert.equal(person.parts['.tint'].hidden, true);
   assert.equal(p['group-summary-list'].children[0].children[0].querySelector('.tint'), undefined);
 });
@@ -334,7 +334,7 @@ test('deferred participants retain their names and age without requiring or clai
   assert.equal(person.fields.Age.required, false);
   assert.equal(p['group-completeness'].textContent, '1 of 1 participants ready');
   assert.equal(p['group-summary-list'].children[0].children[1].children[1].textContent, 'Choosing at the studio');
-  assert.equal(p['group-summary-list'].children[0].children[0].querySelector('.photo-art').style.backgroundImage, 'none');
+  assert.equal(p['group-summary-list'].children[0].children[0].querySelector('.photo-art').style['--art-image'], 'none');
   assert.equal(p['group-summary-list'].children[0].children[0].querySelector('.tint'), undefined);
   p['add-person'].listeners.click();
   const second = p['participant-list'].children[1];
@@ -440,31 +440,32 @@ test('exact design and color photo replaces the tint in preview and group summar
   const p = choicesPage({variantPhoto:'/blue-bear.jpg'}), person = p['participant-list'].children[0];
   person.parts['.designs'].children[0].listeners.click();
   person.parts['.colors'].children[0].listeners.click();
-  assert.equal(person.parts['.plushie-image'].querySelector('.photo-art').style.backgroundImage, 'url("/blue-bear.jpg")');
+  assert.equal(person.parts['.plushie-image'].querySelector('.photo-art').style['--art-image'], 'url("/blue-bear.jpg")');
   assert.equal(person.parts['.tint'].hidden, true);
   const picture = p['group-summary-list'].children[0].children[0];
-  assert.equal(picture.querySelector('.photo-art').style.backgroundImage, 'url("/blue-bear.jpg")');
+  assert.equal(picture.querySelector('.photo-art').style['--art-image'], 'url("/blue-bear.jpg")');
   assert.equal(picture.querySelector('.tint'), undefined);
   person.parts['.designs'].children[1].listeners.click();
   assert.equal(person.parts['.tint'].hidden, false);
-  assert.notEqual(person.parts['.plushie-image'].querySelector('.photo-art').style.backgroundImage, 'url("/blue-bear.jpg")');
+  assert.notEqual(person.parts['.plushie-image'].querySelector('.photo-art').style['--art-image'], 'url("/blue-bear.jpg")');
 });
 
 test('photo framing shows complete collage rows and contains custom photos', () => {
   const p = choicesPage(), person = p['participant-list'].children[0];
   person.parts['.designs'].children[0].listeners.click();
   const art = person.parts['.plushie-image'].querySelector('.photo-art');
-  assert.equal(art.style.aspectRatio, '1 / 1.08');
+  // Framing is set through classes and custom properties (catalog-picker.css maps them to aspect ratio and position).
+  assert.equal(art.classList.contains('photo-art--middle'), true);
+  assert.equal(art.classList.contains('photo-art--contain'), false);
   assert.equal(person.parts['.plushie-image'].classList.contains('individual-photo'), false);
-  assert.equal(art.style.backgroundPosition, '50% 50%');
+  assert.equal(`${art.style['--art-x']} ${art.style['--art-y']}`, '50% 50%');
   assert.equal(person.parts['.colors'].children[0].textContent, 'Blue');
   const custom = choicesPage({customPhoto:true})['participant-list'].children[0];
   custom.parts['.designs'].children[0].listeners.click();
   const customArt = custom.parts['.plushie-image'].querySelector('.photo-art');
-  assert.equal(customArt.style.backgroundImage, 'url("/bear.jpg")');
-  assert.equal(customArt.style.backgroundPosition, 'center');
-  assert.equal(customArt.style.backgroundSize, 'contain');
-  assert.equal(customArt.style.aspectRatio, '1 / 1');
+  assert.equal(customArt.style['--art-image'], 'url("/bear.jpg")');
+  assert.equal(customArt.classList.contains('photo-art--contain'), true);
+  assert.equal(customArt.classList.contains('photo-art--middle'), false);
   assert.equal(custom.parts['.plushie-image'].classList.contains('individual-photo'), true);
   custom.parts['.colors'].children[0].listeners.click();
   assert.equal(custom.parts['.plushie-image'].children.length, 1);

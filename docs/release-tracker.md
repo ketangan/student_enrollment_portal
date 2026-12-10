@@ -102,6 +102,15 @@
   `quiet`/`button` classes that batch 2 replaced. It now asserts `pt-btn--secondary`/`pt-btn--primary`;
   all 34 tests in the file pass, including the checkout steps the failing check had hidden. My batch 2
   search only matched class strings in markup, so it missed this parser-based check.
+- **CI fix 2 (the JS step after CI #384, still failing on fdd3310):** six node tests in
+  `scripts/tests/` asserted the old behavior. Two changes caused it:
+    - The weekend day hook was removed from `date-picker.js` (owner decision). The test now asserts that
+      no day is marked or disabled.
+    - Batch 2 moved `catalog-picker.js` from inline styles to `--art-*` custom properties and
+      `photo-art--*` classes. The tests now assert those, with the same image and framing expectations.
+  The JS suite was not in my local checks for batches 2 and 3. It now passes locally (354 tests),
+  and so do the 14 visual-contract tests. This step stopped the job, so the Python coverage gates
+  after it were skipped from 4a4d582 onward. They are unverified until the next CI run.
 
 ### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 

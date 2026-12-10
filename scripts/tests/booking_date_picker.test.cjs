@@ -108,9 +108,9 @@ test('date-only inputs have no time fields and weekends stay selectable', () => 
   const {picker:p} = setup({type:'date',id:''});
   assert.equal(p.options.enableTime,false); assert.equal(p.options.dateFormat,'Y-m-d');
   assert.equal(p.timeContainer.children.length,0); assert.equal(p.altInput.placeholder,'');
-  let count=0;
-  for (const day of [new Date(2030,5,1),new Date(2030,5,3)]) p.options.onDayCreate([], '', p, {dateObj:day,classList:{add(){count++;}}});
-  assert.equal(count,1);
+  // Weekends look like weekdays (owner decision, Dec 2026): no day is marked or disabled.
+  assert.equal(p.options.onDayCreate, undefined);
+  assert.equal(p.options.disable, undefined);
   p.calendarContainer.children[0].children[0].listeners.click();
   p.options.onValueUpdate([], '', p);
 });
