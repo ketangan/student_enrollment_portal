@@ -97,7 +97,7 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     page.get_by_role('button', name='Delete', exact=True).tap()
     confirmation = page.locator('[data-template-delete-confirm]')
     expect(confirmation).to_be_visible()
-    expect(confirmation.get_by_role('button', name='Delete', exact=True)).to_have_css('background-color', 'rgb(180, 35, 24)')
+    expect(confirmation.get_by_role('button', name='Delete', exact=True)).to_have_css('background-color', 'rgb(185, 28, 28)')  # --pt-danger
     expect(confirmation.get_by_role('button', name='Delete', exact=True)).to_have_css('color', 'rgb(255, 255, 255)')
     expect(page.get_by_role('button', name='Keep', exact=True)).to_be_focused()
     assert_fits(page)

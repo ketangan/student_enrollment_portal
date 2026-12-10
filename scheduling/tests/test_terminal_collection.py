@@ -252,7 +252,7 @@ def test_terminal_outcomes_have_no_standalone_messages(item, terminal, booking_m
 def test_terminal_error_slots_are_inside_forms_not_action_rows(item, terminal, booking_member, client):
     client.force_login(booking_member.user)
     url = reverse("scheduling:reservation_detail", args=[item.profile.school.slug, item.public_id])
-    slot = '<p data-terminal-message class="notice error" role="alert" hidden></p>'
+    slot = '<p data-terminal-message class="pt-alert pt-alert--danger" role="alert" hidden></p>'
     assert slot in client.get(url).content.decode()
     prepare(booking_member, item, terminal)
     page = client.get(url).content.decode()

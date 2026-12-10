@@ -10,8 +10,8 @@
 .communication-notification-row + .communication-notification-row { border-top:1px solid var(--dash-border); }
 .communication-notification-row > :first-child { flex:1; min-width:0; }
 .communication-notification-row > strong { overflow-wrap:anywhere; }
-.communication-notification-row > .icon-button { flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; }
-.communication-notification-row > .icon-button svg { width:18px; height:18px; }
+.communication-notification-row > :is(.icon-button, .pt-icon-btn) { flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; }
+.communication-notification-row > :is(.icon-button, .pt-icon-btn) svg { width:18px; height:18px; }
 .communication-controls .settings-switch-row { padding:12px 0; }
 .communication-controls .settings-switch-row + .settings-switch-row { border-top:1px solid var(--dash-border); }
 .communication-controls .settings-switch-row > label { font-weight:600; }
@@ -21,7 +21,7 @@
 .communication-guide-file { display:flex; align-items:center; gap:14px; min-width:0; }
 .communication-guide-file > svg { width:28px; height:36px; color:var(--dash-muted); flex-shrink:0; }
 .communication-file-name { flex:1; min-width:0; font-size:13px; overflow-wrap:anywhere; }
-.communication-file-name .muted { display:block; margin-top:4px; font-size:12px; }
+.communication-file-name :is(.muted, .pt-small) { display:block; margin-top:4px; font-size:12px; }
 .communication-guide-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .communication-guide-actions .button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 14px; box-sizing:border-box; border:1px solid var(--dash-border); border-radius:6px; font-size:13px; text-decoration:none; cursor:pointer; }
 .communication-guide-actions [hidden], .communication-guide [hidden] { display:none; }
@@ -70,7 +70,7 @@
 .communication-message .email-preview-panel .section-heading { margin-bottom:12px; }
 .communication-message .email-preview-subject { margin:0 0 16px; font-weight:600; }
 .communication-delivery { border-top:1px solid var(--dash-border); padding-top:8px; }
-.communication-delivery summary .muted { margin-left:8px; font-weight:400; }
+.communication-delivery summary :is(.muted, .pt-small) { margin-left:8px; font-weight:400; }
 .communication-delivery-actions { margin:16px 0 0; }
 .communication-delivery-actions label { font-size:13px; line-height:1.5; }
 @media(max-width:900px) {

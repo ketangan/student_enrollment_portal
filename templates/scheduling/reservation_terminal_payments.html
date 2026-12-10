@@ -1,11 +1,11 @@
-{% if terminal_error and not terminal_form.is_bound %}<p role="alert" class="notice error">{{ terminal_error }}</p>{% endif %}
+{% if terminal_error and not terminal_form.is_bound %}<p role="alert" class="pt-alert pt-alert--danger">{{ terminal_error }}</p>{% endif %}
 {% if can_edit_setup %}{% if item.state == 'confirmed' or item.state == 'completed' %}
 <dialog id="terminal-payment-dialog" class="reservation-payment-dialog" aria-labelledby="terminal-payment-title"{% if terminal_error and terminal_form.is_bound %} data-payment-error{% endif %}>
   <header><h2 id="terminal-payment-title">Record payment</h2><button type="button" class="payment-dialog-close" data-close-payment-dialog aria-label="Close payment form" title="Close"><i data-lucide="x" aria-hidden="true"></i></button></header>
-  <p class="muted">Money you already collected. {{ item.snapshot.name }} won't be charged.</p>
+  <p class="pt-small">Money you already collected. {{ item.snapshot.name }} won't be charged.</p>
   <dl class="payment-dialog-totals"><div><dt>Total</dt><dd>${{ amounts.total|floatformat:2 }}</dd></div><div><dt>Paid</dt><dd>${{ amounts.net|floatformat:2 }}</dd></div><div><dt>Balance due</dt><dd>${{ amounts.outstanding|floatformat:2 }}</dd></div></dl>
-  {% if terminal_error and terminal_form.is_bound %}<p role="alert" class="notice error">{{ terminal_error }}</p>{% endif %}
-  {% if checkout_pending %}<p class="notice error">A payment is still pending. Wait for it to finish or expire before recording another payment.</p>{% endif %}
+  {% if terminal_error and terminal_form.is_bound %}<p role="alert" class="pt-alert pt-alert--danger">{{ terminal_error }}</p>{% endif %}
+  {% if checkout_pending %}<p class="pt-alert pt-alert--danger">A payment is still pending. Wait for it to finish or expire before recording another payment.</p>{% endif %}
   <form method="post" action="{{ booking_navigation.section.tabs.0.url }}" class="setup-form" data-terminal-payment>{% csrf_token %}
     <input type="hidden" name="action" value="record_terminal">
     {{ terminal_form.key }}{{ terminal_form.expected_balance }}{{ terminal_form.expected_total }}
@@ -20,7 +20,7 @@
     </div>
     <div class="form-field" data-payment-receipt>{{ terminal_form.external_reference.label_tag }}{{ terminal_form.external_reference }}{{ terminal_form.external_reference.errors }}</div>
     <input type="hidden" name="confirm" value="on">
-    <div class="actions payment-dialog-footer"><span data-payment-after aria-live="polite"></span><button type="button" class="button" data-close-payment-dialog>Cancel</button><button type="submit" class="button primary" data-payment-submit {% if checkout_pending %}disabled{% endif %}>Record payment</button></div>
+    <div class="actions payment-dialog-footer"><span data-payment-after aria-live="polite"></span><button type="button" class="pt-btn pt-btn--secondary" data-close-payment-dialog>Cancel</button><button type="submit" class="pt-btn pt-btn--primary" data-payment-submit {% if checkout_pending %}disabled{% endif %}>Record payment</button></div>
   </form>
 </dialog>
 {% endif %}{% endif %}
@@ -34,7 +34,7 @@
   <td>{% if entry.correction_form %}{{ entry.correction_form.external_reference }}{{ entry.correction_form.external_reference.errors }}{% else %}{{ entry.external_reference|default:"Not added" }}{% endif %}{% if entry.note %}<p>{{ entry.note }}</p>{% endif %}</td>
   <td>{{ entry.actor.get_username }}</td>
   <td>{% if entry.reversal %}Voided<p>{{ entry.reversal.note }}</p>{% else %}Staff-recorded{% endif %}</td>
-  <td>{% if can_edit_setup %}<div class="participant-actions">{% if entry.correction_form %}<button class="icon-button" type="submit" form="payment-correction-form" title="Save payment correction" aria-label="Save payment correction"><i data-lucide="check" aria-hidden="true"></i></button><a class="icon-button" data-inline-section="payment" href="{{ payment_cancel_url }}" title="Cancel edit" aria-label="Cancel payment edit"><i data-lucide="x" aria-hidden="true"></i></a>{% else %}<a class="icon-button" data-inline-section="payment" href="{{ entry.edit_url }}" aria-label="Correct payment of ${{ entry.amount|floatformat:2 }}" title="Correct payment"><i data-lucide="pencil" aria-hidden="true"></i></a>{% endif %}</div>{% endif %}</td>
+  <td>{% if can_edit_setup %}<div class="participant-actions">{% if entry.correction_form %}<button class="pt-icon-btn" type="submit" form="payment-correction-form" title="Save payment correction" aria-label="Save payment correction"><i data-lucide="check" aria-hidden="true"></i></button><a class="pt-icon-btn" data-inline-section="payment" href="{{ payment_cancel_url }}" title="Cancel edit" aria-label="Cancel payment edit"><i data-lucide="x" aria-hidden="true"></i></a>{% else %}<a class="pt-icon-btn" data-inline-section="payment" href="{{ entry.edit_url }}" aria-label="Correct payment of ${{ entry.amount|floatformat:2 }}" title="Correct payment"><i data-lucide="pencil" aria-hidden="true"></i></a>{% endif %}</div>{% endif %}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% endif %}
 {% if terminal_entries %}</details>{% endif %}

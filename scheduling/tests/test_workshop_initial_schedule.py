@@ -128,7 +128,7 @@ def test_changed_series_membership_invalidates_review(notifications):
     assert rejected.status_code == 200
     assert rejected.context["conflict_count"] == 1
     assert not rejected.context["form"]["preview_token"].value()
-    assert b'class="primary" disabled' in rejected.content
+    assert b'class="pt-btn pt-btn--primary" disabled' in rejected.content
     s.session.refresh_from_db()
     assert s.session.starts_at == original_start
     assert not BookingMessage.objects.exists()

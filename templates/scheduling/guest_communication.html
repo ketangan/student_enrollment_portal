@@ -1,10 +1,10 @@
 {% extends 'shared/settings_base.html' %}
 {% load static %}
 {% block title %}Guest communication{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261130-notification-preferences"><link rel="stylesheet" href="{% static 'scheduling/guest-communication.css' %}?v=20261130-notification-preferences">{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261210-pontora"><link rel="stylesheet" href="{% static 'scheduling/guest-communication.css' %}?v=20261210-pontora">{% endblock %}
 {% block settings_content %}
 <div class="communication-settings">
-{% if demo_delivery %}<p class="notice warning">Automatic emails only apply to new demo bookings, not copied records.</p>{% endif %}
+{% if demo_delivery %}<p class="pt-alert pt-alert--warning">Automatic emails only apply to new demo bookings, not copied records.</p>{% endif %}
 <section class="settings-section communication-section" aria-labelledby="notification-heading">
 <div class="section-heading"><h2 id="notification-heading">Booking notifications</h2></div>
 <nav class="communication-notification-tabs communication-filters" aria-label="Booking notification categories">
@@ -18,14 +18,14 @@
 <div class="communication-controls">
 {% for row in notification_rows %}<div class="communication-notification-row">
 {% if row.field %}{% include 'shared/settings/switch_row.html' with field=row.field description=row.description %}{% else %}<div class="settings-switch-row"><span><strong>{{ row.name }}</strong><span class="settings-control-description">{{ row.description }}</span></span></div>{% endif %}
-<a class="button icon-button" href="{{ row.url }}" aria-label="Edit {{ row.name }}" title="Edit {{ row.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a>
+<a class="pt-icon-btn pt-icon-btn--outlined" href="{{ row.url }}" aria-label="Edit {{ row.name }}" title="Edit {{ row.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a>
 </div>{% endfor %}
 </div>
-<div class="settings-actions communication-save"><p class="muted" role="status" data-notification-status></p><button type="submit" class="primary dash-action-btn dash-action-btn--primary">Save notifications</button></div>
+<div class="settings-actions communication-save"><p class="pt-small" role="status" data-notification-status></p><button type="submit" class="pt-btn pt-btn--primary dash-action-btn dash-action-btn--primary">Save notifications</button></div>
 </form>
 {% else %}
 <div class="communication-controls">
-{% for template in saved_templates %}<div class="communication-notification-row"><strong>{{ template.name }}</strong><a class="button icon-button" href="{% url 'scheduling:email_template_edit' school_slug=business.slug pk=template.pk %}" aria-label="Edit {{ template.name }}" title="Edit {{ template.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a></div>{% empty %}<p class="muted">No saved messages.</p>{% endfor %}
+{% for template in saved_templates %}<div class="communication-notification-row"><strong>{{ template.name }}</strong><a class="pt-icon-btn pt-icon-btn--outlined" href="{% url 'scheduling:email_template_edit' school_slug=business.slug pk=template.pk %}" aria-label="Edit {{ template.name }}" title="Edit {{ template.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a></div>{% empty %}<p class="pt-small">No saved messages.</p>{% endfor %}
 <a class="communication-back" href="{% url 'scheduling:email_template_new' school_slug=business.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Add saved message</a>
 </div>
 {% endif %}
@@ -38,15 +38,15 @@
 {% endif %}
 <div class="communication-guide-file">
 <i data-lucide="file-text" aria-hidden="true"></i>
-<div class="communication-file-name"><strong>{% if current_guide %}{{ current_guide.original_name }}{% else %}No design guide uploaded{% endif %}</strong>{% if current_guide %}<span class="muted">Updated {{ current_guide.created_at|date:"M j, Y" }}</span>{% endif %}</div>
-<div class="communication-guide-actions">{% if current_guide %}<a class="button" href="{% url 'scheduling:design_guide' school_slug=business.slug %}" target="_blank" rel="noopener">View</a>{% endif %}
-{% if uploads_enabled %}<label class="button communication-file-picker" for="{{ form.file.id_for_label }}" hidden>{% if current_guide %}Replace{% else %}Choose PDF{% endif %}</label>{% endif %}</div>
+<div class="communication-file-name"><strong>{% if current_guide %}{{ current_guide.original_name }}{% else %}No design guide uploaded{% endif %}</strong>{% if current_guide %}<span class="pt-small">Updated {{ current_guide.created_at|date:"M j, Y" }}</span>{% endif %}</div>
+<div class="communication-guide-actions">{% if current_guide %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:design_guide' school_slug=business.slug %}" target="_blank" rel="noopener">View</a>{% endif %}
+{% if uploads_enabled %}<label class="pt-btn pt-btn--secondary communication-file-picker" for="{{ form.file.id_for_label }}" hidden>{% if current_guide %}Replace{% else %}Choose PDF{% endif %}</label>{% endif %}</div>
 </div>
 {% if uploads_enabled %}<div class="settings-file-action">
 {% include 'shared/settings/field.html' with field=form.file %}
-<button type="submit" class="primary" data-guide-submit>{% if current_guide %}Replace guide{% else %}Upload guide{% endif %}</button>
-</div><p class="muted" data-guide-selection role="status"></p></form>
-{% else %}<p class="muted">Upload storage needs to be enabled by Pontora.</p>{% endif %}
+<button type="submit" class="pt-btn pt-btn--primary" data-guide-submit>{% if current_guide %}Replace guide{% else %}Upload guide{% endif %}</button>
+</div><p class="pt-small" data-guide-selection role="status"></p></form>
+{% else %}<p class="pt-small">Upload storage needs to be enabled by Pontora.</p>{% endif %}
 {% if guide_versions %}<details class="email-default"><summary>Upload history</summary>
 <div class="table-wrap" role="region" aria-label="Guide upload history" tabindex="0"><table><thead><tr><th>File</th><th>Uploaded</th><th>By</th></tr></thead><tbody>
 {% for guide in guide_versions %}<tr><td><a href="{% url 'scheduling:design_guide_version' school_slug=business.slug pk=guide.pk %}">{{ guide.original_name }}</a></td><td>{{ guide.created_at|date:"M j, Y, g:i A" }}</td><td>{{ guide.uploaded_by|default:'-' }}</td></tr>{% endfor %}

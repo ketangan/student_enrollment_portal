@@ -1,5 +1,7 @@
 /* Shared settings layout. Domain styles own only their specialized content. */
 .settings-page { --dash-muted: #586174; }
+/* Settings screens use a darker muted ink for contrast on their tinted panels; keep it for Pontora small text (step 6d). */
+.settings-page .pt-small { color: var(--dash-muted); }
 .settings-tabs { display:flex; gap:0; overflow-x:auto; border-bottom:2px solid var(--dash-border); margin-bottom:24px; }
 .settings-tabs .settings-tab { display:inline-flex; align-items:center; flex-shrink:0; min-height:44px; box-sizing:border-box; padding:10px 20px; font-family:inherit; font-size:13px; line-height:normal; font-weight:500; color:var(--dash-muted); text-decoration:none; background:none; border:0; border-radius:0; border-bottom:3px solid transparent; margin-bottom:-2px; white-space:nowrap; cursor:pointer; transition:color .12s,border-color .12s; }
 .settings-tabs .settings-tab:hover { color:var(--dash-text); background:none; }
@@ -57,7 +59,7 @@ dialog.team-dialog { width:min(600px, calc(100vw - 32px)); }
 .team-create-form { margin:0; }
 .team-location-picker { width:100%; }
 .team-location-picker summary { display:flex; align-items:center; justify-content:space-between; min-height:var(--pt-control-height); box-sizing:border-box; padding:0 var(--pt-space-3); border:1px solid var(--pt-border-control); border-radius:var(--pt-radius-md); background:var(--pt-surface); cursor:pointer; }
-.team-location-menu { position:fixed; z-index:1; width:230px; max-height:280px; overflow:auto; box-sizing:border-box; padding:var(--pt-space-3); background:var(--pt-surface); border:1px solid var(--pt-border); border-radius:var(--pt-radius-md); box-shadow:var(--pt-shadow-menu); }
+.team-location-menu { position:fixed; left:var(--menu-x); top:var(--menu-y); z-index:1; width:230px; max-height:280px; overflow:auto; box-sizing:border-box; padding:var(--pt-space-3); background:var(--pt-surface); border:1px solid var(--pt-border); border-radius:var(--pt-radius-md); box-shadow:var(--pt-shadow-menu); }
 .team-location-menu label { display:flex; align-items:center; gap:var(--pt-space-2); min-height:var(--pt-control-height); margin:0; font-size:13px; }
 .team-location-options { border-top:1px solid var(--pt-border); }
 .team-location-menu input[type=checkbox] { width:20px; height:20px; margin:0; }
@@ -91,9 +93,10 @@ dialog.team-dialog { width:min(600px, calc(100vw - 32px)); }
 .settings-page .settings-field > label { display:block; font-size:11px; font-weight:500; color:var(--dash-muted); text-transform:uppercase; letter-spacing:0; margin-bottom:6px; }
 .settings-page .settings-form :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea) { box-sizing:border-box; min-width:0; width:100%; min-height:44px; font-family:inherit; font-size:13px; color:var(--dash-text); background-color:var(--dash-card); padding:8px 12px; border:1px solid var(--dash-border); border-radius:6px; }
 .settings-page .settings-form :is(input,select,textarea):disabled { background:var(--dash-bg); color:var(--dash-muted); }
-.settings-page .settings-form :where(button,.button) { display:inline-flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box; min-height:44px; padding:8px 14px; font-family:inherit; font-size:13px; line-height:1.4; font-weight:600; color:var(--dash-text); background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; cursor:pointer; text-decoration:none; }
+/* Legacy settings buttons; Pontora buttons (pt-*) keep their own variants (step 6d). */
+.settings-page .settings-form :where(button,.button):where(:not([class^="pt-"], [class*=" pt-"])) { display:inline-flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box; min-height:44px; padding:8px 14px; font-family:inherit; font-size:13px; line-height:1.4; font-weight:600; color:var(--dash-text); background:var(--dash-card); border:1px solid var(--dash-border); border-radius:6px; cursor:pointer; text-decoration:none; }
 .settings-page .settings-form :is(.primary,.dash-action-btn--primary) { background:var(--dash-primary); color:#fff; border-color:var(--dash-primary); }
-.settings-page .settings-form :is(button,.button):disabled { opacity:.55; cursor:not-allowed; }
+.settings-page .settings-form :is(button,.button):where(:not([class^="pt-"], [class*=" pt-"])):disabled { opacity:.55; cursor:not-allowed; }
 .settings-page .settings-form :is(input,select,textarea,button,.button):focus-visible { outline:2px solid var(--dash-primary); outline-offset:2px; }
 .settings-page .settings-form :is(input[type=checkbox],input[type=radio]) { width:20px; height:20px; min-height:20px; padding:0; flex-shrink:0; }
 .settings-page .settings-form svg { width:18px; height:18px; flex-shrink:0; }

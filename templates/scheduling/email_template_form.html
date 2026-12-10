@@ -1,9 +1,9 @@
 {% extends 'shared/settings_base.html' %}{% load static %}
 {% block title %}{{ template_heading }}{% endblock %}
-{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261203-simple-branding"><link rel="stylesheet" href="{% static 'admin/email-template-editor.css' %}">{% endblock %}
+{% block settings_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=20261210-pontora"><link rel="stylesheet" href="{% static 'admin/email-template-editor.css' %}">{% endblock %}
 {% block settings_content %}
 <section class="settings-surface settings-section email-settings-section"><h2>{{ template_heading }}</h2>
-{% if automatic_template %}<p class="muted">{{ template_event }}</p>{% endif %}
+{% if automatic_template %}<p class="pt-small">{{ template_event }}</p>{% endif %}
 <div {% if profile.school.use_email_branding %}class="email-brand-layout" data-email-preview{% endif %}>
 <form method="post" class="settings-form setup-form email-template-form" data-email-form data-preview-action="preview">{% csrf_token %}{{ template_form.non_field_errors }}
 <div class="email-template-layout"><div class="email-template-fields">

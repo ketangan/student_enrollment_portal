@@ -127,7 +127,7 @@ def test_no_schedule_only_mode_or_price_copy_and_modal_cancel_is_button(intake):
     assert b'Schedule time only' not in response.content
     assert b'per participant' not in response.content and b'% tax' not in response.content
     assert b'name="starts_at"' not in response.content
-    assert b'<button type="button" data-calendar-close>Cancel</button>' in response.content
+    assert b'<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>' in response.content
     values = data(s, session="", time_only="on", purchaser_name="", purchaser_email="", quantity="",
         starts_at=(s.session.starts_at + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"), duration_minutes="120", capacity="10")
     assert s.client.post(s.path, values, **HEADER).status_code == 400

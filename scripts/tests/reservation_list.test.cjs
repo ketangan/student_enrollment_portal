@@ -7,7 +7,7 @@ const source = fs.readFileSync('static/scheduling/reservation-list.js', 'utf8');
 test('reservation toolbar uses the shared editor and refreshes only on saved callback', () => {
   const listeners = {}, opened = [];
   let hidden = 0, refreshed = 0;
-  const menu = {style: {}, offsetWidth: 340, offsetHeight: 160,
+  const menu = {style: {setProperty(name, value) {this[name] = value;}}, offsetWidth: 340, offsetHeight: 160,
     addEventListener: (event, fn) => listeners[event] = fn, hidePopover: () => hidden++};
   const nodes = {'reservation-new': {getBoundingClientRect: () => ({right: 700, bottom: 100})},
     'reservation-new-menu': menu,
@@ -16,7 +16,7 @@ test('reservation toolbar uses the shared editor and refreshes only on saved cal
   vm.runInNewContext(source, {document: {getElementById: id => nodes[id]}, innerWidth: 768, innerHeight: 1024,
     window: {addEventListener() {}, location: {reload: () => refreshed++}, BookingCalendarEditor: {open: options => opened.push(options)}}});
   listeners.toggle({newState: 'open'});
-  assert.equal(menu.style.left, '360px');
+  assert.equal(menu.style['--menu-x'], '360px');
   for (const kind of ['reservation', 'party']) listeners.click({target: {closest: () => ({dataset: {calendarNew: kind}})}});
   assert.equal(opened[0].title, 'Add Reservation');
   assert.equal(opened[1].title, 'Add Party');

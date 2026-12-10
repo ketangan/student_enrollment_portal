@@ -11,7 +11,7 @@ function page(hiddenToggle=false) {
   const fields={}, note={}, saved={}, text={}, status={}, subject={}, count={};
   const template={value:'default'}, message={value:'Typed note'}, recipient={value:'2',
     replaceChildren(...options){this.options=options;this.value=options[0]?.value || '';}};
-  const preview={hidden:true}, frame={srcdoc:'original',style:{}};
+  const preview={hidden:true}, frame={srcdoc:'original',style:{},dataset:{}};
   const hidden={value:'1'};
   const form={action:'/change/',querySelector:()=>hidden,addEventListener:(n,fn)=>{handlers[n]=fn;}};
   const module={dataset:{},isConnected:true,closest:()=>form,querySelector:s=>({
@@ -68,7 +68,7 @@ test('stale responses cannot replace newer content, and typing never resizes the
 test('errors hide stale previews instead of presenting them as current',async()=>{
   const p=page(); const done=p.timers.pop()();
   await settle(p,0,{error:'Choose an available template'},false); await done;
-  assert.equal(p.status.textContent,'Choose an available template'); assert.equal(p.frame.style.opacity,'0');
+  assert.equal(p.status.textContent,'Choose an available template'); assert.equal(p.frame.dataset.updating,'');
 });
 test('off, absent recipient, detached modules and internal notes are safe',async()=>{
   const p=page(); const count=p.timers.length;
@@ -90,6 +90,6 @@ test('recurring scope refreshes eligible recipients without resetting an eligibl
   assert.equal(p.timers.length,timers);
   update({detail:[{id:1,name:'Alex'}]});
   assert.equal(p.recipient.value,'1'); assert.equal(p.count.textContent,'1 recipient');
-  assert.equal(p.frame.style.opacity,'0');
+  assert.equal(p.frame.dataset.updating,'');
   update({detail:[]}); assert.equal(p.recipient.value,''); assert.equal(p.count.textContent,'0 recipients');
 });

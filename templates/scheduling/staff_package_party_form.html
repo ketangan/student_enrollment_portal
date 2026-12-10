@@ -3,25 +3,25 @@
 {% block content %}
 <section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 {% if not calendar_editor %}
-<a class="back-link" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:reservations' school_slug=business.slug %}{% endif %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {% if calendar_return %}Calendar{% else %}Reservations{% endif %}</a>
+<a class="pt-back" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:reservations' school_slug=business.slug %}{% endif %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {% if calendar_return %}Calendar{% else %}Reservations{% endif %}</a>
 {% endif %}
 <h2>Add Party</h2>
-{% if calendar_editor and form.selected_offering %}<p class="muted">{{ form.selected_offering.location.name }}</p>
+{% if calendar_editor and form.selected_offering %}<p class="pt-small">{{ form.selected_offering.location.name }}</p>
 {% else %}
 <form method="get" class="setup-form package-booking-location">
   {% if calendar_return %}<input type="hidden" name="calendar" value="{{ calendar_return }}">{% endif %}
   {% include 'scheduling/party_form_field.html' with field=form.offering %}
-  <button type="submit">Choose location</button>
+  <button class="pt-btn pt-btn--secondary" type="submit">Choose location</button>
 </form>
 {% endif %}
-{% if form.calendar_time_notice %}<p class="notice warning" role="status">{{ form.calendar_time_notice }}</p>{% endif %}
+{% if form.calendar_time_notice %}<p class="pt-alert pt-alert--warning" role="status">{{ form.calendar_time_notice }}</p>{% endif %}
 {% if form.selected_offering %}
 <form method="post" class="setup-form booking-editor staff-party-form party-request-layout compact-party-editor" id="party-request-form" data-packages-only="true" data-staff="true" novalidate>
   {% csrf_token %}{{ form.request_token }}
   <input type="hidden" name="offering" value="{{ form.selected_offering.pk }}">
   <div class="party-request-fields">
-    {% if calendar_editor %}<p id="party-capacity-notice" class="notice warning" role="status" hidden></p>{% endif %}
-    {% if form.errors %}<div class="notice error" role="alert">Please correct the fields below.{{ form.non_field_errors }}{{ form.offering.errors }}</div>{% endif %}
+    {% if calendar_editor %}<p id="party-capacity-notice" class="pt-alert pt-alert--warning" role="status" hidden></p>{% endif %}
+    {% if form.errors %}<div class="pt-alert pt-alert--danger" role="alert">Please correct the fields below.{{ form.non_field_errors }}{{ form.offering.errors }}</div>{% endif %}
     <section class="reservation-section"><h3>Session</h3>
       <div class="party-field-pair">
       <div data-party-field="package">{% include 'scheduling/party_form_field.html' with field=form.package %}</div>
@@ -40,12 +40,12 @@
       <div class="party-field-pair">{% include 'scheduling/party_form_field.html' with field=form.organizer_name %}{% include 'scheduling/party_form_field.html' with field=form.organizer_phone %}</div>
       {% include 'scheduling/party_form_field.html' with field=form.organizer_email %}
     </section>
-    <p class="muted" id="party-next-step" hidden></p>
-    <div class="actions form-actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:reservations' school_slug=business.slug %}{% endif %}">Cancel</a>{% endif %}<button type="submit" class="primary" id="party-submit">Save</button></div>
+    <p class="pt-small" id="party-next-step" hidden></p>
+    <div class="actions form-actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:reservations' school_slug=business.slug %}{% endif %}">Cancel</a>{% endif %}<button type="submit" class="pt-btn pt-btn--primary" id="party-submit">Save</button></div>
   </div>
 </form>
 {% else %}
-{% if form.errors %}<div class="notice error" role="alert">{{ form.non_field_errors }}{{ form.offering.errors }}</div>{% endif %}
+{% if form.errors %}<div class="pt-alert pt-alert--danger" role="alert">{{ form.non_field_errors }}{{ form.offering.errors }}</div>{% endif %}
 {% if not form.offering.field.queryset.exists %}<p>No published booking packages are available at your locations.</p>{% endif %}
 {% endif %}
 {% if calendar_editor %}{{ form.package_details|json_script:'party-package-details' }}{{ form.slot_packages|json_script:'party-slot-packages' }}{{ form.slot_capacity|json_script:'party-slot-capacity' }}{% endif %}

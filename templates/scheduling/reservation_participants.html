@@ -1,5 +1,5 @@
 {% load booking_navigation %}<section class="reservation-section" aria-labelledby="participants-title">
-  <div class="section-heading"><h2 id="participants-title">Participants &amp; selections</h2><span class="muted">{% firstof participant_count item.quantity as count %}{{ count }} participant{{ count|pluralize }}</span></div>
+  <div class="section-heading"><h2 id="participants-title">Participants &amp; selections</h2><span class="pt-small">{% firstof participant_count item.quantity as count %}{{ count }} participant{{ count|pluralize }}</span></div>
   {% include 'scheduling/workshop_selections.html' %}
   {% if participant_table.rows %}
   <div class="table-wrap participant-table" role="region" aria-label="Participant selections" tabindex="0">
@@ -8,17 +8,17 @@
     <tr{% if person.pending_id %} id="participant-{{ person.pending_id }}"{% endif %}>
       <th scope="row"><div class="dash-student-cell">{% include 'scheduling/reservation_prepared_checkbox.html' with person=person.preparation %}{% if person.name_field %}<label class="sr-only" for="{{ person.name_field.id_for_label }}">Participant name</label>{{ person.name_field }}{{ person.name_field.errors }}{% else %}<strong>{{ person.name }}</strong>{% endif %}</div></th>
       {% if person.cells %}{% for cell in person.cells %}<td>{% if cell.field %}<label class="sr-only" for="{{ cell.field.id_for_label }}">{{ cell.field.label }} for {{ person.name }}</label>{{ cell.field }}{{ cell.field.errors }}{% else %}{{ cell.value|default:"Not selected" }}{% endif %}</td>{% endfor %}
-      {% else %}{% for value in person.values %}<td>{% if value %}{{ value }}{% else %}<span class="muted">Not selected</span>{% endif %}</td>{% endfor %}{% endif %}
+      {% else %}{% for value in person.values %}<td>{% if value %}{{ value }}{% else %}<span class="pt-small">Not selected</span>{% endif %}</td>{% endfor %}{% endif %}
       {% if selection_forms %}<td><div class="participant-actions">
         {% if person.editing %}
-        <button type="submit" form="{{ person.form_id }}" class="icon-button" aria-label="Save selections for {{ person.name }}" title="Save selections"><i data-lucide="check" aria-hidden="true"></i></button>
-        <a class="icon-button" href="{{ selection_return_url }}" aria-label="Cancel editing {{ person.name }}" title="Cancel"><i data-lucide="x" aria-hidden="true"></i></a>
-        {% elif person.edit_url %}<a class="icon-button" href="{{ person.edit_url }}" aria-label="Edit selections for {{ person.name }}" title="Edit selections for {{ person.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a>{% endif %}
+        <button type="submit" form="{{ person.form_id }}" class="pt-icon-btn" aria-label="Save selections for {{ person.name }}" title="Save selections"><i data-lucide="check" aria-hidden="true"></i></button>
+        <a class="pt-icon-btn" href="{{ selection_return_url }}" aria-label="Cancel editing {{ person.name }}" title="Cancel"><i data-lucide="x" aria-hidden="true"></i></a>
+        {% elif person.edit_url %}<a class="pt-icon-btn" href="{{ person.edit_url }}" aria-label="Edit selections for {{ person.name }}" title="Edit selections for {{ person.name }}"><i data-lucide="pencil" aria-hidden="true"></i></a>{% endif %}
       </div></td>{% endif %}
     </tr>
-    {% if person.error %}<tr><td colspan="{{ participant_table.columns|length|add:2 }}"><p class="notice error" role="alert">{{ person.error }}</p></td></tr>{% endif %}
+    {% if person.error %}<tr><td colspan="{{ participant_table.columns|length|add:2 }}"><p class="pt-alert pt-alert--danger" role="alert">{{ person.error }}</p></td></tr>{% endif %}
     {% endfor %}
     </tbody></table>
   </div>
-  {% else %}<p class="muted">Individual participant names and selections were not collected for this reservation.</p>{% endif %}
+  {% else %}<p class="pt-small">Individual participant names and selections were not collected for this reservation.</p>{% endif %}
 </section>

@@ -88,7 +88,7 @@ def test_all_conflicts_listed_and_forged_save_cannot_partially_write(notificatio
     assert not result.json()['review_token']
     response = s.client.post(endpoint(s), data, **HEADER)
     assert response.context['conflict_count'] == 2
-    assert b'class="primary" disabled' in response.content
+    assert b'class="pt-btn pt-btn--primary" disabled' in response.content
     first.refresh_from_db()
     other.refresh_from_db()
     assert first.capacity == other.capacity == 100

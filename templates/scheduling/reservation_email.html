@@ -11,7 +11,7 @@
       <div class="form-field">{{ email_form.document.label_tag }}{{ email_form.document }}{{ email_form.document.errors }}</div>
       <div class="email-included-link" data-email-link-note hidden role="status"><i data-lucide="link" aria-hidden="true"></i><span data-email-link-hint></span></div>
     </div>
-    <footer class="email-drawer-footer email-actions"><button type="button" data-email-close>Cancel</button><button type="submit" name="action" value="send_email" class="primary"><i data-lucide="send" aria-hidden="true"></i>Send email</button></footer>
+    <footer class="email-drawer-footer email-actions"><button class="pt-btn pt-btn--secondary" type="button" data-email-close>Cancel</button><button type="submit" name="action" value="send_email" class="pt-btn pt-btn--primary"><i data-lucide="send" aria-hidden="true"></i>Send email</button></footer>
   </form>
 </dialog>
 {{ email_options|json_script:'email-options' }}

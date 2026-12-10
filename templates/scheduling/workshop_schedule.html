@@ -1,9 +1,9 @@
 {% extends 'scheduling/base.html' %}
 {% block title %}{% if session_editor %}New session{% elif schedule_action == 'create' %}Add recurring sessions{% elif schedule_action == 'cancel' %}Cancel sessions{% else %}Edit session times{% endif %}{% endblock %}
-{% block page_heading %}{% if not calendar_editor %}<a class="back-link" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=offering.pk %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {{ offering.name }}</a><h1>{% if session_editor %}New session{% elif schedule_action == 'create' %}Add recurring sessions{% elif schedule_action == 'cancel' %}Cancel sessions{% else %}Edit session times{% endif %}</h1>{% endif %}{% endblock %}
+{% block page_heading %}{% if not calendar_editor %}<a class="pt-back" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=offering.pk %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {{ offering.name }}</a><h1>{% if session_editor %}New session{% elif schedule_action == 'create' %}Add recurring sessions{% elif schedule_action == 'cancel' %}Cancel sessions{% else %}Edit session times{% endif %}</h1>{% endif %}{% endblock %}
 {% block content %}<section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 {% if calendar_editor %}<h2>{% if session_editor %}New session{% elif schedule_action == 'create' %}Add recurring sessions{% elif schedule_action == 'cancel' %}Cancel sessions{% else %}Edit session times{% endif %}</h2>{% endif %}
-{% if not session_editor %}<p class="muted">{{ offering.name }} &middot; {{ offering.location.name }}</p>{% endif %}
+{% if not session_editor %}<p class="pt-small">{{ offering.name }} &middot; {{ offering.location.name }}</p>{% endif %}
 {% if schedule_action != 'create' and session and not rows %}{% include 'scheduling/session_schedule_links.html' %}{% endif %}
 <form method="post" class="setup-form booking-editor"{% if session_editor %} data-new-session{% endif %}>{% csrf_token %}
 {{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
@@ -18,12 +18,12 @@
 <h3>{{ rows|length }} session{{ rows|length|pluralize }}{% if schedule_action != 'create' %} &middot; {{ booking_count }} booking{{ booking_count|pluralize }} affected{% endif %}</h3>
 {% for row in rows %}<section class="schedule-impact-row">
 <h4>{% if schedule_action == 'create' %}{{ row.after.starts_at|date:'D, M j, Y, g:i A T' }}{% elif schedule_action == 'cancel' %}{{ row.before.starts_at|date:'D, M j, Y, g:i A T' }}{% else %}{{ row.before.starts_at|date:'D, M j, Y, g:i A' }} &rarr; {{ row.after.starts_at|date:'g:i A T' }}{% endif %}</h4>
-{% if schedule_action != 'create' %}<p class="muted">{{ row.count }} booking{{ row.count|pluralize }}</p>{% endif %}
+{% if schedule_action != 'create' %}<p class="pt-small">{{ row.count }} booking{{ row.count|pluralize }}</p>{% endif %}
 {% if row.rows %}<div class="session-impact-table"><table><thead><tr><th>Customer</th><th>Phone</th><th>Participants</th>{% if row.show_payments %}<th>Payment received</th>{% endif %}</tr></thead><tbody>{% for customer in row.rows %}<tr><td>{{ customer.name }}</td><td data-label="Phone">{{ customer.phone|default:'—' }}</td><td data-label="Participants">{{ customer.quantity }}</td>{% if row.show_payments %}<td data-label="Payment received">{{ customer.currency }} {{ customer.paid|floatformat:2 }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>{% endif %}
-{% if row.email_unavailable %}<p class="muted">Email updates unavailable for {{ row.email_unavailable }} booking{{ row.email_unavailable|pluralize }}.</p>{% endif %}
+{% if row.email_unavailable %}<p class="pt-small">Email updates unavailable for {{ row.email_unavailable }} booking{{ row.email_unavailable|pluralize }}.</p>{% endif %}
 </section>{% endfor %}
 </div>{% endif %}
 {% if notification %}{% include 'scheduling/staff_notification.html' %}{% endif %}
-<div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=offering.pk %}">Cancel</a>{% endif %}
+<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=offering.pk %}">Cancel</a>{% endif %}
 <button type="submit" class="{% if schedule_action == 'cancel' and rows %}booking-danger booking-danger-solid{% else %}primary{% endif %}">{% if session_editor %}Create session{% elif rows %}{% if schedule_action == 'cancel' %}Confirm cancellation{% else %}Confirm schedule{% endif %}{% else %}Review sessions{% endif %}</button></div>
 </form></section>{% endblock %}

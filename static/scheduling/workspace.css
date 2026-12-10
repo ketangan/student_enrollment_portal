@@ -103,7 +103,8 @@ tbody th { font-weight: 500; }
 .choice-setup { border-top: 1px solid #dce2de; padding: 20px 0; }
 .option-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .option-list li { display: flex; gap: 10px; align-items: center; }
-.color-swatch { display: inline-block; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #a8b4ac; flex-shrink: 0; }
+.color-swatch { display: inline-block; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--pt-ink-disabled); flex-shrink: 0; background: var(--swatch, var(--pt-border)); }
+.booking-password-form { max-width: 440px; }
 .request-layout { display: grid; grid-template-columns: minmax(0, 640px) minmax(0,1fr); gap: 44px; }
 .request-contact { border-bottom: 1px solid #dce2de; padding: 16px 0; }
 .participant { border: 0; border-bottom: 1px solid #dce2de; padding: 28px 0; margin: 24px 0; min-width: 0; }

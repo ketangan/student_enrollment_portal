@@ -1,7 +1,7 @@
 {% extends 'scheduling/base.html' %}
 {% block content %}<section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 <h2>{% if form.new %}New session{% else %}Add Reservation{% endif %}</h2>
-{% if calendar_editor and not form.new %}<div class="form-field"><label for="session-workshop">{{ offering_label }}</label><select id="session-workshop" disabled><option selected>{{ offering.name }} &middot; {{ offering.location.name }}</option></select></div>{% else %}<p class="muted">{{ offering.name }} &middot; {{ offering.location.name }}</p>{% endif %}
+{% if calendar_editor and not form.new %}<div class="form-field"><label for="session-workshop">{{ offering_label }}</label><select id="session-workshop" disabled><option selected>{{ offering.name }} &middot; {{ offering.location.name }}</option></select></div>{% else %}<p class="pt-small">{{ offering.name }} &middot; {{ offering.location.name }}</p>{% endif %}
 {% if not form.can_book and not form.new %}<p role="status">Customer bookings are not enabled for this workshop.</p>
 {% else %}
 <form method="post" class="setup-form booking-editor" data-workshop-booking{% if not form.new %} data-reservation-fields{% endif %}{% if form.scheduling_only %} data-scheduling-only="true"{% endif %}>{% csrf_token %}
@@ -12,8 +12,8 @@
 {% elif form.fixed_session %}<p>{{ form.fixed_session.starts_at|date:'D, M j, Y' }} at {{ form.fixed_session.starts_at|time:'g:i A' }}</p>{{ form.session }}{{ form.session.errors }}
 {% else %}<div class="form-field" data-session-select>{{ form.session.label_tag }}{{ form.session }}{{ form.session.errors }}</div>
 {% include 'scheduling/reservation_picker.html' %}{% endif %}
-{% if form.remaining == 0 %}<p class="notice warning" role="status">This session is full. Choose another time or change the session capacity before adding a booking.</p>
-{% elif form.fixed_session %}<p class="muted">{{ form.remaining }} place{{ form.remaining|pluralize }} available.</p>{% endif %}
+{% if form.remaining == 0 %}<p class="pt-alert pt-alert--warning" role="status">This session is full. Choose another time or change the session capacity before adding a booking.</p>
+{% elif form.fixed_session %}<p class="pt-small">{{ form.remaining }} place{{ form.remaining|pluralize }} available.</p>{% endif %}
 {% if form.can_book and form.remaining != 0 %}<h3>Customer{% if form.new %} (optional){% endif %}</h3>
 <div class="booking-fields reservation-customer-fields">
 {% for field in form %}{% if field.name == 'purchaser_name' or field.name == 'purchaser_email' or field.name == 'purchaser_phone' %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
@@ -21,5 +21,5 @@
 </div>
 {% endif %}
 {% if not form.new and not form.scheduling_only %}{% include 'scheduling/reservation_price_summary.html' %}{% endif %}
-<div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{% url 'scheduling:workspace' school_slug=business.slug %}">Cancel</a>{% endif %}{% if form.remaining == 0 %}<a class="button primary" data-calendar-load href="{% url 'scheduling:staff_workshop_create' school_slug=business.slug offering_pk=offering.pk %}">Choose another time</a>{% else %}<button class="primary" type="submit">Save</button>{% endif %}</div>
+<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:workspace' school_slug=business.slug %}">Cancel</a>{% endif %}{% if form.remaining == 0 %}<a class="pt-btn pt-btn--primary" data-calendar-load href="{% url 'scheduling:staff_workshop_create' school_slug=business.slug offering_pk=offering.pk %}">Choose another time</a>{% else %}<button class="pt-btn pt-btn--primary" type="submit">Save</button>{% endif %}</div>
 </form>{% endif %}</section>{% endblock %}

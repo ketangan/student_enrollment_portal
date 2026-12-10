@@ -4,8 +4,8 @@
   if (!button || !menu) return;
   function position() {
     const rect = button.getBoundingClientRect();
-    menu.style.left = `${Math.max(12, Math.min(rect.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 12))}px`;
-    menu.style.top = `${Math.min(rect.bottom + 8, innerHeight - menu.offsetHeight - 12)}px`;
+    menu.style.setProperty('--menu-x', `${Math.max(12, Math.min(rect.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 12))}px`);
+    menu.style.setProperty('--menu-y', `${Math.min(rect.bottom + 8, innerHeight - menu.offsetHeight - 12)}px`);
   }
   menu.addEventListener('toggle', event => { if (event.newState === 'open') position(); });
   window.addEventListener('resize', position);

@@ -1,18 +1,18 @@
 .cancellation-notice { grid-column: 1 / -1; min-width: 0; }
-.cancellation-summary { padding: 12px 16px; background: #f3f4f6; border-radius: 8px; }
+.cancellation-summary { padding: 12px 16px; background: var(--pt-subtle); border-radius: 8px; }
 .cancellation-summary .session-customer-list { margin-bottom: 0; }
 .cancellation-summary .session-customer-list li:last-child { border-bottom: 0; }
 .cancellation-summary .session-customer-list li > div { min-width: 0; overflow-wrap: anywhere; }
-.staff-notification { border: 1px solid #dfe3e8; border-radius: 8px; padding: 16px; margin: 16px 0; min-width: 0; }
+.staff-notification { border: 1px solid var(--pt-border); border-radius: 8px; padding: 16px; margin: 16px 0; min-width: 0; }
 .staff-notification [hidden] { display: none !important; }
 .staff-notification-toggle { display: flex !important; align-items: center; justify-content: space-between; gap: 16px; min-height:44px; margin: 0 !important; }
-.staff-notification-toggle small { display: block; color: #6b7280; font-weight: 400; margin-top: 4px; }
-.booking-admin .staff-notification-toggle input[type=checkbox] { appearance: none; width: 48px; height: 28px; margin: 8px 0; flex: 0 0 48px; border: 0; border-radius: 20px; background: #9ca3af; cursor: pointer; position: relative; }
+.staff-notification-toggle small { display: block; color: var(--pt-ink-muted); font-weight: 400; margin-top: 4px; }
+.booking-admin .staff-notification-toggle input[type=checkbox] { appearance: none; width: 48px; height: 28px; margin: 8px 0; flex: 0 0 48px; border: 0; border-radius: 20px; background: var(--pt-ink-disabled); cursor: pointer; position: relative; }
 .staff-notification-toggle input::after { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: white; top: 3px; left: 3px; }
-.booking-admin .staff-notification-toggle input[type=checkbox]:checked { background: #2563eb; }
+.booking-admin .staff-notification-toggle input[type=checkbox]:checked { background: var(--pt-accent); }
 .staff-notification-toggle input:checked::after { left: 23px; }
-.staff-notification-toggle input:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; }
-[data-notification-fields] { margin-top: 16px; border-top: 1px solid #dfe3e8; padding-top: 16px; }
+.staff-notification-toggle input:focus-visible { outline: 2px solid var(--pt-accent); outline-offset: 4px; }
+[data-notification-fields] { margin-top: 16px; border-top: 1px solid var(--pt-border); padding-top: 16px; }
 .notification-template-heading, .notification-preview-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 .notification-template-heading { margin-bottom: 8px; }
 .notification-template-heading label { margin:0 !important; }
@@ -20,20 +20,22 @@
 .booking-admin .staff-notification select[name=notification_template] { width:100%; max-width:100%; }
 .notification-template-heading a { min-height:44px; display:inline-flex; align-items:center; }
 .booking-admin .booking-editor .staff-notification .form-field, #calendar-editor-body .staff-notification .form-field { margin:16px 0; }
-.notification-saved-message { background:#f3f4f6; border-radius:6px; padding:12px; white-space:pre-wrap; line-height:1.5; overflow-wrap:anywhere; }
-.booking-admin .booking-editor .staff-notification .notification-recipient, #calendar-editor-body .staff-notification .notification-recipient { display:flex; flex-direction:row; flex:0 0 auto; align-items:center; gap:8px; margin:0; font-weight:400; color:#6b7280; white-space:nowrap; }
+.notification-saved-message { background:var(--pt-subtle); border-radius:6px; padding:12px; white-space:pre-wrap; line-height:1.5; overflow-wrap:anywhere; }
+.booking-admin .booking-editor .staff-notification .notification-recipient, #calendar-editor-body .staff-notification .notification-recipient { display:flex; flex-direction:row; flex:0 0 auto; align-items:center; gap:8px; margin:0; font-weight:400; color:var(--pt-ink-muted); white-space:nowrap; }
 .booking-admin .staff-notification .notification-recipient select, #calendar-editor-body .staff-notification .notification-recipient select { width:160px; flex:0 0 auto; max-width:45vw; min-height:44px; padding:8px 28px 8px 10px; }
-.booking-admin .notification-preview-toggle { min-height:44px; padding:8px 0; color:#2563eb; background:none; border:0; box-shadow:none; }
+.booking-admin .notification-preview-toggle { min-height:44px; padding:8px 0; color:var(--pt-accent); background:none; border:0; box-shadow:none; }
 .notification-status { min-height:20px; margin:4px 0; }
 .notification-status:empty { margin:0; min-height:0; }
 .staff-notification textarea { width:100%; min-height:96px; box-sizing:border-box; }
 .staff-notification .email-preview-panel .section-heading, .staff-notification [data-preview-status] { display:none; }
 .staff-notification .email-preview-panel { margin-top:12px; min-width:0; }
-.staff-notification iframe { width:100%; height:380px; border:1px solid #dfe3e8; background:white; }
+.staff-notification iframe { width:100%; height:380px; border:1px solid var(--pt-border); background:white; }
 .staff-notification[data-notification-mode=custom] iframe { height:260px; }
+/* Hidden while a new preview loads: visibility toggles can leave sandboxed table emails unpainted in Chromium. */
+.staff-notification iframe[data-updating] { opacity:0; }
 .staff-notification .email-preview-subject { overflow-wrap:anywhere; }
-.booking-admin .staff-notification label { text-transform:none; letter-spacing:0; font-size:14px; color:#111827; }
+.booking-admin .staff-notification label { text-transform:none; letter-spacing:0; font-size:14px; color:var(--pt-ink); }
 .cancellation-notice textarea { width: 100%; min-height: 96px; box-sizing: border-box; }
 .cancellation-notice select { max-width: 100%; min-height: 44px; }
-.cancellation-notice .form-field label { text-transform: none; font-size: 14px; color: #111827; }
+.cancellation-notice .form-field label { text-transform: none; font-size: 14px; color: var(--pt-ink); }
 @media(max-width: 600px) { .staff-notification { padding: 12px; } }

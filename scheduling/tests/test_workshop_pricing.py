@@ -84,7 +84,7 @@ def test_setup_renders_price_in_payment_section(client, booking_member, catalog)
     page = client.get(setup_url("workshop_edit", booking_member.profile, pk=catalog[2].pk))
     html = page.content.decode()
     assert html.index("Booking payments") < html.index('id="id_price_per_participant"') < html.index('id="id_payment_at_booking"')
-    assert f'<a class="button" href="{setup_url("workshop_detail", booking_member.profile, pk=catalog[2].pk)}">Cancel</a>' in html
+    assert f'<a class="pt-btn pt-btn--secondary" href="{setup_url("workshop_detail", booking_member.profile, pk=catalog[2].pk)}">Cancel</a>' in html
     detail = client.get(setup_url("workshop_detail", booking_member.profile, pk=catalog[2].pk))
     assert b"Not set" in detail.content
     Offering.objects.filter(pk=catalog[2].pk).update(price_per_participant=0)

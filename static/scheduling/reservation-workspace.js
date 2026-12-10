@@ -49,7 +49,7 @@
       const page = new DOMParser().parseFromString(await response.text(), 'text/html');
       const replacement = page.querySelector(selector);
       if (!replacement) throw new Error();
-      const preparationError = page.querySelector('.notice.error');
+      const preparationError = page.querySelector('.pt-alert--danger');
       if (preparation && preparationError) replacement.prepend(preparationError);
       section.replaceWith(replacement);
       // Preparation quantities and readiness may have changed with these selections.

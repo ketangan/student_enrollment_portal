@@ -34,7 +34,7 @@ def test_back_controls_have_arrows():
 def test_back_arrows_are_not_conditional_on_school_layout(name, simplified):
     source = (Path(settings.BASE_DIR) / f'templates/scheduling/{name}.html').read_text()
     links = [match[0] for match in CONTROLS.finditer(source)
-             if 'class="back-link"' in match[0]]
+             if re.search(r'class="(back-link|pt-back)"', match[0])]
     assert links
     for link in links:
         rendered = Template(link).render(Context({

@@ -1,13 +1,13 @@
 {% extends 'scheduling/base.html' %}
 {% block title %}{% if canceling %}Cancel{% else %}Edit{% endif %} session{% endblock %}
 {% block page_heading %}{% if not calendar_editor %}
-<a class="back-link" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>{{ session.offering.name }}</a>
+<a class="pt-back" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>{{ session.offering.name }}</a>
 <h1>{% if canceling %}Cancel{% else %}Edit{% endif %} session</h1>
 {% endif %}{% endblock %}
 {% block content %}
 <section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 {% if calendar_editor %}<h2>{% if canceling %}Cancel{% else %}Edit{% endif %} session</h2>{% endif %}
-<p class="muted">{{ session.offering.name }} &middot; {{ session.offering.location.name }}</p>
+<p class="pt-small">{{ session.offering.name }} &middot; {{ session.offering.location.name }}</p>
 {% if not preview %}{% include 'scheduling/session_schedule_links.html' %}{% endif %}
 {% if canceling %}<p>{{ session.starts_at|date:'D, M j, Y, g:i A T' }}</p>{% endif %}
 <form method="post" class="setup-form booking-editor"{% if canceling %} action="{% url 'scheduling:session_cancel' school_slug=business.slug pk=session.pk %}"{% else %} data-session-preflight{% endif %}>{% csrf_token %}
@@ -24,14 +24,14 @@
 {% if not canceling %}
 {% include 'scheduling/staff_notification.html' %}
 {% if not preview and customers %}<section class="session-customers" aria-label="Customers">
-<h3>Customers <span class="muted">({{ customers|length }})</span></h3>
+<h3>Customers <span class="pt-small">({{ customers|length }})</span></h3>
 <ul class="session-customer-list">{% for customer in customers %}<li>
 <div class="session-customer-contact"><strong>{{ customer.name }}</strong><span>{{ customer.email|default:'No email provided' }}</span></div>
 <span class="session-customer-seats">{{ customer.quantity }} seat{{ customer.quantity|pluralize }}</span>
 </li>{% endfor %}</ul></section>{% endif %}
 {% endif %}
-<div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>{% if canceling %}Keep session{% else %}Cancel{% endif %}</button>{% else %}<a class="button" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}">{% if canceling %}Keep session{% else %}Cancel{% endif %}</a>{% endif %}
-{% if canceling %}<button type="submit" class="booking-danger booking-danger-solid">Cancel session</button>{% else %}<button type="submit" class="primary">{% if preview %}Confirm changes{% else %}Save session{% endif %}</button>{% endif %}</div>
+<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>{% if canceling %}Keep session{% else %}Cancel{% endif %}</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}">{% if canceling %}Keep session{% else %}Cancel{% endif %}</a>{% endif %}
+{% if canceling %}<button type="submit" class="booking-danger booking-danger-solid">Cancel session</button>{% else %}<button type="submit" class="pt-btn pt-btn--primary">{% if preview %}Confirm changes{% else %}Save session{% endif %}</button>{% endif %}</div>
 </form>
 </section>
 {% endblock %}

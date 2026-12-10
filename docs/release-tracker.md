@@ -121,6 +121,54 @@
         - Bookings: only the calendar ×4 changed (header layout, chip tokens). The new states were compared with a capture of the pre-change code: token-level shifts only.
         - School (SBMC, language, maple schedules): 0–3 px, from the segment link's computed colour.
         - Shell and admin: unchanged.
+- **Reservations, party details, Studio Prep, setup and settings (step 6d, slices 2–4, one batch at the owner's request):**
+    - Markup in about 80 Plushie-reachable staff templates moves to Pontora. A scripted conversion, with each exception reviewed by hand:
+        - `.button`/`.primary` and class-less text buttons become `pt-btn` primary/secondary; icon-only controls become `pt-icon-btn`.
+        - `.notice.error`/`.warning` become `pt-alert--danger`/`--warning`. Plain `.notice` renders green today, so it becomes `pt-alert--success`.
+        - `.muted` becomes `pt-small` (same 13px muted text); `.back-link` becomes `pt-back`.
+    - Left out on purpose:
+        - Lessons, visits, appointments, camps, credits and family screens (6c / other schools).
+        - Customer pages: `party_inquiry`, `party_experience*`, `participant_fields`, `booking_policies`.
+        - `.section-heading`: feature CSS styles its headings, so swapping it changes layout.
+        - Dialog-close chrome and the rich-text toolbar.
+    - Studio Prep:
+        - The heading uses `pt-page-header`. Party and Today tags use `pt-badge`: the Party tag changes from purple to the calendar's amber party colour.
+        - The swatch is a custom property.
+        - The Hide prepared switch keeps its size (a `pt-switch` swap would change 36×22 to 40×24).
+    - CSS tokens: these stylesheets are now literal-free:
+        - studio-preparation, preparation-print, booking-document
+        - email-settings (shared with enrollment email screens)
+        - date-picker, staff-notification, materials, location-editors, integrations/accounts
+      `session-editor.css` keeps 3 SBMC format category colours (6c).
+      `integrations/preview.css` and `options.css` keep the customer-site mock colours.
+    - JS:
+        - The reservation, team-location menus and notification preview no longer use inline styles.
+        - `reservation-workspace.js` looks for `.pt-alert--danger`.
+        - `date-picker.js` (flatpickr writes its own inline position) and `email-preview-size.js` (deliberate `all:initial` measuring box) keep their inline styles.
+    - `admin-theme.css` gains a Lucide icon-size rule for Pontora controls on booking pages. It moves when 6e retires the file.
+    - Inventory adds `bk-reservation-actions` and `bk-reservation-record-payment`.
+    - The design audit moves from 787 to 539 colour literals and from 19 to 12 JS inline styles.
+    - Fixes from browser tests:
+        - Settings screens darken muted text (`--dash-muted: #586174`) for contrast. `pt-small` keeps that ink there; it failed contrast on the Square account warning.
+        - The room inline form squeezed its name field, because the Pontora Save/Cancel buttons are wider. The capacity field slid 15 px off its heading. The actions column is now 206 px and the form's tracks are fixed, so the field lines up exactly at 768, 1024 and 1280 px.
+        - The room form's error alert spans the full row again (the `.notice` selector now also matches `.pt-alert`).
+        - The location-editing halo stays blue (`--pt-accent-soft`); the token pass had made it grey.
+        - The Delete button in saved-message confirmations is now `--pt-danger` (`#b91c1c`, was `#b42318`). The browser test now expects the new value.
+    - Fixes from the capture review:
+        - `settings.css` styled every settings-form button with a legacy rule of specificity (0,2,0), so Pontora primary buttons there rendered white: Save template on the bookings and enrollment email-template screens. The legacy rule now skips `pt-*` buttons, using the same guard as `admin-theme.css`.
+        - `booking_document.html` (statements and receipts) and the Studio Prep print sheet are standalone pages. They loaded no Pontora tokens or components, so their newly tokenized colours resolved to nothing. Both now load `pontora_tokens` and `pontora_components`. Checked: no other page loads a changed stylesheet without tokens.
+        - `party_materials.html` and `guest_list.html` are shared with customer party pages, so they are back to their legacy markup (customer pages stay out of this step).
+    - Captures (step6d-s24 against step6d-cal):
+        - Bookings: 108 changed and 8 pending (the two new states, which have no earlier capture). All are the intended Pontora changes:
+            - buttons are now 44 px, so the materials and stock rows are taller;
+            - back links, page headers and alerts are Pontora;
+            - catalog-settings rows drop from 57 to 48 px; the edit buttons are still 44 px.
+          The calendar's day headers are one step darker: `date-picker.css` styles `.booking-calendar button`, and its `#4b5563` became `--pt-ink-secondary`.
+        - School: SBMC unchanged. The language and maple schedules have the same day-header change (230 px).
+        - Shell: unchanged. Admin: the 3 shared email-template screens. This was the Save template bug above, and it is now fixed.
+        - The new states were reviewed by eye: the actions menu, and the record-payment dialog on desktop and phone.
+        - Not recaptured after the late fixes. These were checked on 8002 instead: the documents, the print sheet, the Save button, and a sweep of 90 Plushie pages for every primary and secondary Pontora button colour.
+    - Tests: 354 JS, 14 visual-contract, 49 browser (6 files) and the affected Python files all pass.
 
 ### December 10 · Design system step 6b: shared staff pages (pushed to main Dec 10 as e36c26d; regression-20261210-step6b passed, 7959 tests; demo after CI; production pending approval)
 

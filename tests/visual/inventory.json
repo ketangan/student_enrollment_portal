@@ -1046,6 +1046,46 @@
       ]
     },
     {
+      "id": "bk-reservation-actions",
+      "title": "Bookings / Reservation more actions",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
+      "role": "staff",
+      "state": "paid reservation with the More actions menu open",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": ".reservation-action-menu > summary"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-reservation-record-payment",
+      "title": "Bookings / Record payment dialog",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
+      "role": "staff",
+      "state": "paid reservation with the Record payment dialog open",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[data-payment-dialog=\"terminal-payment-dialog\"]"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-reservation-prepared",
       "title": "Bookings / Reservation (prepared)",
       "path": "/bookings/{bookings}/reservations/{reservation_prepared}/",

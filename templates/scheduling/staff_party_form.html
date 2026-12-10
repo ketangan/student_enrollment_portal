@@ -3,12 +3,12 @@
 {% block content %}
 <section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
 {% if not calendar_editor %}
-<a class="back-link" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {% if calendar_return %}Calendar{% else %}Party inquiries{% endif %}</a>
+<a class="pt-back" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {% if calendar_return %}Calendar{% else %}Party inquiries{% endif %}</a>
 {% endif %}
 <h2>New party request</h2>
 <form method="post" class="setup-form staff-party-form party-request-layout" novalidate>
   {% csrf_token %}
-  {% if form.errors %}<div class="notice error" role="alert">Please correct the fields below.{{ form.non_field_errors }}</div>{% endif %}
+  {% if form.errors %}<div class="pt-alert pt-alert--danger" role="alert">Please correct the fields below.{{ form.non_field_errors }}</div>{% endif %}
   {% include 'scheduling/form_hidden_fields.html' %}
   <div class="party-request-fields">
     <section class="reservation-section"><h2><span class="party-step">1</span> Where and when</h2>
@@ -25,7 +25,7 @@
       {% include 'scheduling/party_form_field.html' with field=form.organizer_name %}
       <div class="party-field-pair">{% include 'scheduling/party_form_field.html' with field=form.organizer_email %}{% include 'scheduling/party_form_field.html' with field=form.organizer_phone %}</div>
     </section>
-    <div class="actions form-actions"><button type="submit" class="primary">Continue to review</button><a class="button" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}">Cancel</a></div>
+    <div class="actions form-actions"><button type="submit" class="pt-btn pt-btn--primary">Continue to review</button><a class="pt-btn pt-btn--secondary" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}">Cancel</a></div>
   </div>
 </form>
 </section>

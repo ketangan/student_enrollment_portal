@@ -1,15 +1,15 @@
 {% extends 'scheduling/base.html' %}{% load static %}
 {% block title %}Edit Reservation{% endblock %}
 {% block page_heading %}{% if not calendar_editor %}
-<a class="back-link" href="{{ return_url }}"><i data-lucide="arrow-left" aria-hidden="true"></i>Reservation</a>
+<a class="pt-back" href="{{ return_url }}"><i data-lucide="arrow-left" aria-hidden="true"></i>Reservation</a>
 {% endif %}{% endblock %}
 {% block content %}
 <section data-calendar-editor class="reservation-editor{% if not calendar_editor %} setup-editor-surface session-editor-surface{% endif %}">
 <h2>Edit Reservation</h2>
-<p class="muted">{{ item.snapshot.workshop }}</p>
+<p class="pt-small">{{ item.snapshot.workshop }}</p>
 {% if can_edit_booking %}
 <form method="post" class="setup-form booking-editor"{% if item.workshop_request_id %} data-reservation-fields{% endif %}{% if form.scheduling_only %} data-scheduling-only="true"{% endif %}>{% csrf_token %}
-{% if preview %}<p class="notice" role="status">Changes are not saved yet. Review the updated total below, then confirm.</p>{% endif %}
+{% if preview %}<p class="pt-alert pt-alert--success" role="status">Changes are not saved yet. Review the updated total below, then confirm.</p>{% endif %}
 {{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 <div class="booking-fields">
 {% for field in form.visible_fields %}{% if field.name != 'remove' and field.name != 'notify_customer' and field.name != 'customer_message' and field.name != 'notification_template' %}{% if not item.workshop_request_id or field.name != 'quantity' and field.name != 'price_adjustment' and field.name != 'adjustment_note' %}<div class="form-field"{% if field.name == 'session' %} data-session-select{% endif %}>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endif %}{% endfor %}
@@ -28,7 +28,7 @@
 </dl>
 {% if preview.schedule_changed %}<p>Updated time: {{ preview.starts_at|date:'M j, Y, g:i A' }} &ndash; {{ preview.ends_at|date:'g:i A T' }}</p>{% endif %}
 {% if preview.room_changed %}<p>Updated room: {{ preview.party.room.name }}</p>{% endif %}
-{% if preview.excess %}<p class="notice warning" role="alert">Excess payment: {{ preview.currency }} {{ preview.excess|floatformat:2 }}. No refund will be issued by saving.</p>{% endif %}
+{% if preview.excess %}<p class="pt-alert pt-alert--warning" role="alert">Excess payment: {{ preview.currency }} {{ preview.excess|floatformat:2 }}. No refund will be issued by saving.</p>{% endif %}
 <details class="booking-review-breakdown"><summary>Price breakdown</summary><dl>
 {% if preview.previous != preview.total %}<div><dt>Previous total</dt><dd>{{ preview.currency }} {{ preview.previous|floatformat:2 }}</dd></div>{% endif %}
 {% if preview.party.quote %}<div><dt>Subtotal</dt><dd>{{ preview.currency }} {{ preview.party.quote.subtotal|floatformat:2 }}</dd></div><div><dt>Tax</dt><dd>{{ preview.currency }} {{ preview.party.quote.tax|floatformat:2 }}</dd></div>
@@ -46,9 +46,9 @@
 <div class="session-change-highlight" data-booking-changes hidden><h3>Your changes</h3><div data-booking-change-rows></div></div>
 {% include 'scheduling/staff_notification.html' %}
 </section>
-<div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Cancel</button>{% else %}<a class="button" href="{{ return_url }}">Cancel</a>{% endif %}<button class="primary" type="submit" data-reservation-save>{% if preview %}Confirm changes{% else %}Save{% endif %}</button></div>
+<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{{ return_url }}">Cancel</a>{% endif %}<button class="pt-btn pt-btn--primary" type="submit" data-reservation-save>{% if preview %}Confirm changes{% else %}Save{% endif %}</button></div>
 </form>
-{% else %}<p role="status">{{ edit_unavailable }}</p><a class="button" href="{{ return_url }}">View reservation</a>{% endif %}
+{% else %}<p role="status">{{ edit_unavailable }}</p><a class="pt-btn pt-btn--secondary" href="{{ return_url }}">View reservation</a>{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script defer src="{% static 'scheduling/booking-edit-fields.js' %}?v=20261130-staff-composer"></script>{% endblock %}

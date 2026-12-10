@@ -34,7 +34,7 @@
         const active = controller;
         status.textContent = 'Updating preview...';
         // Visibility toggles can leave sandboxed table emails unpainted in Chromium.
-        frame.style.opacity = '0';
+        frame.dataset.updating = '';
         const body = new FormData(form);
         body.set('preview_recipient', recipient.value);
         try {
@@ -46,7 +46,7 @@
           module.querySelector('[data-preview-subject]').textContent = data.subject;
           module.querySelector('[data-template-message]').textContent = data.message;
           frame.srcdoc = data.html;
-          frame.style.opacity = '';
+          delete frame.dataset.updating;
           status.textContent = '';
         } catch (error) {
           if (!active.signal.aborted && version === revision) status.textContent = error.message;
@@ -83,7 +83,7 @@
         if (event.detail.some(item => String(item.id) === selected)) recipient.value = selected;
         const count = event.detail.length;
         module.querySelector('[data-notification-recipient-count]').textContent = `${count} recipient${count === 1 ? '' : 's'}`;
-        frame.style.opacity = '0';
+        frame.dataset.updating = '';
         changed();
       });
       state();

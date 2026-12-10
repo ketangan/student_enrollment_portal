@@ -4,7 +4,7 @@
 <summary><span class="communication-email-summary"><span data-message-status>{% include 'scheduling/message_status.html' with compact=True %}</span><strong>{{ message.subject }}</strong><span class="communication-recipient">{{ message.recipient }}</span><time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"M j, Y, g:i A" }}</time></span></summary>
 <div class="communication-message">
 <p class="communication-load-status" role="status" tabindex="-1" data-message-load-status></p>
-<button type="button" class="button" data-message-reload hidden>Reload details</button>
+<button type="button" class="pt-btn pt-btn--secondary" data-message-reload hidden>Reload details</button>
 <div data-message-target></div>
 <noscript><a href="{% url 'scheduling:message_detail' school_slug=business.slug public_id=message.public_id %}?history=1">View email</a></noscript>
 </div>

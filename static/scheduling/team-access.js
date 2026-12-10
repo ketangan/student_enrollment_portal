@@ -26,8 +26,8 @@
       if (!picker.open) return;
       pickers.forEach(other => { if (other !== picker) other.open = false; });
       const rect = summary.getBoundingClientRect();
-      menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 238)) + 'px';
-      menu.style.top = Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 8)) + 'px';
+      menu.style.setProperty('--menu-x', Math.max(8, Math.min(rect.left, window.innerWidth - 238)) + 'px');
+      menu.style.setProperty('--menu-y', Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 8)) + 'px');
     });
   });
   document.addEventListener('click', event => {

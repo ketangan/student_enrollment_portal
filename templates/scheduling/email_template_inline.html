@@ -3,7 +3,7 @@
     {% csrf_token %}{{ template_form.non_field_errors }}
     <div class="email-template-fields">
     <div class="section-heading email-editor-heading"><h2>{% if selected_template.pk %}{{ selected_template.name }}{% else %}Add template{% endif %}</h2>
-      <button type="button" data-preview-toggle aria-expanded="true" aria-controls="template-preview">Hide preview</button>
+      <button class="pt-btn pt-btn--secondary" type="button" data-preview-toggle aria-expanded="true" aria-controls="template-preview">Hide preview</button>
     </div>
     {% include 'shared/settings/field.html' with field=template_form.name %}
     {% if template_form.booking_kind and not selected_template.booking_event %}<div class="email-settings-fields">
@@ -22,7 +22,7 @@
     </fieldset>{% endif %}
     {% if selected_template.purpose == 'bookings' %}{% include 'scheduling/email_template_actions.html' %}{% else %}
     <label class="email-tls">{{ template_form.is_active }}{{ template_form.is_active.label }}</label>
-    <div class="email-actions"><a class="button" href="{{ email_tab_prefix|default:'?tab=' }}templates&amp;template={{ selected_template.pk|default:'new' }}">Cancel</a><button type="submit" class="primary" name="action" value="save">Save template</button></div>
+    <div class="email-actions"><a class="pt-btn pt-btn--secondary" href="{{ email_tab_prefix|default:'?tab=' }}templates&amp;template={{ selected_template.pk|default:'new' }}">Cancel</a><button type="submit" class="pt-btn pt-btn--primary" name="action" value="save">Save template</button></div>
     {% endif %}
     </div>
     {% include 'scheduling/email_preview.html' with preview=template_preview test_control=True preview_id='template-preview' %}

@@ -1,14 +1,14 @@
 {% extends 'scheduling/base.html' %}{% load tz static %}
 {% block title %}{{ item.organizer_name }}{% endblock %}
 {% block page_heading %}
-<div class="reservation-heading"><div><a class="back-link" href="{% url 'scheduling:parties' school_slug=business.slug %}"><i data-lucide="arrow-left" aria-hidden="true"></i>All party inquiries</a><h1>{{ item.organizer_name }}</h1><p>{{ item.offering_snapshot.workshop }} &middot; {% timezone item.offering_snapshot.timezone %}{{ item.starts_at|date:"D, M j, Y" }} &middot; {{ item.starts_at|date:"g:i A" }}{% endtimezone %} &middot; {{ item.offering_snapshot.location|default:item.offering.location.name }}</p></div>
-{% if features.reservations and profile.native_reservations_enabled and can_edit_setup and item.status == 'reviewed' %}<a class="button primary" href="{% url 'scheduling:reservation_from_party' school_slug=business.slug public_id=item.public_id %}">Create reservation</a>{% endif %}</div><span class="status draft">{{ party_status }}</span>
+<div class="reservation-heading"><div><a class="pt-back" href="{% url 'scheduling:parties' school_slug=business.slug %}"><i data-lucide="arrow-left" aria-hidden="true"></i>All party inquiries</a><h1>{{ item.organizer_name }}</h1><p>{{ item.offering_snapshot.workshop }} &middot; {% timezone item.offering_snapshot.timezone %}{{ item.starts_at|date:"D, M j, Y" }} &middot; {{ item.starts_at|date:"g:i A" }}{% endtimezone %} &middot; {{ item.offering_snapshot.location|default:item.offering.location.name }}</p></div>
+{% if features.reservations and profile.native_reservations_enabled and can_edit_setup and item.status == 'reviewed' %}<a class="pt-btn pt-btn--primary" href="{% url 'scheduling:reservation_from_party' school_slug=business.slug public_id=item.public_id %}">Create reservation</a>{% endif %}</div><span class="status draft">{{ party_status }}</span>
 {% endblock %}
 {% block content %}
 <div class="reservation-workspace" data-reservation-workspace>
   <div class="reservation-workspace-main">
     <form method="post" class="party-review-form" novalidate>{% csrf_token %}{{ form.revision }}{{ form.revision.errors }}{{ form.non_field_errors }}
-    {% if form.errors %}<p class="notice error" role="alert">Check the review fields below. <a href="{{ request.path }}">Open saved review</a></p>{% endif %}
+    {% if form.errors %}<p class="pt-alert pt-alert--danger" role="alert">Check the review fields below. <a href="{{ request.path }}">Open saved review</a></p>{% endif %}
     <div data-reservation-panel="details"{% if reservation_tab == 'preparation' %} hidden{% endif %}>
       <section class="reservation-section"><h2>Party details</h2><dl class="reservation-facts">
         <div><dt>Email</dt><dd>{{ item.organizer_email }}</dd></div><div><dt>Phone</dt><dd>{{ item.organizer_phone|default:"Not provided" }}</dd></div>
@@ -23,8 +23,8 @@
       </dl></section>
       {% include 'scheduling/reservation_participants.html' with participant_count=item.group_size %}
       <section class="reservation-payment"><header><h2>Payment</h2><span class="payment-state payment-state-due">Not booked</span></header>
-        <div class="payment-columns"><div class="payment-balance"><span class="muted">Proposed total</span><strong class="payment-balance-value">{% if item.proposed_total != None %}${{ item.proposed_total|floatformat:2 }}{% else %}Not quoted{% endif %}</strong><dl class="payment-totals"><div><dt>Deposit</dt><dd>{% if item.proposed_deposit != None %}${{ item.proposed_deposit|floatformat:2 }}{% else %}Not set{% endif %}</dd></div></dl></div>
-        <div class="payment-history"><h3>Proposed pricing</h3>{% if can_edit_sessions and not item.reservation %}<div class="party-field-pair">{% include 'scheduling/party_form_field.html' with field=form.proposed_total %}{% include 'scheduling/party_form_field.html' with field=form.proposed_deposit %}</div>{% endif %}<p class="muted">No payments recorded.</p></div></div>
+        <div class="payment-columns"><div class="payment-balance"><span class="pt-small">Proposed total</span><strong class="payment-balance-value">{% if item.proposed_total != None %}${{ item.proposed_total|floatformat:2 }}{% else %}Not quoted{% endif %}</strong><dl class="payment-totals"><div><dt>Deposit</dt><dd>{% if item.proposed_deposit != None %}${{ item.proposed_deposit|floatformat:2 }}{% else %}Not set{% endif %}</dd></div></dl></div>
+        <div class="payment-history"><h3>Proposed pricing</h3>{% if can_edit_sessions and not item.reservation %}<div class="party-field-pair">{% include 'scheduling/party_form_field.html' with field=form.proposed_total %}{% include 'scheduling/party_form_field.html' with field=form.proposed_deposit %}</div>{% endif %}<p class="pt-small">No payments recorded.</p></div></div>
       </section>
     </div>
     <div data-reservation-panel="preparation"{% if reservation_tab != 'preparation' %} hidden{% endif %}>
@@ -32,10 +32,10 @@
       <section class="reservation-section"><h2>Materials</h2><div class="table-wrap"><table class="dash-table"><thead><tr><th>Selection</th><th>Quantity</th></tr></thead><tbody>{% for row in item.materials %}<tr><td>{{ row.name }}</td><td>{{ row.quantity }}</td></tr>{% empty %}<tr><td colspan="2">No materials selected.</td></tr>{% endfor %}</tbody></table></div>
       {% if can_edit_sessions and not item.reservation %}{% include 'scheduling/party_materials.html' %}{% endif %}</section>
     </div>
-    {% if can_edit_sessions and not item.reservation %}<div class="party-review-actions">{% include 'scheduling/party_form_field.html' with field=form.status %}<button class="primary" type="submit">Save review</button></div>{% endif %}
+    {% if can_edit_sessions and not item.reservation %}<div class="party-review-actions">{% include 'scheduling/party_form_field.html' with field=form.status %}<button class="pt-btn pt-btn--primary" type="submit">Save review</button></div>{% endif %}
     </form>
   </div>
   <aside class="reservation-notes-sidebar">{% include 'scheduling/customer_notes.html' with customer_notes=item.customer_notes %}{% include 'scheduling/reservation_notes.html' %}</aside>
 </div>
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'scheduling/reservation-workspace.js' %}?v=20261028-notes"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'scheduling/reservation-workspace.js' %}?v=20261210-pontora"></script>{% endblock %}

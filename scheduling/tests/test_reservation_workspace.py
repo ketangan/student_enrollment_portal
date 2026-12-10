@@ -158,7 +158,7 @@ def test_time_is_compact_and_compares_local_dates(inventory, booking_member, cli
     html.assertInHTML(
         '<div><dt>Scheduled</dt><dd>'
         '<span class="reservation-date">Sat, Oct 10, 2026</span>'
-        '<span class="muted reservation-time">6:00 PM &ndash; 8:00 PM</span>'
+        '<span class="pt-small reservation-time">6:00 PM &ndash; 8:00 PM</span>'
         '</dd></div>', body, count=1,
     )
     Reservation.objects.filter(pk=item.pk).update(ends_at=start + timedelta(hours=9))
@@ -166,7 +166,7 @@ def test_time_is_compact_and_compares_local_dates(inventory, booking_member, cli
     html.assertInHTML(
         '<div><dt>Scheduled</dt><dd>'
         '<span class="reservation-date">Sat, Oct 10, 2026 &ndash; Oct 11, 2026</span>'
-        '<span class="muted reservation-time">6:00 PM &ndash; 3:00 AM</span>'
+        '<span class="pt-small reservation-time">6:00 PM &ndash; 3:00 AM</span>'
         '</dd></div>', body, count=1,
     )
 

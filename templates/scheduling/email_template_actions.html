@@ -1,13 +1,13 @@
 <div data-template-actions>
   <div class="email-actions email-template-actions" data-template-footer>
     {% if template_form.instance.pk and not template_form.instance.booking_event %}<button type="button" class="email-delete-link" data-template-delete-open>Delete</button>{% endif %}
-    <a class="button" href="{% url 'scheduling:email_settings' school_slug=profile.school.slug %}">Cancel</a><button type="submit" class="primary" name="action" value="save">Save template</button>
+    <a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:email_settings' school_slug=profile.school.slug %}">Cancel</a><button type="submit" class="pt-btn pt-btn--primary" name="action" value="save">Save template</button>
   </div>
   {% if template_form.instance.pk and not template_form.instance.booking_event %}
   <div class="email-delete-confirm" data-template-delete-confirm hidden role="group" aria-label="Delete saved message">
     <p>Delete this message? Staff won't be able to pick it anymore.</p>
     <input type="hidden" name="confirm_delete" value="yes" disabled>
-    <button type="button" data-template-delete-keep>Keep</button><button type="submit" class="booking-danger booking-danger-solid" name="action" value="delete" formnovalidate>Delete</button>
+    <button class="pt-btn pt-btn--secondary" type="button" data-template-delete-keep>Keep</button><button type="submit" class="booking-danger booking-danger-solid" name="action" value="delete" formnovalidate>Delete</button>
   </div>
   {% endif %}
 </div>

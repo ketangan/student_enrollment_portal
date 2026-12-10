@@ -7,17 +7,17 @@
   <title>{% block title %}{{ booking_navigation.section.label|default:'Bookings' }}{% endblock %} | Pontora</title>
   <link rel="icon" href="{% static 'favicon.png' %}">
   {% pontora_tokens %}{% pontora_components %}{% pt_backdrop_style demo_admin_logo_backdrop %}
-  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261210-bookings-dash">
+  <link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261210-pontora">
   <link rel="stylesheet" href="{% static 'admin/dashboard.css' %}?v=20261210-bookings-dash">
-  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261210-calendar">
-  <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261210-settings">
+  <link rel="stylesheet" href="{% static 'scheduling/admin-theme.css' %}?v=20261210-pontora">
+  <link rel="stylesheet" href="{% static 'admin/settings.css' %}?v=20261210-pontora">
   <link rel="stylesheet" href="{% static 'school_admin/column-filters.css' %}">
-<link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261006-color-settings">
+<link rel="stylesheet" href="{% static 'scheduling/materials.css' %}?v=20261210-pontora">
 {% if school_layout %}<link rel="stylesheet" href="{% static 'scheduling/school-workspace.css' %}?v=20261210-home">{% endif %}
 {% if simplified_school %}<link rel="stylesheet" href="{% static 'scheduling/school-journeys.css' %}?v=20261129-school-scheduling">{% endif %}
 {% include 'scheduling/date_picker_assets.html' %}
 {% block extra_css %}{% endblock %}
-<link rel="stylesheet" href="{% static 'scheduling/staff-notification.css' %}">
+<link rel="stylesheet" href="{% static 'scheduling/staff-notification.css' %}?v=20261210-pontora">
 </head>
 <body class="dash-body booking-admin{% if school_layout %} school-scheduling{% endif %}{% if simplified_school %} school-shell{% endif %}">
   <a class="pt-skip-link" href="#content">Skip to content</a>
@@ -50,7 +50,7 @@
     {% include "ui/messages.html" %}
     {% if dashboard_location_form.errors %}{% include "ui/alert.html" with variant="danger" message="Choose a valid location or select All locations." only %}
     {% else %}
-    {% block workspace_notice %}{% if workspace_wide %}<p class="muted">Workspace-wide settings</p>{% endif %}{% endblock %}
+    {% block workspace_notice %}{% if workspace_wide %}<p class="pt-small">Workspace-wide settings</p>{% endif %}{% endblock %}
     {% block content %}{% endblock %}
     {% endif %}
   </main>
@@ -66,6 +66,6 @@
   {% if simplified_school %}<script defer src="{% static 'scheduling/inline-editor.js' %}?v=20261203-availability"></script>{% endif %}
   {% block scripts %}{% endblock %}
   <script defer src="{% static 'scheduling/email-preview-size.js' %}"></script>
-  <script defer src="{% static 'scheduling/staff-notification.js' %}"></script>
+  <script defer src="{% static 'scheduling/staff-notification.js' %}?v=20261210-pontora"></script>
 </body>
 </html>

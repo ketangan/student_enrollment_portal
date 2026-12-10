@@ -8,7 +8,7 @@
     <div class="form-field">{{ refund_form.amount.label_tag }}{{ refund_form.amount }}{{ refund_form.amount.errors }}</div>
     <div class="form-field">{{ refund_form.description.label_tag }}{{ refund_form.description }}{{ refund_form.description.errors }}</div>
     <p data-payment-progress role="status" hidden></p>
-    <div class="actions payment-dialog-footer"><button type="button" data-close-payment-dialog>Cancel</button><button type="submit" class="primary"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Refund</button></div>
+    <div class="actions payment-dialog-footer"><button class="pt-btn pt-btn--secondary" type="button" data-close-payment-dialog>Cancel</button><button type="submit" class="pt-btn pt-btn--primary"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Refund</button></div>
   </form>
 </dialog>
 {% endif %}{% endif %}

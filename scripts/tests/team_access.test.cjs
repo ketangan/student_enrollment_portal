@@ -10,7 +10,7 @@ function fixture() {
     const all = {checked: true};
     const locations = [{checked: false, dataset: {name: 'North'}}, {checked: false, dataset: {name: 'South'}}];
     const label = {};
-    const menu = {style: {}, offsetHeight: 180};
+    const menu = {style: {setProperty(name, value) {this[name] = value;}}, offsetHeight: 180};
     const summary = {getBoundingClientRect: () => ({left: 300, bottom: 700}), focus() { this.focused = true; }};
     const handlers = {};
     const picker = {open: false, all, locations, label, menu, summary, handlers,
@@ -50,8 +50,8 @@ test('dropdown stays inside viewport and closes with outside click or Escape', (
   a.open = b.open = true;
   a.handlers.toggle();
   assert.equal(b.open, false);
-  assert.equal(a.menu.style.left, '152px');
-  assert.equal(a.menu.style.top, '656px');
+  assert.equal(a.menu.style['--menu-x'], '152px');
+  assert.equal(a.menu.style['--menu-y'], '656px');
   events.click({target: a.all});
   assert.equal(a.open, true);
   let prevented = false;

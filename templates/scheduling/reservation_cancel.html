@@ -6,6 +6,6 @@
 <form method="post" action="{% url 'scheduling:reservation_cancel' school_slug=business.slug public_id=item.public_id %}" class="setup-form booking-editor">{% csrf_token %}
 {% for field in form.hidden_fields %}{% if field.name != 'resolution' %}{{ field }}{{ field.errors }}{% endif %}{% endfor %}{{ form.non_field_errors }}
 {% include 'scheduling/cancellation_notice.html' %}
-<div class="actions">{% if calendar_editor %}<button type="button" data-calendar-close>Keep reservation</button>{% else %}<a class="button" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">Keep reservation</a>{% endif %}
+<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Keep reservation</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">Keep reservation</a>{% endif %}
 <button type="submit" class="booking-danger booking-danger-solid">Cancel reservation</button></div>
 </form></section>{% endblock %}

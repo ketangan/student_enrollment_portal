@@ -1,7 +1,7 @@
-{% load static tz material_numbers %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio prep</title><link rel="stylesheet" href="{% static 'scheduling/preparation-print.css' %}?v=20261102-week-print"><script defer src="{% static 'scheduling/preparation-print.js' %}"></script></head>
+{% load static tz material_numbers pontora %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio prep</title>{% pontora_tokens %}{% pontora_components %}<link rel="stylesheet" href="{% static 'scheduling/preparation-print.css' %}?v=20261210-pontora"><script defer src="{% static 'scheduling/preparation-print.js' %}"></script></head>
 <body data-print-ready="{{ print_valid|yesno:'true,false' }}">
-<nav class="print-controls"><button type="button" id="print-report">Print</button><span>Studio prep &middot; {{ print_period|capfirst }}</span></nav>
+<nav class="print-controls"><button class="pt-btn pt-btn--secondary" type="button" id="print-report">Print</button><span>Studio prep &middot; {{ print_period|capfirst }}</span></nav>
 {% if not print_valid %}<main><h1>Choose valid dates and a location you can access.</h1>{{ preparation_range.errors }}{{ location_filter.errors }}</main>{% endif %}
 {% for studio in studios %}{% timezone studio.location.timezone_name %}
 <main class="studio-sheet">

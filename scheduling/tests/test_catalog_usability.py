@@ -216,7 +216,7 @@ def test_delete_recipe_row_preserves_other_rows_and_saved_reservation(stock):
     added = MaterialRequirement.objects.create(variant=s.item, material=other, quantity=2)
     target, data = recipe_post(s)
     page = s.client.get(target)
-    assert b'class="icon-button recipe-delete"' in page.content
+    assert b'class="pt-icon-btn recipe-delete"' in page.content
     assert b'type="checkbox"' not in page.content
     for i in range(data["recipe-TOTAL_FORMS"]):
         if data[f"recipe-{i}-id"] == added.pk: data[f"recipe-{i}-DELETE"] = "on"

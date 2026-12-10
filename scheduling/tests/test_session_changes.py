@@ -251,7 +251,7 @@ def test_review_describes_duration_and_room_changes_without_identical_start_time
     html = response.content.decode().split('data-session-review>', 1)[1]
     assert 'class="session-change-highlight"' in html
     assert '<del>' in html
-    assert ('<span class="muted">Time</span>' in html) == (change == "duration")
+    assert ('<span class="pt-small">Time</span>' in html) == (change == "duration")
     assert html.index('class="session-change-highlight"') < html.index('data-notify-customers')
     assert ("<strong>Unassigned</strong>" in html) == (change == "room")
 

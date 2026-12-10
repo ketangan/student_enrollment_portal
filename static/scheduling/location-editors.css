@@ -1,4 +1,4 @@
-.settings-page .settings-group.location-editing { border-color: #2563eb; box-shadow: 0 0 0 3px #dbeafe; }
+.settings-page .settings-group.location-editing { border-color: var(--pt-accent); box-shadow: 0 0 0 3px var(--pt-accent-soft); }
 .location-inline-form { padding: 24px; }
 .location-inline-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
 .location-inline-fields .form-field, .room-inline-form .form-field { margin: 0; min-width: 0; }
@@ -6,18 +6,19 @@
 .room-inline-form input { width: 100%; box-sizing: border-box; min-height: 44px; }
 .location-inline-fields textarea { height: 90px; resize: vertical; }
 .location-inline-fields label { display: block; margin-bottom: 8px; }
-.location-inline-fields .muted { margin: 8px 0 0; }
+.location-inline-fields :is(.muted, .pt-small) { margin: 8px 0 0; }
 .location-inline-actions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; }
 .location-inline-form > .location-inline-actions { margin-top: 24px; }
 .location-inline-actions .button, .location-inline-actions button { min-height: 44px; }
-.room-editing { background: #eff6ff; }
-.room-inline-form { display: grid; grid-template-columns: minmax(0, 1fr) 100px auto; gap: 20px; align-items: start; }
-.room-inline-form > .notice { grid-column: 1 / -1; }
-.room-inline-form .notice, .room-inline-form .errorlist { text-align: left; }
+.room-editing { background: var(--pt-info-soft); }
+/* The actions track is the table's actions column (206px) less both cell paddings, so the capacity field sits under its heading. */
+.room-inline-form { display: grid; grid-template-columns: minmax(0, 1fr) 100px 158px; gap: 20px; align-items: start; }
+.room-inline-form > :is(.notice, .pt-alert) { grid-column: 1 / -1; }
+.room-inline-form :is(.notice, .pt-alert), .room-inline-form .errorlist { text-align: left; }
 .room-inline-form .errorlist { list-style: none; padding: 0; margin: 6px 0 0; }
 .room-inline-form input[type=number] { text-align: center; }
 @media (min-width: 601px) {
-  .settings-page .settings-room-table th:last-child { width: 190px; }
+  .settings-page .settings-room-table th:last-child { width: 206px; }
 }
 @media (max-width: 600px) {
   .location-inline-form { padding: 16px; }

@@ -11,7 +11,7 @@
 }
 .booking-admin { font-size: 13px; letter-spacing: 0; --booking-row-border: #f3f4f6; --booking-row-hover: #fafafa; --booking-action-text: #374151; }
 .booking-admin .booking-editor {font-size:13px;line-height:1.5;}
-.booking-admin .booking-editor :is(label,input,select,textarea,button,.button,.muted) {font-size:13px;}
+.booking-admin .booking-editor :is(label,input,select,textarea,button,.button,:is(.muted, .pt-small)) {font-size:13px;}
 .booking-admin .booking-editor h3 {font-size:16px;}
 .booking-admin .booking-row-icon {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;min-height:44px;padding:10px;}
 .booking-admin .booking-row-icon svg {width:18px;height:18px;}
@@ -202,6 +202,10 @@
 .booking-admin :is(.back-link, .button) { gap: 8px; }
 .booking-admin .back-link { display: inline-flex; align-items: center; }
 .booking-admin :is(.back-link, .button, .session-inline-form button) svg { width: 16px; height: 16px; flex-shrink: 0; }
+/* Lucide icons inside Pontora controls on booking pages (step 6d). Move with these pages when step 6e retires this file. */
+.booking-admin :is(.pt-btn, .pt-back, .pt-alert) > svg.lucide { width: 16px; height: 16px; flex-shrink: 0; }
+.booking-admin .pt-icon-btn > svg.lucide { width: 18px; height: 18px; flex-shrink: 0; }
+.booking-admin .pt-btn .calendar-new-divider > svg.lucide { width: 18px; height: 18px; } /* matches the calendar's New button */
 .booking-admin .workshop-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
 .booking-admin .workshop-heading > div { min-width: 0; }
 .booking-admin .workshop-heading h1 { font-size: 24px; }
@@ -211,7 +215,7 @@
 .booking-admin .workshop-materials dt { font-size: 11px; text-transform: uppercase; color: var(--dash-muted); margin-bottom: 6px; }
 .booking-admin .workshop-materials dd { font-size: 14px; font-weight: 600; }
 .booking-admin .workshop-payment-summary { justify-content: flex-start; gap: 20px 48px; margin-bottom: 0; border-bottom: 0; }
-.booking-admin .workshop-edit-heading .back-link { margin-bottom: 20px; }
+.booking-admin .workshop-edit-heading :is(.back-link, .pt-back) { margin-bottom: 20px; }
 .booking-admin .workshop-settings-form { max-width:960px; }
 .booking-admin .workshop-settings-form.setup-editor-surface { width:100%; max-width:736px; box-sizing:border-box; }
 .booking-admin .workshop-settings-section { min-width: 0; padding: 20px 0 24px; margin: 0 0 24px; border: 0; border-bottom: 1px solid var(--dash-border); }
@@ -441,8 +445,8 @@
 .booking-admin .terminal-payments th:nth-child(2) { width:18%; }
 .booking-admin .terminal-payments th:nth-child(3) { width:25%; }
 .booking-admin .terminal-payments th:last-child { width:112px; }
-.booking-admin .terminal-payments .icon-button { padding:0; border:0; background:transparent; color:var(--dash-primary); }
-.booking-admin .terminal-payments .icon-button:hover, .booking-admin .terminal-payments .icon-button:focus-visible { background:#e7edff; }
+.booking-admin .terminal-payments :is(.icon-button, .pt-icon-btn) { padding:0; border:0; background:transparent; color:var(--dash-primary); }
+.booking-admin .terminal-payments :is(.icon-button, .pt-icon-btn):hover, .booking-admin .terminal-payments :is(.icon-button, .pt-icon-btn):focus-visible { background:#e7edff; }
 .booking-admin .prep-link { text-decoration: none; }
 .booking-admin .prep-badge { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .booking-admin .prep-complete { color: #168447; }
@@ -456,9 +460,9 @@
 .booking-admin .participant-table .dash-student-cell input {min-width:0;width:100%;box-sizing:border-box;}
 .booking-admin .participant-table :is(th,td) {overflow-wrap:anywhere;white-space:normal;padding-left:10px;padding-right:10px;}
 .booking-admin .participant-table th:first-child {width:24%;}
-.booking-admin .participant-table .icon-button { padding: 0; border: 0; background: transparent; color: var(--dash-primary); }
-.booking-admin .participant-table .icon-button:hover, .booking-admin .participant-table .icon-button:focus-visible { background: #e7edff; }
-.booking-admin .participant-table .icon-button svg { width: 18px; height: 18px; flex-shrink: 0; }
+.booking-admin .participant-table :is(.icon-button, .pt-icon-btn) { padding: 0; border: 0; background: transparent; color: var(--dash-primary); }
+.booking-admin .participant-table :is(.icon-button, .pt-icon-btn):hover, .booking-admin .participant-table :is(.icon-button, .pt-icon-btn):focus-visible { background: #e7edff; }
+.booking-admin .participant-table :is(.icon-button, .pt-icon-btn) svg { width: 18px; height: 18px; flex-shrink: 0; }
 .booking-admin .participant-actions { display: flex; gap: 4px; align-items: center; }
 .booking-admin .participant-table td { vertical-align: middle; }
 .booking-admin .participant-table th, .booking-admin .participant-table td { min-width:0; }
@@ -556,7 +560,7 @@
 .booking-admin .reservation-notes-sidebar textarea { min-height:90px; }
 .booking-admin .reservation-note-list { max-height:60vh; overflow:auto; margin-top:20px; }
 .booking-admin .reservation-note { font-size:14px; overflow-wrap:anywhere; }
-.booking-admin .reservation-note .muted { font-size:12px; }
+.booking-admin .reservation-note :is(.muted, .pt-small) { font-size:12px; }
 .booking-admin .prep-overview { display:grid; grid-template-columns:1fr 1fr 2fr; gap:24px; padding:20px 0; margin:0; border-bottom:1px solid var(--dash-border); }
 .booking-admin .prep-overview dt { color:var(--dash-muted); font-size:14px; margin-bottom:6px; }
 .booking-admin .prep-overview dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
@@ -685,9 +689,9 @@
 .booking-admin .back-link > svg { width:16px; height:16px; flex-shrink:0; }
 .booking-admin .reservation-heading p { font-size:14px; line-height:1.5; }
 .booking-admin .reservation-workspace :is(p, dd, dt, .prep-selection-group) { font-size:14px; }
-.booking-admin .reservation-workspace :is(.payment-dialog-totals dt, .reservation-note .muted) { font-size:12px; }
+.booking-admin .reservation-workspace :is(.payment-dialog-totals dt, .reservation-note :is(.muted, .pt-small)) { font-size:12px; }
 .party-request-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; max-width: none; }
-.party-request-layout > .notice { grid-column: 1 / -1; }
+.party-request-layout > :is(.notice, .pt-alert) { grid-column: 1 / -1; }
 .booking-admin [data-staff="true"] :is(input:not([type=hidden]), select, button, a.button) { min-height:44px; }
 .booking-admin .package-booking-location { margin-bottom:28px; }
 .booking-admin .package-booking-location :is(select, button) { min-height:44px; }
@@ -801,12 +805,12 @@
 .booking-admin .reservation-time,
 .booking-admin dt,
 .booking-admin :is(.reservation-facts, .workshop-payment-summary, .workshop-materials) dt,
-.booking-admin .booking-list-toolbar .muted,
-.booking-admin summary > .muted,
-.booking-admin .reservation-note-list > :is(.muted, p:not([class])),
-.booking-admin .section-heading :is(.muted, p:not([class])),
+.booking-admin .booking-list-toolbar :is(.muted, .pt-small),
+.booking-admin summary > :is(.muted, .pt-small),
+.booking-admin .reservation-note-list > :is(.muted, .pt-small, p:not([class])),
+.booking-admin .section-heading :is(.muted, .pt-small, p:not([class])),
 .booking-admin .pagination > span,
-.booking-admin .catalog-summary .muted,
+.booking-admin .catalog-summary :is(.muted, .pt-small),
 .booking-admin .catalog-usage > summary,
 .booking-admin .booking-view-toggle a:not([aria-current]) { color: var(--pt-ink-secondary); }
 .booking-admin .settings-tabs .settings-tab:not(.active, [aria-current=page]):hover { color: var(--pt-ink); }
