@@ -28,7 +28,7 @@
 .lesson-session-editor button,.lesson-session-editor .button {min-height:40px;padding:8px 14px;font-size:14px;border-radius:7px;}
 .booking-admin .lesson-session-editor .class-duration input {padding-right:64px;}
 .lesson-session-editor .class-duration {position:relative;}
-.lesson-session-editor .class-duration > span {position:absolute;top:50%;transform:translateY(-50%);color:var(--dash-muted);font-size:13px;}
+.lesson-session-editor .class-duration > span {position:absolute;top:50%;transform:translateY(-50%);color:var(--pt-ink-secondary);font-size:13px;}
 .booking-admin .lesson-session-editor .class-duration span {right:32px;pointer-events:none;}
 .session-editor-body {display:grid;gap:20px;}
 .program-choices > div {display:flex;gap:8px;flex-wrap:wrap;}

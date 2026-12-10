@@ -115,6 +115,28 @@ Rules for every frame:
   `.booking-admin a:where(...)` link colour (0,1,1) otherwise beats single-class rules.
 - The lead and submission status pipeline lives in `dashboard.css` (`.sub-pipeline`); a
   step the user cannot choose is `.sub-pipeline__step--unavailable`, not faded opacity.
+- Booking calendar (`calendar.js`, `calendar.css`; Plushie, school layout and bookings
+  dashboards):
+  - The week view uses EventCalendar's own `columnWidth` (week view only), with a minimum
+    day column from `--calendar-day-min-width` (86px; 96px at ≤640px). Below that the grid
+    scrolls inside `.ec-main`, where EventCalendar keeps the time labels and day headings
+    pinned. Do not put a `min-width` on `#booking-calendar`: the outer box then scrolls
+    instead, the time labels scroll away, and a tablet in portrait loses part of Saturday.
+  - On touch screens `--ec-event-col-gap` is 2px, so two sessions at the same time each
+    stay at least 44px wide (tablet portrait 44px, phone 47px).
+  - EventCalendar's table roles are flattened to `presentation` after each render (events
+    are labelled buttons, not table cells), and its grid-position attributes are removed.
+- Sticky save bars cover the bottom of their scroller, and the browser does not scroll
+  keyboard focus past them (WCAG 2.4.11). Reserve the bar with `scroll-padding-bottom` on
+  the element that scrolls: a constant for a fixed one-row bar (`teacher-create.css`),
+  or a measured `--save-bar-space` custom property for the calendar editor dialog, whose
+  bar differs per form and wraps on phones. JavaScript sets only custom properties; CSS
+  does the styling (the design audit rejects other `.style` writes).
+- A chart that repeats information the page already gives in text (teacher and room week
+  timelines) is hidden from assistive technology as a whole, not block by block; links
+  inside it get `tabindex="-1"`. An empty labelled group is noise to a screen reader.
+- A table box that scrolls sideways and holds no focusable control gets
+  `role="region"`, `aria-labelledby` its heading and `tabindex="0"`.
 
 ## School brand values (YAML)
 
@@ -195,6 +217,15 @@ node scripts/visual_compare.cjs --fixture ops --label after --screens ops-users,
   school admin of a fictional SBMC-shaped school (Cedar Music School: sectioned form,
   custom statuses, programs and sessions, tags, leads at each stage, templates, a sent
   broadcast) as owner, editor and viewer, at desktop and phone.
+- Screens with `"fixture": "school"` (`tests/visual/school_fixture.py`) cover the
+  simplified school layout with three fictional schools: Harbor Strings Academy
+  (SBMC-shaped: instructors, rooms, calendar, private/trial/group sessions, the
+  enrollment admin), Linden Language Studio (Brigitte-shaped: lessons only, a teacher
+  login, family access, time off) and Maple Learning Center (ERD-shaped: workshops, camps,
+  public pages). Desktop and phone; the Harbor calendar also at both tablet orientations.
+  It reuses Cedar's submission and lead helpers from `admin_fixture.py`.
+- `bk-calendar` captures Plushie's booking calendar (the bookings fixture turns
+  `calendar_enabled` on, as Plushie has it).
 - The capture's live server always listens on `localhost:8765`, so absolute links shown on
   pages (status and enrollment links) are identical between runs.
 - `testing/settings.py` serves static files from the source folders

@@ -86,6 +86,39 @@ LEADS = [
 ]
 
 
+def create_submissions(school, rows, programs, tags):
+    """Submissions answering the music form (CEDAR_FORM), one per row of SUBMISSIONS' shape."""
+    from core.models import Submission
+    for public_id, first, last, instrument, status, days, tag_names, follow_up, contacted in rows:
+        submission = Submission.objects.create(
+            school=school, public_id=public_id, form_key="default", status=status,
+            status_token=f"fixture-status-{public_id.lower()}",
+            program=programs[instrument],
+            data={"student_first_name": first, "student_last_name": last, "date_of_birth": "2015-04-12",
+                  "instrument": instrument, "experience": "some", "parent_name": f"Alex {last}",
+                  "parent_email": f"{first.lower()}.{last.lower()}@example.test", "parent_phone": "(555) 010-2030",
+                  "preferred_days": ["mon", "sat"], "notes": "Prefers late afternoon lessons.", "photo_consent": True},
+            internal_notes="Called about trial times." if contacted else "",
+            next_follow_up_at=FIXED_NOW + timedelta(days=follow_up) if follow_up is not None else None,
+            last_contacted_at=ago(contacted) if contacted is not None else None)
+        Submission.objects.filter(pk=submission.pk).update(created_at=ago(days), updated_at=ago(days))
+        submission.tags.set([tags[name] for name in tag_names])
+
+
+def create_leads(school, rows):
+    """Leads at the stages given, one per row of LEADS' shape."""
+    from core.models import Lead
+    for public_id, name, status, source, days, follow_up in rows:
+        lead = Lead.objects.create(
+            school=school, public_id=public_id, name=name, email=name.lower().replace(" ", ".") + "@example.test",
+            phone="(555) 010-4050", interested_in_label="Piano", interested_in_value="piano", source=source,
+            status=status, notes="Asked about Saturday times." if status != "new" else "",
+            next_follow_up_at=FIXED_NOW + timedelta(days=follow_up) if follow_up is not None else None,
+            last_contacted_at=ago(days - 1) if status != "new" else None,
+            lost_reason="Chose a closer studio" if status == "lost" else "")
+        Lead.objects.filter(pk=lead.pk).update(created_at=ago(days), updated_at=ago(days))
+
+
 def seed():
     """The shell dataset plus Cedar's pipeline. Returns path placeholders and the users screens sign in as."""
     from core.models import (BroadcastMessage, BroadcastRecipient, DraftSubmission, Lead, School, SchoolAdminMembership,
@@ -124,30 +157,8 @@ def seed():
     piano = programs["piano"]
 
     # Numbered by Submission.save after the shell's three Cedar submissions.
-    for public_id, first, last, instrument, status, days, tag_names, follow_up, contacted in SUBMISSIONS:
-        submission = Submission.objects.create(
-            school=cedar, public_id=public_id, form_key="default", status=status,
-            status_token=f"fixture-status-{public_id.lower()}",
-            program=programs[instrument],
-            data={"student_first_name": first, "student_last_name": last, "date_of_birth": "2015-04-12",
-                  "instrument": instrument, "experience": "some", "parent_name": f"Alex {last}",
-                  "parent_email": f"{first.lower()}.{last.lower()}@example.test", "parent_phone": "(555) 010-2030",
-                  "preferred_days": ["mon", "sat"], "notes": "Prefers late afternoon lessons.", "photo_consent": True},
-            internal_notes="Called about trial times." if contacted else "",
-            next_follow_up_at=FIXED_NOW + timedelta(days=follow_up) if follow_up is not None else None,
-            last_contacted_at=ago(contacted) if contacted is not None else None)
-        Submission.objects.filter(pk=submission.pk).update(created_at=ago(days), updated_at=ago(days))
-        submission.tags.set([tags[name] for name in tag_names])
-
-    for public_id, name, status, source, days, follow_up in LEADS:
-        lead = Lead.objects.create(
-            school=cedar, public_id=public_id, name=name, email=name.lower().replace(" ", ".") + "@example.test",
-            phone="(555) 010-4050", interested_in_label="Piano", interested_in_value="piano", source=source,
-            status=status, notes="Asked about Saturday times." if status != "new" else "",
-            next_follow_up_at=FIXED_NOW + timedelta(days=follow_up) if follow_up is not None else None,
-            last_contacted_at=ago(days - 1) if status != "new" else None,
-            lost_reason="Chose a closer studio" if status == "lost" else "")
-        Lead.objects.filter(pk=lead.pk).update(created_at=ago(days), updated_at=ago(days))
+    create_submissions(cedar, SUBMISSIONS, programs, tags)
+    create_leads(cedar, LEADS)
     # The detail page reuses a lead's open enrollment draft and shows its resume link: create
     # it here so the link's token is fixed rather than generated on first view.
     trial_lead = Lead.objects.get(public_id="LDCED0000003")

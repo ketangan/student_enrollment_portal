@@ -70,7 +70,8 @@
 .school-scheduling .teacher-setup table:not(.teacher-week) td:nth-child(2) { white-space: nowrap; }
 .school-scheduling .teacher-week td { vertical-align: top; padding: 12px 8px; }
 .school-scheduling .teacher-week th[scope=row] a { display: inline-flex; align-items: center; min-height: 44px; }
-.school-scheduling .teacher-week-block { border-left: 3px solid #2563eb; padding: 6px 8px; margin-bottom: 8px; background: #eff6ff; overflow-wrap: anywhere; }
+/* Text on the tinted blocks uses secondary ink: muted ink fails contrast on these fills. */
+.school-scheduling .teacher-week-block { border-left: 3px solid #2563eb; padding: 6px 8px; margin-bottom: 8px; background: #eff6ff; overflow-wrap: anywhere; color: var(--pt-ink-secondary); }
 .school-scheduling .teacher-week-block strong, .school-scheduling .teacher-week-block span { display: block; font-size: 13px; line-height: 1.5; }
 .school-scheduling .teacher-week-booked { border-color: #7c3aed; background: #f5f3ff; }
 .school-scheduling .teacher-week-off { border-color: #b45309; background: #fffbeb; }
@@ -123,7 +124,8 @@
 .school-shell .lesson-booking-form .form-field { margin-bottom: 12px; }
 .school-scheduling .session-payment-totals { display: flex; flex-wrap: wrap; gap: 20px 48px; max-width: none; }
 .school-scheduling .session-payment-totals > div { display: block; padding: 12px 0; border: 0; }
-.school-scheduling .session-payment-totals dt { color: var(--dash-muted); font-size: 11px; text-transform: uppercase; margin-bottom: 6px; }
+/* 11px labels: muted ink fails contrast off pure white, so they use secondary ink. */
+.school-scheduling .session-payment-totals dt { color: var(--pt-ink-secondary); font-size: 11px; text-transform: uppercase; margin-bottom: 6px; }
 .school-scheduling .session-payment-totals dd { font-size: 14px; font-weight: 600; margin: 0; }
 .school-shell .location-section h2 { font-size: 20px; margin: 0 0 16px; }
 .school-shell .booking-notice { border-bottom: 1px solid var(--dash-border); padding: 8px 0; }

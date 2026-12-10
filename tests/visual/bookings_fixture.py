@@ -109,8 +109,9 @@ def seed():
                 first_name=first, last_name=last, is_staff=True)
             get_user_model().objects.filter(pk=user.pk).update(date_joined=ago(300), last_login=ago(1))
             users[username] = user
+        # The booking calendar is on, as Plushie has it; the dashboard still opens on the overview.
         profile = SchedulingProfile.objects.create(school=school, enabled=True, capabilities=config["capabilities"],
-                                                   native_reservations_enabled=True)
+                                                   native_reservations_enabled=True, calendar_enabled=True)
         for username, _, _, role in PEOPLE:
             SchedulingMembership.objects.create(profile=profile, user=users[username], role=role)
         owner = users["stitch.owner"]

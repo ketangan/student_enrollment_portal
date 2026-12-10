@@ -358,6 +358,10 @@
     scrollTime:"09:00:00", slotMinTime:config.slotMinTime || "09:00:00", slotMaxTime:config.slotMaxTime || "19:00:00", flexibleSlotTimeLimits:true,
     slotDuration:config.slotDuration || "01:00:00", snapDuration:"00:30:00", slotHeight:slotHeight(), slotLabelInterval:"01:00:00",
     slotWidth:Math.max(88,Math.floor((root.clientWidth-180)/10)), resources:config.resources,
+    // Week days fill the width but never shrink below a readable column (calendar.css sets the
+    // minimum per screen size). Below it the grid scrolls inside the calendar, where the time labels
+    // and day headings stay pinned. A tablet in portrait still fits all seven days.
+    views:{timeGridWeek:{columnWidth:"minmax(var(--calendar-day-min-width, 86px), 1fr)"}},
     datesSet(info) {
       if (pendingNavigation) {anchorDate=info.view.currentStart.toISOString().slice(0,10);pendingNavigation=false;}
       document.getElementById("calendar-range").textContent = info.view.title;
@@ -545,6 +549,21 @@
       return {domNodes:[button,zone]};
     },
   });
+  // EventCalendar marks its grid as a table, but events sit in their own layer rather than in
+  // the cells, and its toolbar is empty here: the table roles only give assistive technology
+  // empty cells around invalid children. Events are labelled buttons inside the labelled
+  // "Calendar grid" region, so the grid itself is presentational. Re-applied on each render.
+  const gridRoles = '.ec[role="table"], .ec [role="rowgroup"], .ec [role="row"], .ec [role="columnheader"], '
+    + '.ec [role="rowheader"], .ec [role="cell"], .ec-toolbar:not([role])';
+  const gridPositions = ['aria-colindex', 'aria-rowindex', 'aria-colspan', 'aria-rowspan'];
+  const flattenGrid = () => {
+    root.querySelectorAll(gridRoles).forEach(el => el.setAttribute('role', 'presentation'));
+    root.querySelectorAll(gridPositions.map(name => `.ec [${name}]`).join(', '))
+      .forEach(el => gridPositions.forEach(name => el.removeAttribute(name)));
+  };
+  new MutationObserver(flattenGrid).observe(root, {childList:true, subtree:true, attributes:true,
+    attributeFilter:['role', ...gridPositions]});
+  flattenGrid();
   function savedInCalendar(result) {
     if (dialog.open) dialog.close();
     if (result?.session_created && hideEmpty) hideEmpty.checked = false;

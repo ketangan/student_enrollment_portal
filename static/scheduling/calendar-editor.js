@@ -8,6 +8,19 @@
   const closeButton = document.getElementById("calendar-editor-close");
   let busy = false, uncertain = false, sequence = 0, saved, activeChoices = [], selectedTime;
   const disabledBefore = new WeakMap();
+  // A form's sticky save bar covers the bottom of the dialog. calendar.css reserves --save-bar-space as
+  // scroll padding, so the browser scrolls keyboard focus clear of the bar (WCAG 2.4.11). It is measured,
+  // because the bar differs between forms and wraps onto two rows on phones.
+  const saveBarSpace = new ResizeObserver(([entry]) => {
+    dialog.style.setProperty("--save-bar-space", `${Math.ceil(entry.target.getBoundingClientRect().height) + 12}px`);
+  });
+  function reserveSaveBar(fragment) {
+    saveBarSpace.disconnect();
+    dialog.style.setProperty("--save-bar-space", "auto");
+    const bar = [...fragment.querySelectorAll(".session-editor-footer, .actions")]
+      .filter(element => getComputedStyle(element).position === "sticky").pop();
+    if (bar) saveBarSpace.observe(bar);
+  }
   function close() {if (!busy) dialog.close();}
   closeButton.addEventListener("click", close);
   dialog.addEventListener("cancel", event => {if (busy) event.preventDefault();});
@@ -57,6 +70,7 @@
       const fragment = doc.querySelector("[data-calendar-editor]");
       if (!fragment || response.redirected || (!response.ok && response.status !== 400)) throw new Error("Unavailable editor");
       content.replaceChildren(fragment);
+      reserveSaveBar(fragment);
       const workshop = fragment.querySelector('#session-workshop');
       if (workshop && activeChoices.length) {
         workshop.disabled = false;

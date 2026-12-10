@@ -841,6 +841,8 @@
 .booking-admin .pagination > span,
 .booking-admin .catalog-summary .muted,
 .booking-admin .catalog-usage > summary,
+.booking-admin .booking-dashboard-heading .muted,
+.booking-admin .booking-view-toggle a:not([aria-current]),
 .booking-admin .workspace-role { color: var(--pt-ink-secondary); }
 .booking-admin .settings-tabs .settings-tab:not(.active, [aria-current=page]):hover { color: var(--pt-ink); }
 

@@ -1,5 +1,80 @@
 # Release Tracker
 
+### December 9 · Design system step 5: simplified school layout (pushed to main Dec 9: demo after CI; production pending approval)
+
+- **Scope:** the simplified school layout (SBMC, Brigitte and ERD shapes): calendar,
+  instructors, rooms, session editor, trial and lesson bookings, family access and the
+  school-layout enrollment admin, plus the booking calendar shared with Plushie. The
+  branded public trial page stays exempt (owner decision, like the enrollment forms).
+  No view, permission, form or data behaviour changed.
+- **Changes:**
+  - Contrast: calendar context band, cancelled compact sessions, payment-total labels,
+    the duration "min" label, teacher week blocks and Plushie's dashboard heading and
+    inactive Calendar/Dashboard toggle use secondary ink.
+  - Calendar accessibility: EventCalendar's table roles are flattened after each render
+    (events are labelled buttons, not table cells); grid-position attributes removed.
+  - **Calendar on tablets (Plushie included):** the week view had a fixed 760px minimum.
+    On a tablet in portrait (718px of calendar) Saturday was cut by 42px with no scroll
+    hint; with Plushie's two locations, Saturday's Pasadena workshops were a sliver. Now
+    all seven days fit (91px columns). Phones scroll the week inside the calendar with the
+    time labels pinned. On touch screens the gap between simultaneous sessions is 2px and
+    phone columns are at least 96px, so each stays ≥44px wide (44.3px tablet portrait,
+    47px phone). Desktop and tablet landscape are unchanged. Cost: compact school chips
+    truncate slightly more on tablet portrait, and "Tue · Today" wraps.
+  - Keyboard focus behind sticky save bars (WCAG 2.2 AA 2.4.11): on the instructor and
+    room forms (phone, tablet landscape) and in the calendar's session editor dialog
+    (1024×768) tabbing put fields entirely behind the bar. The page reserves the bar as
+    scroll padding; the dialog measures its bar (`--save-bar-space`).
+  - Teacher and room week charts are hidden from assistive technology as a whole (they
+    repeat the hours, time off and Sessions list); blocks stay clickable, out of tab order.
+  - Family access history table is a focusable, labelled scroll region.
+  - Removed dead calendar rules (`.ec-resource-timeline` does not exist in EventCalendar
+    v5) and a day-range override that only cancelled the old minimum width.
+  - `?v=` strings bumped to `20261209-school-a11y` for every changed CSS/JS file (the two
+    room templates had none).
+- **Fixtures:** new `school` visual fixture (Harbor Strings, Linden Language, Maple
+  Learning; 39 screens, desktop/phone, Harbor calendar on both tablets). Cedar's
+  submission/lead seeding was extracted for reuse (admin captures proven identical,
+  60/60). The bookings fixture turns `calendar_enabled` on and adds `bk-calendar` (4
+  viewports).
+- **Step 3 evidence gap:** step 3 never captured Plushie's calendar (`calendar_enabled` was
+  off in the bookings fixture), so its tablet clipping and contrast went unseen until now.
+- **Evidence (Chromium emulation; WebKit for the calendar and focus probes):**
+  - School fixture (80 captures; two "before" runs pixel-identical): axe nodes 121 → 2
+    (contrast 62, aria-required-children 24, aria-prohibited-attr 22, target-size 10,
+    scrollable-region 1). The 2 left are the instructor form's Thursday sliders under the
+    sticky bar at the capture's scroll position; centred they pass (verified). Phone
+    small targets 95 → 95, overflow 0.
+  - Bookings fixture (132): only `bk-calendar`, `bk-dashboard` and
+    `bk-dashboard-scheduler` changed. axe 48 → 16 (the 16 `nested-interactive` are
+    pre-existing). Small targets 90/90/90 (phone/tablets) before and after.
+  - Admin 60/60 and shell 70/70 pixel-identical to step 4.
+  - Tap-steal probe (390×844, 768×1024, 1024×768) on both calendars, teachers, rooms,
+    instructor form and family access: nothing stolen except the instructor-hours slider's
+    own two handles (pre-existing; the "2–6 pm" button beside each is a 104×44 control
+    opening exact 44px time fields).
+  - Focus probe: 0 fields fully hidden on focus after the fix, in Chromium and WebKit;
+    with the fix disabled the hidden fields return.
+- **Known, not fixed:**
+  - Plushie's day view (resource timeline) is 1060px wide at 1024×768: the last hour slot
+    needs an 88px swipe (`slotWidth` floor of 88px in `calendar.js`). Unchanged by this
+    step; changing it changes the day view's density, so it needs an owner decision.
+  - Three or more simultaneous sessions in one day column are still under 44px each.
+  - `<article role="button">` calendar events trip axe's best-practice `aria-allowed-role`
+    (not WCAG); 16 `nested-interactive` nodes on Plushie screens (pre-existing).
+  - The school fixture has no cancelled lesson state.
+- **Tests (Dec 9, `24554dc` + working tree):** 34 targeted scheduling files plus the
+  design-system tests: 949 passed, 2 skipped (browser stage), then those plus trial
+  journey, location inline, browser regression and school calendar with the browser
+  plugin: 94 passed. JavaScript: `calendar_editor` 12/12, `booking_calendar` 51/51 (three
+  new tests fail against the previous scripts), visual JS 13/13. Design-debt baseline
+  tightened (1 entry). Full regression `regression-20261209-step5-school-layout` (Dec 10,
+  00:07–00:23 UTC, on `24554dc` + working tree, fingerprint 1dbf00ff…, source unchanged):
+  PASSED. Application 3,901 + 3,901, migrations 38, browser 87, all 0 failures;
+  JavaScript, visual JavaScript, test inventory, migration drift and the module coverage
+  floor passed. Only this tracker entry changed after the run.
+- **Not verified:** physical phones and tablets, Safari on iPad.
+
 ### December 9 · Design system step 4: enrollment school admin (pushed to main Dec 9: demo after CI; production pending approval)
 
 - **Scope:** the enrollment school admin (dashboard, submissions, leads, programs and

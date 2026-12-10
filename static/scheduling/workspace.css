@@ -292,7 +292,7 @@ button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" p
 .booking-admin .class-editor textarea {resize:vertical;min-height:76px;}
 .booking-admin .class-duration {position:relative;}
 .booking-admin .class-duration input {padding-right:48px;}
-.booking-admin .class-duration > span {position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--dash-muted);font-size:13px;pointer-events:none;}
+.booking-admin .class-duration > span {position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--pt-ink-secondary);font-size:13px;pointer-events:none;}
 .booking-admin .class-editor .session-weekdays > div {gap:6px;}
 .booking-admin .class-editor .session-weekdays label,#calendar-editor-body .class-editor .session-weekdays label {width:auto;height:44px;gap:6px;padding:0 10px;border-radius:24px;font-weight:400;}
 .booking-admin .class-editor .session-weekdays input[type=checkbox] {position:static;opacity:1;width:16px;height:16px;min-height:16px;flex:0 0 16px;margin:0;accent-color:var(--dash-primary);}

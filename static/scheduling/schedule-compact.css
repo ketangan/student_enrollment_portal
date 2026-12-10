@@ -20,7 +20,8 @@
 .schedule-compact .format-swatch.private,.schedule-compact .ec-event.session-private {background:#ffdfbd;border:1px solid #ff963f;color:#633308;}
 .schedule-compact .format-swatch.trial,.schedule-compact .ec-event.session-trial {background:#e1d7ff;border:1px solid #7755e8;color:#432a9b;}
 .schedule-compact .format-swatch.group,.schedule-compact .ec-event.session-group {background:#dfe6ff;border:1px solid #8ea3ff;color:#182b70;}
-.schedule-compact .ec-event.session-cancelled {background:#f5f6f8;border:1px dashed #b5bbc5;color:#767d88;}
+/* The dashed border, grey fill and Canceled badge mark it; the text stays readable (secondary ink). */
+.schedule-compact .ec-event.session-cancelled {background:#f5f6f8;border:1px dashed #b5bbc5;color:var(--pt-ink-secondary);}
 .booking-admin .schedule-compact #booking-calendar {font-size:13px;}
 .schedule-compact .ec-event .ec-event-time {display:none;}
 .schedule-compact .session-event-heading {display:flex;gap:6px;align-items:center;min-width:0;font-size:11px;line-height:16px;}
@@ -58,7 +59,6 @@
   .schedule-compact .calendar-inline-filters {gap:8px;}
   .schedule-compact .calendar-inline-filters select {max-width:160px;min-height:44px;}
   .schedule-compact .calendar-format-filters button,.schedule-compact .calendar-toolbar button {min-height:44px;}
-  .schedule-compact #booking-calendar[data-range="day"] {min-width:0;}
 }
 .booking-admin .schedule-compact .calendar-inline-filters .form-field {flex:0 0 auto;width:auto;}
 .booking-admin .schedule-compact .calendar-inline-filters .lesson-toolbar {gap:12px;}

@@ -25,6 +25,9 @@
 .teacher-create-body .teacher-copy { min-height: 38px; font-size: 13px; padding: 8px 12px; margin-top: 8px; white-space: normal; text-align: left; }
 .teacher-date-grid { margin-top: 18px; }
 .teacher-location p { color: var(--dash-muted, #6b7280); font-size: 14px; overflow-wrap: anywhere; margin: 14px 0 0; }
+/* The sticky save bar (69px, one row) covers the bottom of the page; reserving it as scroll padding
+   makes the browser scroll keyboard focus clear of the bar (WCAG 2.4.11). */
+html:has(.teacher-create-footer) { scroll-padding-bottom: 84px; }
 .teacher-create-footer { display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--dash-border, #d1d5db); padding: 12px 20px; z-index: 2; border-radius: 0 0 8px 8px; }
 .teacher-create-footer .button { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; padding: 8px 14px; box-sizing: border-box; }
 .teacher-time-scale { display: none; justify-content: space-between; margin: 0 144px 0 90px; color: var(--dash-muted, #6b7280); font-size: 11px; }

@@ -1,7 +1,7 @@
 {% extends 'scheduling/school/base.html' %}
 {% load static %}
 {% block title %}{% if editing_teacher %}Edit{% else %}Add{% endif %} {{ staff_terms.singular_lower }}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261204-compact">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-create.css' %}?v=20261209-school-a11y">{% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='teachers' %}
 <div class="teacher-create-page">

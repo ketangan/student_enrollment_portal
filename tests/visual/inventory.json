@@ -1369,6 +1369,21 @@
       ]
     },
     {
+      "id": "bk-calendar",
+      "title": "Bookings / Calendar",
+      "path": "/bookings/{bookings}/?view=calendar",
+      "role": "staff",
+      "state": "booking calendar week with workshop sessions at two locations",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-experience-start",
       "title": "Bookings / Booking flow start",
       "path": "/bookings/{bookings}/experience/",
@@ -1837,6 +1852,513 @@
       "state": "two delivered recipients",
       "fixture": "admin",
       "signedIn": "owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-schedule",
+      "title": "School layout / Schedule (calendar)",
+      "path": "/bookings/{school}/school/schedule/",
+      "role": "staff",
+      "state": "SBMC-shaped: weekly lessons, booked and open trials, a group class, rooms",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "sch-schedule-list",
+      "title": "School layout / Schedule (list)",
+      "path": "/bookings/{school}/school/schedule/?view=list",
+      "role": "staff",
+      "state": "agenda list of the same week",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-schedule-trials",
+      "title": "School layout / Schedule with trial settings",
+      "path": "/bookings/{school}/school/schedule/?trials=1",
+      "role": "staff",
+      "state": "trial settings panel open",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-schedule-viewer",
+      "title": "School layout / Schedule (viewer)",
+      "path": "/bookings/{school}/school/schedule/",
+      "role": "staff",
+      "state": "read-only member: no booking or setup actions",
+      "fixture": "school",
+      "signedIn": "school_viewer",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-instructors",
+      "title": "School layout / Instructors",
+      "path": "/bookings/{school}/lessons/setup/?section=teachers",
+      "role": "staff",
+      "state": "instructors with catalog programs",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-instructor-new",
+      "title": "School layout / Add instructor",
+      "path": "/bookings/{school}/lessons/setup/teachers/new/",
+      "role": "staff",
+      "state": "empty instructor form",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-instructor-edit",
+      "title": "School layout / Edit instructor",
+      "path": "/bookings/{school}/lessons/setup/teachers/{instructor}/edit/",
+      "role": "staff",
+      "state": "instructor with program and weekly hours",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-rooms",
+      "title": "School layout / Rooms",
+      "path": "/bookings/{school}/school/rooms/",
+      "role": "staff",
+      "state": "four rooms with today's use",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-room-new",
+      "title": "School layout / Add room",
+      "path": "/bookings/{school}/rooms/new/",
+      "role": "staff",
+      "state": "empty room form",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-room-edit",
+      "title": "School layout / Edit room",
+      "path": "/bookings/{school}/rooms/{room}/edit/",
+      "role": "staff",
+      "state": "room linked to programs",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-session-private-new",
+      "title": "School layout / New private lesson",
+      "path": "/bookings/{school}/lessons/sessions/private/new/",
+      "role": "staff",
+      "state": "session editor, private format",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-session-private-edit",
+      "title": "School layout / Edit private lesson",
+      "path": "/bookings/{school}/lessons/sessions/private/{occurrence}/edit/",
+      "role": "staff",
+      "state": "existing weekly lesson occurrence",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-session-trial-new",
+      "title": "School layout / New trial session",
+      "path": "/bookings/{school}/lessons/sessions/trial/new/",
+      "role": "staff",
+      "state": "session editor, trial format",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-session-group-new",
+      "title": "School layout / New group session",
+      "path": "/bookings/{school}/lessons/sessions/group/new/",
+      "role": "staff",
+      "state": "group editor with roster picker",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-session-group-edit",
+      "title": "School layout / Edit group session",
+      "path": "/bookings/{school}/lessons/sessions/group/{group_session}/edit/",
+      "role": "staff",
+      "state": "group class with one student",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lesson-series",
+      "title": "School layout / Lesson series",
+      "path": "/bookings/{school}/lessons/series/{lesson_series}/",
+      "role": "staff",
+      "state": "weekly private lesson series",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-trial-booking",
+      "title": "School layout / Trial booking detail",
+      "path": "/bookings/{school}/lessons/bookings/{trial_booking}/",
+      "role": "staff",
+      "state": "booked trial from an open session",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-staff-trial",
+      "title": "School layout / Book a trial (staff)",
+      "path": "/bookings/{school}/lessons/trials/new/",
+      "role": "staff",
+      "state": "staff trial catalogue",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-staff-access",
+      "title": "School layout / Staff access",
+      "path": "/bookings/{school}/access/",
+      "role": "staff",
+      "state": "owner and viewer members",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-dashboard",
+      "title": "School layout / Dashboard",
+      "path": "/schools/{school}/admin/",
+      "role": "staff",
+      "state": "school-layout dashboard with today's agenda",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-submissions",
+      "title": "School layout / Submissions",
+      "path": "/schools/{school}/admin/submissions/",
+      "role": "staff",
+      "state": "school-layout list",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-submission-detail",
+      "title": "School layout / Submission detail",
+      "path": "/schools/{school}/admin/submissions/{harbor_submission}/",
+      "role": "staff",
+      "state": "record layout with contact card and record details",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-leads",
+      "title": "School layout / Leads",
+      "path": "/schools/{school}/admin/leads/",
+      "role": "staff",
+      "state": "school-layout list",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lead-detail",
+      "title": "School layout / Lead detail",
+      "path": "/schools/{school}/admin/leads/{harbor_lead}/",
+      "role": "staff",
+      "state": "record layout with enrollment link",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-settings-forms",
+      "title": "School layout / Settings / Forms with programs",
+      "path": "/schools/{school}/admin/settings/?tab=forms",
+      "role": "staff",
+      "state": "programs inside Forms (shared catalog)",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-schedule",
+      "title": "School layout / Lessons-only schedule",
+      "path": "/bookings/{language}/school/schedule/",
+      "role": "staff",
+      "state": "Brigitte-shaped: lessons only, no rooms",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-teachers",
+      "title": "School layout / Teachers week",
+      "path": "/bookings/{language}/lessons/setup/?section=teachers",
+      "role": "staff",
+      "state": "weekly availability overview",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-teachers-list",
+      "title": "School layout / Teachers list",
+      "path": "/bookings/{language}/lessons/setup/?section=teachers&view=list",
+      "role": "staff",
+      "state": "list view",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-students",
+      "title": "School layout / Students",
+      "path": "/bookings/{language}/lessons/setup/?section=students",
+      "role": "staff",
+      "state": "family management students",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-programs",
+      "title": "School layout / Programs",
+      "path": "/bookings/{language}/school/programs/",
+      "role": "staff",
+      "state": "programs page without Forms placement",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-family-access",
+      "title": "School layout / Family access",
+      "path": "/bookings/{language}/lessons/family-access/",
+      "role": "staff",
+      "state": "families without access yet",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-dashboard",
+      "title": "School layout / Lessons-only dashboard",
+      "path": "/schools/{language}/admin/",
+      "role": "staff",
+      "state": "dashboard with lesson agenda",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-teacher-schedule",
+      "title": "School layout / Teacher schedule",
+      "path": "/bookings/{language}/teacher/",
+      "role": "staff",
+      "state": "teacher self-service schedule",
+      "fixture": "school",
+      "signedIn": "language_teacher",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-teacher-availability",
+      "title": "School layout / Teacher availability",
+      "path": "/bookings/{language}/teacher/availability/",
+      "role": "staff",
+      "state": "weekly hours",
+      "fixture": "school",
+      "signedIn": "language_teacher",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-teacher-time-off",
+      "title": "School layout / Teacher time off",
+      "path": "/bookings/{language}/teacher/time-off/",
+      "role": "staff",
+      "state": "one upcoming closure",
+      "fixture": "school",
+      "signedIn": "language_teacher",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-maple-schedule",
+      "title": "School layout / Classes and camps schedule",
+      "path": "/bookings/{maple}/school/schedule/",
+      "role": "staff",
+      "state": "ERD-shaped: lessons, a class series and a camp",
+      "fixture": "school",
+      "signedIn": "maple_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-maple-programs",
+      "title": "School layout / Programs (classes and camps)",
+      "path": "/bookings/{maple}/school/programs/",
+      "role": "staff",
+      "state": "programs with class and camp",
+      "fixture": "school",
+      "signedIn": "maple_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-maple-public",
+      "title": "School layout / Public school page",
+      "path": "/bookings/{maple}/school/",
+      "role": "public",
+      "state": "public page enabled",
+      "fixture": "school",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-maple-classes",
+      "title": "School layout / Public classes",
+      "path": "/bookings/{maple}/classes/",
+      "role": "public",
+      "state": "classes open to requests",
+      "fixture": "school",
       "viewports": [
         "desktop",
         "phone"

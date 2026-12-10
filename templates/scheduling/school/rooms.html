@@ -14,15 +14,16 @@
 <div class="teacher-next"><div><strong>Next room opening</strong><p>{% if row.next_open %}{{ row.next_open|date:'l, M j' }} at {{ row.next_open|time:'g:i A' }}{% else %}No room openings this week{% endif %}</p></div><a class="button" href="{{ row.schedule_url }}">View on schedule</a></div>
 <div class="teacher-week-heading"><div><h3>{{ week|date:'M j' }} – {{ week_end|date:'M j, Y' }}</h3><p class="muted">{{ row.events|length }} sessions · {{ row.booked_hours|floatformat:'-1' }} of {{ row.open_hours|floatformat:'-1' }} h scheduled ({{ row.percent }}%)</p></div><div><a class="button" href="{{ previous }}" aria-label="Previous week" title="Previous week"><i data-lucide="chevron-left" aria-hidden="true"></i></a><a class="button" href="{{ following }}" aria-label="Next week" title="Next week"><i data-lucide="chevron-right" aria-hidden="true"></i></a></div></div>
 <div class="teacher-week-layout">
-  <section aria-label="Room schedule">
+  {# The chart repeats in pictures what the Open fact and Sessions list say in text, so the whole section is hidden from assistive technology. Its blocks are too small to tap reliably; each booking is also a full-size link in Sessions, so they stay clickable but out of the tab order. #}
+  <section aria-hidden="true">
     <div class="teacher-week-scale"><span>{{ hours.opens|time:'g A' }}</span><span>{{ hours.closes|time:'g A' }}</span></div>
     {% for cell in row.cells %}
     <div class="teacher-timeline-row">
       <strong>{{ cell.day|date:'D' }}</strong>
-      <div class="teacher-timeline" aria-label="{{ cell.day|date:'l' }}">
+      <div class="teacher-timeline">
         {% if not cell.closed %}<span class="teacher-block teacher-block-hours" style="--left:0%;--width:100%"></span>{% endif %}
         {% for block in cell.blocks %}
-        <a class="teacher-block teacher-block-{{ block.kind }}" href="{{ block.event.url }}" style="--left:{{ block.left }}%;--width:{{ block.width }}%" title="{{ block.event.label }} {{ block.event.local_start|time:'g:i A' }}–{{ block.event.local_end|time:'g:i A' }}" aria-label="{{ block.event.label }} {{ block.event.local_start|date:'l' }} {{ block.event.local_start|time:'g:i A' }}"><span class="sr-only">{{ block.event.label }}</span></a>
+        <a class="teacher-block teacher-block-{{ block.kind }}" href="{{ block.event.url }}" tabindex="-1" style="--left:{{ block.left }}%;--width:{{ block.width }}%" title="{{ block.event.label }} {{ block.event.local_start|time:'g:i A' }}–{{ block.event.local_end|time:'g:i A' }}" aria-label="{{ block.event.label }} {{ block.event.local_start|date:'l' }} {{ block.event.local_start|time:'g:i A' }}"><span class="sr-only">{{ block.event.label }}</span></a>
         {% endfor %}
       </div>
     </div>

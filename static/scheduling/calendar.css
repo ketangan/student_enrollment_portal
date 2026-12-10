@@ -11,10 +11,13 @@
 .calendar-check input {width:18px!important; height:18px!important; margin:0!important; accent-color:#2563eb; flex:0 0 18px;}
 .calendar-context {display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#f8f9fb; padding:10px 16px; font-size:13px; color:#596373;}
 .calendar-viewport {overflow:auto;}
-#booking-calendar {min-width:760px; font-size:13px;}
-#booking-calendar[data-range="month"] {min-width:0;}
+/* Narrow screens scroll the week inside EventCalendar's grid (columnWidth in calendar.js), so the time labels stay pinned.
+   Two sessions at the same time share a day column. On touch screens the gap between them shrinks and
+   phone columns stay wider, so each half is at least 44px wide (tablet portrait 44px, phone 47px). */
+#booking-calendar {font-size:13px; --calendar-day-min-width:86px;}
+@media (max-width:1024px),(pointer:coarse) {.booking-calendar .ec {--ec-event-col-gap:2px;}}
+@media (max-width:640px) {#booking-calendar {--calendar-day-min-width:96px;}}
 .booking-calendar .calendar-viewport[hidden],#calendar-agenda[hidden],#calendar-agenda-pages[hidden],#calendar-agenda-pages a[hidden] {display:none;}
-#booking-calendar.ec-resource-timeline {min-width:880px;}
 .booking-calendar .ec {--ec-event-bg-color:#e0ebff; --ec-event-text-color:#203661; --ec-today-bg-color:#f4f7ff;}
 .booking-calendar .ec-event {border:1px solid #adc6ed; border-radius:5px; padding:5px 7px; box-shadow:none; cursor:pointer; overflow:hidden;}
 .booking-calendar .ec-event.event-empty {background:#fff; color:#4b5563; border:1px dashed #a1a8b3;}
@@ -41,7 +44,8 @@
 .calendar-location-heading + small {display:block; font-size:11px; color:#596373;}
 .booking-calendar,.calendar-summary>span,#calendar-detail,#calendar-filters {background:var(--dash-card);color:var(--dash-text);border-color:var(--dash-border);}
 .booking-calendar .ec {--ec-bg-color:var(--dash-card);--ec-text-color:var(--dash-text);--ec-border-color:var(--dash-border);--ec-popup-bg-color:var(--dash-card);}
-.calendar-context,.calendar-segment {background:var(--dash-bg);color:var(--dash-muted);}
+/* Canvas-coloured band: muted ink fails contrast here (4.43:1), secondary ink passes. */
+.calendar-context,.calendar-segment {background:var(--dash-bg);color:var(--pt-ink-secondary);}
 .calendar-toolbar button,.calendar-toolbar .button,.calendar-segment a {color:var(--dash-text);border-color:var(--dash-border);}
 .calendar-toolbar,.calendar-legend {border-color:var(--dash-border);}
 .calendar-legend,.calendar-location-heading + small {color:var(--dash-muted);}
@@ -111,7 +115,7 @@
   #calendar-detail tr,.calendar-detail-metric {break-inside:avoid;}
 }
 .calendar-legend {color:var(--dash-muted);border-color:var(--dash-border);}
-#calendar-editor {--booking-dialog-width:640px;}
+#calendar-editor {--booking-dialog-width:640px; scroll-padding-bottom:var(--save-bar-space, auto);}
 #calendar-editor:has(.reservation-editor) {--booking-dialog-width:680px;}
 #calendar-editor:has(.class-editor) {--booking-dialog-width:760px;}
 #calendar-editor:has(.class-editor) > header {padding-bottom:18px;border-bottom:1px solid var(--dash-border);}

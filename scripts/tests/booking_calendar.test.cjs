@@ -207,7 +207,7 @@ function page({focused=false, form=false, editable=false, agenda=false, tooltip=
   const newChoices = ['session','reservation'].map(value => Object.assign(element('button'),{dataset:{calendarNew:value}}));
   const popup = Object.assign(element('a'), {href:'/classes/new/', textContent:'Group class'});
   const requests = [], timers = [];
-  const opened = [], editors = [];
+  const opened = [], editors = [], mutationObservers = [];
   const media = {matches:touch, addEventListener(_name, listener) {this.listener=listener;}};
   let options, refetches=0, prints=0;
   const location = {href:`http://localhost/bookings/test/${search}`,origin:'http://localhost',search,assign(url){this.href=new URL(url, this.href).href;}};
@@ -227,11 +227,12 @@ function page({focused=false, form=false, editable=false, agenda=false, tooltip=
       return [];
     }};
   const window = {...element(),innerWidth:1200,innerHeight:800,matchMedia:()=>media,BookingCalendarEditor:{open(options){editors.push(options);}},print(){prints++;},open(...args){opened.push(args);}};
-  vm.runInNewContext(source,{document,location,URL,URLSearchParams,AbortController,Intl,window,
+  class MutationObserver {constructor(callback) {this.callback=callback; mutationObservers.push(this);} observe(target, init) {this.target=target; this.init=init;}}
+  vm.runInNewContext(source,{document,location,URL,URLSearchParams,AbortController,Intl,window,MutationObserver,
     history:{replaceState(_a,_b,url){location.href=String(url);}},Date:class extends Date {static now(){return clock();}},queueMicrotask,requestAnimationFrame:fn=>fn(),setTimeout:fn=>timers.push(fn),
     fetch:(url,opts)=>new Promise((resolve,reject)=>requests.push({url,opts,resolve,reject})),
     ...(library ? {EventCalendar:{create(_root,opts){options=opts;return calendar;}}} : {})}, {filename});
-  return {nodes,document,window,ranges,views,agendaPages,actions,filters,newChoices,popup,requests,timers,calendar,location,opened,editors,media,get prints(){return prints;},get options(){return options;},get refetches(){return refetches;}};
+  return {nodes,document,window,ranges,views,agendaPages,actions,filters,newChoices,popup,requests,timers,calendar,location,opened,editors,media,mutationObservers,get prints(){return prints;},get options(){return options;},get refetches(){return refetches;}};
 }
 
 test('compact tooltip uses server-local times, safe roster text, focus and dismissal without fetching', () => {
@@ -837,4 +838,27 @@ test('school cache does not serve a date window it has not loaded', async () => 
   const loading=loadEvents(p,()=>{});
   assert.equal(p.requests.length,1);
   p.requests[0].resolve({ok:true,json:async()=>({events:[]})}); await loading;
+});
+
+test('the calendar grid is presentational on every render, so events are not invalid table children', () => {
+  const p = page(), root = p.nodes['booking-calendar'];
+  const [observer] = p.mutationObservers;
+  assert.equal(observer.target, root);
+  assert.equal(observer.init.subtree, true);
+  assert.deepEqual(Array.from(observer.init.attributeFilter), ['role', 'aria-colindex', 'aria-rowindex', 'aria-colspan', 'aria-rowspan']);
+  const table = element(), row = element(), head = element();
+  table.attrs.role = 'table'; row.attrs.role = 'row';
+  head.attrs = {role: 'columnheader', 'aria-colindex': '2'};
+  root.querySelectorAll = selector => selector.includes('[role="table"]') ? [table, row, head]
+    : selector.includes('[aria-colindex]') ? [head] : [];
+  observer.callback([]);
+  for (const el of [table, row, head]) assert.equal(el.attrs.role, 'presentation');
+  assert.equal('aria-colindex' in head.attrs, false);
+});
+
+test('only the week view sets a minimum column width; the day timeline keeps its own slots', () => {
+  const p = page();
+  assert.equal(p.options.views.timeGridWeek.columnWidth, 'minmax(var(--calendar-day-min-width, 86px), 1fr)');
+  assert.equal('columnWidth' in p.options, false);
+  assert.deepEqual(Object.keys(p.options.views), ['timeGridWeek']);
 });

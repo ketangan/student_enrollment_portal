@@ -7,7 +7,8 @@ const source = fs.readFileSync(filename, 'utf8');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 class Element {
-  constructor(tag) {this.tag = tag; this.dataset = {}; this.children = []; this.attrs = {}; this.listeners = {}; this.textContent = ''; this.value = '';}
+  constructor(tag) {this.tag = tag; this.dataset = {}; this.children = []; this.attrs = {}; this.listeners = {}; this.textContent = ''; this.value = ''; this.properties = {};
+    this.style = {setProperty: (name, value) => {this.properties[name] = value;}};}
   append(...items) {this.children.push(...items);}
   replaceChildren(...items) {this.children = items;}
   setAttribute(key, value) {this.attrs[key] = value;}
@@ -28,12 +29,15 @@ class Element {
 function page() {
   const ids = ['calendar-editor', 'calendar-editor-body', 'calendar-editor-status', 'calendar-editor-close', 'calendar-editor-title'];
   const nodes = Object.fromEntries(ids.map(id => [id, new Element('div')]));
-  const requests = [], replies = [], window = {lucide: {createIcons() {}}};
+  const requests = [], replies = [], observers = [], window = {lucide: {createIcons() {}}};
   let saves = 0, reloads = 0;
   const document = new Element('document');
   document.getElementById = id => nodes[id]; document.createElement = tag => new Element(tag);
   vm.runInNewContext(source, {window, document, location: {reload() {reloads++;}},
     DOMParser: class {parseFromString(doc) {return doc;}},
+    ResizeObserver: class {constructor(callback) {this.callback = callback; this.targets = []; observers.push(this);}
+      observe(target) {this.targets.push(target);} disconnect() {this.targets = [];}},
+    getComputedStyle: element => ({position: element.position || 'static'}),
     FormData: class {constructor(form) {this.form = form; this.values = [];} append(...values) {this.values.push(values);}},
     async fetch(url, options) {requests.push({url, ...options}); const reply = replies.shift(); if (reply instanceof Error) throw reply; return await reply;}
   }, {filename});
@@ -46,7 +50,7 @@ function page() {
       async text() {return {querySelector: () => fragment && section};}}};
   }
   function json(data, status = 200) {return {ok: status === 200, status, headers: {get: () => 'application/json'}, async json() {return data;}};}
-  return {nodes, requests, replies, html, json, open(options = {}) {window.BookingCalendarEditor.open({url: '/edit/', title: 'Edit session', onSaved() {saves++;}, ...options});},
+  return {nodes, requests, replies, observers, html, json, open(options = {}) {window.BookingCalendarEditor.open({url: '/edit/', title: 'Edit session', onSaved() {saves++;}, ...options});},
     document, get reloads() {return reloads;}, get saves() {return saves;}, get dialog() {return nodes['calendar-editor'];}, get status() {return nodes['calendar-editor-status'];}};
 }
 
@@ -196,4 +200,22 @@ test('Add Reservation loads first workshop immediately and changing it reloads t
   workshop.value = '/second/'; workshop.fire('change'); await tick();
   assert.equal(p.requests[1].url, '/second/');
   assert.equal(p.saves, 0);
+});
+
+test('the dialog reserves its sticky save bar as scroll padding so keyboard focus is not hidden', async () => {
+  const p = page(), first = p.html();
+  const inline = new Element('div'), bar = new Element('div');
+  bar.position = 'sticky'; bar.getBoundingClientRect = () => ({height: 76.4});
+  first.section['.session-editor-footer, .actions'] = [bar, inline];
+  p.replies.push(first.reply); p.open(); await tick();
+  const [observer] = p.observers;
+  assert.deepEqual(observer.targets, [bar], 'only the sticky bar is measured');
+  observer.callback([{target: bar}]);
+  assert.equal(p.dialog.properties['--save-bar-space'], '89px');
+  bar.getBoundingClientRect = () => ({height: 133});
+  observer.callback([{target: bar}]);
+  assert.equal(p.dialog.properties['--save-bar-space'], '145px', 'follows the bar when it wraps');
+  const second = p.html(); p.replies.push(second.reply); p.open(); await tick();
+  assert.deepEqual(observer.targets, [], 'a form without a sticky bar stops measuring');
+  assert.equal(p.dialog.properties['--save-bar-space'], 'auto');
 });
