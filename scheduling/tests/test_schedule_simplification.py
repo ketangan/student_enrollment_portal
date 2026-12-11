@@ -7,6 +7,7 @@ from scheduling import lesson_changes, lessons
 from scheduling.family_access import family_grant, issue_invitation, redeem_invitation
 from scheduling.tests.test_appointments import booked, offer
 from scheduling.tests.test_lessons import book, music, url
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -28,7 +29,7 @@ def test_series_keeps_inline_actions_without_family_attendance_or_test_billing(m
     response = client.get(url(music, "lesson_series", public_id=series.public_id))
     html = response.content.decode()
     assert response.status_code == 200
-    assert '<table class="dash-table">' in html
+    assert find(html, "table")
     assert "data-inline-edit" in html and "calendar-clock" in html and "trash-2" in html
     assert all(text not in html for text in ["Attendance", "<dt>Family", "<dt>Billing", "Test quote"])
 

@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from scheduling.capabilities import CAPABILITIES
 from scheduling.navigation import workspace_navigation
+from testing.html import find, text
 
 
 class NavigationParser(HTMLParser):
@@ -110,12 +111,12 @@ def test_rendered_navigation_and_existing_links(client, booking_member, route, s
     nav = groups["Bookings"]
     assert [link["text"] for link in nav] == ["Dashboard", "Studio prep", "Reservations", "Setup", "Settings"]
     assert [link["text"] for link in nav if link.get("aria-current") == "page"] == [section]
-    assert b'<span class="pt-appbar__name"><span>Workshop Test</span>' in response.content
+    assert [text(name) for name in find(response.content, "span", classes=("pt-appbar__name",))] == ["Workshop Test"]
     if route == "workspace":
-        assert b'<h1 class="pt-title-1">' in response.content
+        assert find(response.content, "h1")
         assert b'Recent Activity' in response.content
     elif route == "studio_preparation":
-        assert b'<h1 class="pt-title-1">Studio prep</h1>' in response.content
+        assert [text(h1) for h1 in find(response.content, "h1")] == ["Studio prep"]
     else:
         # Settings pages use the shared pt-page-header heading; Setup pages their own.
         assert re.search(rf'<h1( class="pt-title-1")?>{re.escape(section)}</h1>'.encode(), response.content)

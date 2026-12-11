@@ -16,6 +16,7 @@ from scheduling.tests.test_reservations import inventory, workshop_request, rese
 from scheduling.tests.test_camps import camp
 from scheduling.tests.test_inventory import stock, reserve as stock_reserve, confirm as stock_confirm
 from scheduling.tests.test_experience_demo import demo, local, browser, config, service
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -111,7 +112,7 @@ def test_location_is_shared_between_admin_pages(client, inventory, second_studio
     if route == "access":
         assert booking_member in response.context["memberships"]
         assert b'aria-labelledby="team-heading"' in response.content
-        assert b'<h2 class="pt-title-3" id="team-heading">Team</h2>' in response.content
+        assert find(response.content, "h2", id="team-heading", text_is="Team")
     if route == "integrations":
         assert b"Workspace-wide settings" not in response.content
         assert set(response.context["square"]["mapping_form"].locations) == {

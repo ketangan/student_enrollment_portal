@@ -16,6 +16,7 @@ from scheduling.models import ChoiceGroup, ChoiceOption, Reservation, Scheduling
 from scheduling.requests import catalog_for
 from scheduling.tests.test_inventory import stock, url
 from scheduling.tests.test_calendar import enable
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 HEADER = {"HTTP_X_CALENDAR_EDITOR": "1"}
@@ -127,7 +128,7 @@ def test_no_schedule_only_mode_or_price_copy_and_modal_cancel_is_button(intake):
     assert b'Schedule time only' not in response.content
     assert b'per participant' not in response.content and b'% tax' not in response.content
     assert b'name="starts_at"' not in response.content
-    assert b'<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>' in response.content
+    assert find(response.content, "button", type="button", data_calendar_close=True, text_is="Cancel")
     values = data(s, session="", time_only="on", purchaser_name="", purchaser_email="", quantity="",
         starts_at=(s.session.starts_at + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"), duration_minutes="120", capacity="10")
     assert s.client.post(s.path, values, **HEADER).status_code == 400

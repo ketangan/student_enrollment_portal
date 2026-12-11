@@ -281,7 +281,7 @@ def seed_linden():
     start = FIXED_NOW.date() + timedelta(days=14)
     LessonClosure.objects.create(teacher=camille, location=location, reason="Conference",
                                  first_date=start, last_date=start + timedelta(days=2))
-    return owner, teacher_user
+    return owner, teacher_user, camille.pk
 
 
 def seed_maple():
@@ -318,9 +318,9 @@ def seed():
     users = placeholders["users"]
     with fixed_identifiers():
         harbor_ids, viewer = seed_harbor(users)
-        linden_owner, linden_teacher = seed_linden()
+        linden_owner, linden_teacher, linden_instructor = seed_linden()
         maple_owner = seed_maple()
-    placeholders.update(harbor_ids, language=LINDEN, maple=MAPLE)
+    placeholders.update(harbor_ids, language=LINDEN, language_instructor=linden_instructor, maple=MAPLE)
     users.update(school_viewer=viewer, language_owner=linden_owner, language_teacher=linden_teacher,
                  maple_owner=maple_owner)
     return placeholders

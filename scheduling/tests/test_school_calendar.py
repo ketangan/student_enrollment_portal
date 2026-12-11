@@ -9,6 +9,7 @@ from scheduling import school_workspace as workspace
 from scheduling.models import Location, Session
 from scheduling.tests.test_lessons import music, book
 from scheduling.tests.test_school_workspace import school_workspace, session, camp, url
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -251,7 +252,7 @@ def test_calendar_agenda_rows_reuse_escaped_original_table_template(calendar):
         html = event['extendedProps']['agendaHtml']
         assert html == render_to_string('scheduling/school/agenda_row.html', {
             'event': row, 'show_location_filter': response.context['show_location_filter']})
-        assert '<span class="status">' in html
+        assert find(html, "span", classes=("status",))
         assert '>Details</a>' in html
         assert '<img src=x' not in html
         assert '&lt;img' in html

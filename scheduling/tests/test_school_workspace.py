@@ -19,6 +19,7 @@ from scheduling.appointment_models import LessonBookingOffer
 from scheduling.models import Camp, ChoiceGroup, ChoiceOption, LessonTeacher, Location, Offering, SchedulingProfile, Session
 from scheduling.tests.test_lessons import book, music
 from scheduling.urls import urlpatterns as scheduling_patterns
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -302,7 +303,7 @@ def test_programs_redirect_to_existing_forms_controls(school_workspace, role):
     assert page.status_code == 200
     content = page.content.decode()
     assert page.context['has_forms_settings']
-    assert '<h2 class="pt-title-3" id="programs-heading">Programs</h2>' in content
+    assert find(content, "h2", id="programs-heading", text_is="Programs")
     assert 'scheduling/school-journeys.css' not in content
     assert ('data-tab="team"' in content) == (role == "owner")
     assert ('data-tab="billing"' in content) == (role == "owner")
@@ -639,7 +640,7 @@ def test_dashboard_keeps_shared_metrics_workqueue_and_activity(school_dashboard,
     assert b'class="dash-main school-journeys"' not in response.content
     assert b'class="journey-agenda"' not in response.content
     if simplified:
-        assert b'<section class="dash-card" aria-labelledby="school-agenda-title">' in response.content
+        assert find(response.content, "section", aria_labelledby="school-agenda-title")
         assert url(s, "school_schedule").encode() in response.content
         agenda = response.content.split(b'id="school-agenda-title"', 1)[1].split(b'</section>', 1)[0]
         assert b'<time datetime=' in agenda

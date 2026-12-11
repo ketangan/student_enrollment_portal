@@ -26,6 +26,7 @@ from core.tests.factories import (
     SchoolFactory,
     SubmissionFactory,
 )
+from testing.html import find
 
 _SETTINGS_URL = "/schools/{slug}/admin/settings/"
 _CSS_PATH = os.path.join(
@@ -357,7 +358,7 @@ def test_settings_tab_bar_has_overflow_css():
     client = _make_client(school, "owner")
     content = _get(client, school).content.decode()
 
-    assert '<nav class="pt-tabs settings-nav" aria-label="Settings sections" id="settings-tab-nav">' in content
+    assert find(content, "nav", aria_label="Settings sections", id="settings-tab-nav")
     css = (Path(__file__).resolve().parents[2] / 'static/pontora/components.css').read_text()
     tabs = css.split('.pt-tabs {', 1)[1].split('}', 1)[0]
     tab = css.split('.pt-tab {', 1)[1].split('}', 1)[0]

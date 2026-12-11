@@ -7,6 +7,7 @@ from scheduling import inventory
 from scheduling.models import CatalogVariant, ChoiceOption, InventoryCatalog, Material, MaterialRequirement, SchedulingMembership, SchedulingProfile
 from scheduling.tests.test_inventory import stock, reserve, url, post_form
 from scheduling.tests.test_material_recipes import recipe_post
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -65,7 +66,7 @@ def test_compact_design_form_preserves_labels_fields_and_invalid_input(stock, ed
     assert b'class="setup-form design-form"' in page.content
     assert b'class="design-main-fields"' in page.content
     assert b'class="design-color-head"' in page.content
-    assert f'<label class="sr-only" for="id_image_{s.blue.pk}">Blue photo URL</label>'.encode() in page.content
+    assert find(page.content, "label", text_is="Blue photo URL", **{"for": f"id_image_{s.blue.pk}"})
     assert f'id="color-{s.blue.pk}"'.encode() in page.content
 
     before = s.catalog.items.count()

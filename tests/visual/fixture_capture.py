@@ -103,6 +103,17 @@ def run_actions(page, actions):
             if target.evaluate("el => el.tagName === 'A' || el.type === 'submit' || !!el.closest('a')"):
                 raise ValueError(f"Refusing to click a link or submit button: {action['click']}")
             target.click()
+        elif "openInline" in action:
+            target = page.locator(action["openInline"]).first
+            # Inline editors are links that a script turns into an in-page GET of the same form;
+            # only those may be followed, and the page itself must not navigate.
+            if not target.evaluate("el => el.matches('[data-inline-edit]')"):
+                raise ValueError(f"openInline needs a [data-inline-edit] element: {action['openInline']}")
+            before = page.url
+            target.click()
+            page.locator("[data-inline-editor]").first.wait_for()
+            if page.url != before:
+                raise ValueError(f"Inline editor navigated away from {before}")
         elif "submitInvalid" in action:
             button = page.locator(action["submitInvalid"]).first
             # Error states only: submit the page's own form without filling it in.

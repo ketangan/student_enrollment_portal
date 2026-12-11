@@ -13,6 +13,7 @@ from scheduling.tests.test_appointments import CONTACT, booked, offer
 from scheduling.tests.test_lesson_changes import change_data
 from scheduling.tests.test_lessons import music, book, url
 from scheduling.tests.test_integrated_demo import integrated, demo_environment
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -35,7 +36,7 @@ def test_lesson_and_trial_share_session_grid(music, offer, school_layout, client
         assert response.status_code == 200
         assert "scheduling/school/lesson_detail.html" in [t.name for t in response.templates]
         html = response.content.decode()
-        assert '<div class="workshop-heading">' in html
+        assert find(html, "div", classes=("workshop-heading",))
         assert 'aria-label="Lesson sessions"' in html
         assert '<th>Date</th><th>Time</th><th>Room</th>' in html
         assert 'data-lucide="calendar-clock"' in html and 'data-lucide="trash-2"' in html

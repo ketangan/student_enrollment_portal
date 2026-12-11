@@ -244,3 +244,27 @@ test("every admin fixture screen names seeded data and cannot sign out or post e
     for (const state of screen.fixtureState || []) assert.ok(["broadcast-draft"].includes(state), screen.id);
   }
 });
+test("every school fixture screen names seeded data and only opens UI, never navigates or posts", () => {
+  // Kept in step with tests/visual/school_fixture.py seed() (which extends the shell seed).
+  const placeholders = new Set(["enroll", "trial", "overdue", "school", "bookings", "uid", "token",
+    "lesson_series", "occurrence", "trial_booking", "group_session", "instructor", "room", "harbor_submission",
+    "harbor_lead", "language", "language_instructor", "maple"]);
+  const people = new Set(["superuser", "owner", "viewer", "trial_owner", "overdue_owner", "school_owner", "teacher",
+    "bookings_owner", "school_viewer", "language_owner", "language_teacher", "maple_owner"]);
+  const school = inventory.screens.filter((s) => s.fixture === "school");
+  assert.ok(school.length);
+  for (const screen of school) {
+    assert.match(screen.path, /^\/(schools|bookings)\//, screen.id);
+    for (const [, name] of screen.path.matchAll(/\{(\w+)\}/g))
+      assert.ok(placeholders.has(name), `${screen.id}: unknown placeholder ${name}`);
+    if (screen.signedIn) assert.ok(people.has(screen.signedIn), `${screen.id}: unknown person`);
+    for (const viewport of viewportsFor(screen, inventory)) assert.ok(inventory.viewports[viewport], `${screen.id}: ${viewport}`);
+    for (const action of screen.actions || []) {
+      const [kind, selector] = Object.entries(action)[0];
+      assert.ok(["click", "submitInvalid", "openInline"].includes(kind), screen.id);
+      // openInline follows only script-intercepted editor links; the runner also refuses navigation.
+      if (kind === "openInline") assert.match(selector, /\[data-inline-edit\]/, screen.id);
+      assert.doesNotMatch(selector, /logout|sign out|delete|remove/i, screen.id);
+    }
+  }
+});

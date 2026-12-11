@@ -13,6 +13,7 @@ from scheduling.models import Location, Offering, SchedulingMembership, Session
 from scheduling.tests.test_inventory import stock, reserve, confirm, url
 from scheduling.tests.test_calendar import enable
 from scheduling.tests.test_guest_lists import booking
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 HEADER = {"HTTP_X_CALENDAR_EDITOR": "1"}
@@ -83,7 +84,7 @@ def test_calendar_create_edit_publish_and_invalid_form(stock, combined):
     assert b"Customers can find and book it online" in response.content
     assert b"Only staff can see it; you can still add bookings" in response.content
     assert list(response.context["form"].fields)[:3] == ["starts_at", "duration_minutes", "capacity"]
-    assert b'<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>' in response.content
+    assert find(response.content, "button", type="button", data_calendar_close=True, text_is="Cancel")
     start = (s.session.starts_at + timedelta(days=2)).astimezone(ZoneInfo(s.location.timezone_name))
     data = {"first_date": start.date().isoformat(), "start_time": start.strftime("%H:%M"),
         "duration_minutes": 60, "capacity": 50, "room": s.room.pk, "mode": "once", "visibility": "draft",
@@ -164,7 +165,7 @@ def test_cancellation_in_calendar_keeps_money_and_retries_idempotent(stock):
     path = url(s, "reservation_cancel", public_id=item.public_id)
     response = s.client.get(path, **HEADER)
     assert b"data-calendar-editor" in response.content
-    assert b'<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Keep reservation</button>' in response.content
+    assert find(response.content, "button", type="button", data_calendar_close=True, text_is="Keep reservation")
     data = {"key": str(uuid.uuid4()), "resolution": "without_refund", "reason": "Customer cannot attend"}
     assert s.client.post(path, {**data, "key": "not-a-key"}, **HEADER).status_code == 400
     assert s.client.post(path, data, **HEADER).json() == {"saved": True}

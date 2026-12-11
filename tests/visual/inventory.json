@@ -214,6 +214,20 @@
       "pending": "Equivalent record and redaction selectors require review before capture."
     },
     {
+      "id": "sch-lesson-booking-regular",
+      "title": "School layout / Regular lesson booking detail",
+      "role": "staff",
+      "state": "non-trial lesson booking (only the trial booking is captured)",
+      "pending": "Needs fixture data: with open_trial_booking on, public self-booking only books trial sessions, so a regular lesson booking comes only from the staff booking flow (offer, quote, grant, confirm). Seed it through scheduling.appointments, not by inserting rows."
+    },
+    {
+      "id": "sch-family-schedule",
+      "title": "School layout / Family schedule and self-booking",
+      "role": "family",
+      "state": "signed-in family schedule and family/book pages",
+      "pending": "Needs a family access grant in the fixture session (redeemed invitation). Not reachable by SBMC (family_management is off in its configuration); Linden-shaped schools only."
+    },
+    {
       "id": "submission-bulk-print",
       "title": "Submissions bulk print",
       "role": "operator",
@@ -2197,6 +2211,24 @@
       ]
     },
     {
+      "id": "sch-schedule-session-editor",
+      "title": "School layout / Session editor dialog",
+      "path": "/bookings/{school}/school/schedule/",
+      "role": "staff",
+      "state": "a private lesson on the calendar opens the session editor dialog (form fetched from another page)",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "actions": [
+        {
+          "click": ".ec-event.session-private"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
       "id": "sch-schedule-trials",
       "title": "School layout / Schedule with trial settings",
       "path": "/bookings/{school}/school/schedule/?trials=1",
@@ -2555,6 +2587,36 @@
       "state": "list view",
       "fixture": "school",
       "signedIn": "language_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-teacher-hours-inline",
+      "title": "School layout / Teacher hours inline editor",
+      "path": "/bookings/{language}/lessons/setup/?section=teachers&teacher={language_instructor}",
+      "role": "staff",
+      "state": "Edit on a weekly-hours row opens the inline editor with saved values (form fetched from another page)",
+      "fixture": "school",
+      "signedIn": "language_owner",
+      "actions": [
+        {
+          "openInline": "a[data-inline-edit][href*='/availability/'][href*='/edit/']"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-lang-family-entry",
+      "title": "School layout / Family access entry",
+      "path": "/bookings/{language}/family/access/",
+      "role": "public",
+      "state": "family access code entry (family_management enabled)",
+      "fixture": "school",
       "viewports": [
         "desktop",
         "phone"

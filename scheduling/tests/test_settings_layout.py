@@ -6,15 +6,9 @@ from scheduling.tests.test_inventory import stock
 from scheduling.tests.test_guest_lists import booking
 from scheduling.tests.test_booking_email_templates import activate
 from scheduling import messaging
+from testing.html import elements
 
 pytestmark = pytest.mark.django_db
-
-
-def elements(node):
-    yield node
-    for child in node.children:
-        if not isinstance(child, str):
-            yield from elements(child)
 
 
 @pytest.mark.parametrize('hours', ['36', '0', ''])

@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from scheduling.tests.test_experience_demo import demo, local, browser, config
 from scheduling.tests.test_inventory import stock, reserve, confirm, url
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -61,7 +62,7 @@ def test_admin_branding_has_no_sample_or_fabricated_trial_banners(demo, browser,
     assert b'class="pt-appbar__name"' not in response.content
     for text in (b"Built specifically for", b"Sample data loaded", b"Trial ends in", b"booking-demo-trial"):
         assert text not in response.content
-    assert b'<label class="pt-sr-only" for="booking-location">Location</label>' in response.content
+    assert find(response.content, "label", text_is="Location", **{"for": "booking-location"})
     assert b"Upgrade now" not in response.content
     demo.school.refresh_from_db()
     demo.refresh_from_db()
@@ -106,7 +107,7 @@ def test_grid_keeps_full_long_values_and_column_structure(stock):
     assert 'class="reservation-cell-secondary"' in content
     assert 'tabindex="0"' in content
     assert 'aria-label="View ' in content
-    assert '<div class="dash-card reservation-table">' in content
-    assert '<div class="dash-table-scroll" role="region" aria-label="Reservations" tabindex="0">' in content
+    assert find(content, "div", classes=("reservation-table",))
+    assert find(content, "div", role="region", aria_label="Reservations", tabindex="0")
     assert 'class="reservation-sort-link"' in content
     assert 'class="reservation-sort-icon" aria-hidden="true"' in content

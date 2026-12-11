@@ -22,6 +22,7 @@ from core.tests.factories import (
     UserFactory,
 )
 from core.models import LEAD_STATUS_CHOICES, LEAD_STATUS_NEW, Submission
+from testing.html import find
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────
@@ -449,8 +450,8 @@ def test_leads_action_link_points_to_school_admin_detail(client):
 
     expected_link = reverse("school_lead_detail", kwargs={"school_slug": school.slug, "lead_id": lead.id})
     assert expected_link in content
-    assert '<th scope="col" class="is-actions">Action</th>' in content
-    assert '<td class="is-actions">' in content
+    assert find(content, "th", scope="col", classes=("is-actions",), text_is="Action")
+    assert find(content, "td", classes=("is-actions",))
 
 
 # ── Reports ───────────────────────────────────────────────────────────────
