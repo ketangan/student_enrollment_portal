@@ -6,7 +6,7 @@
    "static/admin/settings.css": 5,
    "static/admin/student_tags.css": 10,
    "static/admin/submission_yaml_form.css": 18,
-   "static/scheduling/admin-theme.css": 95,
+   "static/scheduling/admin-theme.css": 85,
    "static/scheduling/guest-communication.css": 2,
    "static/scheduling/integrations/options.css": 13,
    "static/scheduling/integrations/preview.css": 5,

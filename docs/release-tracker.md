@@ -1,6 +1,27 @@
 # Release Tracker
 
-### December 10 · Design system step 6c: school layout, teacher and family pages (pushed to main Dec 10; demo after CI; production pending approval; full regression not re-run after the last fixes)
+### December 11 · Design system step 6e (reduced scope): dead rules removed from `admin-theme.css`
+
+- **Scope (owner, Dec 11):** option A, done before Plushie's launch while she still tests on demo, gated on proving no visual change. A pure deletion; no rule moved or rewritten.
+- **Removed:** 101 of 730 rules (832 → 729 lines; colour literals 301 → 291, baseline tightened). A rule was removed only when all three held:
+    1. no page in a coverage crawl matched it (402 pages on 8002: Plushie, SBMC review, Brigitte admin and teacher, enrollment demo);
+    2. a class it requires exists nowhere in templates, JS (vendored included), Python or YAML, and no template, JS or Python builds that class name dynamically;
+    3. its source selector matched the browser's parsed rule at the same position, so no index drift.
+- **Removed groups:** the old Square mapping and account-actions layout (orphaned by 269d1c1), the reservation intake and search strips, booking-list metrics, the Studio Prep filter and print overrides, prep overview, session email choice, and similar.
+- **Kept on purpose:**
+    - 222 rules no crawl reaches: inline editors, the session-impact table, payment and error states, reservation editors. Their classes exist, so they may be live.
+    - 3 `flatpickr-wrapper` rules: the vendored date picker creates that class at runtime.
+    - The Firefox-only `::-moz-progress-bar` rule, which Chrome's checks cannot see.
+- **Zero-diff gates:**
+    - Captures `step6e-before` vs `step6e-after`, every fixture and viewport (bookings incl. both tablet orientations): 393 of 394 unchanged.
+        - `bk-calendar-session` at tablet landscape is pixel-identical (0 changed pixels). Only its recorded control positions differ, and the outlier is the before-run: all eight earlier runs and both after-runs record the dialog heading at y=351 with 30 controls.
+    - Computed styles of every element, before vs after, on the same 402 crawled pages at 1280/768/390 (Plushie) and 1280/390 (others): 0 unexplained differences.
+        - 41 pages differ only by the calendar's today column (the clock passed midnight between runs).
+        - 5 match the noise a no-change control run showed: Plushie's live dashboard, the guest-communication Save button state, and SBMC rooms' time-dependent next opening.
+- **Not done, recommended to drop:** taking SBMC, Brigitte and teacher pages off `admin-theme.css`. `inline-editor.js` and the session-editor dialog inject forms fetched from other pages into the school layout. Those forms depend on this file (`.booking-editor`, `.setup-editor-surface`, `.errorlist`), and no crawl or capture can prove such a move safe. The file stays loaded where it was. Rewriting Plushie's 309 page-layout rules onto Pontora is left to piecemeal work when those screens next change.
+- **Tests:** design-system tests 158 passed. Full regression `regression-20261211-step6e`: passed (7,998 tests: application 7,837, migrations 39, browser 122; 0 failures, 0 skipped; JS and visual JS passed; revision 72cdf48 plus this working tree, fingerprint unchanged during the run).
+
+### December 10 · Design system step 6c: school layout, teacher and family pages (pushed to main Dec 10 as 72cdf48; demo after CI; production pending approval; full regression not re-run after the last fixes)
 
 - **Owner decisions (Dec 10):**
     1. New `--pt-format-{private,trial,group}` tokens (fill, line, ink, partial and full fills), with today's school-schedule values. Both the schedule and the session editor use them; the editor's title swatches now match the chips.
