@@ -1,8 +1,8 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'scheduling/base.html' %}{% load pontora %}
 {% block title %}{{ title }}{% endblock %}
 {% block page_heading %}{% if not simplified_school %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
-{% if simplified_school %}{% include 'scheduling/school/lesson_form_back.html' %}{% elif school_layout %}<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Lessons</a>{% else %}<a class="pt-back" href="{% url 'scheduling:workspace' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Workspace</a>{% endif %}
+{% if simplified_school %}{% include 'scheduling/school/lesson_form_back.html' %}{% elif school_layout %}<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Lessons</a>{% else %}<a class="pt-back" href="{% url 'scheduling:workspace' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Workspace</a>{% endif %}
 <section data-inline-editor{% if simplified_school %} class="school-lesson-editor"{% endif %}>
 <h2>{{ title }}</h2>
 {% if credit %}<p>{{ credit.snapshot.student }} &middot; {{ credit.snapshot.service }} &middot; {{ credit.snapshot.duration_minutes }} minutes</p>{% endif %}

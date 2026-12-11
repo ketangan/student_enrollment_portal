@@ -1,6 +1,6 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'scheduling/base.html' %}{% load pontora %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=offering.pk %}"><span aria-hidden="true">&larr;</span> Back to {{ offering.name }}</a>
+<a class="pt-back" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=offering.pk %}">{% pt_icon "arrow-left" "sm" %}Back to {{ offering.name }}</a>
 <h2>{% if option %}Participant option{% else %}Participant choice{% endif %}</h2>
 <form method="post" class="setup-form">{% csrf_token %}{{ form.non_field_errors }}
 {% include 'scheduling/form_hidden_fields.html' %}

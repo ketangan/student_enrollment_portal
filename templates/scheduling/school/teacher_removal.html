@@ -1,12 +1,12 @@
 {% extends 'scheduling/school/base.html' %}
-{% load static %}
+{% load static pontora %}
 {% block title %}Delete {{ staff_terms.singular_lower }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/teacher-removal.css' %}">{% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='teachers' %}
 <div class="teacher-removal">
   {% url 'scheduling:lesson_setup' school_slug=business.slug as teachers_url %}
-  <a class="pt-back" href="{{ teachers_url }}?teacher={{ removal_teacher.pk }}"><span aria-hidden="true">&larr;</span> Back to {{ staff_terms.singular_lower }}</a>
+  <a class="pt-back" href="{{ teachers_url }}?teacher={{ removal_teacher.pk }}">{% pt_icon "arrow-left" "sm" %}Back to {{ staff_terms.singular_lower }}</a>
   <h1>Delete {{ removal_teacher.name }}?</h1>
   {% if not removal_teacher.is_active %}<p>This {{ staff_terms.singular_lower }} has already been removed from the active roster.</p><a class="pt-btn pt-btn--secondary" href="{{ teachers_url }}">{{ staff_terms.plural }}</a>
   {% else %}

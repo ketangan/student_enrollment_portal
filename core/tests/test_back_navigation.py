@@ -12,6 +12,29 @@ ARROW = re.compile(r'arrow-left|&larr;|\u2190|<svg')
 FORWARD_LABELS = ('Continue to enrollment', 'Request a new reset link')
 
 
+# Parent-facing pages that follow the school's own theme keep their text arrow until that theme is reviewed.
+THEMED_PUBLIC = {'scheduling/camp_register.html', 'scheduling/appointments/payment.html'}
+
+
+def test_pontora_back_links_share_one_arrow_icon():
+    """Every .pt-back link draws the same Lucide arrow; a text arrow looks different (small, underlined)."""
+    glyphs = []
+    for path in (Path(settings.BASE_DIR) / 'templates').rglob('*.html'):
+        name = str(path.relative_to(Path(settings.BASE_DIR) / 'templates'))
+        for match in CONTROLS.finditer(path.read_text()):
+            if not re.search(r'class="[^"]*\bpt-back\b', match[0]) or name in THEMED_PUBLIC:
+                continue
+            if not re.search(r'pt_icon "arrow-left"|data-lucide="arrow-left"', match[2]) or re.search(r'&larr;|\u2190', match[2]):
+                glyphs.append(f'{name}: {re.sub(r"<[^>]+>", "", match[2]).strip()}')
+    assert not glyphs, '\n'.join(glyphs)
+
+
+def test_booking_document_back_link_is_the_pontora_back_link():
+    source = (Path(settings.BASE_DIR) / 'templates/scheduling/booking_document.html').read_text()
+    link = next(match[0] for match in CONTROLS.finditer(source) if 'Back to reservation' in match[0])
+    assert 'class="pt-back"' in link and 'pt_icon "arrow-left" "sm"' in link
+
+
 def test_back_controls_have_arrows():
     missing = []
     for path in (Path(settings.BASE_DIR) / 'templates').rglob('*.html'):
@@ -53,11 +76,11 @@ def test_instructor_removal_back_link_keeps_destination_and_terminology(label):
     source = (Path(settings.BASE_DIR) / 'templates/scheduling/school/teacher_removal.html').read_text()
     link = next(match[0] for match in CONTROLS.finditer(source)
                 if re.search(r'class="(back-link|pt-back)"', match[0]))
-    rendered = Template(link).render(Context({
+    rendered = Template('{% load pontora %}' + link).render(Context({
         'teachers_url': '/bookings/example/lessons/setup/',
         'removal_teacher': {'pk': 13}, 'staff_terms': {'singular_lower': label},
     }))
     assert 'href="/bookings/example/lessons/setup/?teacher=13"' in rendered
     assert f'Back to {label}' in rendered
-    assert rendered.count('&larr;') == 1
-    assert '<span aria-hidden="true">&larr;</span>' in rendered
+    assert rendered.count('class="pt-icon pt-icon--sm" aria-hidden="true"') == 1
+    assert '&larr;' not in rendered

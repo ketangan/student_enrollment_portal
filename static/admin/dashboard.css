@@ -493,6 +493,24 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* Scroll hint for staff tables wider than their card: a soft shadow marks each edge that has more
+   columns. The surface-coloured covers scroll with the table (local) and hide the shadows (scroll)
+   at either end, so a table that fits shows nothing. Staff pages only (.dash-body): public and
+   family pages follow each school's own theme. */
+.dash-body :is(.dash-table-scroll, .table-wrap, .table-scroll, .pt-table-wrap, .pt-table-scroll) {
+  background-image:
+    linear-gradient(to right, var(--pt-surface) 30%, transparent),
+    linear-gradient(to left, var(--pt-surface) 30%, transparent),
+    linear-gradient(to right, color-mix(in srgb, var(--pt-ink) 14%, transparent), transparent),
+    linear-gradient(to left, color-mix(in srgb, var(--pt-ink) 14%, transparent), transparent);
+  background-position: left center, right center, left center, right center;
+  background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+/* Header rows sit on the same white card; a painted header would hide the hint along its row. */
+.dash-body :is(.dash-table-scroll, .table-wrap, .table-scroll, .pt-table-wrap, .pt-table-scroll) > table > thead { background-color: transparent; }
+
 @media (max-width: 1024px) {
   .dash-grid {
     grid-template-columns: 1fr;

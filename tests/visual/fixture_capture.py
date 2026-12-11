@@ -103,6 +103,10 @@ def run_actions(page, actions):
             if target.evaluate("el => el.tagName === 'A' || el.type === 'submit' || !!el.closest('a')"):
                 raise ValueError(f"Refusing to click a link or submit button: {action['click']}")
             target.click()
+            # Dialogs that fetch their content show a loading state first; wait for the loaded part
+            # (networkidle alone can pass before the fetch starts).
+            if action.get("waitFor"):
+                page.locator(action["waitFor"]).first.wait_for()
         elif "openInline" in action:
             target = page.locator(action["openInline"]).first
             # Inline editors are links that a script turns into an in-page GET of the same form;

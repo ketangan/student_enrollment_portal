@@ -265,6 +265,9 @@ test("every school fixture screen names seeded data and only opens UI, never nav
       // openInline follows only script-intercepted editor links; the runner also refuses navigation.
       if (kind === "openInline") assert.match(selector, /\[data-inline-edit\]/, screen.id);
       assert.doesNotMatch(selector, /logout|sign out|delete|remove/i, screen.id);
+      // A click may name what to wait for (a fetched dialog body); nothing else rides along.
+      assert.deepEqual(Object.keys(action).filter((key) => key !== kind), action.waitFor ? ["waitFor"] : [], screen.id);
+      if (action.waitFor) assert.equal(kind, "click", screen.id);
     }
   }
 });

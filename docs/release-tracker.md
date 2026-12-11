@@ -1,5 +1,14 @@
 # Release Tracker
 
+### December 11 · Phone/tablet table headers line up, scroll hint on wide staff tables, one back-link style
+
+- **Owner report (phone screenshots, demo):** sortable headers sat lower than plain ones (Reservations, Party inquiries); wide tables cut columns off ("Cancele", "AG") with no sign they scroll; the receipt/statement page had a different, underlined text-arrow back link.
+- **Header alignment:** on touch and ≤1100px, header menus are 44px tap targets while reservation tables top-align header cells, so plain titles sat ~10px higher. Present since Nov 2, not caused by the Dec 11 table change. Fix (same media query as the 44px rule, `admin-theme.css`): centre those header cells; the Customer sort link also gets 44px (was 20px). Desktop unchanged.
+- **Scroll hint:** `dashboard.css`, staff pages only (`.dash-body`): a soft edge shadow on `.dash-table-scroll`, `.table-wrap`, `.table-scroll`, `.pt-table-wrap`, `.pt-table-scroll` when columns are hidden on that side (CSS `background-attachment: local`; nothing shows when a table fits). The phone scrolling itself came from the Dec 11 header change. Public, family and Plushie parent pages untouched.
+- **Back links:** all staff `.pt-back` links now draw the same Lucide arrow (`{% pt_icon "arrow-left" "sm" %}`): 18 templates converted from a text arrow, and the reservation receipt/statement page (standalone, outside every base layout) now uses `.pt-back`; its actions bar uses the interface font. Left as text arrows: parent-facing camp registration and trial payment pages (school themes). New test `test_pontora_back_links_share_one_arrow_icon`; the old test accepted either arrow, which is how the mismatch went unnoticed.
+- **Capture coverage:** new screen `bk-reservation-receipt` (was never captured). The session-editor capture now waits for the availability check (`waitFor`); before, it caught loading stages at random.
+- **Verification:** captures before (HEAD 7d6bf0b) vs after, all four fixtures: desktop and tablet-landscape identical except one back icon (`sch-lang-family-access`) and the session editor (timing, above); changed screens reviewed: reservation/party/workshop/team tables on phone and tablet, staff back links. WebKit and Chromium at 440, 768, 1024 (touch) and 1280: visible headers aligned, header controls 44px on touch, 20px on desktop; scroll shadow follows the scroll position (WebKit). Targeted pytest (105 modules + back navigation): passed; inventory JS tests 15/15. Emulation only: real iPhone/iPad check pending (iOS 15.4+ needed for the shadow; iOS < 16.2 shows no hint).
+
 ### December 11 · Phone table headers, capture coverage for injected forms, restyle-proof HTML tests
 
 - **Phone table headers (owner report, Dec 10):** on phones, long column titles broke one letter per line. Examples: "Included button" on the Plushie email-templates table (289 px tall), and "Room" on the SBMC schedule list.

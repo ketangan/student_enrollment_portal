@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'scheduling/base.html' %}{% load pontora %}
 {% block title %}Approve refund{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}"><span aria-hidden="true">&larr;</span> Back to reservation</a>
+<a class="pt-back" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">{% pt_icon "arrow-left" "sm" %}Back to reservation</a>
 <h2>Approve refund</h2><p>{{ item.snapshot.name }} &middot; {{ item.snapshot.workshop }}</p>
 {% if item.state == 'confirmed' %}<p class="pt-alert pt-alert--success">Only excess payment may be refunded while keeping this booking confirmed.</p>{% elif item.state == 'completed' %}<p class="pt-alert pt-alert--success">Only excess payment may be refunded here. The reservation stays completed and used materials stay deducted.</p>{% elif item.state != 'canceled' %}<p class="pt-alert pt-alert--danger">Cancel this reservation before approving a refund.</p>{% endif %}
 <form method="post" class="setup-form">{% csrf_token %}{{ form.non_field_errors }}{{ form.key }}{{ form.key.errors }}

@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'scheduling/base.html' %}{% load pontora %}
 {% block title %}Access link created{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:family_access' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Family access</a>
+<a class="pt-back" href="{% url 'scheduling:family_access' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Family access</a>
 <h2>Access for {{ grant.recipient_name }}</h2>
 <p>{{ grant.recipient_email }}</p>
 <p>Permission: {{ grant.allow_booking|yesno:'View schedules and book single lessons,Read-only schedules' }}</p>

@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}{% load tz %}
+{% extends 'scheduling/base.html' %}{% load pontora %}{% load tz %}
 {% block title %}{{ credit.snapshot.student }} make-up credit{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:lesson_credits' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Make-up credits</a>
+<a class="pt-back" href="{% url 'scheduling:lesson_credits' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Make-up credits</a>
 <div class="section-heading"><h2>{{ credit.snapshot.student }} &middot; Make-up credit</h2><span class="status {% if not credit.available %}inactive{% endif %}">{{ credit.status_label }}</span></div>
 <dl class="details"><div><dt>Lesson</dt><dd>{{ credit.snapshot.service }} &middot; {{ credit.snapshot.duration_minutes }} minutes</dd></div><div><dt>Family</dt><dd>{{ credit.snapshot.household }}</dd></div><div><dt>Use by (lesson must finish)</dt><dd>{{ credit.expires_at|date:'M j, Y' }} at {{ credit.expires_at|time:'g:i A' }}</dd></div><div><dt>Original lesson</dt><dd><a href="{% url 'scheduling:lesson_series' school_slug=business.slug public_id=credit.source.series.public_id %}#lesson-{{ credit.source_id }}">{{ credit.source.starts_at|date:'M j, Y' }}</a></dd></div></dl>
 <p>One lesson, not a money balance. A family cancellation with at least {{ credit.snapshot.policy.notice_hours }} hours' notice restores this credit; late cancellation forfeits it. Studio cancellation restores it. The original expiry never extends.</p>

@@ -1,8 +1,8 @@
-{% extends 'scheduling/base.html' %}{% load static %}
+{% extends 'scheduling/base.html' %}{% load static pontora %}
 {% block title %}Private schedule access{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'scheduling/family.css' %}">
-<a class="pt-back" href="{% url 'scheduling:family_access' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Family access</a>
+<a class="pt-back" href="{% url 'scheduling:family_access' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Family access</a>
 <h2>{{ household.name }}: private schedule access</h2>
 <form method="post" class="setup-form family-invite" novalidate>{% csrf_token %}
 {{ form.non_field_errors }}{% include 'scheduling/form_hidden_fields.html' %}

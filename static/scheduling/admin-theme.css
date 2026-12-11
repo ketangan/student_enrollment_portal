@@ -679,6 +679,10 @@
     align-content: center;
     box-sizing: border-box;
   }
+  /* Header menus and sort links are 44px tall here; centre every header cell so plain titles line up
+     with them (reservation tables top-align headers at desktop sizes). */
+  .booking-admin thead th .reservation-sort-link { min-height: 44px; }
+  .booking-admin .reservation-table thead th { vertical-align: middle; }
 }
 .session-payment-options { grid-column: 1 / -1; }
 .session-payment-options label:has(input[type="radio"]) { display: flex; align-items: center; gap: .65rem; min-height: 44px; }

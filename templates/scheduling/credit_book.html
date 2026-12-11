@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}{% load tz %}
+{% extends 'scheduling/base.html' %}{% load pontora %}{% load tz %}
 {% block title %}Book make-up{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:lesson_credit' school_slug=business.slug public_id=credit.public_id %}"><span aria-hidden="true">&larr;</span> Credit history</a>
+<a class="pt-back" href="{% url 'scheduling:lesson_credit' school_slug=business.slug public_id=credit.public_id %}">{% pt_icon "arrow-left" "sm" %}Credit history</a>
 <h2>Book make-up</h2>
 <p>{{ credit.snapshot.student }} &middot; {{ credit.snapshot.service }} &middot; {{ credit.snapshot.duration_minutes }} minutes</p>
 {% timezone credit.snapshot.timezone %}<p>Lesson must finish by {{ credit.expires_at|date:'M j, Y' }} at {{ credit.expires_at|time:'g:i A' }}. Status: {{ credit.status_label }}.</p>{% endtimezone %}

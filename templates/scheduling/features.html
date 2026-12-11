@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'scheduling/base.html' %}{% load pontora %}
 {% block title %}Available features{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:workspace' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to workspace</a>
+<a class="pt-back" href="{% url 'scheduling:workspace' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Back to workspace</a>
 <h2>Available features</h2>
 <form method="post" class="setup-form feature-form">{% csrf_token %}
 {{ form.non_field_errors }}{{ form.edit_revision }}{{ form.edit_revision.errors }}

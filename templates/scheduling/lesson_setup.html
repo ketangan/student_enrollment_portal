@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'scheduling/base.html' %}{% load pontora %}
 {% block title %}Lesson setup{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Lessons</a>
+<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Lessons</a>
 <div class="section-heading"><h2>{% if school_layout %}{% if setup_section == 'students' %}Students &amp; families{% else %}{{ staff_terms.plural }} &amp; availability{% endif %}{% else %}Lesson setup{% endif %}</h2>{% if can_edit_setup and not school_layout %}<a href="{% url 'scheduling:lesson_settings' school_slug=business.slug %}">Settings</a>{% endif %}</div>
 {% if not school_layout %}
 <p><a href="{% url 'scheduling:locations' school_slug=business.slug %}">Locations &amp; rooms</a></p>

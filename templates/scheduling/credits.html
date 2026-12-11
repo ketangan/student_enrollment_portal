@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}{% load tz %}
+{% extends 'scheduling/base.html' %}{% load pontora %}{% load tz %}
 {% block title %}Make-up credits{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Lessons</a>
+<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Lessons</a>
 <div class="section-heading"><h2>Make-up credits</h2>{% if can_edit_setup %}<a href="{% url 'scheduling:lesson_credit_policy' school_slug=business.slug %}">Make-up policy</a>{% endif %}</div>
 {% if policy.enabled %}<p>Family cancellations: {% if policy.family_cancellations %}at least {{ policy.notice_hours }} hours' notice{% else %}no credit{% endif %}. Studio cancellations: {{ policy.studio_cancellations|yesno:'one credit,no credit' }}. New credits expire {{ policy.expiry_days }} days after the original lesson.</p>{% else %}<p>New make-up credits are disabled. Existing credits keep their original rules and expiry.</p>{% endif %}
 <form method="get" class="setup-form"><div class="form-field"><label for="family">Family</label><select name="family" id="family"><option value="">All families</option>{% for household in households %}<option value="{{ household.pk }}" {% if family == household.pk|stringformat:'s' %}selected{% endif %}>{{ household.name }}</option>{% endfor %}</select></div><button class="pt-btn pt-btn--secondary" type="submit">Filter</button></form>

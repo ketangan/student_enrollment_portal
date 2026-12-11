@@ -1069,6 +1069,21 @@
       ]
     },
     {
+      "id": "bk-reservation-receipt",
+      "title": "Bookings / Reservation receipt",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/documents/receipt/",
+      "role": "staff",
+      "state": "printable receipt for a paid reservation (standalone page, outside every base layout)",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-reservation-actions",
       "title": "Bookings / Reservation more actions",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
@@ -2229,7 +2244,8 @@
       "signedIn": "school_owner",
       "actions": [
         {
-          "click": ".ec-event.session-private"
+          "click": ".ec-event.session-private",
+          "waitFor": "#calendar-editor-body [data-resource-status]:not(:empty):not(:has-text('Checking availability'))"
         }
       ],
       "viewports": [

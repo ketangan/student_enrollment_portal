@@ -1,7 +1,7 @@
-{% extends 'scheduling/base.html' %}
+{% extends 'scheduling/base.html' %}{% load pontora %}
 {% block title %}Family access{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Lessons</a>
+<a class="pt-back" href="{% url 'scheduling:lessons' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Lessons</a>
 <h2>Family access</h2>
 <section class="location-section"><h3>Create private schedule access</h3>
 {% for household in households %}<div class="session-row"><div><strong>{{ household.name }}</strong><p>{{ household.email }}</p></div><a href="{% url 'scheduling:family_invite' school_slug=business.slug pk=household.pk %}">Choose guardian &amp; students</a></div>{% empty %}<p>No families yet. <a href="{% url 'scheduling:lesson_setup_new' school_slug=business.slug kind='households' %}">Add a family</a></p>{% endfor %}</section>
