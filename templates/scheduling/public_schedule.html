@@ -1,5 +1,5 @@
 {% load static tz pontora booking_policies %}{% customer_presentation business as shell %}
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ business }} | Schedule</title>{% pontora_tokens %}{% pontora_components %}{% brand_style shell.brand %}<link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261210-6c"><link rel="icon" href="{% static 'favicon.png' %}"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ business }} | Schedule</title>{% pontora_tokens %}{% pontora_components %}{% brand_style shell.brand %}<link rel="stylesheet" href="{% static 'scheduling/workspace.css' %}?v=20261211-tables"><link rel="icon" href="{% static 'favicon.png' %}"></head><body>
 <a class="pt-skip-link" href="#content">Skip to content</a>
 {% url 'scheduling:public_schedule' school_slug=business.slug as home_url %}{% include 'ui/customer_header.html' %}
 <main id="content">{% if can_return_to_admin %}<p><a href="{% url 'scheduling:workspace' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to admin</a></p>{% endif %}<div class="page-heading"><h1>{{ business }}</h1></div>

@@ -1,5 +1,33 @@
 # Release Tracker
 
+### December 11 · Phone table headers, capture coverage for injected forms, restyle-proof HTML tests
+
+- **Phone table headers (owner report, Dec 10):** on phones, long column titles broke one letter per line. Examples: "Included button" on the Plushie email-templates table (289 px tall), and "Room" on the SBMC schedule list.
+    - Cause: `workspace.css` set `overflow-wrap: anywhere` on every cell, and its `table-layout: fixed` stayed in force on tables without `dash-table`. Together they let the browser shrink a column to one character instead of scrolling the table.
+    - Fix, scoped to 600 px and below (desktop and tablets unchanged by construction): tables size to content, headers stay on one line, and cells break only whole words that cannot fit. This matches `.pt-table`.
+    - Captures `hdr-before` vs `hdr-after`, all fixtures and viewports:
+        - Desktop and tablet are unchanged. One tablet row, `bk-calendar-session`, is flagged only for its known control-measurement flake; it has 0 changed pixels.
+        - 9 phone screens changed: SBMC schedule list (page 4,326 → 2,726 px), teacher availability, programs, Plushie materials, inventory catalog, email settings, workshop detail, bookings settings.
+        - Accessibility, small-target and overflow totals are identical in every fixture, with no screen worse and no page overflow.
+    - **Plushie-visible on phones only:** staff tablet layouts are unchanged.
+- **Capture coverage for forms injected after a click** (what blocked moving SBMC off `admin-theme.css`):
+    - New capture action `openInline`: it follows only `[data-inline-edit]` links and fails if the page navigates.
+    - New screens:
+        - `sch-schedule-session-editor`: a private lesson on the SBMC-shaped calendar opens the session editor dialog.
+        - `sch-lang-teacher-hours-inline`: Edit hours opens the inline editor with saved values.
+        - `sch-lang-family-entry`: public family access entry.
+    - A new inventory test validates every school-fixture screen's placeholders, people and safe actions.
+    - Pending, with reasons in the inventory:
+        - `sch-lesson-booking-regular`: needs the staff booking flow seeded through `scheduling.appointments`.
+        - `sch-family-schedule`: needs a redeemed family invitation. SBMC cannot reach it: `family_management` is off in its config, which corrects the 6c note above.
+    - Observation, not changed: the inline editor's "Stop offering this window" checkbox is 18 px; its label is associated but under 44 px tall.
+- **Restyle-proof HTML tests:**
+    - New `testing/html.py` (`find`, `text`, `elements`, on Django's `parse_html`) with unit tests.
+    - 20 assertions in 13 test files now check tag, behaviour attributes and text instead of exact markup with styling classes. These include the 4 that failed CI #388 after 6d.
+    - `scheduling/tests/test_settings_layout.py` uses the shared walker instead of its own copy.
+    - Component-contract tests (`core/tests/test_design_system.py`) intentionally still pin markup.
+- **Tests:** converted files plus helper tests: 438 passed. Visual JS: 15 passed. Full regression `regression-20261211-tables`: passed (8,003 tests: application, migrations 39, browser 122; 0 failures, 0 skipped; JS and visual JS passed). As with 3aa759f, the run included Codex's uncommitted payment work, which is not in these commits; CI tests the exact commits.
+
 ### December 11 · Design system step 6e (reduced scope): dead rules removed from `admin-theme.css`
 
 - **Scope (owner, Dec 11):** option A, done before Plushie's launch while she still tests on demo, gated on proving no visual change. A pure deletion; no rule moved or rewritten.

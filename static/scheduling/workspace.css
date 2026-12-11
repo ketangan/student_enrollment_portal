@@ -144,6 +144,11 @@ button:where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" p
   h1 { font-size: 23px; }
   .details > div { grid-template-columns: 112px minmax(0,1fr); gap: 12px; }
   th, td { padding: 14px 8px; }
+  /* Tables size to their content and scroll in their region, as .pt-table does: headers keep one
+     line and cells break only words that cannot fit ("anywhere" split headers letter by letter). */
+  table { table-layout: auto; }
+  thead th { white-space: nowrap; }
+  th, td { overflow-wrap: break-word; }
   .setup-overview { grid-template-columns: 1fr 1fr; }
   .setup-overview a:nth-child(3) { border-left: 0; }
   .setup-steps span { float: none; display: block; margin-top: 8px; }
