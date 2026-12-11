@@ -262,6 +262,10 @@
         const payments = metric("Payments",summary.payments.length ? summary.payments.map(p=>money(p.received,p.order__currency)).join(" + ") : "—",
           summary.payments.length ? `of ${summary.payments.map(p=>money(p.expected,p.order__currency)).join(" + ")} expected` : "No payments");
         if (summary.needs_action) payments.append(node('small', `${summary.needs_action} require payment review`, 'calendar-payment-review'));
+        if (summary.payment_amounts_unavailable) {
+          payments.replaceChildren(node('span', 'Payments'), node('strong', 'Payment amounts unavailable'),
+            node('small', 'Includes imported bookings; see each reservation for its source payment status.'));
+        }
       }
       detailBody.append(metrics,node("h3",`${summary.reservation_count} reservation${summary.reservation_count === 1 ? "" : "s"}`));
       if (data.reservations.length) {

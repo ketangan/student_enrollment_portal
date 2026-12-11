@@ -51,6 +51,7 @@ def pricing_rows(breakdown, *, total, net=0):
 
 
 def snapshot(item, kind):
+    item.order.require_actionable()
     if kind not in KINDS or not (item.party_request_id or item.workshop_request_id):
         raise ValidationError("Choose a workshop or party booking document.")
     if item.order.school_id != item.profile.school_id:

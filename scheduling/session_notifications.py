@@ -12,6 +12,8 @@ KINDS = {"rescheduled", "canceled"}
 
 
 def delivery_enabled(item):
+    if item.order.review_only:
+        return False
     if item.profile.notification_preferences:
         from .reservation_email import external_delivery_allowed
         return external_delivery_allowed(item)
@@ -61,7 +63,7 @@ def content(item, kind, before, *, refund_requested=False, customer_message="", 
 
 def capture(item, kind, before, key, *, refund_requested=False, customer_message="", notification_template=None):
     from .notification_preferences import staff_available
-    if not staff_available(item.profile, 'workshop'):
+    if item.order.review_only or not staff_available(item.profile, 'workshop'):
         return
     stamp = signature(item)
     event_key = f"session:{key}:{item.public_id}:{kind}"

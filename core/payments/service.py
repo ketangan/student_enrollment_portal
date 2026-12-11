@@ -68,6 +68,7 @@ def record_offline(*, order, actor, key, kind, amount_cents, reference):
         raise ValidationError("Money must be expressed as whole cents.")
     School.objects.select_for_update().get(pk=order.school_id)
     order = PaymentOrder.objects.select_for_update().get(pk=order.pk)
+    order.require_actionable()
     if order.environment != "test" or order.merchant_reference != f"offline:{order.school_id}":
         raise ValidationError("Offline preview settlement is available only for test orders.")
     reference = reference.strip()

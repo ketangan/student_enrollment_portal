@@ -60,7 +60,8 @@ def locked_reservation(user, slug, public_id):
     profile = locked_profile(user, slug)
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
     School.objects.select_for_update().get(pk=profile.school_id)
-    PaymentOrder.objects.select_for_update().get(pk=item.order_id)
+    order = PaymentOrder.objects.select_for_update().get(pk=item.order_id)
+    order.require_actionable()
     return item
 
 

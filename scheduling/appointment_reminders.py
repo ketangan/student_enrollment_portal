@@ -53,6 +53,8 @@ def refresh_selection_prompt(message):
 
 
 def eligible(item):
+    if item.order.review_only:
+        return False
     profile = item.profile
     from .notification_preferences import enabled
     if not (profile.enabled and enabled(profile, EVENTS[0] if item.party_request_id else EVENTS[1])
@@ -67,6 +69,8 @@ def eligible(item):
 
 
 def delivery_allowed(item):
+    if item.order.review_only:
+        return False
     from .party_notifications import live_enabled
     from .reservation_email import demo_delivery_enabled
     if item.profile.school.is_demo:

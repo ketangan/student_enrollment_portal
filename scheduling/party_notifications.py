@@ -57,7 +57,9 @@ def needs_guests(item):
 
 
 def deliverable(message):
-    item = Reservation.objects.select_related("profile__school", "party_request").get(pk=message.reservation_id)
+    item = Reservation.objects.select_related("profile__school", "party_request", "order").get(pk=message.reservation_id)
+    if item.order.review_only:
+        return False
     from . import financial_notifications
     if message.notice_kind in financial_notifications.EVENTS:
         return financial_notifications.deliverable(message, item)
@@ -128,6 +130,8 @@ def capture_for_reservation(pk):
     profile = SchedulingProfile.objects.select_for_update().select_related("school").get(pk=original.profile_id)
     item = Reservation.objects.select_related("profile__school", "party_request__offering", "order",
         "workshop_request__session__offering__location").get(pk=pk)
+    if item.order.review_only:
+        return
     from . import appointment_reminders
     appointment_reminders.capture(item)
     if item.workshop_request_id:
@@ -179,6 +183,8 @@ def delivery_allowed(message):
     from .reservation_cancellation import KIND as CANCELLATION_KIND
     from . import appointment_reminders, financial_notifications
     item = message.reservation
+    if item.order.review_only:
+        return False
     if message.notice_kind in MANUAL_KINDS:
         return external_delivery_allowed(item)
     if message.notice_kind == appointment_reminders.KIND:

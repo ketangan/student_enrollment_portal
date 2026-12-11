@@ -31,7 +31,7 @@ def deliverable(message, item):
 
 
 def capture(item):
-    if not enabled(item.profile) or item.state != "confirmed" or item.starts_at <= timezone.now():
+    if item.order.review_only or not enabled(item.profile) or item.state != "confirmed" or item.starts_at <= timezone.now():
         return
     stamp = signature(item)
     if item.snapshot.get("workshop_update_signature") == stamp:

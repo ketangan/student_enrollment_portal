@@ -39,7 +39,7 @@ def demo_confirmation_allowed(item):
     """New test bookings only; never backfill confirmations from copied records."""
     from .notification_preferences import enabled as event_enabled
     profile = item.profile
-    return (profile.school.is_demo and demo_delivery_enabled(profile)
+    return (not item.order.review_only and profile.school.is_demo and demo_delivery_enabled(profile)
         and item.order.environment == "test" and item.created_at >= profile.demo_notifications_since
         and ((item.party_request_id and profile.enabled and has_capability(profile, "parties")
               and event_enabled(profile, 'party_confirmation'))
@@ -191,7 +191,7 @@ class ComposeForm(forms.Form):
 
 
 def context_for(user, item, form=None):
-    if not (item.party_request_id or item.workshop_request_id):
+    if item.order.review_only or not (item.party_request_id or item.workshop_request_id):
         return {}
     values = variables(item)
     initial = {"recipient": values["email"], "email_token": signing.dumps({
@@ -208,6 +208,8 @@ def context_for(user, item, form=None):
 
 
 def enabled(item):
+    if item.order.review_only:
+        return False
     profile = item.profile
     if demo_delivery_enabled(profile):
         return has_capability(profile, "parties" if item.party_request_id else "workshops")

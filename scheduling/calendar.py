@@ -187,7 +187,8 @@ def calendar_detail(profile, kind, pk):
         totals = reservations.aggregate(booked=Sum("quantity"), needs_action=Count("pk", filter=ATTENTION), reservation_count=Count("pk"))
         summary.update(booked=totals["booked"] or 0, needs_action=totals["needs_action"], reservation_count=totals["reservation_count"])
         summary["open"] = max(0, capacity - summary["booked"])
-        summary["payments"] = list(reservations.order_by().values("order__currency").annotate(
+        summary["payment_amounts_unavailable"] = reservations.filter(order__review_only=True).exists()
+        summary["payments"] = list(reservations.filter(order__review_only=False).order_by().values("order__currency").annotate(
             received=Sum("net_received"), expected=Sum("effective_total")))
         from .booking_edits import editable, unavailable_reason
         for item in reservations[:501]:
@@ -196,8 +197,10 @@ def calendar_detail(profile, kind, pk):
                 "state": item.get_state_display(), "cancelable": item.state != "completed",
                 "editable": can_edit,
                 "edit_unavailable": unavailable_reason(item) if not can_edit else "",
-                "received": item.net_received, "total": item.effective_total,
-                "payment_status": "Paid" if item.net_received >= item.effective_total else "Part paid" if item.net_received > 0 else "Unpaid",
+                "received": None if item.order.review_only else item.net_received,
+                "total": None if item.order.review_only else item.effective_total,
+                "payment_status": ("Wix: " + item.snapshot.get("source_import", {}).get("payment_status", "Unavailable")
+                    if item.order.review_only else "Paid" if item.net_received >= item.effective_total else "Part paid" if item.net_received > 0 else "Unpaid"),
                 "currency": item.order.currency, "url": reverse("scheduling:reservation_detail", kwargs={"school_slug": profile.school.slug, "public_id": item.public_id})})
     local_start, local_end = local_times(start, end, location)
     from .group_lessons import scheduling_only

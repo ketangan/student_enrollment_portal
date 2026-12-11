@@ -24,7 +24,7 @@ def enabled(profile, event):
 
 def eligible(item, event, occurred_at):
     capability = "parties" if item.party_request_id else "workshops"
-    return (bool(item.party_request_id or item.workshop_request_id) and enabled(item.profile, event)
+    return (not item.order.review_only and bool(item.party_request_id or item.workshop_request_id) and enabled(item.profile, event)
         and has_capability(item.profile, capability)
         and occurred_at >= getattr(item.profile, PREFIX[event] + "_confirmations_since")
         and item.order.school_id == item.profile.school_id)
@@ -89,7 +89,7 @@ def capture_due(profile):
     environment = "test" if profile.school.is_demo else "live"
     if messaging.preview_enabled() and profile.message_preview_enabled:
         environment = "test"
-    items = items.filter(order__environment=environment, order__school_id=profile.school_id).filter(
+    items = items.filter(order__review_only=False, order__environment=environment, order__school_id=profile.school_id).filter(
         Q(party_request__isnull=False) | Q(workshop_request__isnull=False))
     if profile.school.is_demo:
         items = items.filter(created_at__gte=profile.demo_notifications_since)

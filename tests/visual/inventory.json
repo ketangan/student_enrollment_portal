@@ -199,6 +199,15 @@
       "pending": "Paired capture requires equivalent failed messages and authorized read-only expansion in each environment. Deterministic local browser tests cover desktop, phone and both tablet orientations in test_notification_settings_browser.py; never resend hosted messages during comparison."
     },
     {
+      "id": "reservation-imported-review",
+      "title": "Imported reservation / Unavailable payment amounts",
+      "role": "operator",
+      "state": "protected imported booking in reservation list, detail payment panel and calendar roster; source payment status retained; no payment controls",
+      "plushie": true,
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "New local-only state: capture a synthetic protected import locally. Hosted paired comparison pending safety deployment and approved demo import; do not capture live customer details in public reports. Normal booking callers retain existing bk-reservation-paid and bk-calendar-session comparisons."
+    },
+    {
       "id": "reservation",
       "title": "Reservation details",
       "role": "operator",

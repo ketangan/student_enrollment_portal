@@ -49,6 +49,78 @@
 - **Not done, recommended to drop:** taking SBMC, Brigitte and teacher pages off `admin-theme.css`. `inline-editor.js` and the session-editor dialog inject forms fetched from other pages into the school layout. Those forms depend on this file (`.booking-editor`, `.setup-editor-surface`, `.errorlist`), and no crawl or capture can prove such a move safe. The file stays loaded where it was. Rewriting Plushie's 309 page-layout rules onto Pontora is left to piecemeal work when those screens next change.
 - **Tests:** design-system tests 158 passed. Full regression `regression-20261211-step6e`: passed (7,998 tests: application 7,837, migrations 39, browser 122; 0 failures, 0 skipped; JS and visual JS passed; revision 72cdf48 plus this working tree, fingerprint unchanged during the run).
 
+### December 10 - Wix upcoming bookings: protected import ready for demo deployment
+
+- Owner authorized copying upcoming Wix bookings with actual names/details into
+  the Plushie hosted demo only, then explicitly approved replacing customer email
+  addresses with opaque `.invalid` aliases. Original email addresses must not be
+  retained in notes, snapshots or other imported fields. No Wix changes, emails, reminders or payment actions
+  are authorized. No other school or production data may change.
+- Downloaded Wix Booking Calendar > Manage > Export booking data > Booking List,
+  date range December 10, 2026 through December 10, 2027. Wix rejected a longer
+  range. Local private source: `~/Downloads/booking_list.csv`; do not commit or
+  attach customer data to reports. Wix warns exports may omit the last hour's changes.
+- File contains 109 confirmed rows dated December 10, 2026 through August 14, 2027.
+  Seven rows are dated today and require start-time filtering. These counts are
+  source rows, not a completed import or proof of completeness beyond the range.
+- Contact details and participant-form answers are present. Payment status is
+  present but monetary totals/paid amounts/balances, stable booking IDs and explicit
+  timezones are absent. Owner confirmed Pacific source time (8 AM Wix is 11 AM New York)
+  and approved preserving Wix payment status with "Payment amounts unavailable";
+  never invent paid amounts or apply today's catalog prices to historical agreements.
+- Local implementation adds a non-editable `PaymentOrder.review_only` flag, default
+  false for existing/new ordinary orders (migration payments0017). Capture, reminder,
+  staff-email eligibility and delivery checks reject protected reservations; stale
+  queued messages are suppressed and failed messages cannot be manually resent.
+  Shared checkout/refund validation and offline/staff payment recording reject
+  protected orders. Existing booking edits do not write this flag.
+- Added school-scoped, one-way email aliases under `example.invalid`; neither the
+  original mailbox name nor its domain is retained in the alias. Operator-only importer
+  requires isolated demo environment, a demo school, matching school ID and scoped
+  offering/room mappings. It defaults to transaction rollback, validates capacity,
+  records source provenance and audit events, and rejects a different source snapshot
+  after the first import. Same-snapshot retries do not duplicate reservations.
+  Normal intake/checkout is deliberately not used: it would allocate inventory and
+  treat zero-value storage as free bookings. No ledger entries or payment attempts
+  are synthesized. Imported sessions stay unpublished. Unstructured participant
+  names/designs are retained in redacted notes rather than guessed catalog selections.
+- Targeted checks: 627 passed in 118.03 seconds (`test-results/import-review-broad2-20261210`),
+  followed by 204 passed in 14.63 seconds (`test-results/import-review-final-20261210`)
+  after adding resend/migration tests. The latter includes SBMC workflow and enrollment
+  payment protections. Both runs retain revision/fingerprints, logs and successful
+  exit status; source unchanged during each run. Earlier broad invocation named a
+  nonexistent test file and ran zero tests; corrected invocation above passed.
+- Current preparation: 100 eligible records; seven already started and two party
+  headcounts require clarification (source rows 5 and 10), so those nine are excluded.
+  Wix Orders is inaccessible with current permissions; no financial values inferred.
+  No financial balances or participant counts may be inferred from current catalog prices
+  or party booking-slot counts. Validate the source form's actual party headcount.
+- Current targeted checks: 829 passed (`test-results/wix-import-broad-20261210`,
+  135.6 seconds, unchanged source fingerprint), including SBMC workflows and enrollment
+  payment protection; followed by 30 importer/command cases with 100% statement/branch
+  coverage and 52 calendar JavaScript tests. Migration drift and diff checks passed.
+- Manual Chrome responsive checks: synthetic protected booking at desktop, 390x844,
+  768x1024 and 1024x768. Payment notice padded/readable; no Email or payment controls;
+  audit expansion works. Physical-device/virtual-keyboard testing remains pending.
+  Existing reservation/list/calendar visual comparisons: all 12 selected viewport
+  captures unchanged against `bookings-hdr-after-2026-12-11T02-05-24-130Z`. The paired
+  report reports 144 unrelated, unselected states pending; no differences auto-approved.
+  New imported state has no hosted baseline yet and is recorded in visual inventory.
+- Before hosted import: deploy the safeguard to BOTH demo web
+  and maintenance, verify migration/revision, and only then load redacted records.
+  Keep imported records protected regardless of subsequent notification settings.
+- Production is a separate approved cutover, not a copy of demo data: obtain stable
+  source identities and original quote/payment evidence; reconcile totals, time zones,
+  participant counts and capacity; dry-run and back up; import without backdated emails
+  or provider calls; explicitly review activation of future notifications/payments.
+  No production import or activation is authorized by the demo-import request.
+- No hosted booking writes yet. Read-only Render jobs verified demo mappings and
+  the exact target school; direct external database access was unavailable.
+  Production web/maintenance remain pinned at `6ebf7fe` with auto-deploy disabled.
+  No outgoing customer messages, payment actions, Wix record changes or local full
+  regression performed. Hosted deployment/import verification still pending.
+
+
 ### December 10 · Design system step 6c: school layout, teacher and family pages (pushed to main Dec 10 as 72cdf48; demo after CI; production pending approval; full regression not re-run after the last fixes)
 
 - **Owner decisions (Dec 10):**

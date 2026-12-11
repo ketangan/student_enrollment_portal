@@ -614,6 +614,20 @@ test('session details render verified totals and existing reservation links',asy
   p.nodes['calendar-detail-close'].listeners.click();assert.equal(p.nodes['calendar-detail'].open,false);
 });
 
+test('imported calendar bookings retain source status without zero-dollar payment claims',async()=>{
+  const p=page();
+  const pending=p.options.eventClick({event:{title:'Imported',extendedProps:{detailUrl:'/details/'}}});
+  p.requests[0].resolve({ok:true,json:async()=>({title:'Imported',time:'Saturday',location:'Studio',
+    summary:{...detailSummary,payments:[],payment_amounts_unavailable:true},
+    reservations:[{name:'Customer',quantity:2,state:'Confirmed',payment_status:'Wix: Partly paid',received:null,total:null,currency:'usd',url:'/reservation/'}]})});
+  await pending;
+  const flatten=n=>[n.textContent||'',...(n.children||[]).map(flatten)].join(' ');
+  const text=flatten(p.nodes['calendar-detail-body']);
+  assert.match(text,/Payment amounts unavailable/);
+  assert.match(text,/Wix: Partly paid/);
+  assert.doesNotMatch(text,/\$0\.00|No payments/);
+});
+
 test('empty, failed and closed detail dialogs do not show stale results',async()=>{
   const p=page(),event={title:'Session',extendedProps:{detailUrl:'/details/'}};
   const first=p.options.eventClick({event});p.requests[0].resolve({ok:false});await first;

@@ -53,6 +53,7 @@ class PaymentOrder(models.Model):
     total_cents = models.PositiveIntegerField()
     deposit_cents = models.PositiveIntegerField()
     description = models.CharField(max_length=200)
+    review_only = models.BooleanField(default=False, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -71,6 +72,11 @@ class PaymentOrder(models.Model):
     @property
     def deposit(self):
         return Decimal(self.deposit_cents) / 100
+
+    def require_actionable(self):
+        from django.core.exceptions import ValidationError
+        if self.review_only:
+            raise ValidationError("Imported review bookings cannot send notifications or change payments.")
 
 
 class LedgerEntry(models.Model):

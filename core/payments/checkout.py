@@ -16,6 +16,7 @@ from . import providers, square
 
 
 def validate_account(order, *, new_payment=True):
+    order.require_actionable()
     account = order.account
     if (not account or account.school_id != order.school_id or order.environment != account.environment
             or order.environment not in {"test", "live"}

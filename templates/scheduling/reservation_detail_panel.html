@@ -4,6 +4,14 @@
 {% if item.state == 'canceled' and amounts.net_cents %}<p role="alert" class="pt-alert pt-alert--danger">Canceled with ${{ amounts.net|floatformat:2 }} still received. A cancellation does not by itself return money.</p>{% endif %}
 <div data-reservation-shared-target="details">{% if reservation_tab != 'preparation' %}{% include 'scheduling/reservation_shared_details.html' %}{% endif %}</div>
 <section class="reservation-payment" aria-labelledby="money-title">
+{% if item.order.review_only %}
+<header><h2 id="money-title" tabindex="-1">Payment</h2></header>
+<div class="payment-history">
+<p><strong>Payment amounts unavailable</strong></p>
+<p>Wix payment status: {{ item.snapshot.source_import.payment_status|default:'Unavailable' }}</p>
+<p class="pt-small">Imported for demo review. Emails and payment actions are disabled for this reservation.</p>
+</div>
+{% else %}
 <header><div class="payment-heading"><h2 id="money-title" tabindex="-1">Payment</h2><span class="payment-state{% if amounts.outstanding_cents %} payment-state-due{% endif %}">{% if item.state == 'canceled' %}Canceled{% elif amounts.outstanding_cents %}Balance due{% elif amounts.refunded_cents and not amounts.net_cents %}Refunded{% else %}Paid in full{% endif %}</span></div>
 {% if item.party_request_id or item.workshop_request_id %}<div class="reservation-payment-actions" aria-label="Booking documents">
 <a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:booking_document' school_slug=business.slug public_id=item.public_id kind='statement' %}"><i data-lucide="file-text" aria-hidden="true"></i>Statement</a>
@@ -34,6 +42,7 @@
 {% include 'scheduling/reservation_terminal_collection.html' %}
 {% include 'scheduling/reservation_refund.html' %}
 </div>
+{% endif %}
 </section>
 <details class="reservation-section reservation-summary"{% if audit_open %} open{% endif %}><summary id="audit-title">Audit log</summary>
 <div class="table-wrap reservation-audit" role="region" aria-label="Reservation audit log" tabindex="0"><table class="dash-table"><thead><tr><th>When</th><th>Activity</th><th>By</th></tr></thead><tbody>

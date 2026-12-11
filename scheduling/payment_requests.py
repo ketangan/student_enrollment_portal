@@ -25,7 +25,7 @@ def latest(item):
 
 
 def eligible(item, amounts=None):
-    return bool(item.party_request_id and item.snapshot.get("staff_managed")
+    return bool(not item.order.review_only and item.party_request_id and item.snapshot.get("staff_managed")
         and item.state == "confirmed" and item.order.account_id
         and (amounts or totals(item.order))["outstanding_cents"] > 0)
 
