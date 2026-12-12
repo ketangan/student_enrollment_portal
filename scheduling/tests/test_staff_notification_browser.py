@@ -137,7 +137,7 @@ def test_reservation_edit_reuses_composer_and_previews_unsaved_contact(intake, l
 
 @pytest.mark.parametrize('width', [390, 768])
 @pytest.mark.parametrize('action', ['session_edit', 'session_cancel', 'reservation_edit', 'reservation_cancel'])
-def test_calendar_dialog_mounts_same_composer(notifications, live_server, browser_page, width, action):
+def test_calendar_dialog_mounts_same_composer(notifications, live_server, browser_page, mailoutbox, width, action):
     s, page = notifications, browser_page
     def prepare():
         # Saturday evening locally is Sunday UTC: exercise the week boundary.
@@ -184,6 +184,35 @@ def test_calendar_dialog_mounts_same_composer(notifications, live_server, browse
     screenshot(page, f'staff-composer-modal-{action}-{width}')
     original = db_call(lambda: type(item).objects.get(pk=item.pk))
     assert original.state == 'confirmed'
+    if action == 'session_edit':
+        editor.locator('[name=duration_minutes]').fill('75')
+        editor.locator('[name=duration_minutes]').blur()
+        expect(editor.locator('[data-session-live-review]')).to_contain_text('6:15 PM')
+        submit = editor.get_by_role('button', name=re.compile('^(Save session|Confirm changes)$'))
+    elif action == 'reservation_edit':
+        submit = editor.locator('[data-reservation-save]')
+    else:
+        submit = editor.get_by_role('button', name='Cancel session' if action == 'session_cancel' else 'Cancel reservation', exact=True)
+    submit.click()
+    expect(page.locator('dialog[open] [data-calendar-editor]')).to_have_count(0)
+    db_call(item.refresh_from_db)
+    db_call(s.session.refresh_from_db)
+    if 'cancel' in action:
+        assert item.state == 'canceled'
+        assert s.session.is_published is (action != 'session_cancel')
+    elif action == 'session_edit':
+        assert s.session.ends_at - s.session.starts_at == timedelta(minutes=75)
+        assert item.ends_at == s.session.ends_at
+    else:
+        assert db_call(lambda: item.workshop_request.purchaser_name) == 'Alex Modal'
+    from scheduling import messaging
+    db_call(lambda: messaging.process_batch(s.profile.pk))
+    db_call(lambda: messaging.process_batch(s.profile.pk))
+    assert len(mailoutbox) == 1
+    assert mailoutbox[0].to == [db_call(lambda: item.workshop_request.purchaser_email)]
+    assert 'A message from the calendar.' in mailoutbox[0].body
+    page.reload()
+    expect(page.locator('.ec')).to_be_visible()
 
 
 def test_recurring_scope_updates_composer_recipient_choices(notifications, live_server, browser_page):
