@@ -1158,7 +1158,7 @@
       "title": "Bookings / Reservation workshop prep",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/workshop-prep/",
       "role": "staff",
-      "state": "participant selections",
+      "state": "participant selections; staff can save design/color with optional missing non-material details; preserve omitted existing values",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1167,6 +1167,16 @@
         "tablet-portrait",
         "tablet-landscape"
       ]
+    },
+    {
+      "id": "bk-participant-edit",
+      "title": "Bookings / Inline participant choices",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/?edit_participant={participant_paid}",
+      "role": "staff",
+      "state": "inline design/color editor; save/cancel reachable on touch; missing non-material details optional for staff",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
     },
     {
       "id": "bk-reservation-party",

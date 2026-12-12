@@ -24,8 +24,14 @@ def revision(person):
     return digest({"id": person.pk, "name": person.name, "selections": person.selections, "pending": person.selections_deferred})
 
 
-def form_for(person, catalog, data=None, *, edit_name=False, include_details=False):
+def form_for(person, catalog, data=None, *, edit_name=False, include_details=False, staff=False):
     initial = {"name": person.name, **{f"choice_{s['group_id']}": str(s["option_id"]) for s in person.selections}}
+    if staff and data is not None:
+        data = data.copy()
+        for group in catalog:
+            name = f"choice_{group.pk}"
+            if not group.tracks_stock and name not in data and name in initial:
+                data[name] = initial[name]
     form = ParticipantForm(data, catalog=[g for g in catalog if g.tracks_stock or include_details], initial=initial, auto_id=f"participant_{person.pk}_%s")
     form.fields["selection_revision"] = forms.CharField(required=False, widget=forms.HiddenInput(), initial=revision(person))
     if not edit_name:
@@ -35,6 +41,10 @@ def form_for(person, catalog, data=None, *, edit_name=False, include_details=Fal
         if name.startswith("choice_"):
             field.choices = [("", "Choose " + field.label.lower()), *field.choices]
             field.widget = forms.Select(choices=field.choices)
+    if staff:
+        for group in form.catalog:
+            if not group.tracks_stock:
+                form.fields[f"choice_{group.pk}"].required = False
     return form
 
 
@@ -62,9 +72,10 @@ def complete(item, person, data, *, actor=None):
             or offering.location_id != item.snapshot.get("material_location_id")):
         raise ValidationError("This booking's catalog or studio has changed. Contact support before editing its designs.")
     form = form_for(person, catalog_for(offering), data, edit_name=actor is not None and "name" in data,
-        include_details=actor is not None or bool(item.snapshot.get("staff_workshop")))
+        include_details=actor is not None or bool(item.snapshot.get("staff_workshop")), staff=actor is not None)
     if not form.is_valid():
-        raise ValidationError([message for errors in form.errors.values() for message in errors])
+        raise ValidationError([f"{form.fields[name].label}: {message}" if name in form.fields else message
+            for name, errors in form.errors.items() for message in errors])
     validate_allocations(item, allow_pending=True)
     selected = form.snapshot()
     group_ids = {group.pk for group in form.catalog}

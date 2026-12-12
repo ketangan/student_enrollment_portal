@@ -156,12 +156,17 @@ def import_review(payload, *, school_slug, commit=False):
                     source.full_clean()
                     source.save()
                     RequestParticipant.objects.bulk_create([RequestParticipant(request=source,
-                        name=f"Participant {n + 1} (see imported notes)", position=n) for n in range(row["quantity"])])
+                        name=f"Participant {n + 1} (see imported notes)", position=n,
+                        selections_deferred=bool(offering.inventory_catalog_id)) for n in range(row["quantity"])])
                     item = workshop_reservation_item(profile, source)
                     item.snapshot["staff_workshop"] = True
                 item.state = "confirmed"
                 item.hold_until = start
                 item.internal_notes = row["notes"]
+                if offering.inventory_catalog_id:
+                    item.snapshot.update(material_catalog_id=offering.inventory_catalog_id,
+                        material_location_id=offering.location_id, materials=[])
+                    item.snapshot["workshop_selections_pending" if row["kind"] == "workshop" else "guest_selections_pending"] = True
                 item.snapshot["source_import"] = {"provider": "wix", "batch": row["batch"], "key": row["key"],
                     "row": row["row"], "source_timezone": row["source_timezone"],
                     "payment_status": row["payment_status"], "payment_amounts_available": False}

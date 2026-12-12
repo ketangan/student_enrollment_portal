@@ -165,6 +165,7 @@ def seed():
         "catalog": InventoryCatalog.objects.get(profile=profile).pk,
         "stock": StockLevel.objects.filter(location=first_location).order_by("pk").first().pk,
         "reservation_paid": by_name["Jordan Miller"].public_id,
+        "participant_paid": by_name["Jordan Miller"].workshop_request.participants.order_by("pk").first().pk,
         "reservation_prepared": by_name["Alex Chen"].public_id,
         "reservation_closed": by_name["Sam Rivera"].public_id,
         "party_pending": parties[0].public_id,

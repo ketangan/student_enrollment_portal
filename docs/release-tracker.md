@@ -1,5 +1,27 @@
 # Release Tracker
 
+### December 12 · Participant-choice fix approved for main; production remains pinned
+
+- Owner authorized pushing the participant-choice fix, protected-import repair, related tests and recovery/release notes to main. CI and automatic demo deployment verification are pending; the owner will report CI completion. No production promotion authorized.
+- Full worktree regression and isolated recovery verification passed as recorded below. Unrelated local design-review tooling/configuration is excluded. Hosted participant-save verification remains pending until demo deploys this commit.
+
+### December 11 · Production-readiness regression and recovery verification
+
+- Full regression **passed** in 18m01s: 8,046 Python, 355 JavaScript and 15 visual-contract tests; all migration, inventory and coverage gates passed. No failures to fix. `test-results/regression-20261211-production-readiness/status.json` records revision `dddf5c4` plus unchanged worktree fingerprint `4c4e7402a9b3124f065f2ec67e10321229a0df34b7b6b7c7edbbf4bb81772c38`. Source still matched when checked; follow-up changes are documentation only.
+- Production web and maintenance verified live on `6ebf7fe` with auto-deploy off and the original production database. No deployment, migration or settings change performed.
+- Render confirmed PITR available from December 7, 7:54 AM Pacific. Created a fresh logical export, completed December 11, 10:21 PM Pacific. No backup URL or credentials retained in documentation.
+- Owner-authorized isolated PITR rehearsal **passed**: database recovered in about 4m24s; read-only comparison matched SBMC counts (61 submissions, 39 drafts, 32 leads, ten templates), complete School/template row hashes, migration history and zero scheduling profiles. Old preference table present. Temporary database removed afterward (204/404); production untouched. This was database recovery validation, not an app cutover or production-copy migration rehearsal. Details and remaining release gates: [production rollback checklist](production-rollback-20261211.md).
+- Clarification: SBMC's unchanged YAML disables Pontora application fees; shared Stripe hardening does not activate checkout or tuition collection for SBMC. Production scheduling remains absent. Read-only storage/schema check found zero submission attachments and the expected historical migration versions.
+
+### December 11 · Participant choices validation and production promotion review (initial local verification)
+
+- Staff can save design/color without supplying optional participant details. Omitted existing details are preserved; invalid supplied values and stock validation still fail with field-specific messages. Public/customer requirements are unchanged.
+- Fixed imported review bookings missing pending material-selection metadata. Migration `scheduling0079` repairs only untouched Wix review records in demo schools; email/payment protections and original Wix payment metadata remain intact.
+- Verification: 614 targeted tests passed, then 81 additional historical-schema upgrade/access/program/legacy-email checks passed. Run logs and unchanged within-run source fingerprints: `test-results/participant-promotion-final-20261211` and `test-results/sbmc-upgrade-final-20261211`. No migration drift. The subsequent full regression passed as recorded above.
+- UI: manually saved choices on desktop, phone and tablet portrait; checked tablet landscape editing. Eight existing booking and 18 enrollment/admin visual comparisons unchanged. Four new editor captures are unpaired; other unselected states and physical-device checks remain pending. SBMC email settings/editor inspected locally on desktop and phone.
+- Read-only production inspection: SBMC has no scheduling profile; ten templates, 61 submissions and 32 leads. Production web/maintenance remain pinned to `6ebf7fe`; no production records, settings or templates changed. Synthetic upgrade tests preserve all existing fixture fields and leave scheduling/branding/catalog unactivated.
+- Promotion assessment: [December 11 review](production-promotion-review-20261211.md). Subsequent regression and recovery rehearsal passed; remaining gates include this fix reaching demo, exact-candidate CI, fresh cutover backup and in-flight payment checks. Removal of the old `AdminPreference` table means code-only rollback is unsafe. Production promotion remains unapproved.
+
 ### December 11 · Phone/tablet table headers line up, scroll hint on wide staff tables, one back-link style
 
 - **Owner report (phone screenshots, demo):** sortable headers sat lower than plain ones (Reservations, Party inquiries); wide tables cut columns off ("Cancele", "AG") with no sign they scroll; the receipt/statement page had a different, underlined text-arrow back link.
@@ -58,7 +80,7 @@
 - **Not done, recommended to drop:** taking SBMC, Brigitte and teacher pages off `admin-theme.css`. `inline-editor.js` and the session-editor dialog inject forms fetched from other pages into the school layout. Those forms depend on this file (`.booking-editor`, `.setup-editor-surface`, `.errorlist`), and no crawl or capture can prove such a move safe. The file stays loaded where it was. Rewriting Plushie's 309 page-layout rules onto Pontora is left to piecemeal work when those screens next change.
 - **Tests:** design-system tests 158 passed. Full regression `regression-20261211-step6e`: passed (7,998 tests: application 7,837, migrations 39, browser 122; 0 failures, 0 skipped; JS and visual JS passed; revision 72cdf48 plus this working tree, fingerprint unchanged during the run).
 
-### December 10 - Wix upcoming bookings: protected import ready for demo deployment
+### December 10 - Wix upcoming bookings: protected demo import completed
 
 - Owner authorized copying upcoming Wix bookings with actual names/details into
   the Plushie hosted demo only, then explicitly approved replacing customer email
@@ -123,11 +145,26 @@
   participant counts and capacity; dry-run and back up; import without backdated emails
   or provider calls; explicitly review activation of future notifications/payments.
   No production import or activation is authorized by the demo-import request.
-- No hosted booking writes yet. Read-only Render jobs verified demo mappings and
-  the exact target school; direct external database access was unavailable.
-  Production web/maintenance remain pinned at `6ebf7fe` with auto-deploy disabled.
-  No outgoing customer messages, payment actions, Wix record changes or local full
-  regression performed. Hosted deployment/import verification still pending.
+- Deployed `7d6bf0b93fbee5e57a4b9defe51db3e0747c78f8` to both demo services after all
+  five CI jobs passed (run `48712207079`). Protected import job
+  `job-dcdo65lbedkc739sq3bg` succeeded: 97 reservations created in school 9 only,
+  with zero BookingMessages, PaymentAttempts or LedgerEntries. All imported orders
+  are review-only, test-environment orders without a payment account.
+- Preserved Wix statuses: 72 Paid, 22 Partly paid, one Not paid, two Exempt.
+  All display "Payment amounts unavailable" instead of fabricated balances.
+  Excluded seven already-started rows and five upcoming parties: source rows 5/10
+  need headcount clarification; rows 25/97 conflict with existing published demo
+  sessions; row 80 exceeds the mapped room's shared capacity. Existing bookings
+  and capacities were not changed to force the import. Party room mappings are
+  explicitly labeled demo placeholders because Wix did not export room assignments.
+- Hosted Chrome checks confirmed imported calendar groups, New York local time,
+  source payment status, obfuscated contact email and disabled email/payment actions
+  on reservation details. Original participant answers remain in imported notes;
+  structured design/color selections are not guessed. Hosted desktop checked;
+  responsive checks above used the equivalent local synthetic protected record.
+- Production web/maintenance were rechecked after import: both remain pinned at
+  `6ebf7fe08bb3e0ba9c459c3a34380d7e5bcc547c`, auto-deploy disabled. No Wix record
+  changes or local full regression performed. No production import authorized.
 
 
 ### December 10 · Design system step 6c: school layout, teacher and family pages (pushed to main Dec 10 as 72cdf48; demo after CI; production pending approval; full regression not re-run after the last fixes)

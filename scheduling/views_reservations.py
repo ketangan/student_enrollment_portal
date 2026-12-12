@@ -291,7 +291,7 @@ def _reservation_page(request, school_slug, public_id, tab="details"):
             if entry["person"].pk == participant_id:
                 entry["form"] = workshop_selections.form_for(entry["person"],
                     catalog_for(item.workshop_request.session.offering), request.POST,
-                    edit_name=bool(item.snapshot.get("staff_workshop")), include_details=bool(item.snapshot.get("staff_workshop")))
+                    edit_name=True, include_details=True, staff=True)
                 entry["error"] = error
     context["notes_form"] = notes_form if notes_form is not None else reservation_notes.form_for(item, profile)
     if context["can_edit_sessions"]:

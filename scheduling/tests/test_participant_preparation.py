@@ -17,6 +17,52 @@ from .test_participant_policy import policy
 pytestmark = pytest.mark.django_db
 
 
+@pytest.mark.parametrize("route", ["reservation_detail", "reservation_preparation", "studio_preparation_update"])
+@pytest.mark.parametrize("saved_age", [False, True])
+def test_staff_choices_do_not_require_missing_details(stock, policy, route, saved_age):
+    from scheduling.models import ChoiceGroup
+    item = reserve(stock); confirm(stock, item)
+    group = ChoiceGroup.objects.create(catalog=stock.catalog, name="Age")
+    option = ChoiceOption.objects.create(group=group, label="10")
+    person = item.workshop_request.participants.get()
+    if saved_age:
+        person.selections.append({"group_id": group.pk, "group": "Age", "option_id": option.pk, "option": "10"})
+        person.save(update_fields=["selections"])
+    data = {f"choice_{stock.design.pk}": str(stock.cat.pk), f"choice_{stock.color.pk}": str(stock.blue.pk),
+        "selection_revision": workshop_selections.revision(person), "name": person.name}
+    if route == "studio_preparation_update":
+        response = post(stock, item, person.pk, "edit", **data)
+        assert response.status_code == 200
+    else:
+        response = stock.client.post(url(stock, route, public_id=item.public_id),
+            {"action": "save_selections", "participant_id": person.pk, **data})
+        assert response.status_code == 302
+    person.refresh_from_db()
+    assert any(row["option_id"] == option.pk for row in person.selections) == saved_age
+    assert item.stock_allocations.get().quantity == 1
+
+
+def test_staff_optional_details_still_validate_values_and_customer_requirements(stock, policy):
+    from scheduling.models import ChoiceGroup
+    from scheduling.requests import catalog_for
+    item = reserve(stock); confirm(stock, item)
+    group = ChoiceGroup.objects.create(catalog=stock.catalog, name="Age")
+    ChoiceOption.objects.create(group=group, label="10")
+    person = item.workshop_request.participants.get()
+    data = {f"choice_{stock.design.pk}": str(stock.cat.pk), f"choice_{stock.color.pk}": str(stock.blue.pk)}
+    customer = workshop_selections.form_for(person, catalog_for(stock.offering), data, include_details=True)
+    assert not customer.is_valid() and f"choice_{group.pk}" in customer.errors
+    staff = workshop_selections.form_for(person, catalog_for(stock.offering), data, include_details=True, staff=True)
+    assert staff.is_valid()
+    assert len(staff.snapshot()) == 2
+    data[f"choice_{group.pk}"] = "999999"
+    staff = workshop_selections.form_for(person, catalog_for(stock.offering), data, include_details=True, staff=True)
+    assert not staff.is_valid()
+    data.pop(f"choice_{stock.color.pk}")
+    staff = workshop_selections.form_for(person, catalog_for(stock.offering), data, include_details=True, staff=True)
+    assert not staff.is_valid() and f"choice_{stock.color.pk}" in staff.errors
+
+
 def test_studio_prep_hides_configured_age_without_losing_it(stock, policy):
     from scheduling.models import ChoiceGroup
     from scheduling.views_preparation import participant_form

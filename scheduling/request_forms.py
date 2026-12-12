@@ -76,6 +76,8 @@ class ParticipantForm(forms.Form):
     def snapshot(self):
         result = []
         for group in self.catalog:
+            if not self.fields[f"choice_{group.pk}"].required and not self.cleaned_data.get(f"choice_{group.pk}"):
+                continue
             if self.cleaned_data.get("selections_deferred") and (group.tracks_stock or not self.cleaned_data.get(f"choice_{group.pk}")):
                 continue
             option = next(o for o in group.active_options if str(o.pk) == self.cleaned_data[f"choice_{group.pk}"])

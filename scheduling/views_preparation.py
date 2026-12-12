@@ -135,7 +135,7 @@ def participant_form(item, key, data=None):
         if person is None:
             raise Http404
         form = form_for(person, catalog_for(item.workshop_request.session.offering), data, edit_name=True,
-            include_details=bool(item.snapshot.get("staff_workshop")))
+            include_details=True, staff=True)
         for group in form.catalog:
             if getattr(group, "is_participant_age", False):
                 form.fields[f"choice_{group.pk}"].widget = HiddenInput()

@@ -121,7 +121,7 @@ def detail_context(request, context, item, tab="details"):
         if people and offering.inventory_catalog_id and context.get("can_edit_sessions") and workshop_selections.editable(item, staff=True) and not item.stock_allocations.filter(consumed_at__isnull=False).exists():
             catalog = catalog_for(offering)
             context["selection_forms"] = [{"person": p, "form": workshop_selections.form_for(p, catalog,
-                edit_name=True, include_details=True)} for p in people]
+                edit_name=True, include_details=True, staff=True)} for p in people]
     if item.party_request_id:
         context["party_space_label"] = dict(PartyRequest.Space.choices).get(item.snapshot.get("space"), "")
         context["party_duration"] = int((item.ends_at - item.starts_at).total_seconds() // 60)
