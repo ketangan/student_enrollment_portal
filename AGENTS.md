@@ -41,6 +41,28 @@ These are the project owner's standing requirements for all work in this reposit
 - Keep code generic and expandable to other schools, studios and workshops without
   speculative frameworks or unrelated refactoring.
 
+## Design System (Pontora)
+
+- Staff, teacher and Ops UI uses the Pontora design system. Before building or changing UI, read
+  `docs/design-system.md` and check the gallery at `/ops/design-system/`. Reuse tokens, `pt-`
+  components (`static/pontora/components.css`), `templates/ui/` partials and `{% load pontora %}`
+  tags (`pt_icon`, `pt_dialog`, ...) before writing anything new.
+- New staff styling is a `pt-` component in `static/pontora/components.css`, never page CSS.
+  CI counts the selectors in every other stylesheet and fails if any file grows. It also fails new
+  colour literals, inline styles, `<style>` blocks, JavaScript style writes and retired classes
+  (`LEGACY_CLASSES` in `core/design_system/audit.py`). Paying debt down is welcome: run
+  `python manage.py design_system audit --tighten` and commit `baseline.json`.
+- Never raise `core/design_system/baseline.json`, by hand or to make CI pass. A raise needs the
+  owner's explicit approval in the conversation, recorded in the commit message as
+  `Design-debt-raise-approved-by-owner: <their words, date>`; CI refuses a raise without it. Never
+  add that trailer on your own judgement. The same approval is needed to add a file to `EXEMPT` or
+  `SCHOOL_THEMED_CSS` in `audit.py`.
+- Out of scope: embedded school forms, the family status page, the branded trial page, email
+  bodies and Plushie's parent-facing pages. They follow each school's own website.
+- Consistency is reviewed, not only diffed. Before/after captures prove a screen did not change,
+  not that it matches the rest of the product. When touching a shared element (back links, table
+  headers, buttons, dialogs, empty states), compare it with the same element on other screens.
+
 ## Quality and Stop Conditions
 
 - Code must remain clean, readable, maintainable, reliable and performant. Check

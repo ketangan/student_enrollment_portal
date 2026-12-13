@@ -2,7 +2,9 @@
 
 Counts off-system styling per file and finds unreferenced assets. The committed
 baseline (baseline.json) records today's debt; counts may only go down. New files
-start at zero. Run ``python manage.py design_system audit`` for the report and
+start at zero. Stylesheets outside static/pontora/ are counted by selector, so page CSS
+can only shrink; CI (baseline_guard.py) also refuses a raised baseline without the
+owner's recorded approval. Run ``python manage.py design_system audit`` for the report and
 ``--tighten`` after removing debt.
 
 Out of scope, on purpose (they mirror each school's own website or are email):
@@ -27,6 +29,16 @@ EXEMPT = (
     "templates/school_status_login.html", "templates/trial_expired.html",
     # Third-party code and the one file allowed to hold colour values.
     "static/vendor/", "static/scheduling/vendor/", "static/pontora/tokens.css",
+)
+# Stylesheets outside static/pontora/ may only shrink (rule legacy_css_selector): new staff styling
+# is a pt- component in static/pontora/components.css. These follow each school's own website, or
+# style Django's admin, so they are not counted. Adding a file here needs the owner's approval.
+SCHOOL_THEMED_CSS = (
+    "static/scheduling/experience.css", "static/scheduling/catalog-picker.css",
+    "static/scheduling/payment-choice.css", "static/scheduling/square_checkout.css",
+    "static/scheduling/trial-booking.css", "static/scheduling/integrations/options.css",
+    "static/scheduling/integrations/preview.css", "static/select-controls.css",
+    "static/admin/admin_global.css", "static/admin/submission_yaml_form.css",
 )
 # Loaded implicitly by Django (admin overrides, auth views, error handlers).
 IMPLICIT_TEMPLATES = ("templates/admin/", "templates/registration/", "templates/404.html",
@@ -91,6 +103,8 @@ LEGACY_CLASSES = {
 STYLE_ATTR = re.compile(r"""(?<![\w-])style\s*=\s*(["'])(.*?)\1""", re.S)
 ONLY_CUSTOM_PROPERTIES = re.compile(r"^\s*(--[\w-]+\s*:[^;]*;?\s*)+$", re.S)
 STYLE_BLOCK = re.compile(r"<style\b", re.I)
+CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+KEYFRAMES = re.compile(r"@(-\w+-)?keyframes\b")
 COLOR = re.compile(r"(?<![\w&\"'#/=-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])"
                    r"|\b(?:rgba?|hsla?)\(", re.I)
 JS_STYLE = re.compile(r"\.style\.(?!setProperty\(\s*['\"]--)[A-Za-z]|\.style\[|\.cssText\b"
@@ -138,9 +152,45 @@ def legacy_uses(text):
     return sum(len(re.findall(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text)) for name in LEGACY_CLASSES)
 
 
+def css_selectors(text):
+    """Top-level selectors of every style rule; at-rule preludes and keyframe steps are not selectors."""
+    selectors, stack, prelude = [], [], []
+    for ch in CSS_COMMENT.sub("", text):
+        if ch == "{":
+            head = "".join(prelude).strip()
+            if head.startswith("@"):
+                stack.append("keyframes" if KEYFRAMES.match(head) else "at")
+            elif stack and stack[-1] == "keyframes":
+                stack.append("step")
+            else:
+                stack.append("style")
+                depth, part = 0, []
+                for c in head + ",":
+                    depth += (c in "([") - (c in ")]")
+                    if c == "," and depth == 0:
+                        selectors.append(" ".join("".join(part).split()))
+                        part = []
+                    else:
+                        part.append(c)
+            prelude = []
+        elif ch == "}":
+            if stack:
+                stack.pop()
+            prelude = []
+        elif ch == ";":
+            prelude = []
+        else:
+            prelude.append(ch)
+    return [s for s in selectors if s]
+
+
+def counts_legacy_css(rel):
+    return not rel.startswith("static/pontora/") and rel not in SCHOOL_THEMED_CSS
+
+
 def scan():
     report = Report(counts={k: {} for k in ("inline_style", "style_block", "color_literal",
-                                            "js_inline_style", "legacy_class")})
+                                            "js_inline_style", "legacy_class", "legacy_css_selector")})
 
     def add(rule, rel, n):
         if n:
@@ -161,6 +211,8 @@ def scan():
             text = _read(path)
             add("color_literal", rel, len(COLOR.findall(text)))
             add("legacy_class", rel, legacy_uses(text))
+            if counts_legacy_css(rel):
+                add("legacy_css_selector", rel, len(css_selectors(text)))
     for path in _files("static", ".js"):
         rel = _rel(path)
         if not exempt(rel):

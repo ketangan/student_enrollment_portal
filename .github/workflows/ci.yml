@@ -116,11 +116,18 @@ jobs:
           PYTHON_RESULT: ${{ needs.python-tests.result }}
         run: test "$PYTHON_RESULT" = success
       - uses: actions/checkout@v4
+        with:
+          # Full history: the design-debt guard compares with the commit this push builds on.
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.14'
           cache: 'pip'
+      - name: Design-debt baseline may only go down
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: python -m core.design_system.baseline_guard "$BASE_SHA"
       - name: Install coverage tools
         run: pip install -r requirements.txt
       - name: Set up Node for scheduling UI tests

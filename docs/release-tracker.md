@@ -1,5 +1,12 @@
 # Release Tracker
 
+### December 12 · Design-system enforcement for every agent (CI and AGENTS.md; no UI change)
+
+- **AGENTS.md:** new "Design System (Pontora)" section. Use `pt-` components, tokens, `templates/ui/` partials and `pontora` tags; new staff styling is a `pt-` component; never raise the baseline without the owner's recorded approval; review shared elements for consistency, not only before/after diffs. `docs/design-system.md` documents both checks below.
+- **Page CSS only shrinks:** new audit rule `legacy_css_selector` counts selectors in every stylesheet outside `static/pontora/` (40 files, 3,698 selectors today). School-themed and Django-admin CSS is listed in `audit.SCHOOL_THEMED_CSS` and not counted. Everything in `static/pontora/` (except tokens and the Ops gallery) must style `pt-` markup, so page CSS cannot hide there.
+- **No raised baseline:** `core/design_system/baseline_guard.py` runs in the CI `test` job (checkout now fetches full history) against the push's previous commit or the pull request base. A raised count or new listed item fails unless a commit in the range carries `Design-debt-raise-approved-by-owner: <owner's words, date>`. Limit: an agent could still write that trailer itself; only branch protection with required review would stop that (owner decision, not done).
+- **Tests:** `core/tests/test_design_system.py` 114 passed (selector counting, scope, pt-only design-system CSS, guard raises/approval/exit codes). Guard run against real git: passes the current baseline, fails a hand-raised count. Full regression not run (owner did not request one).
+
 ### December 12 · Touch-navigation CI race corrected (tests only)
 
 - CI `49046863581` passed the earlier application fix `85c2d84`. The documentation-only follow-up `0e3eaff` failed CI `49068963719` in one tablet-landscape location browser case; all backend/migration partitions and the other 164 browser cases passed.

@@ -239,6 +239,15 @@ deliberately outside the design system.
   `style="--pct:40%"` are allowed), `<style>` blocks, colour literals outside
   `tokens.css`, JavaScript that sets styles, and retired classes (`LEGACY_CLASSES`).
   A count may only go down; new files start at zero.
+- **Page CSS only shrinks.** Every stylesheet outside `static/pontora/` is counted by
+  selector (`legacy_css_selector`), so new staff styling has to be a `pt-` component in
+  `components.css`, whose selectors must all style `pt-` markup. Stylesheets that follow a
+  school's own website (Plushie's parent pages, checkout, the branded trial page) and Django
+  admin CSS are listed in `audit.SCHOOL_THEMED_CSS` and not counted.
+- **No raised baseline.** `core/design_system/baseline_guard.py` runs in CI against the commit
+  a push or pull request builds on. Any raised count fails unless a commit in the range carries
+  `Design-debt-raise-approved-by-owner: <the owner's words, date>`, added only after the owner
+  explicitly approved the raise.
 - **Dead code.** Unreferenced static files and templates, and `pt-` classes that no
   product template uses yet (`unadopted_class`). Debt only ever shrinks.
 - Paying down debt fails the test until the baseline is tightened, so it can't grow back:
@@ -252,7 +261,8 @@ python manage.py design_system check            # tokens.css matches tokens.json
 Outside the rules on purpose: embedded enrollment/trial/family-status forms and their
 stylesheets (`forms.css`, `static/schools/`), email bodies, demo website mocks under
 `templates/demo/` and `static/demo/`, and third-party code. The list lives in
-`audit.EXEMPT`; extend it only for the same reasons.
+`audit.EXEMPT`; extend it, or `audit.SCHOOL_THEMED_CSS`, only for the same reasons and with
+the owner's approval.
 
 ## Migrating a screen
 

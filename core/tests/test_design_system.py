@@ -12,7 +12,7 @@ from django.core.management import CommandError, call_command
 from django.template import Context, Template, TemplateSyntaxError
 from django.template.loader import render_to_string
 
-from core.design_system import audit, brand, tokens
+from core.design_system import audit, baseline_guard, brand, tokens
 from core.design_system.forms import PontoraFormRenderer
 from core.templatetags import pontora
 
@@ -362,6 +362,78 @@ def test_exemptions_cover_only_school_styled_pages_email_and_third_party():
     assert audit.exempt("templates/scheduling/email/branded.html") and audit.exempt("static/vendor/x.js")
     assert not audit.exempt("templates/scheduling/email_settings.html")
     assert not audit.exempt("templates/ops/base.html") and not audit.exempt("static/scheduling/experience.css")
+
+
+@pytest.mark.parametrize("text,selectors", [
+    ("a, b { color: red }", ["a", "b"]),
+    (".x:is(a, b) > c { }", [".x:is(a, b) > c"]),
+    ("/* .gone { } */ .kept { }", [".kept"]),
+    ("@media (max-width: 600px) { .a { } .b, .c { } }", [".a", ".b", ".c"]),
+    ("@keyframes spin { from { x: 0 } 50% { x: 1 } } @font-face { font-family: X; }", []),
+    ('[data-x="a,b"], .y\n  .z { }', ['[data-x="a,b"]', ".y .z"]),
+])
+def test_css_selector_counting(text, selectors):
+    assert audit.css_selectors(text) == selectors
+
+
+def test_page_stylesheets_are_counted_and_themed_or_pontora_ones_are_not():
+    assert audit.counts_legacy_css("static/scheduling/admin-theme.css")
+    assert audit.counts_legacy_css("static/admin/new-page.css")  # a new stylesheet starts at zero
+    assert not audit.counts_legacy_css("static/pontora/components.css")
+    assert not audit.counts_legacy_css("static/scheduling/experience.css")
+    assert all((ROOT / path).is_file() for path in audit.SCHOOL_THEMED_CSS)
+
+
+def test_pontora_stylesheets_only_style_pt_markup():
+    """static/pontora/ is not counted as page CSS, so everything in it must style pt- markup: page CSS
+    placed there would dodge the count. tokens.css holds variables; gallery.css is the Ops gallery."""
+    sheets = sorted(set((ROOT / "static/pontora").rglob("*.css")) - {
+        ROOT / "static/pontora/tokens.css", ROOT / "static/pontora/gallery.css"})
+    assert ROOT / "static/pontora/components.css" in sheets
+    for sheet in sheets:
+        selectors = audit.css_selectors(sheet.read_text())
+        assert [s for s in selectors if "pt-" not in s] == [], sheet.name
+
+
+def test_baseline_guard_reports_raises_but_not_paid_debt_or_new_rules():
+    old = {"counts": {"color_literal": {"a.css": 2, "b.css": 1}}, "lists": {"unadopted_class": ["pt-x"]}}
+    new = {"counts": {"color_literal": {"a.css": 3, "c.css": 1}, "legacy_css_selector": {"a.css": 9}},
+           "lists": {"unadopted_class": ["pt-x", "pt-y"]}}
+    assert baseline_guard.raises(old, new) == [
+        "color_literal: a.css 2 -> 3", "color_literal: c.css 0 -> 1", "unadopted_class: added pt-y"]
+    paid = {"counts": {"color_literal": {"a.css": 1}}, "lists": {"unadopted_class": []}}
+    assert baseline_guard.raises(old, paid) == []
+
+
+@pytest.mark.parametrize("message,ok", [
+    ("Fix\n\nDesign-debt-raise-approved-by-owner: owner, Dec 12: keep the print styles", True),
+    ("Fix\n\nDesign-debt-raise-approved-by-owner:", False),
+    ("Fix\n\nmentions Design-debt-raise-approved-by-owner: inline", False),
+])
+def test_baseline_guard_needs_a_written_approval_trailer(message, ok):
+    assert baseline_guard.approved(message) is ok
+
+
+def test_baseline_guard_fails_a_raise_without_approval(tmp_path, monkeypatch, capsys):
+    old = {"counts": {"inline_style": {"a.html": 1}}, "lists": {}}
+    new = {"counts": {"inline_style": {"a.html": 2}}, "lists": {}}
+    (tmp_path / "core" / "design_system").mkdir(parents=True)
+    (tmp_path / baseline_guard.PATH).write_text(json.dumps(new))
+    monkeypatch.chdir(tmp_path)
+    log = {"text": "Tweak layout"}
+
+    def fake_git(*args):
+        out = {"cat-file": "", "show": json.dumps(old), "log": log["text"]}[args[0]]
+        return SimpleNamespace(returncode=0, stdout=out)
+
+    monkeypatch.setattr(baseline_guard, "git", fake_git)
+    assert baseline_guard.main(["guard", "abc123"]) == 1
+    assert "RAISED  inline_style: a.html 1 -> 2" in capsys.readouterr().out
+    log["text"] = "Tweak layout\n\nDesign-debt-raise-approved-by-owner: owner approved, Dec 12"
+    assert baseline_guard.main(["guard", "abc123"]) == 0
+    (tmp_path / baseline_guard.PATH).write_text(json.dumps(old))
+    log["text"] = "Tweak layout"
+    assert baseline_guard.main(["guard", "abc123"]) == 0
 
 
 # ── Management command ─────────────────────────────────────────────────
