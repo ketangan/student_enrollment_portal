@@ -436,6 +436,36 @@ def test_baseline_guard_fails_a_raise_without_approval(tmp_path, monkeypatch, ca
     assert baseline_guard.main(["guard", "abc123"]) == 0
 
 
+def test_baseline_guard_git_runs_git():
+    assert baseline_guard.git("--version").stdout.startswith("git version")
+
+
+@pytest.mark.parametrize("base,exists,parent,expected", [
+    ("abc123", True, "", "abc123"),                       # the push or pull request base
+    (baseline_guard.NO_COMMIT, False, "parent1", "parent1"),  # new branch: compare with HEAD's parent
+    ("gone", False, "parent1", "parent1"),                # force push: the old head is not fetched
+    ("", False, None, None),                              # first commit: nothing to compare with
+])
+def test_baseline_guard_resolves_its_base(monkeypatch, base, exists, parent, expected):
+    def fake_git(*args):
+        if args[0] == "cat-file":
+            return SimpleNamespace(returncode=0 if exists else 1, stdout="")
+        return SimpleNamespace(returncode=1 if parent is None else 0, stdout=f"{parent}\n")
+
+    monkeypatch.setattr(baseline_guard, "git", fake_git)
+    assert baseline_guard.resolve_base(base) == expected
+
+
+def test_baseline_guard_passes_without_a_base_or_an_earlier_baseline(monkeypatch, capsys):
+    monkeypatch.setattr(baseline_guard, "resolve_base", lambda base: None)
+    assert baseline_guard.main(["guard"]) == 0
+    monkeypatch.setattr(baseline_guard, "resolve_base", lambda base: "abc123")
+    monkeypatch.setattr(baseline_guard, "git", lambda *args: SimpleNamespace(returncode=128, stdout=""))
+    assert baseline_guard.main(["guard", "abc123"]) == 0
+    out = capsys.readouterr().out
+    assert "no earlier commit" in out and "did not exist at abc123" in out
+
+
 # ── Management command ─────────────────────────────────────────────────
 
 def test_build_and_check(tmp_path, monkeypatch):
