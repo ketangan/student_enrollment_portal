@@ -100,6 +100,43 @@ def save(s, item, body):
     return booking_edits.save(s.user, s.school.slug, item.public_id, body)
 
 
+@pytest.mark.parametrize('picker_first', [True, False])
+def test_review_survives_picker_mount_and_empty_composer_field(intake, picker_first):
+    s = intake
+    item = create(s)
+    values = edit_data(s, item, quantity='3')
+    if picker_first:
+        values['session_choice'] = str(item.session_id)
+    else:
+        values['customer_message'] = ''
+    _, form, preview = save(s, item, values)
+    assert preview['total'] == 195
+    values['review_token'] = form.data['review_token']
+    if picker_first:
+        values.pop('session_choice')
+        values['customer_message'] = ''
+    else:
+        values['session_choice'] = str(item.session_id)
+        values.pop('customer_message')
+    saved, form, preview = save(s, item, values)
+    assert not form.errors and preview is None
+    assert saved.quantity == 3 and saved.order.total_cents == 19500
+
+
+def test_review_still_requires_confirmation_after_customer_message_changes(intake):
+    s = intake
+    item = create(s)
+    values = edit_data(s, item, quantity='3', notify_customer='on',
+        notification_template='custom', customer_message='First message')
+    _, form, _ = save(s, item, values)
+    values['review_token'] = form.data['review_token']
+    values['customer_message'] = 'Different message'
+    saved, _, preview = save(s, item, values)
+    assert saved is None and preview['total'] == 195
+    item.refresh_from_db()
+    assert item.quantity == 2
+
+
 def target(s, **changes):
     return Session.objects.create(offering=s.offering, room=s.room,
         starts_at=s.session.starts_at + timedelta(days=1), ends_at=s.session.ends_at + timedelta(days=1),

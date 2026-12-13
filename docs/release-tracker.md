@@ -1,5 +1,18 @@
 # Release Tracker
 
+### December 12 · CI browser failures corrected; production remains blocked
+
+- Run `49032407725` failed eight browser cases; application and migration partitions passed. Trace inspection found a midnight-sensitive test destination, reservation review hashing JS-only/disabled empty controls, Studio Prep non-JS POSTs losing roster filters, and an overflow assertion running before imported CSS finished loading.
+- Booking review now ignores the picker mirror and normalizes the validated optional message while retaining confirmation for meaningful changes. Studio Prep ordinary POSTs preserve only allowed roster query fields with a same-site redirect. Tests cover both script-loaded and script-unavailable saves, review safety and filter preservation. Layout assertions wait for load/fonts without weakening the overflow limit. No CSS, schema, SBMC configuration, payment-provider or email-template change.
+- Final targeted verification: **127 passed**, 186.70s pytest / 189.06s runner, including the failing journeys and SBMC desktop/phone enrollment isolation. Evidence `test-results/ci-fix-20261212-final/`, revision `83ae97f` plus fixes, unchanged fingerprint `94ff051083383cc847148e6a554efb86b95478cbc5ff89bcd80d7307861ad721`. **15 visual-contract tests passed**; desktop/phone/tablet Chromium screenshots inspected. No physical-device check or paired hosted-demo comparison claimed; exact-SHA CI/demo verification remains pending. Earlier diagnostic run: 103 passed.
+- Scoped fix is being pushed for CI. No new full local regression or production deployment. The earlier full regression does not certify these newer fixes; production promotion remains blocked pending exact revision CI and the checklist below.
+
+### December 12 · Production promotion preparation, not deployment authorization
+
+- Initial candidate `83ae97f671263cf74fee8596d1b5f7a6fe228953`; 52 commits from last verified production pin `6ebf7fe`. Exact candidate CI failed ([run 49032407725](https://github.com/ketangan/student_enrollment_portal/actions/runs/49032407725)); see the correction above. Full local regression passed as recorded below, including explicit SBMC historical-upgrade preservation and desktop/phone enrollment-isolation cases, but does not replace exact-revision CI.
+- Refreshed the [promotion checklist](production-promotion-review-20261211.md#december-12-promotion-preparation): scheduling stays absent/disabled; preserve existing data/templates/SMTP/preferences, application fees off and MakeMusic redirect; no demo seeding/import/activation. Reviewed application delta since the December 11 assessment and confirmed SBMC YAML unchanged from production.
+- Historical backup/restore evidence remains valid evidence of that rehearsal, not a current baseline. Fresh production pins/settings/data hashes, export/PITR check, exact-SHA demo verification and an approved maintenance window remain gates. No fresh hosted production read, manual UI check, backup, migration, settings change or deployment occurred in this preparation pass. No automatic promotion when CI turns green.
+
 ### December 12 · Full regression passed; Plushie coverage push approved
 
 - Owner requested a detached full regression including all local high/medium/exception browser additions. Run evidence: `test-results/regression-20261212-plushie-coverage/`; the runner records revision, working-tree fingerprints, logs and exit status and attaches bounded idle-sleep prevention.

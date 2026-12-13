@@ -52,7 +52,7 @@ def test_paid_move_and_participant_removal_keep_money_and_other_family(intake, l
         other = create(s)
         destination = target(s, capacity=2)
         # Keep the destination on the displayed day so the UI selection is explicit.
-        destination.starts_at = s.session.starts_at + timedelta(hours=2)
+        destination.starts_at = s.session.starts_at.replace(hour=12, minute=0, second=0, microsecond=0)
         destination.ends_at = destination.starts_at + timedelta(hours=1)
         destination.save()
         return item, other, destination, list(item.workshop_request.participants.values_list('pk', flat=True))

@@ -110,6 +110,27 @@ def test_default_dates_empty_and_feature_guard(stock):
     assert stock.client.get(endpoint).status_code == 302
 
 
+def test_plain_post_preserves_roster_filters_without_redirecting_elsewhere(stock):
+    from urllib.parse import urlencode, urlsplit, parse_qs
+    s = stock
+    item = reserve(s)
+    confirm(s, item)
+    response = s.client.get(url(s, 'studio_preparation'), query(item, location=s.location.pk))
+    entry = response.context['studios'][0]['entries'][0]
+    assert parse_qs(urlsplit(entry['action_url']).query)['date'] == [query(item)['date']]
+    params = {**query(item, location=s.location.pk), 'completed': '1', 'hide_prepared': '1',
+        'next': 'https://example.invalid/', 'edit': 'stale'}
+    endpoint = url(s, 'studio_preparation_update', public_id=item.public_id)
+    person = item.workshop_request.participants.get()
+    response = s.client.post(endpoint + '?' + urlencode(params), {
+        'action': 'ready', 'participant': str(person.pk), 'edit_revision': entry['revision']})
+    assert response.status_code == 302
+    destination = urlsplit(response['Location'])
+    assert not destination.netloc and destination.path == url(s, 'studio_preparation')
+    assert parse_qs(destination.query) == {key: [str(value)] for key, value in params.items()
+        if key not in {'next', 'edit'}}
+
+
 def test_other_school_cannot_read_roster(stock):
     from core.models import School
     s = stock

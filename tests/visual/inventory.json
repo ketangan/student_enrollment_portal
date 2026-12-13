@@ -1028,7 +1028,7 @@
       "title": "Bookings / Studio prep",
       "path": "/bookings/{bookings}/preparation/",
       "role": "staff",
-      "state": "upcoming sessions with material needs",
+      "state": "upcoming sessions with material needs; participant/note saves preserve selected week with scripts loaded or unavailable",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1318,7 +1318,7 @@
       "title": "Bookings / Materials inventory",
       "path": "/bookings/{bookings}/settings/",
       "role": "staff",
-      "state": "materials and stock by location",
+      "state": "materials and stock by location; verify incoming delivery overflow after stylesheet/font loading on desktop, phone and both tablet orientations",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [

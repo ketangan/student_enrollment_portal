@@ -93,6 +93,7 @@ def studio_preparation(request, school_slug):
             entry["writable"] = context.get("can_edit_sessions") and item.state == "confirmed" and not entry["materials_used"]
             entry["revision"] = preparation.form_for(item, profile)["edit_revision"].value() if entry["writable"] else ""
             entry["action_url"] = reverse("scheduling:studio_preparation_update", kwargs={"school_slug": school_slug, "public_id": item.public_id})
+            entry["action_url"] += "?" + nav_query.urlencode()
             entry["staff_edit_url"] = link(staff=str(item.public_id)) + f'#booking-{item.pk}'
             entry["notes_writable"] = context.get("can_edit_sessions")
             entry["note_add_url"] = link(note=f"{item.public_id}:new") + f'#booking-{item.pk}'
@@ -154,6 +155,14 @@ def studio_preparation_update(request, school_slug, public_id):
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
     profile, _ = require_location_access(request.user, school_slug, "sessions.edit", capability="reservations")
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
+    # Keep the roster context for ordinary POSTs too (including slow script loads).
+    return_query = request.GET.copy()
+    for key in list(return_query):
+        if key not in {"date", "period", "location", "completed", "hide_prepared"}:
+            return_query.pop(key)
+    return_url = reverse("scheduling:studio_preparation", kwargs={"school_slug": school_slug})
+    if return_query:
+        return_url += "?" + return_query.urlencode()
     try:
         if request.POST.get("action") == "note":
             form = reservation_notes.update(request.user, school_slug, public_id, request.POST)
@@ -161,7 +170,7 @@ def studio_preparation_update(request, school_slug, public_id):
                 raise ValidationError([str(message) for errors in form.errors.values() for message in errors])
             if request.headers.get("X-Requested-With") == "XMLHttpRequest":
                 return JsonResponse({"saved": True})
-            return redirect("scheduling:studio_preparation", school_slug=school_slug)
+            return redirect(return_url)
         revision = preparation.form_for(item, profile, {**request.POST.dict(), "action": "prepare"})
         if not revision.is_valid():
             raise ValidationError("This booking changed in another window. Reload before saving.")
@@ -202,4 +211,4 @@ def studio_preparation_update(request, school_slug, public_id):
         return redirect("scheduling:reservation_detail", school_slug=school_slug, public_id=public_id)
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return JsonResponse({"saved": True})
-    return redirect("scheduling:studio_preparation", school_slug=school_slug)
+    return redirect(return_url)

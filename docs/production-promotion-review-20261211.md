@@ -1,5 +1,69 @@
 # Production promotion review: December 11, 2026
 
+## December 12: Promotion Preparation
+
+**Preparation only. Do not deploy yet.** Initial candidate (CI failed; correction pending CI):
+`83ae97f671263cf74fee8596d1b5f7a6fe228953`. This is 52 commits after the
+last verified production pin, `6ebf7fe08bb3e0ba9c459c3a34380d7e5bcc547c`.
+Production service/database state below was verified December 11, not refreshed
+during this source/evidence review. Do not treat historical counts as today's baseline.
+
+| Release gate | Current evidence / required action |
+| --- | --- |
+| Exact candidate CI | [Run 49032407725](https://github.com/ketangan/student_enrollment_portal/actions/runs/49032407725) failed eight browser cases. Scoped corrections passed 127 targeted tests and 15 visual-contract tests; see the release tracker. Require green CI on the corrective commit, then verify that exact SHA on demo. |
+| Full regression | Passed: 8,086 Python, 355 JavaScript and 15 visual-contract tests; all migration/coverage/inventory gates; 18m38s. `test-results/regression-20261212-plushie-coverage/status.json`. The tested worktree fingerprint matched before release-note edits. Unrelated local design-review files were excluded from the push; CI must verify the exact commit. |
+| SBMC preservation | Latest JUnit results explicitly pass `test_pinned_production_upgrade_preserves_enrollment_and_templates` and both desktop/phone `test_sbmc_enrollment_persists_exact_family_and_settings_stay_isolated` cases. These use synthetic test data, not production. |
+| Configuration | Production SBMC YAML has zero diff from `6ebf7fe`; `application_fee.enabled` remains false. No scheduling/profile provisioning, unified-catalog activation, branding/tags opt-in, credentials or recipient changes are approved. Preserve existing Broadcast behavior. |
+| Demo acceptance | Verify both demo services reach the exact candidate after CI and perform the protected-participant-save smoke. Retain existing SBMC UI evidence below; this preparation pass did not repeat hosted/manual UI checks. |
+| Backup / rollback | Isolated PITR restore and data/hash comparison passed December 11. Before cutover, refresh export/PITR status and template/settings/data baseline. No new backup or restore operation performed in this pass. |
+| Cutover approval | Pending. Agree a brief write/maintenance window and promote the exact SHA to both production web and maintenance. Production auto-deploy stays off. |
+
+### SBMC Must Not Change
+
+- Scheduling must remain inaccessible server-side and absent from navigation;
+  confirm there is still no SchedulingProfile before and after migration.
+- Existing submissions, drafts, leads, programs, template wording/active state,
+  SMTP settings and notification recipients must be preserved. Compare the same
+  legacy template-field projection before/after, accounting for legitimate edits.
+- Application fees stay disabled; shared payment validation must not add checkout
+  to SBMC's existing enrollment flow. Keep the MakeMusic trial redirect unchanged.
+- Do not seed templates, load demo YAML, activate new capabilities/preferences,
+  import demo/Wix records, send test mail or run a live payment during promotion.
+- Shared UI changes still apply even though scheduling is disabled. Read-only
+  post-release checks cover admin login, submissions/detail, leads, settings/email
+  previews and public enrollment/trial screens on desktop and phone. Any production
+  screenshot capture, test submission, email or payment needs explicit approval.
+
+### Release Order and Stop Conditions
+
+1. Require green CI, exact-candidate demo deployment/acceptance and owner approval.
+2. Re-read live production pins, auto-deploy flags and database bindings. Refresh
+   backup/PITR availability and baseline hashes/counts; reconcile any active jobs
+   or payment attempts. Stop if configuration differs from the reviewed baseline.
+3. During the agreed maintenance window, stop scheduled writers and drain old web
+   workers before the startup migration. Do not let old code serve the new schema.
+4. Deploy the approved SHA with unchanged production configuration; apply the
+   migration chain once, validate deployment checks, then align maintenance to the
+   same SHA before resuming its schedule. Do not run provisioning/seed commands.
+5. Compare SBMC baseline and perform read-only smoke checks before reopening writes.
+   Stop for template/data differences, unexpected scheduling/payment activation,
+   migration failure or broken enrollment/admin workflows.
+6. Follow the [rollback checklist](production-rollback-20261211.md), not a blind code
+   rollback. `core0087` drops AdminPreference: old-code-only rollback is unsafe.
+   After new writes, prefer a forward fix; any restore requires explicit approval
+   and reconciliation of new submissions, payments and emails.
+
+Delta from the detailed review below: `c9e95a2` contains the reviewed scoped
+participant-choice fix and `scheduling0079` repair; `83ae97f` adds tests/docs only.
+The repair explicitly requires a demo school, review-only order and Wix import,
+so it excludes production SBMC. No additional application changes or migrations
+were introduced by the test-coverage commit. Pending migration range is core0069-
+0087, scheduling0059-0079 and payments0017 (41 migrations); modified core0052 is
+already applied in the recorded production schema and must not be rerun/faked.
+
+The sections below retain the original December 11 review and historical gates.
+This update supersedes their release-candidate/CI status, not their risk controls.
+
 ## Decision
 
 Do not promote yet. No production deployment, settings change, email or payment

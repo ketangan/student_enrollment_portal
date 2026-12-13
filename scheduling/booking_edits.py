@@ -298,6 +298,10 @@ def save(user, slug, public_id, data, *, notification_preview=False):
     if total != item.order.total_cents or proposal:
         preview_data = data.copy()
         preview_data.pop("review_token", None)
+        # The picker is a JS-only mirror of session; an empty message may be
+        # disabled by the composer. Neither changes the reviewed booking.
+        preview_data.pop("session_choice", None)
+        preview_data["customer_message"] = values["customer_message"]
         review = {"edit": data.get("edit_token"), "data": submission_digest(preview_data), "total": updated_total}
         try:
             confirmed = signing.loads(values.get("review_token", ""), salt=SALT + ".review", max_age=7200) == review

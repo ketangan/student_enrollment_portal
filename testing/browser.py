@@ -130,6 +130,9 @@ def db_call(operation):
 
 
 def assert_fits(page):
+    # A POST navigation can expose its HTML before imported styles finish loading.
+    page.wait_for_load_state('load')
+    page.evaluate('document.fonts.ready')
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Horizontal page overflow"
 
 

@@ -104,11 +104,14 @@ def test_customer_already_open_form_rejects_save_after_cutoff(notifications, liv
 
 
 @pytest.mark.parametrize('width,height', [(768, 1024), (1024, 768), (390, 844)])
-def test_studio_prep_choices_note_print_and_completion(stock, live_server, browser_page, width, height):
+@pytest.mark.parametrize('script_loaded', [True, False])
+def test_studio_prep_choices_note_print_and_completion(stock, live_server, browser_page, width, height, script_loaded):
     s, page = stock, browser_page
     item, person = db_call(lambda: pending_booking(s, mixed=True))
     path = live_server.url + url(s, 'studio_preparation') + '?' + urlencode(db_call(lambda: query(item)))
     page.set_viewport_size({'width': width, 'height': height})
+    if not script_loaded:
+        page.route('**/studio-preparation.js*', lambda route: route.abort())
     sign_in(page, live_server, s.user)
     page.goto(path)
     row = page.locator(f'#prep-{item.pk}-{person.pk}')
@@ -123,6 +126,7 @@ def test_studio_prep_choices_note_print_and_completion(stock, live_server, brows
     booking.get_by_role('link', name='Add note', exact=True).click()
     booking.locator('textarea').fill('Use the window table for this family.')
     booking.get_by_role('button', name='Save note', exact=True).click()
+    expect(booking.locator('.prep-note')).to_contain_text('Use the window table for this family.')
     page.reload()
     expect(booking).to_contain_text('Use the window table for this family.')
     for index in range(2):
