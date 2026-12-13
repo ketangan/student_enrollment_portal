@@ -1,5 +1,11 @@
 # Release Tracker
 
+### December 12 · Post-CI-fix regression passed; push approved
+
+- Owner requested a fresh detached full regression after `85c2d84`. Evidence directory: `test-results/regression-20261212-ci-fixes/`; durable status, logs, revision and working-tree fingerprints are recorded by the runner, with bounded idle-sleep prevention.
+- Checked at the owner's request: **8,093 Python tests passed** (3,943 in each application partition, 42 migration and 165 browser cases), **355 JavaScript and 15 visual-contract tests passed**. All migration drift, test inventory and coverage gates passed; exit 0, duration **19m24s**. Revision `85c2d84`; before/after/current fingerprint matched `bf7fb6a7c8d4211eb276ce4fd1b8bd1b386314825359f6f21b51d46393756a6b` before this documentation update.
+- Owner authorized pushing after success. Code fixes were already pushed as `85c2d84`; this follow-up pushes only the completion record. Unrelated local design-review files remain excluded, so GitHub CI remains the exact-commit release gate. No production promotion authorized.
+
 ### December 12 · CI browser failures corrected; production remains blocked
 
 - Run `49032407725` failed eight browser cases; application and migration partitions passed. Trace inspection found a midnight-sensitive test destination, reservation review hashing JS-only/disabled empty controls, Studio Prep non-JS POSTs losing roster filters, and an overflow assertion running before imported CSS finished loading.
