@@ -88,9 +88,11 @@ def test_record_forms_share_back_navigation_and_responsive_layout(slug, page):
 
 
 def test_record_form_css_stacks_on_phones_and_preserves_touch_actions():
+    # Record forms use Pontora's field grid (asserted on the pages above): two columns, one on phones.
+    components = _read_components_css()
+    assert '.pt-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));' in components
+    assert '@media (max-width: 540px) { .pt-fields { grid-template-columns: minmax(0, 1fr); } }' in components
     css = _read_css()
-    assert '@media (max-width: 600px) {\n  .dash-form-grid {\n    grid-template-columns: minmax(0, 1fr);' in css
-    assert 'grid-template-columns: repeat(2, minmax(0, 1fr));' in css
     tablet_css = css.split('@media (max-width: 1024px) {', 1)[1].split('@media', 1)[0]
     assert '.dash-action-btn {' in tablet_css
     assert 'min-height: 44px;' in tablet_css
@@ -377,6 +379,10 @@ def _read_css():
         return f.read()
 
 
+def _read_components_css():
+    return (Path(__file__).resolve().parents[2] / "static/pontora/components.css").read_text()
+
+
 def test_css_table_has_mobile_overflow_fix():
     """
     Regression guard: dashboard.css must contain width:auto + min-width:100% on
@@ -390,9 +396,8 @@ def test_css_table_has_mobile_overflow_fix():
 
 
 def test_table_action_column_fits_buttons():
-    css = _read_css()
-    assert ".dash-table .dash-col-actions {\n  width: 1%;\n  white-space: nowrap;\n}" in css
-    assert ".dash-table-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: max-content;\n}" in css
+    # Staff tables mark their action cells `is-actions` (pt-table); the column shrinks to its buttons.
+    assert ".pt-table .is-actions { text-align: right; white-space: nowrap; width: 1%; }" in _read_components_css()
 
 
 # The bookings dashboard's stat cards moved to pt-stat; the two-line label guard that this file

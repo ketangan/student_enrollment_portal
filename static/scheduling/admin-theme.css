@@ -27,13 +27,20 @@
 .booking-admin .booking-page-heading { margin-bottom: 20px; }
 .booking-admin .booking-page-heading h1 { margin: 0 0 4px; font-weight: 700; }
 .booking-admin .booking-page-heading p { margin: 0; font-size: 13px; color: var(--dash-muted); }
-.booking-admin .setup-overview a, .booking-admin .empty-state h2 { color: var(--dash-text); }
-.booking-admin .tabs, .booking-admin .details > div,
-.booking-admin td, .booking-admin th, .booking-admin .choice-setup, .booking-admin .location-section,
-.booking-admin .session-row, .booking-admin .setup-overview, .booking-admin .setup-overview a + a,
+.booking-admin .empty-state h2 { color: var(--dash-text); }
+.booking-admin .tabs,
+.booking-admin .details > div,
+.booking-admin td,
+.booking-admin th,
+.booking-admin .choice-setup,
+.booking-admin .location-section,
+.booking-admin .session-row,
 .booking-admin .party-preparation { border-color: var(--dash-border); }
-.booking-admin .muted, .booking-admin .eyebrow, .booking-admin dt, .booking-admin .username,
-.booking-admin .setup-overview span, .booking-admin .empty-state { color: var(--dash-muted); }
+.booking-admin .muted,
+.booking-admin .eyebrow,
+.booking-admin dt,
+.booking-admin .username,
+.booking-admin .empty-state { color: var(--dash-muted); }
 .booking-admin .tabs { gap: 24px; flex-wrap: nowrap; overflow-x: auto; }
 .booking-admin .tabs a { color: var(--dash-muted); white-space: nowrap; flex-shrink: 0; }
 .booking-admin .tabs a[aria-current] { color: var(--dash-primary); border-color: var(--dash-primary); }
@@ -45,7 +52,7 @@
 .booking-admin input[type=checkbox], .booking-admin input[type=radio] { min-height: 18px; width: 18px; accent-color: var(--dash-primary); }
 .booking-admin :focus-visible { outline-color: var(--dash-primary); }
 .booking-admin .payment-operation { border-color: var(--dash-border); }
-.booking-admin .workspace-list span, .booking-admin .help-text { color: var(--dash-muted); }
+.booking-admin .workspace-list span { color: var(--dash-muted); }
 .booking-admin .notice { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; color: #166534; font-size: 13px; }
 .booking-admin .notice.error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
 .booking-admin .notice.warning { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
@@ -103,7 +110,7 @@
 .booking-admin h2:where(:not([class*="pt-title"])) { margin-bottom: 18px; font-weight: 700; }
 .booking-admin .section-heading :is(h2, h3) { margin: 0; }
 .booking-admin h3, .booking-admin .section-heading h3 { font-size: 14px; font-weight: 600; }
-.booking-admin .muted, .booking-admin .help-text { font-size: 13px; }
+.booking-admin .muted { font-size: 13px; }
 .booking-admin .table-wrap, .booking-admin .table-scroll { position: relative; background: var(--dash-card); border: 1px solid var(--dash-border); border-radius: var(--dash-radius); box-shadow: var(--dash-shadow); padding: 18px; }
 /* Keep offscreen accessible labels inside the table's scroll boundary. */
 .booking-admin .dash-table-scroll { position: relative; }

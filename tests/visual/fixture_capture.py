@@ -6,6 +6,7 @@ actions, and records the screenshot, DOM inspection and axe-core results. A capt
 fails is recorded as failed, never as a match.
 """
 import fcntl
+import functools
 import json
 import os
 from contextlib import contextmanager
@@ -140,6 +141,23 @@ def load_script(page, path):
     page.evaluate(Path(path).read_text() + "\n;undefined")
 
 
+@functools.cache
+def css_audit_selectors():
+    """Selectors of every stylesheet the design-system audit counts as page CSS."""
+    from core.design_system import audit
+    sheets = [path for path in audit._files("static", ".css")
+              if not audit.exempt(audit._rel(path)) and audit.counts_legacy_css(audit._rel(path))]
+    return sorted({selector for path in sheets for selector in audit.css_selectors(audit._read(path))})
+
+
+def write_css_audit(page, path):
+    """PONTORA_CSS_AUDIT=1: record which page-CSS selectors match this state, and every element's
+    computed style, for the dead-rule proof in docs/design-system.md. Read-only."""
+    load_script(page, ROOT / "scripts/visual/css-audit.cjs")
+    coverage = page.evaluate("selectors => cssCoverage(selectors)", css_audit_selectors())
+    path.write_text(json.dumps({**coverage, "styles": page.evaluate("styleSnapshot()")}))
+
+
 def accessibility(page):
     load_script(page, ROOT / "node_modules/axe-core/axe.min.js")
     return page.evaluate("""async tags => {
@@ -195,6 +213,10 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
         data["overflow"] = data["documentWidth"] > viewport["width"]
         page.screenshot(path=str(output / f"{stem}.jpg"), type="jpeg", quality=85, full_page=True,
                         animations="disabled", caret="hide")
+        if os.environ.get("PONTORA_CSS_AUDIT"):
+            # A subfolder: the report reads every .json beside the images as a capture record.
+            (output / "css-audit").mkdir(exist_ok=True)
+            write_css_audit(page, output / "css-audit" / f"{stem}.json")
         phase["requests"] = auditor = []
         violations = accessibility(page)
         # A screen that expects the sign-in page (role "public" on /login/) is captured, not inaccessible.

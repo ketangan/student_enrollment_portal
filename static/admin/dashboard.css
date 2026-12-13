@@ -29,22 +29,6 @@
   padding: 28px 24px 60px;
 }
 
-/* ── Top nav / header ────────────────────────────────────────────────── */
-
-.dash-user-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #1f2937;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
 /* ── User menu dropdown items ────────────────────────────────────────── */
 /* Using a class+CSS hover avoids the inline JS onmouseover trick, which breaks
    in dark themes where --dash-bg is darker than the card itself. */
@@ -129,18 +113,6 @@
   border-bottom: none;
 }
 
-.dash-table .dash-col-actions {
-  width: 1%;
-  white-space: nowrap;
-}
-
-.dash-table-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: max-content;
-}
-
 .dash-table tr:hover td {
   background: #fafafa;
 }
@@ -186,25 +158,6 @@
 .dash-badge--red    { background: #fef2f2; color: #b91c1c; }
 .dash-badge--gray   { background: #f3f4f6; color: #374151; }
 
-/* ── Themed select (overrides native macOS widget appearance) ────────── */
-.dash-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding: 8px 32px 8px 10px;
-  border: 1px solid var(--dash-border, #e2e8f0);
-  border-radius: 6px;
-  font-size: 13px;
-  font-family: inherit;
-  background-color: var(--dash-bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236b7280' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 10px 7px;
-  color: var(--dash-text);
-  cursor: pointer;
-}
-.dash-select--error { border-color: #dc2626; }
-
 /* ── Action buttons in table ─────────────────────────────────────────── */
 
 .dash-action-btn {
@@ -221,36 +174,6 @@
   opacity: .85;
 }
 
-/* Explicit compact actions share geometry across buttons and links. */
-.dash-body .dash-action-btn.dash-action-btn--compact {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-height: 30px;
-  padding: 4px 12px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.dash-body .dash-action-btn--compact.dash-action-btn--secondary {
-  border-color: var(--dash-border);
-}
-.dash-body .dash-action-btn--compact.dash-action-btn--danger {
-  border-color: #fca5a5;
-}
-.dash-action-btn--compact:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
-.dash-search-input { flex: 1; min-width: 180px; box-sizing: border-box; min-height: 30px; padding: 4px 12px; border: 1px solid var(--dash-border); border-radius: 6px; font-family: inherit; font-size: 13px; line-height: 20px; }
-.dash-search-input:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
-@media (max-width: 1024px), (pointer: coarse) {
-  .dash-body .dash-action-btn.dash-action-btn--compact { min-height: 44px; min-width: 44px; }
-  .dash-search-input { min-height: 44px; }
-}
-
 .dash-action-btn--primary {
   background: var(--dash-primary);
   color: #fff;
@@ -260,82 +183,6 @@
   background: #f3f4f6;
   color: #374151;
   border: 1px solid var(--dash-border);
-}
-
-.dash-action-btn--danger {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
-}
-
-.dash-action-btn--danger:hover {
-  background: #fee2e2;
-  opacity: 1;
-}
-
-/* ── New-submission row highlight ─────────────────────────────────────
-   Left border is the primary indicator; background is intentionally faint
-   so not every row looks "selected". ─────────────────────────────────── */
-
-/* ── Insights panel ──────────────────────────────────────────────────── */
-
-.dash-insight-item {
-  padding: 10px 0;
-  border-bottom: 1px solid #f3f4f6;
-}
-
-.dash-insight-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.dash-insight-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-
-.dash-insight-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dash-primary);
-  flex-shrink: 0;
-}
-
-.dash-insight-label {
-  font-size: 11px;
-  color: var(--dash-muted);
-  text-transform: uppercase;
-  letter-spacing: .05em;
-  font-weight: 600;
-}
-
-.dash-insight-value {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--dash-text);
-  margin-bottom: 6px;
-}
-
-.dash-bar {
-  height: 6px;
-  background: #e5e7eb;
-  border-radius: 999px;
-  overflow: hidden;
-  margin-bottom: 4px;
-}
-
-.dash-bar-fill {
-  height: 100%;
-  background: var(--dash-primary);
-  border-radius: 999px;
-}
-
-.dash-insight-count {
-  font-size: 11px;
-  color: var(--dash-muted);
 }
 
 .dash-no-data {
@@ -384,15 +231,6 @@
   font-size: 11px;
   color: var(--dash-muted);
   margin-top: 2px;
-}
-
-/* ── Detail page two-column grid (responsive) ────────────────────────── */
-
-.dash-detail-grid {
-  display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 16px;
-  margin-bottom: 16px;
 }
 
 /* ── Status pipeline (submission and lead records) ───────────────────── */
@@ -455,33 +293,13 @@
   .dash-body:not(.booking-admin) :is(.back-link, .record-back-link, .col-sort-link)::after,
   .dash-body:not(.booking-admin) .dash-main:not(.settings-page) :is(p, div, h2) > a:not([class])::after { content: ""; position: absolute; inset: -14px 0; }
   .dash-body:not(.booking-admin) .full-app > summary::after { content: ""; position: absolute; inset: -9px 0; }
-  /* The copy icon sits inline after an email or phone link: growing it would wrap it onto its own
-     line, so its hit area grows instead, rightwards only, clear of the link it follows. */
-  .dash-body:not(.booking-admin) .copy-btn::after { content: ""; position: absolute; inset: -16px -20px -16px -4px; }
   /* Checkbox answers: the label is the tap target. */
   .dash-body:not(.booking-admin) .dash-main:not(.settings-page) :is(input[type=checkbox] + label[for], label:has(> input[type=checkbox])) {
     display: inline-flex; align-items: center; min-height: 44px;
   }
 }
 
-/* ── Mobile hamburger button (hidden on desktop) ─────────────────────── */
-
 /* ── Responsive ──────────────────────────────────────────────────────── */
-
-.dash-form-back {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: 16px;
-  color: var(--pt-ink-secondary);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.dash-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 20px;
-}
 
 /* Table scroll wrapper — prevents horizontal overflow on small screens */
 .dash-grid > * {
@@ -523,35 +341,11 @@
     min-height: 44px;
     min-width: 44px;
   }
-  .dash-form-back {
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 600px) {
-  .dash-form-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 768px) {
   .dash-main {
     padding: 20px 16px 40px;
-  }
-
-  /* Hide date label to reclaim space for hamburger */
-
-  /* Nav hidden by default on mobile; toggled open via JS */
-
-  /* Detail page grid stacks on mobile */
-  .dash-detail-grid {
-    grid-template-columns: 1fr;
-  }
-
-  /* Hide secondary columns on narrow screens */
-  .dash-col-last-activity,
-  .dash-col-contact {
-    display: none;
   }
 
   /* Tighten table cells */

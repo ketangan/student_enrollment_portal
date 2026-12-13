@@ -275,6 +275,38 @@ the owner's approval.
    1280 and 390, plus both tablet orientations for bookings). Compare captures once per slice, limited
    to the touched fixtures, before the push (owner decision, Dec 10 2026).
 
+## Removing dead page CSS
+
+`python manage.py design_system deadcss --coverage <evidence...> [--apply]` removes a selector
+from a counted page stylesheet only when two independent checks both say it is dead:
+
+1. **Static.** It needs a class or id that no template, Python module, YAML config or script
+   (vendor JavaScript included; stylesheets and tests excluded) contains. Class names built at
+   runtime (`"status-" + x`, `f"badge--{kind}"`) protect every selector with that prefix.
+2. **Observed.** No captured or crawled page matched it, and it was not "unknown" (a selector the
+   browser could not test, such as one using a state pseudo-class it cannot strip).
+
+Evidence comes from capture runs taken with `PONTORA_CSS_AUDIT=1` (each screen writes
+`css-audit/<screen>.json`: matched and unknown selectors plus a computed-style snapshot of
+every element) and from JSON files of the same shape. Rules whose selectors are all dead go;
+partly dead rules keep their live selectors; emptied `@media` blocks go. The command refuses to
+write if the result differs from the original by anything but the reported selectors.
+
+Proving the removal changed nothing:
+
+```
+PONTORA_CSS_AUDIT=1 node scripts/visual_compare.cjs --fixture bookings --label before   # every fixture
+python manage.py design_system deadcss --coverage local-artifacts/ui-baselines/*-before-* --apply
+PONTORA_CSS_AUDIT=1 node scripts/visual_compare.cjs --fixture bookings --label after
+node scripts/visual_compare.cjs --compare <before run> <after run>     # pixels
+# then compare the css-audit "styles" arrays element by element: they must be identical
+python manage.py design_system audit --tighten
+```
+
+Remove section comments the deletion leaves without rules. A selector the evidence never
+reached stays; widen the evidence (more fixtures, a crawl of real pages) rather than relaxing
+either check.
+
 ## Before and after captures
 
 Screens with `"fixture": "ops"` in `tests/visual/inventory.json` are captured from fixed,
