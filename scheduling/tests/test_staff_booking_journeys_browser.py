@@ -38,7 +38,10 @@ def test_phone_booking_cash_payment_and_calendar_roster(intake, live_server, bro
     page.locator('[name=purchaser_name]').fill('Phone family')
     page.locator('[name=purchaser_email]').fill('phone-family@example.invalid')
     page.locator('[name=quantity]').fill('2')
-    page.get_by_role('button', name='Save', exact=True).click()
+    # Wait for the reservation page's load: its deferred admin.js binds the payment dialog's
+    # opener, and the HTML alone is visible before that script has run.
+    with page.expect_navigation(wait_until='load'):
+        page.get_by_role('button', name='Save', exact=True).click()
     expect(page.locator('[data-reservation-workspace]')).to_be_visible()
     item = db_call(lambda: Reservation.objects.select_related('order', 'workshop_request').get())
     assert item.state == 'confirmed' and item.quantity == 2 and item.session_id == s.session.pk

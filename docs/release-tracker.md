@@ -1,5 +1,10 @@
 # Release Tracker
 
+### December 13 · CI browser race after the dead-CSS push corrected (tests only)
+
+- CI `49158855498` on `db34d61` failed one case, `test_phone_booking_cash_payment_and_calendar_roster[390-844]`; the other 164 browser cases and every application/migration partition passed, so demo did not deploy. Trace: after Save, the reservation page's HTML was visible ~120 ms before its deferred `admin.js` finished loading; the test clicked "Record payment" before the script bound the dialog opener, so the dialog never opened. Not caused by the CSS removal (no removed selector touches the dialog; pixels and computed styles were proven identical). The test now waits for the Save navigation's load event (the 9bf70ff pattern). No application, CSS or timeout change; no assertion weakened.
+- Verification: the test file 5 consecutive runs, **20/20 passed** (`test-results/ci-race-20261213/`). They also passed before the fix locally, so the repeats show no regression; the trace timing is the evidence for the cause. Pushed for exact-commit CI.
+
 ### December 13 · Dead page CSS removed (no visual change; pushed after passing regression)
 
 - New `python manage.py design_system deadcss --coverage <evidence> [--apply]` (`core/design_system/dead_css.py`). A selector is removed only when it needs a class or id that no template, Python, YAML or script contains (runtime-built prefixes protect their selectors) **and** no captured or crawled page matched it. Capture runs with `PONTORA_CSS_AUDIT=1` write per-screen matched selectors and an element-by-element computed-style snapshot. The command refuses to write unless the result differs from the original by exactly the reported selectors. Procedure in `docs/design-system.md` ("Removing dead page CSS").
