@@ -12,6 +12,13 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
               pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser stage')]
 
 
+def tap_navigation(page, control):
+    # Touch actions do not wait for navigation: the next tap can hit the old
+    # page or a link that moves while the replacement styles are loading.
+    with page.expect_navigation(wait_until='load'):
+        control.tap()
+
+
 @pytest.mark.parametrize('iteration', [1, 2])
 def test_shared_browser_keeps_each_test_context_isolated(browser_page, live_server, iteration):
     page = browser_page
@@ -28,7 +35,7 @@ def test_inline_location_and_room_workflow(stock, live_server, browser_page, wid
     page.set_viewport_size({'width': width, 'height': height})
     sign_in(page, live_server, stock.user)
     page.goto(live_server.url + url(stock, 'locations'))
-    page.get_by_role('link', name='Add location', exact=True).tap()
+    tap_navigation(page, page.get_by_role('link', name='Add location', exact=True))
     expect(page.get_by_role('heading', name='New location', exact=True)).to_be_visible()
     name = page.get_by_label('Location name', exact=False)
     expect(name).to_be_focused()
@@ -38,24 +45,24 @@ def test_inline_location_and_room_workflow(stock, live_server, browser_page, wid
     assert_fits(page)
     assert_accessible(page)
     page.screenshot(path=str(output / f'new-location-{width}.png'), full_page=True)
-    page.get_by_role('button', name='Add location', exact=True).last.tap()
+    tap_navigation(page, page.get_by_role('button', name='Add location', exact=True).last)
     expect(page.get_by_role('alert')).to_contain_text('Please correct')
     name.fill('Browser studio')
     page.get_by_label('Time zone', exact=False).select_option('America/Los_Angeles')
-    page.get_by_role('button', name='Add location', exact=True).last.tap()
+    tap_navigation(page, page.get_by_role('button', name='Add location', exact=True).last)
     expect(page.get_by_role('heading', name='Browser studio', exact=True)).to_be_visible()
     assert db_call(lambda: Location.objects.filter(profile=stock.profile, name='Browser studio').exists())
     group = page.locator('section.settings-group').filter(has=page.get_by_role('heading', name='West studio', exact=True))
-    group.get_by_role('link', name='Edit location', exact=True).tap()
+    tap_navigation(page, group.get_by_role('link', name='Edit location', exact=True))
     expect(page.get_by_label('Time zone', exact=False)).to_be_disabled()
     expect(page.get_by_role('cell', name='Room', exact=True)).to_be_visible()
     assert_fits(page)
     assert_accessible(page)
     page.screenshot(path=str(output / f'edit-location-{width}.png'), full_page=True)
     page.get_by_label('Location name', exact=False).fill('Changed but cancelled')
-    page.get_by_role('link', name='Cancel', exact=True).tap()
+    tap_navigation(page, page.get_by_role('link', name='Cancel', exact=True))
     expect(page.get_by_role('heading', name='West studio', exact=True)).to_be_visible()
-    page.get_by_role('link', name='Edit Room', exact=True).tap()
+    tap_navigation(page, page.get_by_role('link', name='Edit Room', exact=True))
     room_name = page.get_by_label('Room name', exact=True)
     capacity = page.get_by_label('Room capacity', exact=True)
     expect(room_name).to_be_focused()
@@ -72,21 +79,21 @@ def test_inline_location_and_room_workflow(stock, live_server, browser_page, wid
         assert control.bounding_box()['height'] >= 44
     room_name.fill('Updated room')
     capacity.fill('100')
-    page.get_by_role('button', name='Save', exact=True).tap()
+    tap_navigation(page, page.get_by_role('button', name='Save', exact=True))
     expect(page.get_by_role('cell', name='Updated room', exact=True)).to_be_visible()
     assert db_call(lambda: Room.objects.get(pk=stock.room.pk).capacity) == 100
     page.reload()
     expect(page.get_by_role('cell', name='Updated room', exact=True)).to_be_visible()
     assert_fits(page)
     group = page.locator('section.settings-group').filter(has=page.get_by_role('heading', name='West studio', exact=True))
-    group.get_by_role('link', name='Add room', exact=True).tap()
+    tap_navigation(page, group.get_by_role('link', name='Add room', exact=True))
     expect(page.get_by_label('Room name', exact=True)).to_be_focused()
     page.get_by_label('Room name', exact=True).fill('Discarded room')
-    page.get_by_role('link', name='Cancel', exact=True).tap()
+    tap_navigation(page, page.get_by_role('link', name='Cancel', exact=True))
     assert not db_call(lambda: Room.objects.filter(name='Discarded room').exists())
-    group.get_by_role('link', name='Add room', exact=True).tap()
+    tap_navigation(page, group.get_by_role('link', name='Add room', exact=True))
     page.screenshot(path=str(output / f'add-room-clean-{width}.png'), full_page=True)
-    page.get_by_role('button', name='Save', exact=True).tap()
+    tap_navigation(page, page.get_by_role('button', name='Save', exact=True))
     expect(page.get_by_role('alert')).to_contain_text('Please correct')
     # Retrying assertion: the error list is parsed before every stylesheet has applied (CI #377
     # read it in that gap and saw the table cell's inherited centring); first paint waits for them.
@@ -97,7 +104,7 @@ def test_inline_location_and_room_workflow(stock, live_server, browser_page, wid
     assert_accessible(page)
     assert_separate(page.get_by_label('Room name', exact=True), page.get_by_label('Room capacity', exact=True))
     page.screenshot(path=str(output / f'add-room-{width}.png'), full_page=True)
-    page.get_by_role('button', name='Save', exact=True).tap()
+    tap_navigation(page, page.get_by_role('button', name='Save', exact=True))
     expect(page.get_by_role('cell', name='Added inline', exact=True)).to_be_visible()
     assert db_call(lambda: Room.objects.get(name='Added inline').location_id) == stock.location.pk
     page.reload()

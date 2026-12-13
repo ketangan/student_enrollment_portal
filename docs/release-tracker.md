@@ -1,5 +1,12 @@
 # Release Tracker
 
+### December 12 · Touch-navigation CI race corrected (tests only)
+
+- CI `49046863581` passed the earlier application fix `85c2d84`. The documentation-only follow-up `0e3eaff` failed CI `49068963719` in one tablet-landscape location browser case; all backend/migration partitions and the other 164 browser cases passed.
+- Trace evidence: after Cancel, the test immediately tapped Add room before navigation/styles settled; no second new-room request occurred. Location workflow touch actions now explicitly wait for their navigation load before the next action. No application, CSS, schema, SBMC or provider changes; no timeout increases or weakened assertions.
+- Repeated targeted verification: **6 passed**, then **18 passed** including backend inline-location validation. Evidence `test-results/ci-touch-navigation-20261212-1/` and `test-results/ci-touch-navigation-20261212-2/`, revision `0e3eaff` plus the test correction; both runs retained fingerprint `707ccf803b1d91e04885974a8e1c2993ef620f4fd5379f988fab4e1296e7bdc0`. All four desktop/phone/tablet viewport variants exercised twice.
+- Scoped test correction pushed for fresh CI verification. No new full local regression or production promotion; prior full-regression evidence remains above/below, not a claim that this newer test revision has completed CI.
+
 ### December 12 · Post-CI-fix regression passed; push approved
 
 - Owner requested a fresh detached full regression after `85c2d84`. Evidence directory: `test-results/regression-20261212-ci-fixes/`; durable status, logs, revision and working-tree fingerprints are recorded by the runner, with bounded idle-sleep prevention.
