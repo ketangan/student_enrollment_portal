@@ -219,7 +219,7 @@ def _persist(item, form, rows, *, actor=None, submit=False):
         form.add_error(None, "This guest list is closed. Please contact the studio for changes.")
     elif form.cleaned_data["revision"] != item.party_request.revision:
         form.add_error(None, "The guest list changed in another window. Reload before saving.")
-    elif item.stock_allocations.filter(consumed_at__isnull=False).exists():
+    elif item.snapshot.get("manual_materials_used") or item.stock_allocations.filter(consumed_at__isnull=False).exists():
         form.add_error(None, "Materials have already been used. Guest details cannot be changed.")
     if form.errors:
         return item, form

@@ -124,6 +124,7 @@ class Location(models.Model):
     address = models.CharField(max_length=300, blank=True)
     timezone_name = models.CharField(max_length=64, default="America/Los_Angeles", validators=[validate_timezone])
     inventory_buffer_days = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(365)])
+    enforce_inventory = models.BooleanField(default=True)
     default_tax_rate = models.DecimalField(max_digits=5, decimal_places=3, null=True, blank=True,
         validators=[MinValueValidator(0), MaxValueValidator(Decimal("99.999"))])
 

@@ -54,7 +54,7 @@ def update(user, slug, public_id, participant_id, data):
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
     profile, _ = require_location_access(user, slug, "sessions.edit", capability="reservations")
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
-    if not editable(item, staff=True) or item.stock_allocations.filter(consumed_at__isnull=False).exists():
+    if not editable(item, staff=True) or item.snapshot.get("manual_materials_used") or item.stock_allocations.filter(consumed_at__isnull=False).exists():
         raise ValidationError("Selections can only be changed for confirmed workshops with unused materials.")
     person = get_object_or_404(item.workshop_request.participants, pk=participant_id)
     complete(item, person, data, actor=user)
@@ -63,6 +63,8 @@ def update(user, slug, public_id, participant_id, data):
 
 def complete(item, person, data, *, actor=None):
     """Caller holds the profile lock and has checked staff or private-link access."""
+    if item.snapshot.get("manual_materials_used"):
+        raise ValidationError("Materials have already been used; selections cannot be changed.")
     if not person.selections_deferred and not data.get("selection_revision"):
         raise ValidationError("This participant's selections have already been saved. Reload the reservation.")
     if data.get("selection_revision") and data["selection_revision"] != revision(person):
@@ -91,6 +93,19 @@ def complete(item, person, data, *, actor=None):
             (row["group_id"], row["option_id"]) for row in previous if row["group_id"] in group_ids}:
         return item
     counts = selection_items(offering, [{"selections": selected}])
+    if item.snapshot.get("manual_inventory"):
+        from .inventory_control import mark_manual
+        from .participant_preparation import invalidate
+        was_pending = person.selections_deferred
+        invalidate(item, str(person.pk))
+        person.selections, person.selections_deferred = [*retained, *selected], False
+        person.save(update_fields=["selections", "selections_deferred"])
+        mark_manual(item)
+        item.snapshot["workshop_selections_pending"] = item.workshop_request.participants.filter(selections_deferred=True).exists()
+        item.save(update_fields=["snapshot", "prepared_at", "prepared_by", "preparation_version"])
+        _audit(actor, item, "workshop_selections_completed" if was_pending else "workshop_selections_changed",
+            participant_id=person.pk, participant_name=person.name, selections=selected, previous_selections=previous)
+        return item
     from .legacy_materials import workshop_recipes, RecalculationRequired, confirmed
     try:
         recipes = workshop_recipes(item)

@@ -170,6 +170,8 @@ def resize_workshop(item, quantity, removed):
         return
     from .legacy_materials import workshop_recipes
     source, offering = item.workshop_request, offering_for(item)
+    if item.snapshot.get("manual_inventory"):
+        item.snapshot.pop("enforced_material_snapshot", None)
     participant_preparation.seed(item)
     people = list(source.participants.all())
     if len(people) != item.quantity:
@@ -218,7 +220,8 @@ def save(user, slug, public_id, data, *, notification_preview=False):
     receipt = {"token": data.get("edit_token", ""), "digest": stamp}
     if item.snapshot.get("staff_edit_receipt") == receipt:
         return item, form, None
-    if not editable(item) or item.stock_allocations.filter(consumed_at__isnull=False).exists():
+    if (not editable(item) or item.snapshot.get("manual_materials_used")
+            or item.stock_allocations.filter(consumed_at__isnull=False).exists()):
         raise ValidationError("Only upcoming, confirmed bookings with unused materials can be edited.")
     try:
         token = signing.loads(data.get("edit_token", ""), salt=SALT, max_age=7200)

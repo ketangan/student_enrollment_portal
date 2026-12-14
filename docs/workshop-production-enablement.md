@@ -2,6 +2,187 @@
 
 November 3, 2026. Opt-in code; deploying it does not enable any existing school.
 
+## December 13 Plushie Launch Planning Review
+
+Planning only: this review does not authorize production creation, activation,
+import, payment, email delivery or Wix edits. Proposed controls below are not
+implemented merely by being listed here. Preserve SBMC configuration and delivery.
+
+### Scope and Ownership
+
+| Workstream | Existing checklist coverage | Required launch work | Owner |
+| --- | --- | --- | --- |
+| Production workspace | Workspace/capabilities | Separate non-demo workspace, private preparation with intake paused | Pontora |
+| Latest Wix bookings | Launch data, only broadly | Fresh export, stable identity, dry run, final reconciliation and safe import | Pontora; Jasmine supplies access and resolves exceptions |
+| Imported customer emails | Email delivery, only broadly | Record-level suppression and explicit future-notification activation | Pontora; Jasmine approves communication cutoff |
+| Inventory readiness | Launch data, only broadly | Location-level manual/enforced mode and reconciliation before enforcement | Pontora builds; Jasmine accepts manual risk or supplies counts |
+| Gift cards/credits | Payments, only broadly | Outstanding liabilities and redemption transition, not just payment connectivity | Both |
+| Notion | No integration required | Remove synchronization dependency; retain any unique operational records | Jasmine identifies records; Pontora assists migration |
+| Website | Website/customer approval | All booking entry points, custom code, legacy links and mobile handoff | Both; Wix code/publish access needed |
+| Live money and delivery | Explicit payment/email checks | Merchant mapping, authorized charge/refund, webhook recovery, inbox/link test | Both |
+| Cutover and rollback | Explicit release/customer approval | Booking freeze, final delta, intake switch and reconciliation rollback | Both |
+
+The super-admin checklist is an attestation, not proof that a trigger, provider
+connection or inventory count works. Do not mark broad items complete before these
+subchecks pass. No checklist UI or checklist completion state changed in this review.
+
+### Latest Wix Data and Real Addresses
+
+- Import the latest source into a separate production workspace. Never promote
+  the anonymized demo records or substitute original addresses into them.
+- `scheduling/wix_review_import.py` is intentionally demo-only: it requires
+  anonymized addresses, creates test/review-only orders and rejects another batch
+  without reconciliation. Its derived identity changes with a reschedule. Production
+  needs a reviewed import path with stable Wix booking IDs where available, or an
+  explicit reconciled mapping; do not relax the existing demo safeguards.
+- Real email addresses are necessary, but importing them must not replay checkout,
+  confirmations, reminders, receipts or payment requests. Store import provenance
+  and durable per-record notification/payment restrictions. Enforce these when
+  queuing and delivering, including jobs, retry/resend and staff actions. A temporary
+  global email switch is insufficient and must not affect SBMC.
+- Separate financial reconciliation from permission to send future notifications.
+  Do not simply clear `review_only` and activate every behavior together. No historic
+  catch-up notifications, automatic marketing opt-in, synthetic payment evidence,
+  charges or refunds. Unknown money remains explicitly unknown, not a payable zero.
+- Validate addresses, protect source files/logs and quarantine invalid rows. Shared
+  family email addresses are not unique booking identifiers. Preserve source payment
+  status; reconcile actual deposits/balances with authorized financial records.
+- The previous demo excluded five upcoming parties with headcount/capacity conflicts.
+  Re-evaluate every exception against the fresh export. Confirm room assignments,
+  participants, cancellations and reschedules. Interpret Wix source times as Pacific
+  instants using timezone rules, then display studio-local times, including DST.
+- Freeze Wix booking changes briefly or define a reconciled cutoff/delta process.
+  The export warned of up to an hour of missing recent activity; account for that
+  lag before opening Pontora intake. Reconcile totals and sample every location.
+- Required tests: repeat imports, changed/cancelled source rows, shared emails,
+  malformed rows, tenant isolation, capacity rollback, DST, no payment-provider
+  calls or email delivery through any trigger, and explicit future-only activation.
+
+### Inventory Without Blocking Launch
+
+Use the persisted location-level **Stock checks** preference: **Off** is manual
+stock control; **On** enforces stock availability. Changes are restricted to
+authorized administrators and audited, with confirmation dialogs instead of a
+switch-and-save form. All locations lists warnings and Review links for off studios,
+not a bulk switch. Turning on requires a physical-count acknowledgement and reports
+all blocking bookings with links; any blocker rolls back the entire transition.
+Implemented locally December 13; verification is recorded in the release tracker.
+Not deployed or activated in production. Do not detach inventory catalogs,
+turn off choice stock tracking, or invent unlimited stock as a shortcut.
+
+Manual mode should bypass quantity-based refusal only: keep approved design/color
+choices, required selections, session/room capacity, age rules and payment controls.
+Retain participant selections and demand for Studio Prep without fabricated stock
+allocations. Missing material recipes need explicit handling in this mode because
+the existing recipe validation is separate from quantity checks. Clearly identify
+unverified stock to staff; Jasmine must accept shortage/substitution risk.
+
+Before enabling enforcement for a location, reconcile a timestamped physical count,
+recipes, incoming deliveries and all outstanding demand, including imported and
+manual-mode bookings. Report shortages, avoid counting consumed stock twice and
+prevent concurrent bookings escaping the transition. Test both modes and unchanged
+defaults for other customers. A one-location launch is preferable to waiting for all
+locations. Existing approved images and basic approved templates can launch first;
+do not misrepresent designs with invented product images.
+
+### Customer Booking Readiness Gate
+
+Before moving Wix links or opening customer intake, verify the actual public booking
+URL as a signed-out customer, not only the staff calendar or readiness command.
+
+- Jasmine approves which studios/workshops open, their dates, local times, prices,
+  room capacity and inventory policy. Ketan/Codex configure and verify them.
+- Every intended launch studio must have an eligible future session: both workshop
+  and session published, priced, correct catalog choices, intake enabled, capacity
+  available and required payment mapping ready. Imported bookings alone do not
+  provide a future public schedule. Do not publish intentional drafts automatically.
+- Verify the selected studio appears, then complete date/time, design/color,
+  participant/contact, review, authorized checkout and confirmation. Confirm the
+  reservation appears in staff calendar/Studio Prep and expected notifications use
+  the approved template. Payment-provider and email checks must use an explicitly
+  approved test procedure; do not charge or email real imported customers.
+- Test manual/enforced inventory, shortages, empty schedules and a policy change
+  during checkout. Repeat on desktop/phone and tablet portrait/landscape. Staff
+  switch checks are supplemental, not customer-journey verification.
+- Check future-session coverage again immediately before cutover and assign a
+  recurring operational review to Jasmine so the public calendar cannot silently
+  run out of dates. Empty availability must show a clear customer message.
+- Local sample sessions are disposable test data; never copy these to production.
+  Production dates come from Jasmine's approved schedule and final Wix reconciliation.
+
+### Promotions, Gift Cards and Monetary Credits
+
+- Promotions belong in the shared quote calculation: fixed/percentage discounts,
+  clear eligibility and limits, immutable booking snapshots and atomic redemption.
+  Start without stacking; confirm tax/deposit treatment with the business.
+- Monetary credits need an auditable issuance/redemption/reversal ledger with
+  partial use, split payment and correct refund behavior. Existing lesson credits
+  are lesson entitlements, not a monetary ledger.
+- Prefer Square-issued gift cards if merchant ownership and integration are suitable;
+  Square can manage redemption balances through its Payments API. Cards operate
+  across locations of the issuing seller, not automatically across separate seller
+  accounts. Verify Jasmine's account structure first. Do not assume Wix gift cards
+  can be redeemed in Square or maintain two independent balances.
+- The live Wix site already sells gift cards. Existing liabilities need a verified
+  migration or controlled staff-assisted redemption against the authoritative source,
+  with prevention of repeat redemption. Deferring new card sales does not remove
+  this launch dependency. Do not disguise credit redemption as a discount.
+
+Reference: https://developer.squareup.com/docs/gift-cards/redeem-gift-cards
+
+### Wix Review and Remaining Acceptance
+
+Read-only desktop Chrome review covered the public home page, location and party
+hubs, Pasadena/New York workshop pages, New York party page, FAQ, gift-card page and
+authenticated editor access. No page was edited or published and no booking made.
+
+- Workshops and parties each have five location entry points, plus repeated header,
+  footer and homepage links. Replace booking components/links consistently; preserve
+  the separate Wix shop, cart and gift-card business unless explicitly replaced.
+- Existing embedded Wix schedules say times follow the customer's device timezone.
+  Align that copy and behavior with Pontora's location-based times. Reconcile the
+  site's deposit, cancellation, design-change and waiver instructions with approved
+  booking policies rather than blindly copying either implementation.
+- Observed footer issues: contact mail link is `mailto:ontact@plushumi.com` (missing
+  initial c); Dallas and Charlotte map links target the New York address. Terms links
+  point to the privacy page and require owner review. These were not changed.
+- Wix Orders access is denied. The editor's Code control says permission is missing
+  and Publish is disabled. Velo/custom scripts, backend functions, payment history
+  and automation dependencies therefore remain unverified. Obtain authorized access
+  or a review/export from the site developer before declaring the site audit complete.
+- Verify the final handoff on desktop, phone and Plushie's tablet portrait/landscape:
+  correct location/service selection, branding, back navigation, email links,
+  timezone clarity, payment return and duplicate-click behavior. Existing Wix member
+  booking history and old confirmation/manage links need an explicit transition plan.
+  Responsive emulation does not replace physical-device acceptance.
+
+Public references: https://www.theplushieworkshop.com/the-plushie-workshop-locations,
+https://www.theplushieworkshop.com/birthday-party-special-event,
+https://www.theplushieworkshop.com/gift-card, https://www.theplushieworkshop.com/faq.
+
+### Preparation and Cutover Order
+
+1. Now: implement/test missing safeguards, prepare catalog/policies, map website
+   entry points and rehearse import. With explicit authorization, prepare the
+   production workspace privately with native intake paused and scoped notification
+   triggers off. Verify all public intake paths; withholding credentials is not a
+   safety control. Avoid starting customer billing/trial clocks prematurely.
+2. Jasmine: authorize live Square accounts/location mappings and email identity,
+   supply outstanding balances/gift cards and unresolved booking details, approve
+   policies/minimum content, nominate staff and choose a launch window. DNS/provider
+   and Wix code/publish access may be prerequisites. No Notion sync dependency.
+3. Joint acceptance: approved live payment/refund and inbox tests, webhook/recovery,
+   staff/tablet/printing checks, inventory-mode acknowledgment and exact revision
+   regression/CI plus backup/rollback readiness. Keep SBMC scheduling disabled.
+4. Cutover: pause Wix intake, reconcile the final export/delta, import and verify,
+   retire conflicting Wix booking automations, then coordinate Pontora intake and
+   website publication. Activate only approved future notifications. Do not leave
+   both systems selling the same capacity independently.
+5. Monitor early bookings and delivery/payment failures. On rollback pause new
+   Pontora intake but preserve existing links, records and payment recovery. Reconcile
+   any new bookings/payments before reopening Wix; a link change or database restore
+   alone is not a safe rollback once customers have transacted.
+
 ## Configuration
 
 Use a separate, active, non-demo school with an enabled scheduling profile and

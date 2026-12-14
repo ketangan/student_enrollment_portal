@@ -1,0 +1,20 @@
+{% load pontora tz %}
+{% if selected_location %}
+<section class="pt-setting" aria-labelledby="stock-checks-title">
+  <div>
+    <div class="pt-setting__heading"><h3 class="pt-title-3" id="stock-checks-title">Stock checks</h3>{% if selected_location.enforce_inventory %}{% include 'ui/badge.html' with tone='success' label='On' only %}{% else %}{% include 'ui/badge.html' with tone='warning' label='Off' only %}{% endif %}</div>
+    <p class="pt-setting__description">{% if selected_location.enforce_inventory %}Customers can book at {{ selected_location.name }} only when materials are available for their workshop date. Each booking holds its materials until the workshop.{% else %}Bookings at {{ selected_location.name }} aren't limited by stock, and materials used aren't taken off the counts. Check materials before each workshop.{% endif %}</p>
+  </div>
+  {% if can_edit_setup %}<button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-open="stock-control-dialog">{% if selected_location.enforce_inventory %}Turn off{% else %}Turn on{% endif %}</button>{% endif %}
+</section>
+{% if can_edit_setup %}
+{% with location_name=selected_location.name %}
+{% if selected_location.enforce_inventory %}{% with control_title='Turn off stock checks at '|add:location_name|add:'?' %}{% include 'scheduling/settings/stock_control_dialog.html' %}{% endwith %}{% else %}{% with control_title='Turn on stock checks at '|add:location_name|add:'?' %}{% include 'scheduling/settings/stock_control_dialog.html' %}{% endwith %}{% endif %}
+{% endwith %}
+{% endif %}
+{% elif unchecked_locations %}
+<div class="pt-alert pt-alert--warning" role="status">
+  {% pt_icon 'triangle-alert' %}<div><strong>Stock checks are off at {% for place in unchecked_locations %}{{ place.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</strong> Bookings there aren't limited by stock.
+  <div class="pt-setting__links">{% for place in unchecked_locations %}<a class="pt-btn pt-btn--secondary" href="?location={{ place.pk }}">Review {{ place.name }}</a>{% endfor %}</div></div>
+</div>
+{% endif %}

@@ -84,6 +84,22 @@ class InventoryBufferForm(forms.ModelForm):
         labels = {"inventory_buffer_days": "Materials needed before the event (days)"}
 
 
+class InventoryControlForm(forms.ModelForm):
+    counts_confirmed = forms.BooleanField(required=False,
+        label="Physical stock counts are up to date, including materials already used or pulled.")
+
+    class Meta:
+        model = Location
+        fields = ["enforce_inventory"]
+        labels = {"enforce_inventory": "Enforce stock availability"}
+
+    def clean(self):
+        data = super().clean()
+        if data.get("enforce_inventory") and not self.instance.enforce_inventory and not data.get("counts_confirmed"):
+            self.add_error("counts_confirmed", "Confirm the physical stock counts before enabling stock checks.")
+        return data
+
+
 class DeliveryForm(forms.ModelForm):
     submission_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
 

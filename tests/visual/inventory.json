@@ -1028,7 +1028,7 @@
       "title": "Bookings / Studio prep",
       "path": "/bookings/{bookings}/preparation/",
       "role": "staff",
-      "state": "upcoming sessions with material needs; participant/note saves preserve selected week with scripts loaded or unavailable",
+      "state": "upcoming sessions with material needs; participant/note saves preserve selected week with scripts loaded or unavailable; manual-stock notice is local-only with demo comparison pending",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1158,7 +1158,7 @@
       "title": "Bookings / Reservation workshop prep",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/workshop-prep/",
       "role": "staff",
-      "state": "participant selections; staff can save design/color with optional missing non-material details; preserve omitted existing values",
+      "state": "participant selections; staff can save design/color with optional missing non-material details; preserve omitted existing values; manual-stock preparation notice and completion copy require demo comparison after release",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1316,9 +1316,9 @@
     {
       "id": "bk-materials",
       "title": "Bookings / Materials inventory",
-      "path": "/bookings/{bookings}/settings/",
+      "path": "/bookings/{bookings}/settings/?location={location}",
       "role": "staff",
-      "state": "materials and stock by location; verify incoming delivery overflow after stylesheet/font loading on desktop, phone and both tablet orientations",
+      "state": "Stock checks On summary; Off, turn-off/turn-on confirmations with matching 14px body/checkbox text, required count acknowledgement, blocked reconciliation/retry and three repeated cycles captured at four viewports by test_inventory_control_browser; new mocks pending demo comparison",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1327,6 +1327,16 @@
         "tablet-portrait",
         "tablet-landscape"
       ]
+    },
+    {
+      "id": "bk-materials-all",
+      "title": "Bookings / All-location stock policies",
+      "path": "/bookings/{bookings}/settings/?location=",
+      "role": "staff",
+      "state": "only off locations shown in warning with Review links; mixed table rows show Not checked for off locations; no bulk switch; browser captures in test_inventory_control_browser.py; demo comparison pending",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
     },
     {
       "id": "bk-inventory-catalog",
@@ -1558,7 +1568,7 @@
       "title": "Bookings / Booking flow start",
       "path": "/bookings/{bookings}/experience/",
       "role": "public",
-      "state": "location and date selection",
+      "state": "location and date selection; no eligible sessions shows an explicit empty state without an empty studio selector; local browser coverage in test_manual_stock_customer_browser.py, empty-state demo comparison pending",
       "fixture": "bookings",
       "viewports": [
         "desktop",
@@ -1572,7 +1582,7 @@
       "title": "Bookings / Booking flow session",
       "path": "/bookings/{bookings}/experience/session/{session}/",
       "role": "public",
-      "state": "participants and choices",
+      "state": "participants and choices; manual-stock checkout with no recipes/stock covered through confirmation at desktop, phone and both tablet orientations in test_manual_stock_customer_browser.py; new-state demo comparison pending",
       "fixture": "bookings",
       "viewports": [
         "desktop",

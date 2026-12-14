@@ -56,6 +56,8 @@ def recover(materials, rows, known, current):
 
 
 def workshop_recipes(item):
+    if item.snapshot.get("manual_inventory"):
+        return {}
     from .inventory import participant_recipes
     from .lessons import digest
     offering = item.workshop_request.session.offering
@@ -71,6 +73,8 @@ def workshop_recipes(item):
 
 
 def party_recipes(item):
+    if item.snapshot.get("manual_inventory"):
+        return {}
     from .inventory import material_recipes
     counts = Counter()
     for row in item.party_request.materials:

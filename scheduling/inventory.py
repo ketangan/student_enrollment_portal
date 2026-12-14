@@ -129,6 +129,9 @@ def material_recipes(offering, variant_ids):
         variant = variants.get(variant_id)
         if not variant or not variant.is_active or inactive.intersection(variant.option_ids):
             raise ValidationError("A selected design is no longer available. Choose another design.")
+        if not offering.location.enforce_inventory:
+            result[variant_id] = Counter()
+            continue
         recipe = list(variant.requirements.all())
         if not recipe:
             raise ValidationError(f"{variant.name} has no material recipe yet. Contact the studio.")
@@ -149,6 +152,8 @@ def participant_recipes(offering, people):
 
 
 def check_materials(offering, quantities, exclude=None, *, starts_at=None):
+    if not offering.location.enforce_inventory:
+        return []
     levels = {level.material_id: level for level in StockLevel.objects.filter(
         material_id__in=quantities, material__profile_id=offering.location.profile_id,
         location=offering.location).select_related("material", "location")}
@@ -173,7 +178,11 @@ def check_selections(offering, participants, *, starts_at=None, exclude=None):
     return check_items(offering, selection_items(offering, participants), starts_at=starts_at, exclude=exclude)
 
 
-def allocate(reservation):
+def allocate(reservation, *, allow_partial=False):
+    from .inventory_control import offering_for, mark_manual
+    current_offering = offering_for(reservation)
+    if current_offering and current_offering.inventory_catalog_id and not current_offering.location.enforce_inventory:
+        mark_manual(reservation)
     if reservation.workshop_request_id:
         source = reservation.workshop_request
         offering = source.session.offering
@@ -199,8 +208,10 @@ def allocate(reservation):
                 return
             for row in source.materials:
                 counts[row["item_id"]] += row["quantity"]
-            if sum(counts.values()) != source.group_size:
+            if sum(counts.values()) > source.group_size or (sum(counts.values()) != source.group_size and not allow_partial):
                 raise ValidationError("Choose a design for every party participant before reserving.")
+            if allow_partial:
+                reservation.snapshot["guest_selections_pending"] = sum(counts.values()) < source.group_size
     else:
         return
     if not offering.inventory_catalog_id:
@@ -237,6 +248,11 @@ def allocate_party_selections(item, rows, *, recalculate=False, actor=None):
         if row.get("item_id"):
             previous[row["item_id"]] += row.get("quantity", 1)
     counts = Counter(row["item_id"] for row in rows if row.get("item_id"))
+    if item.snapshot.get("manual_inventory"):
+        from .inventory_control import mark_manual
+        material_recipes(offering, counts)
+        mark_manual(item, preserve=counts == previous)
+        return
     from .legacy_materials import party_recipes, RecalculationRequired, reset_preparation
     rebased = False
     try:
@@ -284,6 +300,14 @@ def validate_allocations(reservation, allocations=None, *, allow_pending=False):
             raise ValidationError("Pending guest selections do not match this booking. Contact support.")
         if not allow_pending:
             raise ValidationError("Add the guest designs and colors before preparing or completing this party.")
+    if reservation.snapshot.get("manual_inventory"):
+        from .inventory_control import offering_for
+        offering = offering_for(reservation)
+        if not offering or offering.location.enforce_inventory:
+            raise ValidationError("This booking's manual stock demand must be reconciled before continuing.")
+        if reservation.stock_allocations.exists():
+            raise ValidationError("Manual stock bookings must not have automatic material allocations.")
+        return
     if not reservation.snapshot.get("material_catalog_id"):
         source = reservation.workshop_request or reservation.camp_registration or reservation.party_request
         offering = (source.session.offering if reservation.workshop_request_id else source.camp.offering
@@ -363,6 +387,10 @@ def consume(user, slug, public_id):
         raise ValidationError("Only confirmed bookings can use materials.")
     validate_allocations(reservation)
     ensure_stock(reservation, physical=True)
+    if reservation.snapshot.get("manual_inventory"):
+        reservation.snapshot["manual_materials_used"] = True
+        reservation.save(update_fields=["snapshot"])
+        return
     for allocation in reservation.stock_allocations.filter(consumed_at__isnull=True).select_related("level"):
         level = allocation.level
         level.on_hand -= allocation.quantity
@@ -403,6 +431,12 @@ def stock_rows(profile, location=None, catalog=None):
 
 
 def availability_payload(offering, *, starts_at=None, exclude=None):
+    if not offering.location.enforce_inventory:
+        inactive = set(ChoiceOption.objects.filter(group__catalog=offering.inventory_catalog,
+            is_active=False).values_list("pk", flat=True))
+        return {"variants": [{"options": variant.option_ids, "image_url": variant.image_url,
+            "requirements": {}, "manual": True} for variant in offering.inventory_catalog.items.filter(is_active=True)
+            if not inactive.intersection(variant.option_ids)], "materials": {}}
     rows = stock_rows(offering.location.profile, offering.location, offering.inventory_catalog)
     forecast = StockForecast([row["level"] for row in rows], exclude=exclude) if starts_at is not None else None
     materials = {str(row["level"].material_id): int((forecast.available(row["level"], starts_at) if forecast else row["available"]) * 1000) for row in rows}

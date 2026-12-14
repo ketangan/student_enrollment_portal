@@ -1,5 +1,148 @@
 # Release Tracker
 
+### December 13 · Inventory release verification
+
+- Owner authorized push after regression. Full run
+  `test-results/regression-20261213-stock-checks-font/status.json` passed in
+  18m 9s; all 8,171 collected Python tests assigned exactly once. All application,
+  migration, browser, JavaScript, migration-drift and coverage gates passed.
+  Source fingerprint unchanged during the run and matched the worktree before
+  this documentation update. Prior targeted and manual results are recorded below.
+- Scoped inventory release only; unrelated local design-review tooling and other
+  uncommitted work excluded. CI/demo verification pending after push. Production
+  activation remains separate and is not authorized by this push.
+
+### December 13 · Stock-check dialog typography correction (local only)
+
+- Applied the existing `pt-prose` body style to the stock-check form so explanatory
+  paragraphs match the checkbox label at 14px; heading hierarchy unchanged. No
+  shared CSS or business behavior changed.
+- Eight responsive browser cases passed (`test-results/stock-checks-font.xml`),
+  including explicit computed-font assertions on desktop, phone and both tablet
+  orientations. Reviewed local Chrome dialog and phone capture against the earlier
+  screenshots. Visual inventory updated; demo comparison remains pending.
+- No full regression, push or deployment.
+
+### December 13 · Stock-check mockups (local only)
+
+- Implemented all seven supplied Claude states using Pontora components: compact
+  Stock checks On/Off summary; off confirmation; on/count confirmation; blocked
+  bookings with Open booking and retry; all-location warning/Review links; phone
+  stacking. Untracked reserved/available quantities show dashes and Not checked.
+  Incoming deliveries still count for future booking dates, so the explanatory
+  wording says available for the workshop date rather than already on the shelf.
+- Reused the existing location preference, permissions, profile lock, revision guard,
+  audit and inventory services. Failed reconciliation now gathers booking-specific
+  issues inside savepoints, then rolls back the whole transition. No partial switch,
+  allocation changes, money or notifications on failure.
+- Targeted checks: 41 passed (`test-results/stock-checks-mocks.xml`, 124.08s),
+  covering policy and customer journeys including incoming deliveries. Added four
+  blocked-dialog responsive/retry cases; final policy/browser run 30 passed
+  (`test-results/stock-checks-final.xml`, 48.49s). These runs cover 45 unique tests.
+  Browser checks include accessibility, fit, safe cancel, required acknowledgement
+  and three on/off cycles at 1440x900, 390x844, 768x1024 and 1024x768.
+  Fixed a contrast issue found by the initial browser run; final checks pass.
+- Manual Chrome: Dallas off/on restores held quantities; Pasadena enabling is
+  blocked by its zero grey fleece, with the correct booking link. Repeated the
+  public customer journey through real Square sandbox checkout: reservation
+  `2ff07fe0-490e-4473-81dc-b2246652d654`, December 18, one Cat/Grey, confirmed
+  and paid 72.15 in the UI. DB verified manual=True, zero allocations and grey
+  on-hand still zero. Only synthetic customer details; local email capture, no live
+  payment. Dallas remains On and Pasadena Off for owner testing.
+- Reviewed desktop/phone/tablet captures, including blocked-dialog screenshots.
+  Visual inventory updated. Capture `bookings-stock-checks-mocks-2026-12-14T06-06-23-977Z`:
+  eight captures. Compared with `bookings-manual-customer-final-2026-12-14T01-25-42-595Z`:
+  four intentional all-location layout changes, 164 pending (uncaptured/missing
+  references), not an approved visual baseline. New dialogs and Off states have local
+  browser captures; demo comparison and physical-device checks remain pending.
+  Design-system audit and diff whitespace check passed; no baseline raise.
+- No full regression, push, deployment or production activation requested/performed.
+
+### December 13 · Customer inventory journey and launch-calendar readiness (local only)
+
+- Corrected the verification gap: earlier manual checks covered staff controls, not
+  the customer journey. AGENTS.md now explicitly requires public entry through
+  confirmation/persisted outcome whenever the owner asks for manual testing.
+- The local public calendar was empty because all eligible published sessions had
+  expired; future sessions/workshops were unpublished. Added only four authorized
+  local sample sessions (286–289): Pasadena and Dallas, December 16 and 18 at 10 AM
+  local time, two hours. Existing unpublished sessions and imported records unchanged.
+- Public empty schedules now show a clear message instead of an empty studio selector.
+  All-locations inventory shows each accessible location's policy with a location link;
+  it intentionally has no ambiguous bulk policy switch.
+- Added six browser cases for manual inventory customer checkout without stock/recipes,
+  enforcement changing after review, and empty calendar recovery after publication.
+  Together with six existing incoming-stock customer tests: **12 passed, 81.40s**,
+  `test-results/manual-stock-customer.xml`. Desktop 1440x900, phone 390x844,
+  tablet portrait 768x1024 and landscape 1024x768; provider checkout simulated in these
+  automated tests, with no external payment attempts or emails.
+  Expanded responsive customer/empty-state/staff-switch run: **13 passed, 62.27s**
+  (`manual-stock-customer-final-browser.xml`). Shared customer/inventory checks:
+  **126 passed, 99.99s** (`manual-stock-customer-targeted.xml`). The all-location
+  overview was changed from a table to the existing responsive definition list after
+  manual screenshot review found the status horizontally clipped on phones.
+  Final responsive overview/inventory rerun: **25 passed, 29.40s**
+  (`manual-stock-overview-final.xml`); corrected phone screenshot reviewed.
+  Design-system audit passed without stylesheet or baseline increases.
+  Final visual capture: `bookings-manual-customer-final-2026-12-14T01-25-42-595Z`.
+  Compared with `bookings-cl-after-2026-12-13T19-35-54-025Z`: existing populated
+  customer start is pixel-identical at all four viewports. Comparison reports four
+  unchanged and 164 pending (new overview has no reference; other fixture screens
+  were not captured in this focused run). No baseline approval or threshold change.
+- Manual Chrome: public studio/date selection, Cat/Grey with physical grey stock zero,
+  participant/contact entry, review, real Square **sandbox** card checkout and customer
+  confirmation. Reservation `4a523294-dc1b-4a1c-80a1-a05d657c79d6` confirmed; one test
+  payment 7215 cents; zero allocations; grey stock remains zero. Synthetic contact
+  `manual-inventory@example.invalid`; local locmem email backend, no live charge.
+  Pasadena remains manual for owner testing; Dallas remains enforced. Local sandbox
+  booking retained for staff review. New samples must never be copied to production.
+  Confirmed the matching staff reservation shows paid in full and Cat/Grey; Workshop
+  Prep shows the manual-stock warning and no automatic tracked materials.
+- Jasmine's launch plan now gates cutover on eligible published future sessions at
+  every intended studio and an actual signed-out customer booking journey, followed
+  by an assigned operational review of future availability. New UI states require
+  demo comparison after release; physical-device and production checks remain pending.
+  No push, production changes or full regression.
+
+### December 13 · Manual inventory control (local implementation; not released)
+
+- Design: one location-scoped `enforce_inventory` preference on the existing Materials
+  Inventory screen, using existing setup permissions, revision protection, audit and
+  profile transaction lock. Default remains enforced for all existing locations.
+  No parallel booking flow, customer-specific branch, new CSS or payment/email behavior.
+- Manual mode permits valid designs/colors without material recipes or stock. Capacity,
+  prices and choice validation remain enforced. Material allocations are released, not
+  consumed; physical counts are never invented or silently adjusted.
+- Self-review: re-enabling is not a simple flag flip. Staff acknowledge updated counts;
+  all outstanding selected demand reconciles atomically or the switch stays off.
+  Unchanged tracked bookings retain frozen recipes and readiness; changed/manual demand
+  uses current recipes. Partially selected parties reconcile their known demand.
+  Newly prepared manual bookings must reopen preparation or finish before reconciliation.
+  Completed bookings are not retroactively deducted. Fulfilled manual bookings cannot
+  be edited; name-only party changes preserve frozen recipes.
+- Verification: expanded targeted run **426 passed** (`manual-inventory-final.xml`);
+  initial browser run **4 passed**, with three off/on cycles at each of 1440x900,
+  390x844, 768x1024 and 1024x768. Final-review targeted run tracked separately in
+  `test-results/manual-inventory-final-review.xml`: **93 passed**, four browser cases
+  intentionally skipped outside the browser stage. JavaScript checks 5 passed;
+  design-system audit and migration drift check passed. A new test's incorrect service
+  invocation was corrected before the passing rerun; the browser stage requires both
+  `PONTORA_BROWSER_QA=1` and `-p testing.browser`.
+  Final explicit browser-stage rerun: **4 passed in 26.90s**
+  (`test-results/manual-inventory-browser-final.xml`), including twelve total off/on
+  cycles and four acknowledgment-error checks across the four viewports.
+  Coverage in the expanded run: inventory 92.90%, transition service 88.46%, inventory
+  views 92.02% (before the final two edge-case adjustments). No full regression started.
+- Manual Chrome verification: three off/on cycles on the existing local Plushie
+  preview, including the missing-acknowledgment error; original enforced state restored.
+  Phone/tablet captures reviewed. Stock-page visual captures had no page overflow or
+  style leaks; four changed comparisons reflect the new control/location filter, not
+  an unchanged match. Manual-mode prep/completion demo comparisons and physical devices
+  remain pending. No production settings, records, deployment or Wix changes.
+- Local migration note: the first migration command applied pending prerequisites to
+  the default local database before identifying the running preview's separate settings.
+  The existing preview database then received only migration 0080. No hosted DB touched.
+
 ### December 13 · CI browser race after the dead-CSS push corrected (tests only)
 
 - CI `49158855498` on `db34d61` failed one case, `test_phone_booking_cash_payment_and_calendar_roster[390-844]`; the other 164 browser cases and every application/migration partition passed, so demo did not deploy. Trace: after Save, the reservation page's HTML was visible ~120 ms before its deferred `admin.js` finished loading; the test clicked "Record payment" before the script bound the dialog opener, so the dialog never opened. Not caused by the CSS removal (no removed selector touches the dialog; pixels and computed styles were proven identical). The test now waits for the Save navigation's load event (the 9bf70ff pattern). No application, CSS or timeout change; no assertion weakened.

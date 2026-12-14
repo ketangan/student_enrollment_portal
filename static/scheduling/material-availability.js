@@ -3,6 +3,7 @@ const materialAvailability = {
   enough(selections, available) {
     const required = {};
     for (const selection of selections) {
+      if (selection && selection.manual === true) continue;
       if (!selection || !Object.keys(selection.requirements).length) return false;
       for (const [id, amount] of Object.entries(selection.requirements)) {
         if (!Number.isSafeInteger(amount) || amount <= 0) return false;

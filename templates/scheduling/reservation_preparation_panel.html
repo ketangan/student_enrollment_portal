@@ -1,3 +1,4 @@
+{% if item.snapshot.manual_inventory %}{% include 'ui/alert.html' with variant='warning' message='Manual stock control. Verify materials at the studio; no stock quantities are reserved or deducted automatically.' only %}{% endif %}
 <details class="reservation-section reservation-summary" data-prep-reservation-details>
 <summary>Reservation details &amp; participants</summary>
 <div data-reservation-shared-target="preparation">{% if reservation_tab == 'preparation' %}{% include 'scheduling/reservation_shared_details.html' %}{% endif %}</div>

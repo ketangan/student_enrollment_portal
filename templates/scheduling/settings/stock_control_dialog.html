@@ -1,0 +1,27 @@
+{% load pontora tz %}
+{% pt_dialog 'stock-control-dialog' title=control_title danger=selected_location.enforce_inventory %}
+<form method="post" class="pt-prose" id="stock-control-form"{% if control_form.errors %} data-stock-control-errors{% endif %}>
+  {% csrf_token %}<input type="hidden" name="action" value="stock_control">
+  {{ control_form.edit_revision }}{{ control_form.edit_revision.errors }}
+  {% if not stock_issues %}{{ control_form.non_field_errors }}{% endif %}
+  {% if selected_location.enforce_inventory %}
+    <p>While stock checks are off at this location:</p>
+    <ul><li>Customers can book even if a material has run out.</li><li>Upcoming bookings here stop holding materials, so nothing shows as reserved.</li><li>Materials used in workshops aren't taken off the on-hand counts. Check materials before each workshop.</li></ul>
+    <p>Other locations aren't affected. You can turn stock checks back on after a stock count.</p>
+  {% else %}
+    <input type="hidden" name="enforce_inventory" value="on">
+    {% if stock_issues %}
+      <div class="pt-alert pt-alert--warning" role="alert">{% pt_icon 'triangle-alert' %}<div><strong>{{ stock_issues|length }} booking{{ stock_issues|length|pluralize }} need{{ stock_issues|length|pluralize:'s,' }} attention first</strong><p>Stock checks stay off until these are sorted. Nothing has changed yet.</p></div></div>
+      <ul class="pt-stock-issues">{% for issue in stock_issues %}<li><div><strong>{% timezone selected_location.timezone_name %}{{ issue.booking.starts_at|date:'D, M j' }} &middot; {{ issue.booking.starts_at|time:'g:i A' }}{% endtimezone %} &middot; {{ issue.offering.name }}</strong>{% for message in issue.messages %}<p>{{ message }}</p>{% endfor %}</div><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=issue.booking.public_id %}">Open booking<span class="pt-sr-only"> {{ issue.booking.public_id }}</span></a></li>{% endfor %}</ul>
+    {% else %}
+      <p>Customers will only be able to book when materials are available for their workshop date, and upcoming bookings here will hold their materials again.</p>
+      <p>Materials used while stock checks were off weren't taken off the counts. Count what's on the shelves and update each material first.</p>
+    {% endif %}
+    <label class="pt-check"><input type="checkbox" name="counts_confirmed" id="id_counts_confirmed" required{% if control_form.counts_confirmed.value %} checked{% endif %}><span>On-hand counts at {{ selected_location.name }} are up to date, including materials already used or set aside.</span></label>
+    {{ control_form.counts_confirmed.errors }}
+  {% endif %}
+</form>
+{% pt_dialog_footer %}
+<button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>{% if selected_location.enforce_inventory %}Keep stock checks on{% elif stock_issues %}Close{% else %}Cancel{% endif %}</button>
+<button type="submit" form="stock-control-form" class="pt-btn {% if selected_location.enforce_inventory %}pt-btn--danger{% else %}pt-btn--primary{% endif %}">{% if selected_location.enforce_inventory %}Turn off stock checks{% elif stock_issues %}Try again{% else %}Turn on stock checks{% endif %}</button>
+{% endpt_dialog %}

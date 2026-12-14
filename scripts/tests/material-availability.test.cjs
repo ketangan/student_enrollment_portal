@@ -5,6 +5,13 @@ const bear = {requirements: {blue: 500, stuffing: 150000, eyes: 2000}};
 const bunny = {requirements: {white: 500, stuffing: 150000, eyes: 2000}};
 const stock = {blue: 1000, white: 500, stuffing: 300000, eyes: 4000};
 
+test('manual variants bypass quantities but not missing selections or enforced variants', () => {
+  assert.equal(enough([{manual: true, requirements: {}}], {}), true);
+  assert.equal(enough([{manual: true, requirements: {}}, undefined], {}), false);
+  assert.equal(enough([{manual: true, requirements: {}}, bear], {}), false);
+  assert.equal(enough([{manual: 'true', requirements: {}}], {}), false);
+});
+
 test('different designs and colors share raw material supplies', () => {
   assert.equal(enough([bear, bunny], stock), true);
   assert.equal(enough([bear, bunny], {...stock, stuffing: 299999}), false);

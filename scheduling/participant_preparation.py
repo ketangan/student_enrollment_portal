@@ -89,7 +89,7 @@ def apply(item, user, key, prepared):
     if prepared:
         if not person["selected"]:
             raise ValidationError("Choose a design and color before marking this participant prepared.")
-        if item.party_request_id and item.snapshot.get("guest_selections_pending") and not person["recipe"]:
+        if item.party_request_id and item.snapshot.get("guest_selections_pending") and not person["recipe"] and not item.snapshot.get("manual_inventory"):
             raise ValidationError("Save this guest's selection to reserve its materials before preparing it.")
         validate_allocations(item, allow_pending=True)
         ensure_participant_stock(item, person)

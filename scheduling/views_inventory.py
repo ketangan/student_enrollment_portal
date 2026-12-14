@@ -22,6 +22,8 @@ from .inventory_forms import CatalogForm, CatalogGroupForm, CatalogColorForm, Ch
 from .models import ChoiceGroup, ChoiceOption, InventoryCatalog, Location, SchedulingProfile, CatalogVariant, StockLevel, Material, IncomingDelivery, StockAdjustment
 from .setup import _audit, records
 from .views import _context
+from .inventory_forms import InventoryControlForm
+from .inventory_control import set_enforcement, StockControlBlocked
 
 
 @never_cache
@@ -38,10 +40,13 @@ def settings_home(request, school_slug):
     location = context["selected_location"]
     action = request.POST.get("action") if request.method == "POST" else request.GET.get("delivery_action")
     buffer_form = None
+    control_form = None
+    stock_issues = []
     if location:
         buffer_form = protect_edit(InventoryBufferForm(request.POST if action == "buffer" and request.method == "POST" else None, instance=location), profile)
+        control_form = protect_edit(InventoryControlForm(request.POST if action == "stock_control" and request.method == "POST" else None, instance=location), profile)
     if action:
-        if action not in {"buffer"}:
+        if action not in {"buffer", "stock_control"}:
             raise Http404
         if not context["location_filter"].is_valid():
             raise Http404
@@ -52,7 +57,21 @@ def settings_home(request, school_slug):
             if buffer_form.is_valid():
                 buffer_form.save()
                 _audit(request.user, profile, location, before, "change")
-        active_form = buffer_form
+        if action == "stock_control":
+            if not location or request.method != "POST":
+                raise Http404
+            if control_form.is_valid():
+                try:
+                    set_enforcement(request.user, school_slug, location.pk,
+                        enabled=control_form.cleaned_data["enforce_inventory"],
+                        revision=control_form.cleaned_data["edit_revision"],
+                        counted=control_form.cleaned_data["counts_confirmed"])
+                except ValidationError as exc:
+                    control_form.add_error(None, exc)
+                    if isinstance(exc, StockControlBlocked):
+                        stock_issues = exc.issues
+            location.refresh_from_db()
+        active_form = control_form if action == "stock_control" else buffer_form
         if request.method == "POST" and not active_form.errors:
             messages.success(request, "Inventory updated.")
             return redirect(request.path + (f"?location={location.pk}" if location else ""))
@@ -87,11 +106,13 @@ def settings_home(request, school_slug):
     context.update(catalogs=profile.inventory_catalogs.none() if location_restricted(profile) else profile.inventory_catalogs.annotate(item_count=Count("items")).prefetch_related("offerings__location"),
         locations=staff_locations(profile), selected_location=location,
         stock=page, page_obj=page, query=query, filters=filters.urlencode(), selected_workshop=workshop)
-    context.update(deliveries=delivery_page, buffer_form=buffer_form,
+    context.update(deliveries=delivery_page, buffer_form=buffer_form, control_form=control_form,
+        stock_issues=stock_issues, unchecked_locations=staff_locations(profile).filter(enforce_inventory=False),
         shortages=Paginator(forecast.shortages(), 25).get_page(request.GET.get("shortages_page")))
     # Choosing another studio leaves the individual-workshop view.
     context["location_query_fields"] = [(key, value) for key, value in context["location_query_fields"] if key != "workshop"]
-    invalid = not context["location_filter"].is_valid() or (request.method == "POST" and buffer_form and buffer_form.errors)
+    invalid = not context["location_filter"].is_valid() or (request.method == "POST" and (
+        buffer_form and buffer_form.errors or control_form and control_form.errors))
     return render(request, "scheduling/settings/inventory.html", context, status=400 if invalid else 200)
 
 

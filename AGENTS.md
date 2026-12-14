@@ -80,6 +80,11 @@ These are the project owner's standing requirements for all work in this reposit
 
 ## Iterative Test Workflow
 
+- When the owner asks for manual testing, verify the customer journey end to end,
+  from its public entry point through the resulting confirmation and persisted
+  outcome. Staff-only controls and screenshots are supplemental, not a substitute.
+  Identify missing test data and blocked checkout/delivery steps explicitly.
+
 - For UI changes, review `tests/visual/inventory.json` in the same change. Add,
   update or remove affected screens, shared-component callers and reachable states.
   Exercise representative school configurations, not only the requesting school.

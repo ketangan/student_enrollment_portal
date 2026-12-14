@@ -16,6 +16,7 @@
     {% endif %}
     {% if entry.materials_used %}<p class="prep-note">Materials used</p>{% endif %}
   </header>
+  {% if entry.item.snapshot.manual_inventory %}<p class="pt-small">Manual stock control &middot; verify materials at the studio.</p>{% endif %}
   {% if not entry.participants %}<p class="prep-missing">Participant details not provided.</p>{% endif %}
   {% for person in entry.prep_rows %}
   <div class="prep-person{% if person.prepared %} person-prepared{% endif %}{% if person.form %} person-editing{% endif %}" id="prep-{{ entry.item.pk }}-{{ person.key }}">
