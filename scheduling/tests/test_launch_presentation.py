@@ -17,7 +17,7 @@ def test_payment_fields_are_provider_neutral():
 @pytest.mark.parametrize("party", [False, True])
 def test_customer_footer_stays_in_its_own_business(slug, party):
     page = render_to_string("scheduling/experience/base.html", {
-        "business": SimpleNamespace(slug=slug), "demo": {"name": "Studio"}, "party_experience": party,
+        "business": SimpleNamespace(slug=slug), "experience": {"name": "Studio"}, "party_experience": party,
     })
     target = reverse("scheduling:party_start" if party else "scheduling:experience_start",
                      kwargs={"school_slug": slug})
@@ -32,7 +32,7 @@ def test_customer_footer_stays_in_its_own_business(slug, party):
 def test_payment_review_return_keeps_signed_destination():
     target = "/bookings/first-studio/pay/signed-customer-link/"
     page = render_to_string("scheduling/experience/base.html", {
-        "business": SimpleNamespace(slug="first-studio"), "demo": {"name": "Studio"},
+        "business": SimpleNamespace(slug="first-studio"), "experience": {"name": "Studio"},
         "payment_review_url": target,
     })
     assert f'<a href="{target}">Your booking</a>' in page

@@ -14,7 +14,7 @@ from .reservations import _audit, cancel_reservation, locked_profile
 
 
 def refund_plan(profile, item):
-    from .experience_demo.service import has_simulated_payment
+    from .experience_demo.simulation import has_simulated_payment
     simulated = has_simulated_payment(profile, item)
     if Refund.objects.filter(attempt__order=item.order, state__in=Refund.ACTIVE).exists():
         raise ValidationError("A refund is already in progress. Check its status before canceling with a refund.")
@@ -51,7 +51,7 @@ def cancel(user, slug, public_id, *, key, resolution, reason):
         planned, simulated = refund_plan(profile, item)
     item = cancel_reservation(user, slug, public_id)
     if simulated:
-        from .experience_demo.service import refund_simulated_payment
+        from .experience_demo.simulation import refund_simulated_payment
         refund_simulated_payment(user, profile, item, key)
     approved = [approve_refund(user, slug, public_id, attempt.public_id,
         key=uuid.uuid5(key, str(attempt.public_id)), amount_cents=amount, reason=reason.strip() or "Reservation canceled")

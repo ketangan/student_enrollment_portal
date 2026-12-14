@@ -30,7 +30,14 @@ def direct_party(package, settings):
     return PartySlot.objects.create(package=package, starts_at=timezone.now() + timedelta(days=10))
 
 
-def test_direct_party_holds_once_and_uses_existing_checkout(client, direct_party):
+@pytest.mark.parametrize("roomless", [False, True])
+def test_direct_party_holds_once_and_uses_existing_checkout(client, direct_party, roomless):
+    if roomless:
+        package = direct_party.package
+        package.room = None
+        package.save()
+        package.offering.location.rooms.all().delete()
+        direct_party.full_clean()
     from scheduling.checkout import payment_choices, prepare_booking_checkout, settle_booking_event
     from scheduling.tests.test_checkout import event_for
     slot = direct_party
@@ -40,6 +47,7 @@ def test_direct_party_holds_once_and_uses_existing_checkout(client, direct_party
     assert response.status_code == 302 and "/pay/" in response.url
     item = Reservation.objects.get()
     assert item.state == "held"
+    assert (item.room_id is None) is roomless
     assert item.starts_at == slot.starts_at
     assert item.order.total_cents == 49500 and item.order.deposit_cents == 15000
     assert payment_choices(item.order)["payment_has_choice"]

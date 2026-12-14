@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from . import import_notifications
 from . import booking_edits, staff_notifications
 from .access import get_staff_reservation, require_location_access
 from .views import _context
@@ -58,6 +59,8 @@ def edit(request, school_slug, public_id):
                 return JsonResponse({"error": " ".join(exc.messages)}, status=400)
         preview = None
         if request.method == 'POST' and request.headers.get('X-Notification-Preview') == '1':
+            if not import_notifications.allowed(item):
+                return JsonResponse({"error": "Email is disabled for this booking."}, status=400)
             try:
                 _, preview_form, data = booking_edits.save(request.user, school_slug, public_id,
                     request.POST, notification_preview=True)
@@ -98,7 +101,7 @@ def edit(request, school_slug, public_id):
             change_fields.append({"name": name, "label": field.label,
                 "value": str(value) if value is not None else ""})
         context["booking_change_fields"] = change_fields
-        context.update(staff_notifications.context(form, [staff_notifications.recipient(item)],
+        context.update(staff_notifications.context(form, [staff_notifications.recipient(item)] if import_notifications.allowed(item) else [],
             heading='Email the updated reservation'))
         return render(request, "scheduling/booking_edit.html", context,
             status=400 if request.method == "POST" else 200)

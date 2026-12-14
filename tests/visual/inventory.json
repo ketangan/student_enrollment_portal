@@ -202,7 +202,7 @@
       "id": "reservation-imported-review",
       "title": "Imported reservation / Unavailable payment amounts",
       "role": "operator",
-      "state": "protected imported booking in reservation list, detail payment panel and calendar roster; source payment status retained; no payment controls",
+      "state": "protected demo-review and production-import bookings in reservation list, detail payment panel and calendar roster; source payment status retained; no payment controls; production imports before and after communication cutover, mixed cancellation recipient counts and previews, unreconciled amounts stay hidden",
       "plushie": true,
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
       "pending": "New local-only state: capture a synthetic protected import locally. Hosted paired comparison pending safety deployment and approved demo import; do not capture live customer details in public reports. Normal booking callers retain existing bk-reservation-paid and bk-calendar-session comparisons."
@@ -1108,7 +1108,7 @@
       "title": "Bookings / Record payment dialog",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
       "role": "staff",
-      "state": "paid reservation with the Record payment dialog open",
+      "state": "paid reservation with the Record payment dialog open; correction editor includes a separate audited void confirmation",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "actions": [

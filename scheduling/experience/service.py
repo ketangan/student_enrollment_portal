@@ -2,7 +2,6 @@ from collections import Counter
 from datetime import timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
-import uuid
 
 from django import forms
 from django.core import signing
@@ -16,36 +15,35 @@ from django.utils.crypto import constant_time_compare
 
 from scheduling import requests, reservations
 from scheduling.booking_policies import notice
-from scheduling.models import Reservation, SchedulingMembership, SchedulingProfile, Session, WorkshopRequest
+from scheduling.models import Reservation, SchedulingProfile, Session, WorkshopRequest
 from scheduling.request_forms import request_forms
-from .config import available
 from scheduling.workshop_experience import available as experience_available, snapshot_key
 from scheduling.preparation import form_for
 
 REVIEW_SALT = "scheduling.experience-review.v1"
 
-
 class ReviewForm(forms.Form):
+
     policy_ack = forms.BooleanField(label="I have reviewed the workshop and cancellation information.")
 
-
 def money(cents):
+
     return Decimal(cents) / 100
 
-
 def booking_cutoff(*, online=False):
+
     from scheduling.checkout import CHECKOUT_LEAD_TIME
     return timezone.now() + (CHECKOUT_LEAD_TIME if online else timedelta())
 
-
 def sessions(profile, *, online=False):
+
     return Session.objects.filter(offering__location__profile=profile,
         offering__price_per_participant__isnull=False,
         offering__is_published=True, offering__visit_program__isnull=True, is_published=True,
         starts_at__gt=booking_cutoff(online=online), camps__isnull=True).select_related("offering__location__profile", "room").prefetch_related("camps").order_by("starts_at", "pk")
 
-
 def session_rows(profile, *, online=False, exclude=None):
+
     result = []
     catalogs = {}
     available_sessions = sessions(profile, online=online).annotate(studio_blocked=Exists(
@@ -68,8 +66,8 @@ def session_rows(profile, *, online=False, exclude=None):
             "places": 0 if session.studio_blocked else max(0, session.capacity-reservations.session_places_taken(session, exclude=exclude))})
     return result
 
-
 def payload(data, catalog):
+
     # Only form fields enter the signed review. Browser-supplied prices and actions never do.
     allowed = {"request_token", "purchaser_name", "purchaser_email", "purchaser_phone", "policy_ack", "choose_when",
                "participants-TOTAL_FORMS", "participants-INITIAL_FORMS"}
@@ -82,8 +80,8 @@ def payload(data, catalog):
         result.setlist(key, data.getlist(key))
     return result
 
-
 def validate(session, data, *, check_stock=True, exclude=None):
+
     catalog = requests.catalog_for(session.offering)
     purchaser, participants = request_forms(session, catalog, data)
     valid = purchaser.is_valid()
@@ -99,8 +97,8 @@ def validate(session, data, *, check_stock=True, exclude=None):
             valid = False
     return catalog, purchaser, participants, policy, valid
 
-
 def review_token(session, data, catalog, browser, config):
+
     return signing.dumps({"session": session.pk, "browser": browser,
         "digest": requests.submission_digest(payload(data, catalog)), "price": reservations.workshop_unit_price(session.offering),
         "deposit": str(session.offering.deposit_per_participant),
@@ -109,14 +107,8 @@ def review_token(session, data, catalog, browser, config):
         "stripe_checkout": bool(config.get("stripe_checkout")),
         "payment_provider": config.get("payment_provider", "stripe")}, salt=REVIEW_SALT)
 
-
-def actor(profile, config):
-    member = get_object_or_404(SchedulingMembership.objects.select_related("user"), profile=profile,
-        user__username=config["owner"], user__is_active=True, user__is_superuser=False, is_active=True, role="owner")
-    return member.user
-
-
 @transaction.atomic
+
 def begin(profile, session, data, browser, config):
     if not experience_available(profile, require_intake=True):
         raise Http404
@@ -163,6 +155,7 @@ def begin(profile, session, data, browser, config):
         item.save(update_fields=["session_snapshot"])
     total, deposit = reservations.workshop_quote(session.offering, price_cents, item.participants.count())
     if profile.school.is_demo:
+        from scheduling.experience_demo.simulation import actor
         reservations.create_reservation(actor(profile, config), profile.school.slug, "workshop", item.public_id,
                                        total_cents=total, deposit_cents=deposit, online=bool(config.get("stripe_checkout")))
     else:
@@ -185,54 +178,6 @@ def customer_booking(profile, public_id, browser):
         .prefetch_related("participants").filter(Q(session_snapshot__has_key="experience_demo") |
             Q(session_snapshot__has_key="customer_experience")), session__offering__location__profile=profile,
         public_id=public_id, browser_digest=browser)
-
-
-@transaction.atomic
-def simulate(profile, item, config, action):
-    SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-    profile.refresh_from_db()
-    if not available(profile):
-        raise Http404
-    reservation = Reservation.objects.select_related("order").get(workshop_request=item, profile=profile)
-    if reservation.order.account_id:
-        raise ValidationError("Stripe bookings require a verified Stripe payment, not a simulated result.")
-    user = actor(profile, config)
-    if action == "complete":
-        if reservation.state == "canceled":
-            raise ValidationError("This booking was canceled. Start a new booking.")
-        if reservation.state not in ("confirmed", "completed"):
-            reservations.ensure_capacity(reservation)
-        return reservations.settle_offline(user, profile.school.slug, reservation.public_id,
-            key=uuid.uuid5(item.public_id, "local-demo-success"), kind="payment",
-            amount_cents=reservation.order.deposit_cents or reservation.order.total_cents, reference=f"DEMO-NO-MONEY-{item.public_id}")
-    if action == "abandon":
-        if reservation.state in ("confirmed", "completed"):
-            raise ValidationError("A confirmed booking cannot be abandoned from checkout.")
-        return reservations.cancel_reservation(user, profile.school.slug, reservation.public_id)
-    raise ValidationError("Choose a supported demo action.")
-
-
-def has_simulated_payment(profile, reservation):
-    """Only the exact local demo receipt is eligible for a simulated refund."""
-    if not available(profile) or reservation.order.account_id or not reservation.workshop_request_id:
-        return False
-    source = reservation.workshop_request
-    return bool("experience_demo" in source.session_snapshot
-        and reservation.order.entries.filter(kind="payment").count() == 1
-        and reservation.order.entries.filter(kind="payment", channel="offline",
-            key=uuid.uuid5(source.public_id, "local-demo-success"),
-            reference=f"DEMO-NO-MONEY-{source.public_id}",
-            amount_cents=reservation.order.deposit_cents or reservation.order.total_cents).exists())
-
-
-def refund_simulated_payment(user, profile, reservation, key):
-    from core.payments import service as payments
-    if reservation.state != "canceled" or not has_simulated_payment(profile, reservation):
-        raise ValidationError("Only canceled local demo bookings can receive a simulated refund.")
-    return payments.record_offline(order=reservation.order, actor=user,
-        key=uuid.uuid5(key, "local-demo-refund"), kind="refund",
-        amount_cents=payments.totals(reservation.order)["net_cents"],
-        reference=f"DEMO-NO-MONEY-REFUND-{reservation.public_id}")
 
 
 def selection_previews(rows, offering, config):

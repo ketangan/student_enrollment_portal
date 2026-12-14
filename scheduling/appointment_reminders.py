@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from core.payments.service import totals
 from core.models import SchoolEmailTemplate
+from . import import_notifications
 from . import booking_email_templates, messaging
 from .capabilities import has_capability
 from .lessons import digest
@@ -53,8 +54,6 @@ def refresh_selection_prompt(message):
 
 
 def eligible(item):
-    if item.order.review_only:
-        return False
     profile = item.profile
     from .notification_preferences import enabled
     if not (profile.enabled and enabled(profile, EVENTS[0] if item.party_request_id else EVENTS[1])
@@ -65,11 +64,11 @@ def eligible(item):
         return False
     due = item.starts_at - timedelta(hours=24)
     # Short-notice bookings already receive a confirmation; do not send both together.
-    return item.created_at < due <= timezone.now()
+    return item.created_at < due <= timezone.now() and import_notifications.allowed(item, event_at=due)
 
 
 def delivery_allowed(item):
-    if item.order.review_only:
+    if not import_notifications.allowed(item):
         return False
     from .party_notifications import live_enabled
     from .reservation_email import demo_delivery_enabled

@@ -1,3 +1,4 @@
+{% if notification.recipients or notification.hidden_toggle %}
 <section class="staff-notification" data-staff-notification>
   <label class="staff-notification-toggle">
     <span><strong>{{ notification.heading }}</strong><small data-notification-recipient-count>{{ notification.recipients|length }} recipient{{ notification.recipients|length|pluralize }}</small></span>
@@ -16,3 +17,4 @@
     <div data-notification-preview hidden>{% include 'scheduling/email_preview.html' with preview=None %}</div>
   </div>
 </section>
+{% else %}<p class="pt-small">No eligible email recipients.</p>{% endif %}

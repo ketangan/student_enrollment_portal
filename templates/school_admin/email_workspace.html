@@ -21,7 +21,7 @@
 </div>
 {% endblock %}
 {% block extra_js %}
-{% if not scheduling_entry.simplified %}<script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script>
+{% if not scheduling_entry.simplified %}<script defer src="{% static 'vendor/lucide.js' %}"></script>
 <script>document.addEventListener('DOMContentLoaded', function () { window.lucide?.createIcons(); });</script>{% endif %}
 <script defer src="{% static 'admin/email-template-tokens.js' %}"></script>
 <script defer src="{% static 'scheduling/email-editor.js' %}"></script>

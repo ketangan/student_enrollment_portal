@@ -260,7 +260,8 @@ def save(user, slug, public_id, data, *, notification_preview=False):
             candidate.exclusive = proposal["space"] in ("exclusive", "studio")
         if proposal or candidate.starts_at != item.starts_at:
             reservations.ensure_party_capacity(candidate.room, candidate.starts_at, candidate.ends_at,
-                candidate.quantity, exclusive=candidate.exclusive, space=candidate.snapshot.get("space"), exclude=item.pk)
+                candidate.quantity, exclusive=candidate.exclusive, space=candidate.snapshot.get("space"), exclude=item.pk,
+                location_id=item.party_request.offering.location_id)
     before = evidence(item)
     from . import booking_update_notifications
     notice_before = booking_update_notifications.state(item)

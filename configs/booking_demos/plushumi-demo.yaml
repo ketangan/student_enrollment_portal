@@ -1,4 +1,11 @@
 name: The Plushie Workshop
+start_title: Let's plan your plushie day.
+start_description: Pick a workshop, then choose a plushie for each maker.
+choose_title: A plushie for every personality.
+choose_action: Choose your plushies
+choice_step: Your plushies
+participant_heading: Your plushie crew
+confirmation_title: Your plushie day is on the calendar!
 owner: plushie_admin
 customer_demo_path: /demo/plushumi/integrations/
 admin_branding: true

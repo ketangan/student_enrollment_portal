@@ -43,6 +43,7 @@ def devices_for(item):
 @transaction.atomic
 def prepare(user, slug, public_id, device_id, key, payment_option, expected_balance, expected_due=None, *, collection=None):
     item = locked_reservation(user, slug, public_id)
+    item.order.require_actionable()
     amount, adjustment, kind, reason = None, 0, "", ""
     if collection is not None:
         form = CollectionAmountForm(collection)

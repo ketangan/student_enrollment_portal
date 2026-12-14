@@ -37,4 +37,21 @@
   <td>{% if can_edit_setup %}<div class="participant-actions">{% if entry.correction_form %}<button class="pt-icon-btn" type="submit" form="payment-correction-form" title="Save payment correction" aria-label="Save payment correction"><i data-lucide="check" aria-hidden="true"></i></button><a class="pt-icon-btn" data-inline-section="payment" href="{{ payment_cancel_url }}" title="Cancel edit" aria-label="Cancel payment edit"><i data-lucide="x" aria-hidden="true"></i></a>{% else %}<a class="pt-icon-btn" data-inline-section="payment" href="{{ entry.edit_url }}" aria-label="Correct payment of ${{ entry.amount|floatformat:2 }}" title="Correct payment"><i data-lucide="pencil" aria-hidden="true"></i></a>{% endif %}</div>{% endif %}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% endif %}
+{% if void_form %}{% load pontora %}
+<details class="pt-disclosure"{% if void_form.is_bound %} open{% endif %}>
+  <summary>{% pt_icon "chevron-right" "sm" %}Void recorded payment of ${{ payment_correction_entry.amount|floatformat:2 }}</summary>
+  <form method="post" action="{{ booking_navigation.section.tabs.0.url }}" class="setup-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="void_terminal">
+    <input type="hidden" name="entry_id" value="{{ payment_correction_entry.pk }}">
+    <p>This removes the payment from the balance and keeps an audit record. It does not issue a refund.</p>
+    <div class="form-field">{{ void_form.reason.label_tag }}{{ void_form.reason }}{{ void_form.reason.errors }}</div>
+    <label class="pt-check">{{ void_form.confirm }}<span>{{ void_form.confirm.label }}</span></label>{{ void_form.confirm.errors }}
+    <div class="pt-form-actions">
+      <a class="pt-btn pt-btn--secondary" data-inline-section="payment" href="{{ payment_cancel_url }}">Cancel</a>
+      <button class="pt-btn pt-btn--danger" type="submit">Void payment</button>
+    </div>
+  </form>
+</details>
+{% endif %}
 {% if terminal_entries %}</details>{% endif %}

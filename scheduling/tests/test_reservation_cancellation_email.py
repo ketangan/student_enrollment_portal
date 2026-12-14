@@ -107,7 +107,8 @@ def test_stale_delivery_and_inflight_guard(intake):
 
 
 @pytest.mark.parametrize('branded', [False, True])
-def test_worker_delivers_once_through_existing_transport(intake, settings, monkeypatch, branded):
+@pytest.mark.parametrize('imported', [False, True])
+def test_worker_delivers_once_through_existing_transport(intake, settings, monkeypatch, branded, imported):
     s = intake
     item = create(s)
     settings.DEBUG = False
@@ -117,6 +118,12 @@ def test_worker_delivers_once_through_existing_transport(intake, settings, monke
     s.school.use_email_branding = branded
     s.school.save()
     item.order.environment = 'live'
+    if imported:
+        from django.utils import timezone
+        item.order.review_only = True
+        item.order.import_source = 'wix'
+        item.order.import_reference = 'cancel-test'
+        item.order.import_notifications_from = timezone.now()
     item.order.save()
     sent = []
 

@@ -133,11 +133,12 @@ def catalog_detail(request, school_slug, catalog_pk):
     design_group = catalog.choice_groups.filter(tracks_stock=True, is_active=True).first()
     designs = []
     if design_group:
+        previews = (profile.school.feature_flags.get("booking_demo_inventory", {}).get("design_previews", {})
+            if profile.school.is_demo else {})
         for design in design_group.options.all():
             if query and query.casefold() not in design.label.casefold():
                 continue
             variants = [v for v in items if design.pk in v.option_ids]
-            previews = profile.school.feature_flags.get("booking_demo_inventory", {}).get("design_previews", {})
             designs.append({"option": design, "variants": variants, "preview": previews.get(str(design.pk)),
                 "reference_image": design_group.reference_image})
     page = Paginator(designs, 12).get_page(request.GET.get("page"))

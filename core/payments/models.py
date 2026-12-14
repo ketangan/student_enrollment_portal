@@ -54,11 +54,20 @@ class PaymentOrder(models.Model):
     deposit_cents = models.PositiveIntegerField()
     description = models.CharField(max_length=200)
     review_only = models.BooleanField(default=False, editable=False)
+    import_notifications_from = models.DateTimeField(null=True, editable=False)
+    import_source = models.CharField(max_length=40, blank=True, default="", editable=False)
+    import_reference = models.CharField(max_length=200, blank=True, default="", editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["school", "environment", "purpose", "source_key"], name="payment_source_unique"),
+            models.CheckConstraint(condition=(Q(import_source="", import_reference="") |
+                (~Q(import_source="") & ~Q(import_reference=""))), name="payment_import_identity_complete"),
+            models.CheckConstraint(condition=Q(import_source="") | Q(review_only=True),
+                name="payment_import_guard_required"),
+            models.UniqueConstraint(fields=["school", "environment", "import_source", "import_reference"],
+                condition=~Q(import_source=""), name="payment_import_identity_unique"),
             models.CheckConstraint(condition=Q(environment__in=["test", "live"]), name="payment_environment_valid"),
             models.CheckConstraint(condition=Q(currency="usd"), name="payment_currency_valid"),
             models.CheckConstraint(condition=Q(total_cents__gte=0, total_cents__lte=99999999, deposit_cents__gte=0, deposit_cents__lte=models.F("total_cents")), name="payment_quote_valid"),
@@ -73,8 +82,16 @@ class PaymentOrder(models.Model):
     def deposit(self):
         return Decimal(self.deposit_cents) / 100
 
+    @property
+    def import_restricted(self):
+        # Keep the legacy flag too: older code must remain safe during a rollback.
+        # Future communications/payments require a separate reviewed activation policy.
+        return self.review_only or bool(self.import_source or self.import_reference)
+
     def require_actionable(self):
         from django.core.exceptions import ValidationError
+        if self.import_source or self.import_reference:
+            raise ValidationError("Imported bookings cannot send notifications or change payments until separately approved.")
         if self.review_only:
             raise ValidationError("Imported review bookings cannot send notifications or change payments.")
 

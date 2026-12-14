@@ -34,7 +34,7 @@
   {% block extra_js %}{% endblock %}
 
   {% if scheduling_entry.simplified or school.features.student_tags_enabled %}
-  <script defer src="{% static 'demo/plushumi/assets/lucide.js' %}"></script>
+  <script defer src="{% static 'vendor/lucide.js' %}"></script>
   <script>document.addEventListener('DOMContentLoaded', function () { window.lucide?.createIcons(); });</script>
   {% endif %}
 </body>

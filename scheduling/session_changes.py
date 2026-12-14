@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from core.models import AdminAuditLog, School
 from core.payments.models import PaymentOrder
+from . import import_notifications
 from . import cancellation, reservations, setup
 from .access import require_location_access
 from .capabilities import has_capability
@@ -105,6 +106,7 @@ def preview_rows(items):
     return [{"id": item.pk, "name": item.workshop_request.purchaser_name, "phone": item.workshop_request.purchaser_phone,
         "email": item.workshop_request.purchaser_email,
         "quantity": item.quantity, "state": item.state,
+        "email_allowed": import_notifications.allowed(item), "unknown_payment": item.order.import_restricted,
         "paid": Decimal(item.net_received) / 100, "currency": item.order.currency.upper()} for item in items]
 
 

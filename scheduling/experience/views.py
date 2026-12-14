@@ -14,6 +14,7 @@ from scheduling.access import require_location_access
 from scheduling.models import Session, WorkshopRequest
 from scheduling.request_forms import request_forms
 from . import payments, service
+from scheduling.experience_demo.simulation import simulate
 from scheduling.workshop_experience import context, offering_config, payment_problem
 
 
@@ -27,7 +28,7 @@ def page(request, template, profile, config, values=None, status=200):
         staff = _context(request, profile, role, "preparation")
     response = render(request, f"scheduling/experience/{template}.html", {
         **staff,
-        "profile": profile, "business": profile.school, "demo": config,
+        "profile": profile, "business": profile.school, "experience": config,
         "stripe_checkout": config.get("stripe_checkout", False),
         "payment_provider_name": profile.get_payment_provider_display(),
         "unit_price": service.money(service.reservations.workshop_unit_price(session.offering)) if session else None, **values,
@@ -35,7 +36,7 @@ def page(request, template, profile, config, values=None, status=200):
     response["Referrer-Policy"] = "same-origin"
     response["X-Robots-Tag"] = "noindex, nofollow"
     if template in {"start", "choose", "review", "booking"}:
-        # Only public demo screens may be framed, and only by this same origin.
+        # Only public booking screens may be framed, and only by this same origin.
         response["X-Frame-Options"] = "SAMEORIGIN"
         response["Content-Security-Policy"] = "frame-ancestors 'self'"
     return response
@@ -148,7 +149,7 @@ def choose(request, school_slug, pk):
                 if item.reservation.order.account_id and request.POST.get("start_payment") == "1":
                     return redirect(payments.start_checkout(request, profile, item))
                 if request.POST.get("simulate_checkout") == "1":
-                    service.simulate(profile, item, config, "complete")
+                    simulate(profile, item, config, "complete")
                 return redirect("scheduling:experience_booking", school_slug=school_slug, public_id=item.public_id)
             except ValidationError as exc:
                 error = " ".join(exc.messages)
@@ -196,7 +197,7 @@ def booking(request, school_slug, public_id):
                 error = "Simulated payment declined. No payment recorded; this booking is not confirmed."
         else:
             try:
-                service.simulate(profile, item, config, request.POST.get("action"))
+                simulate(profile, item, config, request.POST.get("action"))
                 return redirect("scheduling:experience_booking", school_slug=school_slug, public_id=public_id)
             except ValidationError as exc:
                 error, status = " ".join(exc.messages), 400
@@ -244,7 +245,7 @@ def calendar(request, school_slug, public_id):
 @login_required
 @require_GET
 def preparation(request, school_slug):
-    from .config import context
+    from scheduling.experience_demo.config import context
     profile, config = context(request, school_slug)
     profile, role = require_location_access(request.user, school_slug)
     raw = request.GET.get("session")
@@ -258,7 +259,7 @@ def preparation(request, school_slug):
     values["audience"] = "Studio team"
     for session in values["sessions"]:
         local = timezone.localtime(session.starts_at, ZoneInfo(session.offering.location.timezone_name))
-        session.demo_label = f"{session.offering.name} / {session.offering.location.name} / {local:%b %d, %Y %I:%M %p}"
+        session.display_label = f"{session.offering.name} / {session.offering.location.name} / {local:%b %d, %Y %I:%M %p}"
     if values["selected"]:
         zone = ZoneInfo(values["selected"].offering.location.timezone_name)
     else:

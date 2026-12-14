@@ -343,7 +343,7 @@ def test_exact_mode_ignores_stale_estimate(client, direct_party, policy):
 
 
 def test_pay_from_review_skips_extra_checkout_screen(stripe_demo, browser, monkeypatch):
-    from scheduling.experience_demo import payments
+    from scheduling.experience import payments
     session, data = form_data(browser, stripe_demo, count=1)
     review = browser.post(url("choose", pk=session.pk), data)
     assert_review_actions(review.content)

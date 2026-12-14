@@ -25,7 +25,7 @@ def latest(item):
 
 
 def eligible(item, amounts=None):
-    return bool(not item.order.review_only and item.party_request_id and item.snapshot.get("staff_managed")
+    return bool(not item.order.import_restricted and item.party_request_id and item.snapshot.get("staff_managed")
         and item.state == "confirmed" and item.order.account_id
         and (amounts or totals(item.order))["outstanding_cents"] > 0)
 
@@ -58,7 +58,7 @@ def contents(item):
     lines = [f"Hi {item.party_request.organizer_name},", "", "Your party space is reserved.",
         "Please complete your payment using the link below.", "", school.display_name or school.slug,
         item.snapshot.get("party_package", {}).get("name") or item.snapshot["workshop"],
-        item.party_request.offering_snapshot.get("location", ""), item.room.name,
+        item.party_request.offering_snapshot.get("location", ""), item.room.name if item.room_id else "",
         f"{when:%B %d, %Y at %I:%M %p} - {end:%B %d, %Y at %I:%M %p %Z}",
         f"{item.quantity} participants", f"Reservation total: ${amounts['total_cents'] / 100:.2f}",
         f"{label}: ${due / 100:.2f}"]

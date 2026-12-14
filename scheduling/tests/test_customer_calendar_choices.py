@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from django.test import Client
 
-from scheduling.experience_demo import service
+from scheduling.experience import service
 from scheduling.models import Reservation
 from .test_experience_demo import local, demo, browser, confirmed, form_data, url
 

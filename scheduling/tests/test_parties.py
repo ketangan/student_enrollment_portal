@@ -471,3 +471,34 @@ def test_concurrent_staff_reviews_only_one_wins(client, party_offering, booking_
     assert sorted(results) == [False, True]
     item.refresh_from_db()
     assert item.revision == 1 and item.proposed_total in {Decimal(400), Decimal(401)}
+
+def test_review_without_rooms_reserves_the_location_only(client, party_offering, booking_member):
+    from scheduling.reservations import create_reservation, validate_session_edit
+    profile = booking_member.profile
+    profile.native_reservations_enabled = True
+    profile.save()
+    first, second = [create_inquiry(client, party_offering) for _ in range(2)]
+    values = review_data(first, room="")
+    party_offering.location.rooms.all().delete()
+    client.force_login(booking_member.user)
+    for item in (first, second):
+        path = route("party_detail", party_offering, public_id=item.public_id)
+        assert client.post(path, values).status_code == 302
+        item.refresh_from_db()
+        assert not item.room_id and item.status == "reviewed"
+    def book(item):
+        return create_reservation(booking_member.user, profile.school.slug, "party", item.public_id)
+    booking = book(first)
+    assert not booking.room_id and booking.quantity == 8
+    with pytest.raises(ValidationError, match="studio"):
+        book(second)
+    session = Session(offering=party_offering, starts_at=first.starts_at, ends_at=first.ends_at,
+                      capacity=10, is_published=True)
+    with pytest.raises(ValidationError, match="studio"):
+        validate_session_edit(session)
+    other = Location.objects.create(profile=profile, name="Second studio")
+    session.offering = Offering.objects.create(location=other, name="Other")
+    validate_session_edit(session)
+    second.starts_at, second.ends_at = first.ends_at, first.ends_at + timedelta(hours=1)
+    second.save()
+    assert book(second).pk != booking.pk

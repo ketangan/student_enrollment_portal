@@ -508,7 +508,7 @@ class PartySlot(models.Model):
         if self.is_published and self.package_id:
             if self.starts_at and not timezone.now() + timedelta(minutes=40) < self.starts_at <= timezone.now() + timedelta(days=366):
                 raise ValidationError("Choose a time more than 40 minutes ahead and within the next year.")
-            if self.package.booking_mode != "direct" or not self.package.room_id or self.package.effective_tax_rate is None:
+            if self.package.booking_mode != "direct" or (not self.package.room_id and self.package.offering.location.rooms.exists()) or self.package.effective_tax_rate is None:
                 raise ValidationError("Set direct booking, a room/table and a package or location tax rate before publishing party times.")
             if not self.package.duration_minutes or self.package.total is None:
                 raise ValidationError("Set the party price and duration before publishing party times.")
@@ -672,7 +672,7 @@ class Reservation(models.Model):
         constraints = [
             models.CheckConstraint(condition=(
                 models.Q(workshop_request__isnull=False, party_request__isnull=True, camp_registration__isnull=True, visit_booking__isnull=True, session__isnull=False)
-                | models.Q(workshop_request__isnull=True, party_request__isnull=False, camp_registration__isnull=True, visit_booking__isnull=True, session__isnull=True, room__isnull=False)
+                | models.Q(workshop_request__isnull=True, party_request__isnull=False, camp_registration__isnull=True, visit_booking__isnull=True, session__isnull=True)
                 | models.Q(workshop_request__isnull=True, party_request__isnull=True, camp_registration__isnull=False, visit_booking__isnull=True, session__isnull=True, room__isnull=True)
                 | models.Q(workshop_request__isnull=True, party_request__isnull=True, camp_registration__isnull=True, visit_booking__isnull=False, session__isnull=False, room__isnull=False)
             ), name="reservation_source_valid"),

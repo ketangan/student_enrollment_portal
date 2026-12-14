@@ -171,12 +171,19 @@ def test_time_is_compact_and_compares_local_dates(inventory, booking_member, cli
     )
 
 
-def test_without_refund_is_explicit_idempotent_and_audited(inventory, booking_member, client):
+@pytest.mark.parametrize("email_enabled", [False, True])
+def test_without_refund_is_explicit_idempotent_and_audited(inventory, booking_member, client, email_enabled):
+    profile = booking_member.profile
+    profile.workshop_notifications_enabled = email_enabled
+    profile.save(update_fields=["workshop_notifications_enabled"])
     item = reserve(booking_member, workshop_request(inventory)); settle(booking_member, item)
     client.force_login(booking_member.user)
     target = path(booking_member, "reservation_cancel", public_id=item.public_id)
     response = client.get(target)
-    assert b'name="email_customers"' in response.content and b'type="radio"' in response.content
+    assert response.status_code == 200
+    assert b'type="radio"' in response.content
+    assert (b'name="email_customers"' in response.content) is email_enabled
+    assert (b"No eligible email recipients." in response.content) is not email_enabled
     assert client.post(target, {}).status_code == 400
     data = cancel_data()
     assert client.post(target, data).status_code == 302
@@ -343,3 +350,17 @@ def test_row_prep_indicator_adds_no_per_reservation_queries(stock):
     with CaptureQueriesContext(connection) as repeated:
         s.client.get(url(s, "reservations"))
     assert len(repeated) == len(initial)
+
+@pytest.mark.parametrize("hour,expected", [(10,"10:00 AM&ndash;12:00 PM"), (8,"8:00&ndash;10:00 AM"), (13,"1:00&ndash;3:00 PM")])
+def test_cancellation_uses_reservation_time_zone(inventory, booking_member, client, hour, expected):
+    item = reserve(booking_member, workshop_request(inventory))
+    item.starts_at = datetime(2032, 1, 7, hour, tzinfo=ZoneInfo("America/New_York"))
+    item.ends_at = item.starts_at + timedelta(hours=2)
+    item.snapshot["timezone"] = "America/New_York"
+    item.save()
+    client.force_login(booking_member.user)
+    with timezone.override("America/Los_Angeles"):
+        html = client.get(path(booking_member, "reservation_cancel", public_id=item.public_id)).content.decode()
+    assert expected in html
+    assert item.starts_at.strftime("%I:%M %p %Z").lstrip("0") in html
+    assert "PST" not in html

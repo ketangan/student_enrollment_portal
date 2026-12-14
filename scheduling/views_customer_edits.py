@@ -84,9 +84,9 @@ def party(request, item, review_url, edit_revision):
 
 
 def workshop(request, item, review_url, edit_revision):
-    from .experience_demo import service
+    from .experience import service
     from .workshop_experience import context, offering_config
-    from .experience_demo.views import page, choice_context
+    from .experience.views import page, choice_context
     profile, config = context(request, item.profile.school.slug)
     browser = requests.browser_key(request, create=True)
     shared = {"editing_booking": True, "edit_revision": edit_revision,

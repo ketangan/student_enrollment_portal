@@ -20,14 +20,22 @@ from .test_reservations import inventory, party_request, reserve, workshop_reque
 pytestmark = pytest.mark.django_db
 
 
-def protect(item):
-    PaymentOrder.objects.filter(pk=item.order_id).update(review_only=True)
-    item.order.refresh_from_db()
-    return item
+@pytest.fixture(params=['demo-review', 'production-import'])
+def protect(request):
+    def apply(item):
+        values = {'review_only': True} if request.param == 'demo-review' else {
+            'import_source': 'wix', 'import_reference': str(item.public_id), 'environment': 'live', 'review_only': True}
+        PaymentOrder.objects.filter(pk=item.order_id).update(**values)
+        if request.param == 'production-import':
+            item.profile.school.is_demo = False
+            item.profile.school.save(update_fields=['is_demo'])
+        item.order.refresh_from_db()
+        return item
+    return apply
 
 
 @pytest.fixture(params=['party', 'workshop'])
-def review_item(inventory, booking_member, request, settings):
+def review_item(inventory, booking_member, request, settings, protect):
     source = party_request(inventory) if request.param == 'party' else workshop_request(inventory)
     item = protect(reserve(booking_member, source))
     item.state = 'confirmed'
@@ -89,33 +97,35 @@ def test_existing_queued_messages_are_suppressed_before_transport(review_item, k
 
 def test_offline_payment_and_staff_terminal_records_blocked(review_item, booking_member):
     for kind in ('payment', 'refund'):
-        with pytest.raises(ValidationError, match='Imported review'):
+        with pytest.raises(ValidationError, match='Imported'):
             service.record_offline(order=review_item.order, actor=booking_member.user,
                 key=uuid.uuid4(), kind=kind, amount_cents=100, reference='import-payment')
     for operation in (terminal_payments.record,):
-        with pytest.raises(ValidationError, match='Imported review'):
+        with pytest.raises(ValidationError, match='Imported'):
             operation(booking_member.user, review_item.profile.school.slug, review_item.public_id, {})
     assert not LedgerEntry.objects.exists()
     assert not PaymentAttempt.objects.exists()
 
 
-def test_checkout_reloads_stale_order_before_creating_attempt(inventory, merchant, booking_member):
+def test_checkout_reloads_stale_order_before_creating_attempt(inventory, merchant, booking_member, protect):
     item = online(booking_member, workshop_request(inventory))
-    PaymentOrder.objects.filter(pk=item.order_id).update(review_only=True)
-    with pytest.raises(ValidationError, match='Imported review'):
+    stale = PaymentOrder.objects.get(pk=item.order_id)
+    protect(item)
+    item.order = stale
+    with pytest.raises(ValidationError, match='Imported'):
         prepare(item)
     assert not PaymentAttempt.objects.exists()
 
 
-def test_existing_checkout_cannot_open_or_settle_after_protection(inventory, merchant, booking_member, monkeypatch):
+def test_existing_checkout_cannot_open_or_settle_after_protection(inventory, merchant, booking_member, monkeypatch, protect):
     item = online(booking_member, workshop_request(inventory))
     attempt = prepare(item)
     protect(item)
     gateway = Mock(side_effect=AssertionError('No payment gateway call'))
     monkeypatch.setattr(checkout.gateway, 'create_order_checkout', gateway)
-    with pytest.raises(ValidationError, match='Imported review'):
+    with pytest.raises(ValidationError, match='Imported'):
         checkout.open_checkout(attempt)
-    with pytest.raises(ValidationError, match='Imported review'):
+    with pytest.raises(ValidationError, match='Imported'):
         checkout.apply_snapshot(attempt, session_for(attempt, status='complete'))
     gateway.assert_not_called()
     assert not LedgerEntry.objects.exists()
@@ -162,21 +172,21 @@ def test_external_worker_does_not_open_smtp_for_import(review_item, monkeypatch)
     assert message.state == 'suppressed'
 
 
-def test_refund_creation_and_existing_refund_delivery_blocked(inventory, merchant, booking_member, monkeypatch):
+def test_refund_creation_and_existing_refund_delivery_blocked(inventory, merchant, booking_member, monkeypatch, protect):
     item = online(booking_member, workshop_request(inventory))
     attempt = prepare(item)
     attempt = checkout.apply_snapshot(attempt, session_for(attempt, status='complete'))
     refund = refunds.approve(attempt, key=uuid.uuid4(), amount_cents=100,
         reason='Test refund', actor=booking_member.user)
     protect(item)
-    with pytest.raises(ValidationError, match='Imported review'):
+    with pytest.raises(ValidationError, match='Imported'):
         refunds.approve(attempt, key=uuid.uuid4(), amount_cents=100,
             reason='Blocked refund', actor=booking_member.user)
     gateway = Mock(side_effect=AssertionError('No refund gateway'))
     monkeypatch.setattr(refunds, 'gateway', gateway)
     refunds.process(refund)
     gateway.assert_not_called()
-    with pytest.raises(ValidationError, match='Imported review'):
+    with pytest.raises(ValidationError, match='Imported'):
         refunds.apply_snapshot(refund, {})
     refund.refresh_from_db()
     assert refund.entry_id is None and refund.submitted_at is None
@@ -215,6 +225,10 @@ def test_review_flag_migration_preserves_existing_orders():
         MigrationExecutor(connection).migrate(latest)
         current = PaymentOrder.objects.get(pk=order.pk)
         assert not current.review_only
+        assert current.import_source == current.import_reference == ''
+        assert not current.import_restricted
+        assert not PaymentOrder._meta.get_field('import_source').editable
+        assert not PaymentOrder._meta.get_field('import_reference').editable
         assert (current.total_cents, current.deposit_cents, current.source_key) == (12345, 2345, 'existing')
         assert not PaymentOrder._meta.get_field('review_only').editable
     finally:

@@ -28,7 +28,7 @@
       </section>
     </div>
     <div data-reservation-panel="preparation"{% if reservation_tab != 'preparation' %} hidden{% endif %}>
-      <section class="reservation-section"><h2>Party Prep</h2>{% if can_edit_sessions and not item.reservation %}{% include 'scheduling/party_form_field.html' with field=form.room %}{% if form.duration_minutes %}{% include 'scheduling/party_form_field.html' with field=form.duration_minutes %}{% endif %}{% else %}<dl class="details"><div><dt>Proposed room</dt><dd>{{ item.room.name|default:"Not assigned" }}</dd></div></dl>{% endif %}</section>
+      <section class="reservation-section"><h2>Party Prep</h2>{% if can_edit_sessions and not item.reservation %}{% if form.room.is_hidden %}{{ form.room }}<p>Reserved space: entire studio</p>{% else %}{% include 'scheduling/party_form_field.html' with field=form.room %}{% endif %}{% if form.duration_minutes %}{% include 'scheduling/party_form_field.html' with field=form.duration_minutes %}{% endif %}{% else %}<dl class="details"><div><dt>Proposed room</dt><dd>{{ item.room.name|default:"Not assigned" }}</dd></div></dl>{% endif %}</section>
       <section class="reservation-section"><h2>Materials</h2><div class="table-wrap"><table class="dash-table"><thead><tr><th>Selection</th><th>Quantity</th></tr></thead><tbody>{% for row in item.materials %}<tr><td>{{ row.name }}</td><td>{{ row.quantity }}</td></tr>{% empty %}<tr><td colspan="2">No materials selected.</td></tr>{% endfor %}</tbody></table></div>
       {% if can_edit_sessions and not item.reservation %}{% include 'scheduling/party_materials.html' %}{% endif %}</section>
     </div>

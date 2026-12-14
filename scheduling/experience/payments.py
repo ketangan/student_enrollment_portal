@@ -1,4 +1,4 @@
-"""Local experience adapter; all charging and settlement stay in the shared payment module."""
+"""Workshop checkout adapter; all charging and settlement stay in the shared payment module."""
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 

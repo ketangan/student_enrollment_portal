@@ -40,7 +40,7 @@ def content(item, *, note='', notification_template=None, money=None):
     body = '\n'.join([f"Hi {after['customer_name']},", '', title + '.',
         after['package_name'], f"Starts: {after['starts_at']}", f"Ends: {after['ends_at']}",
         f"Participants: {after['participant_count']}",
-        f"Balance due: {currency} {after['money']['outstanding']:.2f}", '', note])
+        f"Balance due: {currency} {after['money']['outstanding']:.2f}" if not item.order.import_restricted else "", '', note])
     return payload(item, KIND, f'{item.profile.school.display_name}: {title}'[:200], body,
         customer_message=note, notification_template=notification_template, money=money)
 

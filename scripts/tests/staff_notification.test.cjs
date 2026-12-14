@@ -13,7 +13,9 @@ function page(hiddenToggle=false) {
     replaceChildren(...options){this.options=options;this.value=options[0]?.value || '';}};
   const preview={hidden:true}, frame={srcdoc:'original',style:{},dataset:{}};
   const hidden={value:'1'};
-  const form={action:'/change/',querySelector:()=>hidden,addEventListener:(n,fn)=>{handlers[n]=fn;}};
+  const contact={value:'Original customer'};
+  recipient.options=[{textContent:contact.value}];
+  const form={elements:{namedItem:key=>key==='purchaser_name' && !hiddenToggle ? contact : null},action:'/change/',querySelector:()=>hidden,addEventListener:(n,fn)=>{handlers[n]=fn;}};
   const module={dataset:{},isConnected:true,closest:()=>form,querySelector:s=>({
     'input[type=checkbox]':toggle, '[data-notification-fields]':fields,
     '[name=notification_template]':template, '[name=customer_message]':message,
@@ -27,7 +29,7 @@ function page(hiddenToggle=false) {
   vm.runInNewContext(source,{window,document,MutationObserver:class{observe(){}},AbortController,
     FormData:class{set(k,v){this[k]=v;}},setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout:()=>{},
     fetch:(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}))});
-  return {module,document,window,handlers,timers,requests,button,toggle,fields,note,saved,text,status,subject,
+  return {contact,module,document,window,handlers,timers,requests,button,toggle,fields,note,saved,text,status,subject,
     template,message,recipient,preview,frame,hidden,count};
 }
 const settle=async(p,index,data={html:'rendered',subject:'Subject',message:'Saved wording'},ok=true)=>{
@@ -92,4 +94,12 @@ test('recurring scope refreshes eligible recipients without resetting an eligibl
   assert.equal(p.recipient.value,'1'); assert.equal(p.count.textContent,'1 recipient');
   assert.equal(p.frame.dataset.updating,'');
   update({detail:[]}); assert.equal(p.recipient.value,''); assert.equal(p.count.textContent,'0 recipients');
+});
+
+test('editing the contact updates the preview name without changing the reservation id',()=>{
+  const p=page();
+  p.contact.value='Jordan';
+  p.handlers.input({target:p.contact});
+  assert.equal(p.recipient.options[0].textContent,'Jordan');
+  assert.equal(p.recipient.value,'2');
 });

@@ -18,7 +18,7 @@ class Command(BaseCommand):
         errors = []
         if not available(profile):
             errors.append("Enable the school customer experience and workshops/reservations capabilities.")
-        from scheduling.experience_demo.service import sessions
+        from scheduling.experience.service import sessions
         from scheduling.requests import catalog_for, accepts_reservations
         from scheduling.reservations import workshop_quote, workshop_unit_price
         upcoming = list(sessions(profile, online=True))

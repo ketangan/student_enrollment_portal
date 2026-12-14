@@ -89,6 +89,32 @@ def test_paid_move_and_participant_removal_keep_money_and_other_family(intake, l
     assert not db_call(lambda: BookingMessage.objects.filter(reservation=other, notice_kind='booking_updated').exists())
     assert_fits(page)
 
+@pytest.mark.parametrize('width,height', [(1366, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_void_cash_from_staff_record(intake, live_server, browser_page, width, height):
+    s, page = intake, browser_page
+    item = db_call(lambda: create(s))
+    sign_in(page, live_server, s.user)
+    page.set_viewport_size({'width': width, 'height': height})
+    page.goto(live_server.url + url(s, 'reservation_detail', public_id=item.public_id))
+    record_cash(page, '50')
+    page.get_by_text('Correct a recorded payment', exact=True).click()
+    page.get_by_role('link', name='Correct payment of $50.00', exact=True).click()
+    page.get_by_text('Void recorded payment of $50.00', exact=True).click()
+    form = page.locator('form').filter(has=page.locator('input[value=void_terminal]'))
+    form.locator('[name=reason]').fill('Duplicate cash entry')
+    submit = form.get_by_role('button', name='Void payment')
+    submit.click()
+    expect(form.locator('[name=confirm]')).not_to_be_checked()
+    assert db_call(lambda: totals(item.order)['net_cents']) == 5000
+    form.locator('[name=confirm]').check()
+    assert_fits(page)
+    page.screenshot(path=Path(os.environ.get('PONTORA_BROWSER_OUTPUT', 'test-results/browser')) / f'void-{width}.png')
+    submit.click()
+    expect(page.get_by_text('Incorrect entry voided. No money was refunded.', exact=True)).to_be_visible()
+    assert db_call(lambda: totals(item.order)['net_cents']) == 0
+    assert db_call(lambda: item.order.entries.filter(kind='void').count()) == 1
+    assert not db_call(lambda: PaymentAttempt.objects.exists() or Refund.objects.exists())
+
 
 def test_two_open_editors_reject_stale_changes_then_allow_fresh_retry(intake, live_server, browser_page):
     s, page = intake, browser_page
@@ -158,11 +184,23 @@ def test_cash_correction_extras_and_downloaded_receipt(intake, live_server, brow
     assert_fits(page)
 
 
-@pytest.mark.parametrize('width', [390, 1024])
-def test_imported_booking_choices_and_edits_keep_outbound_actions_disabled(stock, live_server, browser_page, settings, mailoutbox, width):
+@pytest.mark.parametrize('viewport', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
+@pytest.mark.parametrize('production_import', [False, True])
+def test_imported_booking_choices_and_edits_keep_outbound_actions_disabled(stock, live_server, browser_page, settings, mailoutbox, viewport, production_import):
     s, page = stock, browser_page
     def prepare():
         item = imported(s, settings)
+        if production_import:
+            settings.PORTAL_DEPLOYMENT_ENV = 'shared'
+            item.order.review_only = True
+            item.order.import_source = 'wix'
+            item.order.import_reference = 'synthetic-browser-booking'
+            item.order.environment = 'live'
+            item.order.save()
+            s.school.is_demo = False
+            s.school.save()
+            item.workshop_request.purchaser_email = 'synthetic-customer@example.com'
+            item.workshop_request.save()
         settings.DEBUG = True
         settings.BOOKINGS_MESSAGE_PREVIEW = True
         settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND
@@ -174,7 +212,7 @@ def test_imported_booking_choices_and_edits_keep_outbound_actions_disabled(stock
         return item
     item = db_call(prepare)
     person = db_call(lambda: item.workshop_request.participants.first())
-    page.set_viewport_size({'width': width, 'height': 768})
+    page.set_viewport_size({'width': viewport[0], 'height': viewport[1]})
     sign_in(page, live_server, s.user)
     detail = live_server.url + url(s, 'reservation_detail', public_id=item.public_id)
     page.goto(detail)
@@ -194,7 +232,9 @@ def test_imported_booking_choices_and_edits_keep_outbound_actions_disabled(stock
     expect(page.locator('[data-reservation-workspace]')).to_be_visible()
     db_call(item.refresh_from_db)
     assert item.snapshot['name'] == 'Updated imported family'
-    assert db_call(lambda: item.order.review_only) and db_call(lambda: item.order.total_cents) == 0
+    assert db_call(lambda: item.order.import_restricted) and db_call(lambda: item.order.total_cents) == 0
+    assert db_call(lambda: item.order.review_only)
+    assert bool(db_call(lambda: item.order.import_source)) is production_import
     db_call(lambda: party_notifications.capture_for_reservation(item.pk))
     db_call(lambda: messaging.process_batch(s.profile.pk))
     assert not db_call(lambda: BookingMessage.objects.exists() or PaymentAttempt.objects.exists() or LedgerEntry.objects.exists())

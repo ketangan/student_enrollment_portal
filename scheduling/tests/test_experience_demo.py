@@ -16,7 +16,9 @@ from django.utils import timezone
 from core.models import School, SchoolAdminMembership
 from core.payments.models import LedgerEntry, PaymentOrder
 from scheduling import requests
-from scheduling.experience_demo import config, service
+from scheduling.experience_demo import config
+from scheduling.experience import service
+from scheduling.experience_demo import simulation
 from scheduling.models import Camp, Location, Offering, Reservation, SchedulingMembership, SchedulingProfile, Session, WorkshopRequest
 
 pytestmark = pytest.mark.django_db
@@ -380,7 +382,7 @@ def test_customer_mock_presentation_preserves_review_and_confirmation_contract(d
     assert start.find("img", alt="The Plushie Workshop")
     for identifier in ("calendar-month", "previous-month", "next-month", "summary-session"):
         assert start.find(id=identifier)
-    assert b"Let's plan your plushie day." in response.content
+    SimpleTestCase().assertContains(response, "<h1>Let's plan your plushie day.</h1>", html=True)
     session, data = form_data(browser, demo)
     choices = Elements(browser.get(url("choose", pk=session.pk)))
     assert choices.find(id="group-summary-list") and choices.find(id="group-completeness")
@@ -419,6 +421,8 @@ def test_local_cancel_refund_is_simulated_idempotent_and_audited(demo, browser):
     assert browser.post(target, data).status_code == 302
     item.reservation.refresh_from_db()
     assert item.reservation.state == "canceled"
+    receipt = browser.get(url("booking", public_id=item.public_id))
+    assert b"Your workshop was canceled." in receipt.content and b"Checkout canceled" not in receipt.content
     assert totals(item.reservation.order)["refunded_cents"] == 13000
     assert not Refund.objects.exists() and item.reservation.order.entries.count() == 2
     detail = browser.get(reverse("scheduling:reservation_detail", kwargs={"school_slug": SLUG, "public_id": item.reservation.public_id}))
@@ -452,7 +456,7 @@ def test_local_refund_cannot_bypass_real_payment_guards(demo, browser, monkeypat
     item.reservation.refresh_from_db()
     assert item.reservation.state == "confirmed" and not item.reservation.order.entries.filter(kind="refund").exists()
     with pytest.raises(ValidationError, match="Only canceled local demo"):
-        service.refund_simulated_payment(owner, demo, item.reservation, uuid.uuid4())
+        simulation.refund_simulated_payment(owner, demo, item.reservation, uuid.uuid4())
 
 
 def test_catalog_group_renames_keep_customer_pickers_and_receipt(demo, browser):
@@ -882,7 +886,7 @@ def test_service_defensive_validation_and_snapshot_fallbacks(demo, browser, monk
     assert service.people(item, settings)[0]["swatch"] == "#ffffff"
     demo.enabled = False; demo.save()
     with pytest.raises(Http404): service.begin(demo, item.session, QueryDict(), "browser", settings)
-    with pytest.raises(Http404): service.simulate(demo, item, settings, "complete")
+    with pytest.raises(Http404): simulation.simulate(demo, item, settings, "complete")
 
 
 def test_viewer_cannot_open_mapping(demo, browser):

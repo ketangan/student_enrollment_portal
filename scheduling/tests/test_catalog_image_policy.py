@@ -42,7 +42,7 @@ def test_selection_pages_share_school_image_policy(stock, booking, client, monke
 @pytest.mark.parametrize("photo", ["", "https://example.invalid/blue-cat.jpg"])
 def test_photo_fallback_is_shared_by_review_and_selection_data(stock, monkeypatch, photo):
     from scheduling.customer_experience import image_policy
-    from scheduling.experience_demo.service import selection_previews
+    from scheduling.experience.service import selection_previews
     from scheduling.inventory_forms import party_catalog_data
     from scheduling.tests.test_inventory import selections
     monkeypatch.setattr(customer_experience, "load_school_config", lambda slug: SimpleNamespace(raw={

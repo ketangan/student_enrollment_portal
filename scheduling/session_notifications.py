@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
+from . import import_notifications
 from . import messaging, workshop_notifications
 from .lessons import digest
 from .message_models import BookingMessage
@@ -12,7 +13,7 @@ KINDS = {"rescheduled", "canceled"}
 
 
 def delivery_enabled(item):
-    if item.order.review_only:
+    if not import_notifications.allowed(item):
         return False
     if item.profile.notification_preferences:
         from .reservation_email import external_delivery_allowed
@@ -63,7 +64,7 @@ def content(item, kind, before, *, refund_requested=False, customer_message="", 
 
 def capture(item, kind, before, key, *, refund_requested=False, customer_message="", notification_template=None):
     from .notification_preferences import staff_available
-    if item.order.review_only or not staff_available(item.profile, 'workshop'):
+    if not import_notifications.allowed(item) or not staff_available(item.profile, 'workshop'):
         return
     stamp = signature(item)
     event_key = f"session:{key}:{item.public_id}:{kind}"

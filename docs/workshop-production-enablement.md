@@ -8,19 +8,26 @@ Planning only: this review does not authorize production creation, activation,
 import, payment, email delivery or Wix edits. Proposed controls below are not
 implemented merely by being listed here. Preserve SBMC configuration and delivery.
 
-### Scope and Ownership
+### Ordered Launch Plan (December 14)
 
-| Workstream | Existing checklist coverage | Required launch work | Owner |
-| --- | --- | --- | --- |
-| Production workspace | Workspace/capabilities | Separate non-demo workspace, private preparation with intake paused | Pontora |
-| Latest Wix bookings | Launch data, only broadly | Fresh export, stable identity, dry run, final reconciliation and safe import | Pontora; Jasmine supplies access and resolves exceptions |
-| Imported customer emails | Email delivery, only broadly | Record-level suppression and explicit future-notification activation | Pontora; Jasmine approves communication cutoff |
-| Inventory readiness | Launch data, only broadly | Location-level manual/enforced mode and reconciliation before enforcement | Pontora builds; Jasmine accepts manual risk or supplies counts |
-| Gift cards/credits | Payments, only broadly | Outstanding liabilities and redemption transition, not just payment connectivity | Both |
-| Notion | No integration required | Remove synchronization dependency; retain any unique operational records | Jasmine identifies records; Pontora assists migration |
-| Website | Website/customer approval | All booking entry points, custom code, legacy links and mobile handoff | Both; Wix code/publish access needed |
-| Live money and delivery | Explicit payment/email checks | Merchant mapping, authorized charge/refund, webhook recovery, inbox/link test | Both |
-| Cutover and rollback | Explicit release/customer approval | Booking freeze, final delta, intake switch and reconciliation rollback | Both |
+This is the execution order, not an instruction to import or activate production now.
+Gather Jasmine's inputs in parallel with the safeguard work.
+
+| Order | Workstream | Current status / required work | Owner | Checklist coverage |
+| --- | --- | --- | --- | --- |
+| 1 | Imported-record safeguard | Extend existing per-record guards to production provenance; verify capture, delivery, retries and payments without importing data | Pontora | Email/payments only broadly |
+| 2 | Launch decisions and assets | Approve studios, schedule, prices, policies, templates/images and manual-stock risk; resolve gift-card/credit liabilities and promo scope | Jasmine decisions; Pontora configuration/design | Launch data/payments only broadly |
+| 3 | Private production preparation | After approval, provision separate workspace with intake paused; configure rooms, catalog, future sessions, templates and per-location stock policy | Pontora | Workspace/capabilities |
+| 4 | Live integration readiness | Merchant/location mapping, approved charge/refund and recovery check, sender/inbox/link verification; never use imported customers for tests | Both | Explicit payment/email checks |
+| 5 | Website handoff preparation | Review product-related booking links/custom code and legacy links; prepare desktop/phone/tablet handoff without switching live traffic | Pontora; Jasmine provides Wix access/approval | Website/customer approval |
+| 6 | Acceptance and release readiness | Complete customer journeys and staff workflows; verify SBMC isolation, passing exact-revision CI, backup/rollback; obtain Jasmine's launch sign-off | Both | Release/customer approval |
+| 7 | Final Wix import | Only after sign-off: freeze/reconcile latest export and delta, import real addresses with safeguards, reconcile counts/timezones/payment status and exceptions | Pontora; Jasmine resolves source exceptions | Launch data only broadly |
+| 8 | Cutover and monitoring | Verify imported data, retire overlapping Wix automation, switch website/intake together; approve future communications separately; monitor and retain rollback path | Both | Cutover/release approval |
+
+Manual stock mode is implemented and CI passed per the owner. Production activation
+and per-location policy selection remain pending; inventory counts need not block a
+manual-mode launch. The final import is a controlled DB/shell operation at step 7,
+not an importer product or part of step 1.
 
 The super-admin checklist is an attestation, not proof that a trigger, provider
 connection or inventory count works. Do not mark broad items complete before these
@@ -40,6 +47,24 @@ subchecks pass. No checklist UI or checklist completion state changed in this re
   and durable per-record notification/payment restrictions. Enforce these when
   queuing and delivering, including jobs, retry/resend and staff actions. A temporary
   global email switch is insufficient and must not affect SBMC.
+- Production import preparation must set `PaymentOrder.import_source` and
+  `import_reference` plus `review_only=True` in the same transaction as the order/reservation. These are
+  non-editable provenance fields, unique per school/environment/source/reference.
+  The provenance marker blocks email and payment actions; database constraints
+  also require the legacy protection flag, reject incomplete identities and prevent
+  duplicate source bookings. Keeping the legacy flag protects imported records if
+  application code is rolled back. Never migrate below payments 0017 after import;
+  keep schema in place for a code rollback so provenance is retained.
+  Keep the source booking ID stable across reschedules. Do not use an email address
+  as its identity. Do not clear provenance to activate notifications or payments.
+  Leave `import_notifications_from` null on import. After acceptance, verify addresses,
+  retire overlapping Wix automation, then set the current timestamp only on approved
+  live orders in the reconciled batch. Never backdate. Clear it to pause delivery.
+  New staff notices and reminders due from that timestamp follow existing preferences.
+  Confirmations, pre-cutover messages, payment requests and receipts stay blocked.
+  Keep migrations 0018 and 0019 in place on application rollback.
+- Existing ordinary orders retain empty provenance and unchanged behavior. Demo
+  imports retain their existing anonymization and `review_only` restrictions.
 - Separate financial reconciliation from permission to send future notifications.
   Do not simply clear `review_only` and activate every behavior together. No historic
   catch-up notifications, automatic marketing opt-in, synthetic payment evidence,
@@ -170,7 +195,7 @@ https://www.theplushieworkshop.com/gift-card, https://www.theplushieworkshop.com
 2. Jasmine: authorize live Square accounts/location mappings and email identity,
    supply outstanding balances/gift cards and unresolved booking details, approve
    policies/minimum content, nominate staff and choose a launch window. DNS/provider
-   and Wix code/publish access may be prerequisites. No Notion sync dependency.
+   and Wix code/publish access may be prerequisites.
 3. Joint acceptance: approved live payment/refund and inbox tests, webhook/recovery,
    staff/tablet/printing checks, inventory-mode acknowledgment and exact revision
    regression/CI plus backup/rollback readiness. Keep SBMC scheduling disabled.
@@ -215,8 +240,8 @@ The customer entry remains `/bookings/<school-slug>/experience/`. An opted-in
 non-demo school's ordinary public schedule redirects there. Existing demo routes,
 host restrictions, simulations, configuration and saved links remain supported.
 Legacy `experience_demo` booking snapshots are still recognized; new real bookings
-use `customer_experience`. The shared services remain in their current package to
-avoid unrelated import/route churn; that package name does not enable simulations.
+use `customer_experience`. Shared services live in `scheduling.experience`;
+simulation helpers stay separate.
 
 ## Payment and Activation Checks
 
@@ -398,9 +423,8 @@ Desktop Chromium responsive checks are not physical Android/keyboard/printer pro
 
 ### Website and Existing Bookings
 
-1. Use direct HTTPS buttons for Workshop booking and Party booking, pointing to the
-   actual live school's `/bookings/<school-slug>/experience/` and
-   `/bookings/<school-slug>/party/` routes. Retired popup previews are not integration
+1. Point workshop booking to the live school's `/bookings/<school-slug>/experience/`
+   route. Retired popup previews are not integration
    targets. CSS/branding review must use her actual website once access is provided.
 2. Record the old website links and the agreed switch time. Test the new URLs signed
    out, on a phone and tablet, including back navigation and payment return.

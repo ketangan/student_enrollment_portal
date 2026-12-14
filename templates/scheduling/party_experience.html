@@ -2,7 +2,7 @@
 {% block extra_head %}{% include 'scheduling/date_picker_assets.html' %}{% endblock %}
 {% block content %}
 <div class="party-experience">
-<h1>Let's plan your plushie party.</h1><p class="lead">{{ customer_copy.party_note }}</p>
+<h1>{{ customer_copy.party_title|default:"Plan your party" }}</h1><p class="lead">{{ customer_copy.party_note }}</p>
 {% if admin_preview %}<a href="{% url 'scheduling:party_setup' school_slug=business.slug %}"><span aria-hidden="true">&larr;</span> Back to party setup</a>{% endif %}
 <div class="split"><section>
 <form method="get" action="{% if party_location_url %}{{ party_location_url }}{% else %}{% url 'scheduling:party_start' school_slug=business.slug %}{% endif %}" id="party-location-form"></form>
@@ -34,7 +34,7 @@
 <input type="hidden" name="participant_count_mode" value="estimate">
 <div data-party-field="group_size" hidden>{{ form.group_size.as_hidden }}</div>
 <div class="fields">
-<div data-party-field="participant_estimate" class="form-field"><label for="id_participant_estimate">Plushie makers *</label><input type="text" name="participant_estimate" id="id_participant_estimate" value="{{ form.participant_estimate.value|default_if_none:'' }}" maxlength="32" placeholder="e.g. 8 or 7-9" required aria-describedby="party-count-help">{{ form.participant_estimate.errors }}<p id="party-count-help" class="muted"></p></div>
+<div data-party-field="participant_estimate" class="form-field"><label for="id_participant_estimate">{{ customer_copy.participant_label|default:"Participants" }} *</label><input type="text" name="participant_estimate" id="id_participant_estimate" value="{{ form.participant_estimate.value|default_if_none:'' }}" maxlength="32" placeholder="e.g. 8 or 7-9" required aria-describedby="party-count-help">{{ form.participant_estimate.errors }}<p id="party-count-help" class="muted"></p></div>
 {% include 'scheduling/party_experience_field.html' with field=form.age_range %}
 </div>
 <div class="party-group-guidance"><p>{{ customer_copy.participant_note }}</p><p>{{ customer_copy.sharing_note }}</p></div>
@@ -63,7 +63,7 @@
 <p id="party-next-step" class="muted">Your party is confirmed after payment.</p>
 <div class="bottom-actions" data-booking-review-actions><button type="button" class="pt-btn pt-btn--secondary" data-party-next="2">Edit details</button><button class="pt-btn pt-btn--primary" type="submit" id="party-submit">Continue to payment</button></div>
 </fieldset></form>{% endif %}
-</section><aside class="summary"><img class="workshop-photo" src="{{ demo.photo }}" alt="Plushie-making workshop"{% if not demo.photo %} hidden{% endif %}>
+</section><aside class="summary"><img class="workshop-photo" src="{{ experience.photo }}" alt="Workshop"{% if not experience.photo %} hidden{% endif %}>
 <h2>Your party</h2><h3 id="party-summary-name">Choose a package</h3><p>{{ offering.location.name }}</p><p id="party-summary-time"></p><p id="party-summary-guests"></p>
 <dl class="party-price-summary">
 <div><dt>Subtotal</dt><dd id="party-subtotal">—</dd></div>

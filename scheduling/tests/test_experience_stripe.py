@@ -9,7 +9,8 @@ from django.utils import timezone
 
 from core.payments.models import LedgerEntry, PaymentAccount, PaymentAttempt
 from core.services import billing_stripe as gateway
-from scheduling.experience_demo import payments, service
+from scheduling.experience import payments, service
+from scheduling.experience_demo import simulation
 from .test_checkout import session_for
 from .test_experience_demo import SLUG, browser, demo, form_data, local, url
 
@@ -110,7 +111,7 @@ def test_simulation_cannot_confirm_or_cancel_stripe_booking(stripe_demo, browser
     route, item = booking(browser, stripe_demo)
     assert browser.post(route, {"action": action}).status_code == 400
     with pytest.raises(ValidationError, match="verified Stripe"):
-        service.simulate(stripe_demo, item, {}, action)
+        simulation.simulate(stripe_demo, item, {}, action)
     assert not item.reservation.order.entries.exists()
     item.reservation.refresh_from_db()
     assert item.reservation.state == "held"

@@ -93,6 +93,30 @@ def test_partial_completion_and_stock_failure_rollback(stock):
     assert person.name != "Alex" and person.selections_deferred
 
 
+def test_contact_change_keeps_one_shared_design_list(stock, monkeypatch):
+    from django.core import signing
+    item, person = pending_booking(stock)
+    slug = stock.school.slug
+
+    def link():
+        return reverse("scheduling:workshop_selections", kwargs={
+            "school_slug": slug, "token": workshop_followup.token_for(item)})
+
+    # Issue the links at different times so we exercise two distinct signatures.
+    with monkeypatch.context() as patch:
+        patch.setattr(signing.TimestampSigner, "timestamp",
+                      lambda self: signing.b62_encode(int(timezone.now().timestamp()) - 60))
+        original = link()
+    item.workshop_request.purchaser_email = "updated@example.invalid"
+    item.workshop_request.save(update_fields=["purchaser_email"])
+    item.refresh_from_db()
+    updated = link()
+    assert original != updated
+    assert Client().post(original, {"participant": person.pk, **data(stock)}).status_code == 302
+    assert b"All participants have chosen" in Client().get(updated).content
+    assert Client().post(updated, {"participant": person.pk, **data(stock)}).status_code == 400
+
+
 def test_public_form_csrf_errors_and_success(stock):
     s = stock
     item, person = pending_booking(s)
@@ -212,5 +236,6 @@ def test_public_link_enforces_portal_and_closed_state(stock, settings):
     item.prepared_at = timezone.now()
     item.save()
     client = Client()
-    assert b"Online selections are closed" in client.get(url).content
+    closed = client.get(url, {"saved": "1"}).content
+    assert b"Online selections are closed" in closed and b"Selection saved" not in closed
     assert client.post(url,{"participant":person.pk, **data(s)}).status_code == 400

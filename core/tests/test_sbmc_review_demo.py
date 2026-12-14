@@ -60,7 +60,7 @@ def test_review_reuses_shared_tags_broadcast_and_contact_identity(client):
         assert b'admin/dashboard.css' in result.content
     page = client.get(reverse('school_broadcast', args=[SLUG]))
     assert b'id="bc-contact-search"' in page.content
-    assert b'demo/plushumi/assets/lucide.js' in page.content
+    assert b'vendor/lucide.js' in page.content
     assert b'Undo exclusions' not in page.content and b'Find included recipients' not in page.content
     student = Submission.objects.get(school=school, data__demo_key='registration-0')
     tag = StudentTag.objects.create(school=school, name='Monday')

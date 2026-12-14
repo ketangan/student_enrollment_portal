@@ -255,7 +255,7 @@ def test_party_payment_wins_edit_race(client, direct_party, policy, settings, mo
 
 
 def test_workshop_change_session_retains_booking(browser, stripe_demo):
-    from scheduling.experience_demo import service
+    from scheduling.experience import service
     item, data = workshop_booking(browser, stripe_demo)
     other = service.sessions(stripe_demo, online=True).filter(offering=item.session.offering).exclude(pk=item.session_id).first()
     edit_url = route(item) + f"?session={other.pk}"

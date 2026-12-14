@@ -128,6 +128,33 @@ def test_queued_reminder_revalidated_before_send(stock, booking, change, mailout
         assert not mailoutbox
 
 
+@pytest.mark.parametrize("before_cutover", [True, False])
+def test_import_reminder_only_when_due_after_activation(stock, booking, before_cutover):
+    stock.school.is_demo = False
+    stock.school.save()
+    due = booking.starts_at - timedelta(hours=24)
+    booking.order.environment = "live"
+    booking.order.review_only = True
+    booking.order.import_source = "wix"
+    booking.order.import_reference = "reminder"
+    booking.order.import_notifications_from = due + timedelta(minutes=1 if before_cutover else -1)
+    booking.order.save()
+    Reservation.objects.filter(pk=booking.pk).update(created_at=due - timedelta(days=1))
+    BookingMessage.objects.all().delete()
+    with patch("django.utils.timezone.now", return_value=due + timedelta(minutes=2)):
+        message = capture(booking)
+        if before_cutover:
+            assert message is None
+        else:
+            assert message and capture(booking).pk == message.pk
+            assert "Balance due" not in message.body and "Reservation total" not in str(message.email_layout)
+            assert party_notifications.deliverable(message)
+            booking.order.import_notifications_from = due + timedelta(minutes=1)
+            booking.order.save()
+            assert not party_notifications.deliverable(message)
+        assert not BookingMessage.objects.exclude(notice_kind=reminders.KIND).exists()
+
+
 def test_changed_balance_replaces_pending_not_sent_reminder(stock, booking, mailoutbox):
     with patch('django.utils.timezone.now', return_value=booking.starts_at - timedelta(hours=12)):
         old = capture(booking)

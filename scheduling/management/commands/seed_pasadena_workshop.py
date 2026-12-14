@@ -8,7 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from scheduling import inventory, preparation, reservations, requests
-from scheduling.experience_demo import config, service
+from scheduling.experience_demo import config, simulation as service
 from scheduling.models import Offering, SchedulingProfile, Session, WorkshopRequest, RequestParticipant
 
 

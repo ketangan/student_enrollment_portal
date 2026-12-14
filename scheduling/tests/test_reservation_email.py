@@ -165,6 +165,28 @@ def test_live_delivery_uses_shared_transport_and_audits_actual_acceptance(stock,
     assert not any("Delivered" in row["title"] for row in rows)
 
 
+def test_imported_manual_email_rechecks_permission_before_delivery(stock, booking, settings):
+    settings.DEBUG = False
+    settings.BOOKINGS_PARTY_EMAIL_ENABLED = True
+    stock.profile.party_notifications_enabled = True
+    stock.profile.save()
+    order = booking.order
+    order.environment, order.review_only = "live", True
+    order.import_source, order.import_reference = "wix", str(booking.public_id)
+    order.import_notifications_from = timezone.now()
+    order.save()
+    assert email.customer_link(booking, "payment") is None
+    assert stock.client.post(url(stock, booking), data(stock, booking)).status_code == 302
+    message = BookingMessage.objects.get()
+    assert message.state == "queued" and party_notifications.delivery_allowed(message)
+    for cutoff in (None, timezone.now()):
+        order.import_notifications_from = cutoff
+        order.save()
+        queued = BookingMessage.objects.get(pk=message.pk)
+        assert not party_notifications.delivery_allowed(queued)
+        assert not party_notifications.deliverable(queued)
+
+
 @pytest.mark.parametrize("failure,state", [(0, "retry"), (TimeoutError, "uncertain")])
 def test_failed_or_uncertain_sends_not_reported_as_sent(stock, booking, settings, monkeypatch, failure, state):
     settings.DEBUG = False

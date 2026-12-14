@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from core.services.notifications import get_school_email_connection
 from core.services.url_builder import app_reverse, demo_reverse
+from . import import_notifications
 from . import guest_lists, messaging
 from .capabilities import has_capability
 from .guides import MAX_GUIDE_BYTES
@@ -58,7 +59,7 @@ def needs_guests(item):
 
 def deliverable(message):
     item = Reservation.objects.select_related("profile__school", "party_request", "order").get(pk=message.reservation_id)
-    if item.order.review_only:
+    if not import_notifications.allowed_message(item, message):
         return False
     from . import financial_notifications
     if message.notice_kind in financial_notifications.EVENTS:
@@ -130,10 +131,10 @@ def capture_for_reservation(pk):
     profile = SchedulingProfile.objects.select_for_update().select_related("school").get(pk=original.profile_id)
     item = Reservation.objects.select_related("profile__school", "party_request__offering", "order",
         "workshop_request__session__offering__location").get(pk=pk)
-    if item.order.review_only:
-        return
     from . import appointment_reminders
     appointment_reminders.capture(item)
+    if item.order.import_restricted:
+        return
     if item.workshop_request_id:
         from .workshop_notifications import capture
         return capture(item)
@@ -183,7 +184,7 @@ def delivery_allowed(message):
     from .reservation_cancellation import KIND as CANCELLATION_KIND
     from . import appointment_reminders, financial_notifications
     item = message.reservation
-    if item.order.review_only:
+    if not import_notifications.allowed_message(item, message):
         return False
     if message.notice_kind in MANUAL_KINDS:
         return external_delivery_allowed(item)

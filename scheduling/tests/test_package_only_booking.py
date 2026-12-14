@@ -365,7 +365,7 @@ def test_policy_change_invalidates_public_form(client, direct_party, policy):
 
 
 def test_studio_block_masks_party_slots_and_workshop_rows(booking_member, direct_party, policy, monkeypatch):
-    from scheduling.experience_demo.service import session_rows
+    from scheduling.experience.service import session_rows
     from scheduling import requests
     package = direct_party.package
     package.space = "studio"

@@ -42,6 +42,7 @@ def context(request, slug):
         "photo": copy.get("photo", ""), "locations": list(profile.locations.values("name")),
         "start_title": copy.get("start_title", "Book a workshop"),
         "start_description": copy.get("start_description", "Choose a studio, workshop and time."),
+        "choose_action": copy.get("choose_action", "Choose options"), "choice_step": copy.get("choice_step", "Your selections"),
         "choose_title": copy.get("choose_title", "Your participants"),
         "participant_heading": copy.get("participant_heading", "Your participants"),
         "confirmation_title": copy.get("confirmation_title", "Your workshop is confirmed."),

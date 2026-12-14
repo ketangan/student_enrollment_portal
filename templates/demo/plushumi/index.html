@@ -18,7 +18,7 @@ main,section,.tablewrap{min-width:0}.tablewrap{max-width:100%}
 </style></head><body>
 <div class="presentation"><div><strong>Pontora x The Plushie Workshop</strong> &nbsp; / &nbsp; Booking experience concepts</div><label>Screen <select id="screen-picker" aria-label="Choose mock screen"></select></label><span id="audience" class="audience"></span></div>
 <div id="screen" class="screen"></div><div class="navbottom"><button id="prev"><i data-lucide="arrow-left"></i> Previous screen</button><span id="caption"></span><button id="next">Next screen <i data-lucide="arrow-right"></i></button></div>
-<script src="{% static 'demo/plushumi/assets/lucide.js' %}"></script><script>
+<script src="{% static 'vendor/lucide.js' %}"></script><script>
 const I=n=>`<i class="icon" data-lucide="${n}"></i>`;
 const designPhotos={"Unicorn":"{% static 'demo/plushumi/assets/designs/unicorn.jpg' %}","Cat":"{% static 'demo/plushumi/assets/designs/cat.jpg' %}","Bunny":"{% static 'demo/plushumi/assets/designs/bunny.jpg' %}","Chinchilla":"{% static 'demo/plushumi/assets/designs/chinchilla.jpg' %}","Bear":"{% static 'demo/plushumi/assets/designs/bear.jpg' %}","Dog":"{% static 'demo/plushumi/assets/designs/dog.jpg' %}","Blue-spike Dino":"{% static 'demo/plushumi/assets/designs/blue-spike-dino.jpg' %}","Duck":"{% static 'demo/plushumi/assets/designs/duck.jpg' %}","Pink-spike Dino":"{% static 'demo/plushumi/assets/designs/pink-spike-dino.jpg' %}"};
 const designs=[['Unicorn','28%','0%'],['Cat','50%','0%'],['Bunny','74%','0%'],['Bear','50%','50%'],['Dog','74%','50%']];

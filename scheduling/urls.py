@@ -38,7 +38,7 @@ from . import views_terminal
 from . import views_visits
 from . import views_admissions
 from . import views_visit_pilot
-from .experience_demo import views as experience
+from .experience import views as experience
 from . import views_inventory as inventory
 
 app_name = "scheduling"

@@ -21,7 +21,9 @@ from core.models import AdminAuditLog, School
 from core.payments.models import PaymentAccount, PaymentAttempt, PaymentOrder
 from scheduling import workshop_experience as experience, requests, reservations
 from scheduling.checkout import payment_token
-from scheduling.experience_demo import config as demo_config, service
+from scheduling.experience_demo import config as demo_config
+from scheduling.experience import service
+from scheduling.experience_demo import simulation
 from scheduling.integrations import vault
 from scheduling.models import (ChoiceGroup, ChoiceOption, Location, Reservation, SchedulingMembership,
                                SquareConnection, SquareLocationMapping, WorkshopRequest)
@@ -63,7 +65,7 @@ def live(stock, settings, monkeypatch):
     monkeypatch.setattr(experience, "load_school_config", lambda slug: SimpleNamespace(raw=s.configuration) if slug == s.school.slug else None)
     # A production request must never read a demo YAML file or require a demo owner.
     monkeypatch.setattr(demo_config, "configuration", Mock(side_effect=AssertionError("Demo loader used")))
-    monkeypatch.setattr(service, "actor", Mock(side_effect=AssertionError("Demo actor used")))
+    monkeypatch.setattr(simulation, "actor", Mock(side_effect=AssertionError("Demo actor used")))
     s.browser = Client()
     return s
 
@@ -96,6 +98,8 @@ def test_real_school_complete_flow_no_demo_config_or_owner(live, monkeypatch):
     s = live
     SchedulingMembership.objects.filter(profile=s.profile).delete()
     page = s.browser.get(url(s, "experience_start"))
+    assert b"demo/plushumi" not in page.content and b"vendor/lucide.js" in page.content
+    assert b"Choose your plushies" not in page.content
     assert page.status_code == 200 and page.context["sessions"][0]["places"] == 100
     assert s.browser.get(url(s, "public_schedule")).url == url(s, "experience_start")
     choice = s.browser.get(url(s, "experience_choose", pk=s.session.pk))
@@ -184,8 +188,8 @@ def test_pause_keeps_existing_links_but_stops_new_bookings(live):
     assert s.browser.post(path, data).status_code == 409
     assert Reservation.objects.count() == 1
     with pytest.raises(Http404):
-        service.simulate(s.profile, item, {}, "complete")
-    assert not service.has_simulated_payment(s.profile, item.reservation)
+        simulation.simulate(s.profile, item, {}, "complete")
+    assert not simulation.has_simulated_payment(s.profile, item.reservation)
 
 
 def test_capacity_and_inventory_rechecked_and_rollback(live):

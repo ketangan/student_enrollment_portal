@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from . import import_notifications
 from . import session_changes, staff_notifications
 from .access import require_location_access
 from .calendar import editor_request
@@ -44,7 +45,7 @@ def change(request, school_slug, pk, action="edit"):
             if not form.is_valid():
                 return JsonResponse({'error': 'Check the session and email fields.'}, status=400)
             items = session_changes.affected(profile, session)
-            item = next((item for item in items if str(item.pk) == request.POST.get('preview_recipient')
+            item = next((item for item in items if import_notifications.allowed(item) and str(item.pk) == request.POST.get('preview_recipient')
                 and (item.state == 'confirmed' or action == 'cancel' and item.net_received > 0)), None)
             if item is None:
                 return JsonResponse({'error': 'This booking is no longer available.'}, status=400)
@@ -83,14 +84,14 @@ def change(request, school_slug, pk, action="edit"):
             customers=session_changes.preview_rows(session_changes.affected(profile, session)))
         if action == 'cancel':
             items = session_changes.affected(profile, session)
-            context.update(cancellation_seats=sum(item.quantity for item in items),
+            context.update(unknown_payment=any(item.order.import_restricted for item in items), cancellation_seats=sum(item.quantity for item in items),
                 cancellation_paid=any(item.net_received > 0 for item in items),
                 cancellation_recipients=[{'id': item.pk, 'name': item.workshop_request.purchaser_name,
                     'email': item.workshop_request.purchaser_email} for item in items
-                    if (item.state == 'confirmed' or item.net_received > 0) and item.workshop_request.purchaser_email])
+                    if import_notifications.allowed(item) and (item.state == 'confirmed' or item.net_received > 0) and item.workshop_request.purchaser_email])
         items = session_changes.affected(profile, session)
         context.update(staff_notifications.context(form,
-            [staff_notifications.recipient(item) for item in items if item.workshop_request.purchaser_email
+            [staff_notifications.recipient(item) for item in items if import_notifications.allowed(item) and item.workshop_request.purchaser_email
                 and (item.state == 'confirmed' or action == 'cancel' and item.net_received > 0)],
             heading='Email a cancellation notice' if action == 'cancel' else 'Email the updated session'))
         return render(request, "scheduling/session_change.html", context,
@@ -137,7 +138,7 @@ def schedule(request, school_slug, offering_pk, action, *, session_editor=False,
             values = form.cleaned_data
             for current in workshop_schedule.matching(offering, values, series_seed):
                 item = next((item for item in session_changes.affected(profile, current)
-                    if str(item.pk) == request.POST.get('preview_recipient')
+                    if import_notifications.allowed(item) and str(item.pk) == request.POST.get('preview_recipient')
                     and (item.state == 'confirmed' or action == 'cancel' and item.net_received > 0)), None)
                 if item is None:
                     continue
@@ -195,7 +196,7 @@ def schedule(request, school_slug, offering_pk, action, *, session_editor=False,
                     recipients.setdefault(email, {"name": customer["name"], "email": email})
         impact = {"rows": rows, "conflict_count": conflicts, "recipients": list(recipients.values())}
         notification_recipients = {customer['id']: customer for row in rows for customer in row['rows']
-            if customer['email'] and (customer['state'] == 'confirmed' or action == 'cancel' and customer['paid'] > 0)}
+            if customer['email_allowed'] and customer['email'] and (customer['state'] == 'confirmed' or action == 'cancel' and customer['paid'] > 0)}
         if preflight:
             valid = not form.errors and not conflicts and bool(form["preview_token"].value())
             return JsonResponse({"valid": valid, "errors": form.errors.get_json_data(),

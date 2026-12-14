@@ -408,6 +408,34 @@ def test_booked_session_change_permissions(notifications, role):
     assert s.client.get(url(s, "session_cancel", pk=s.session.pk), **HEADER).status_code == 404
 
 
+@pytest.mark.parametrize("active", [True, False])
+def test_mixed_import_cancel_preview_and_capture_match(notifications, active):
+    s = notifications
+    normal, imported = booked(s), booked(s)
+    s.school.is_demo = False
+    s.school.save()
+    order = imported.order
+    order.environment, order.review_only = 'live', True
+    order.import_source, order.import_reference = 'wix', 'mixed'
+    order.import_notifications_from = timezone.now() if active else None
+    order.save()
+    path = url(s, 'session_cancel', pk=s.session.pk)
+    page = s.client.get(path, **HEADER)
+    expected = {normal.pk, imported.pk} if active else {normal.pk}
+    assert {row['id'] for row in page.context['notification']['recipients']} == expected
+    data = cancel_data(s)
+    preview = s.client.post(path, {**data, 'preview_recipient': imported.pk},
+        HTTP_X_NOTIFICATION_PREVIEW='1', **HEADER)
+    assert preview.status_code == (200 if active else 400)
+    assert s.client.post(path, data, **HEADER).json() == {'saved': True}
+    from scheduling.party_notifications import deliverable
+    messages = list(BookingMessage.objects.filter(notice_kind='canceled'))
+    assert len(messages) == len(expected)
+    assert {message.reservation_id for message in messages if deliverable(message)} == expected
+    with pytest.raises(ValidationError, match='Imported'):
+        order.require_actionable()
+
+
 def test_scope_csrf_and_tampering(notifications):
     s = notifications
     booked(s)

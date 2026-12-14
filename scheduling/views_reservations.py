@@ -371,7 +371,7 @@ def _reservation_page(request, school_slug, public_id, tab="details"):
             "expected_total": context["amounts"]["total_cents"], "expected_net": context["amounts"]["net_cents"], "expected_state": item.state})
     elif refund_form is not None:
         context["refund_form"] = refund_form
-    editing_payment = str(request.POST.get("entry_id", "")) if action == "correct_terminal" else request.GET.get("edit_payment", "")
+    editing_payment = str(request.POST.get("entry_id", "")) if action in {"correct_terminal", "void_terminal"} else request.GET.get("edit_payment", "")
     query = request.GET.copy()
     query.pop("edit_payment", None)
     context["payment_cancel_url"] = request.path + ("?" + query.urlencode() if query else "") + "#payment-corrections"
@@ -387,7 +387,8 @@ def _reservation_page(request, school_slug, public_id, tab="details"):
                 field.widget.attrs["form"] = "payment-correction-form"
                 field.widget.attrs["aria-label"] = field.label or "Payment correction"
             entry.correction_form = form
-            context.update(payment_correction_form=form, payment_correction_entry=entry)
+            context.update(payment_correction_form=form, payment_correction_entry=entry,
+                void_form=terminal_payments.VoidTerminalPaymentForm(request.POST if action == "void_terminal" else None, auto_id="void_%s"))
     return render(request, "scheduling/reservation_detail.html", context,
         status=400 if error or (notes_form is not None and notes_form.errors) or (email_form is not None and email_form.errors)
         or (refund_form is not None and refund_form.errors) else 200)
@@ -457,6 +458,8 @@ def reservation_cancel(request, school_slug, public_id):
     form = reservation_cancellation.form_for(request.user, item, request.POST if request.method == "POST" else None)
     if request.method == 'POST' and (request.headers.get('X-Cancellation-Preview') == '1'
             or request.headers.get('X-Notification-Preview') == '1'):
+        if item.order.import_restricted and not reservation_email.enabled(item):
+            return JsonResponse({"error": "Email is disabled for this booking."}, status=400)
         form.notification_preview = True
         if not form.is_valid():
             return JsonResponse({'error': 'Check the message and refund options.'}, status=400)
@@ -491,9 +494,9 @@ def reservation_cancel(request, school_slug, public_id):
     context.update(form=form, amounts=amounts, cancellation_review=True, calendar_editor=calendar_editor)
     contact = reservation_email.variables(item)
     customer = {'id': item.pk, 'name': contact['customer_name'], 'email': contact['email'],
-        'quantity': item.quantity, 'currency': item.order.currency.upper(), 'paid': amounts['net']}
+        'quantity': item.quantity, 'currency': item.order.currency.upper(), 'paid': amounts['net'], 'unknown_payment': item.order.import_restricted}
     context.update(customers=[customer], cancellation_seats=item.quantity,
-        cancellation_paid=amounts['net_cents'] > 0,
+        unknown_payment=item.order.import_restricted, cancellation_paid=amounts['net_cents'] > 0,
         cancellation_recipients=[customer] if contact['email'] and reservation_email.enabled(item)
             and (item.state == 'confirmed' or amounts['net_cents'] > 0) else [])
     context.update(staff_notifications.context(form, context['cancellation_recipients'], heading='Email a cancellation notice'))

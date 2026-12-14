@@ -18,6 +18,7 @@ from core.payments.models import PaymentOrder
 from core.payments.service import totals
 from core.services.email_content import clean_html, render_tokens, validate_body
 from core.services.url_builder import app_reverse, demo_reverse
+from . import import_notifications
 from . import guest_lists, messaging, party_notifications, workshop_followup, workshop_notifications
 from .access import get_staff_reservation, require_location_access
 from .capabilities import has_capability
@@ -39,7 +40,7 @@ def demo_confirmation_allowed(item):
     """New test bookings only; never backfill confirmations from copied records."""
     from .notification_preferences import enabled as event_enabled
     profile = item.profile
-    return (not item.order.review_only and profile.school.is_demo and demo_delivery_enabled(profile)
+    return (not item.order.import_restricted and profile.school.is_demo and demo_delivery_enabled(profile)
         and item.order.environment == "test" and item.created_at >= profile.demo_notifications_since
         and ((item.party_request_id and profile.enabled and has_capability(profile, "parties")
               and event_enabled(profile, 'party_confirmation'))
@@ -90,6 +91,8 @@ def customer_link(item, kind):
             'label': 'Design guide (PDF)', 'hint': 'Includes the design guide.',
             'signature': digest({'profile': item.profile_id, 'kind': kind})}
     if kind == "payment":
+        if item.order.import_restricted:
+            return None
         try:
             validate_booking_checkout(item)
         except ValidationError:
@@ -163,6 +166,8 @@ class ComposeForm(forms.Form):
 
     def __init__(self, *args, item, options=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if item.order.import_restricted:
+            self.fields["document"].choices = [("", "None")]
         self.options = draft_options(item) if options is None else options
         self.fields["template"].widget = TemplateSelect({key for key, option in self.options.items() if option.get("unavailable")})
         self.fields["template"].choices = [(key, option["name"]) for key, option in self.options.items()]
@@ -191,7 +196,7 @@ class ComposeForm(forms.Form):
 
 
 def context_for(user, item, form=None):
-    if item.order.review_only or not (item.party_request_id or item.workshop_request_id):
+    if not import_notifications.allowed(item) or not (item.party_request_id or item.workshop_request_id):
         return {}
     values = variables(item)
     initial = {"recipient": values["email"], "email_token": signing.dumps({
@@ -208,7 +213,7 @@ def context_for(user, item, form=None):
 
 
 def enabled(item):
-    if item.order.review_only:
+    if not import_notifications.allowed(item):
         return False
     profile = item.profile
     if demo_delivery_enabled(profile):
@@ -245,6 +250,10 @@ def send(user, slug, public_id, data):
     School.objects.select_for_update().get(pk=profile.school_id)
     item.order = PaymentOrder.objects.select_for_update(of=("self",)).select_related("account").get(pk=item.order_id)
     form = ComposeForm(data, item=item)
+    if not import_notifications.allowed(item):
+        form.is_valid()
+        form.add_error(None, "Emails are disabled for imported bookings.")
+        return form, None
     if not form.is_valid():
         return form, None
     try:

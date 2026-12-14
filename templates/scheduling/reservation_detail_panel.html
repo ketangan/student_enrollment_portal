@@ -4,12 +4,12 @@
 {% if item.state == 'canceled' and amounts.net_cents %}<p role="alert" class="pt-alert pt-alert--danger">Canceled with ${{ amounts.net|floatformat:2 }} still received. A cancellation does not by itself return money.</p>{% endif %}
 <div data-reservation-shared-target="details">{% if reservation_tab != 'preparation' %}{% include 'scheduling/reservation_shared_details.html' %}{% endif %}</div>
 <section class="reservation-payment" aria-labelledby="money-title">
-{% if item.order.review_only %}
+{% if item.order.import_restricted %}
 <header><h2 id="money-title" tabindex="-1">Payment</h2></header>
 <div class="payment-history">
 <p><strong>Payment amounts unavailable</strong></p>
 <p>Wix payment status: {{ item.snapshot.source_import.payment_status|default:'Unavailable' }}</p>
-<p class="pt-small">Imported for demo review. Emails and payment actions are disabled for this reservation.</p>
+<p class="pt-small">{% if item.order.import_source %}Imported booking awaiting reconciliation.{% else %}Imported for demo review.{% endif %} {% if email_form %}Payment actions are disabled{% else %}Emails and payment actions are disabled{% endif %} for this reservation.</p>
 </div>
 {% else %}
 <header><div class="payment-heading"><h2 id="money-title" tabindex="-1">Payment</h2><span class="payment-state{% if amounts.outstanding_cents %} payment-state-due{% endif %}">{% if item.state == 'canceled' %}Canceled{% elif amounts.outstanding_cents %}Balance due{% elif amounts.refunded_cents and not amounts.net_cents %}Refunded{% else %}Paid in full{% endif %}</span></div>

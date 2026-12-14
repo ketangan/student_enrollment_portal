@@ -21,6 +21,8 @@ branding:
     - {family: Jakarta, src: demo/plushumi/assets/bold.ttf, weight: 700}
 scheduling:
   customer_experience:
+    party_title: Let's plan your plushie party.
+    participant_label: Plushie makers
     logo: /static/demo/plushumi/assets/logo.png
     photo: /static/demo/plushumi/assets/workshop.jpg
     participant_note: 'Participants must be at least 7 years old.'

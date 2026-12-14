@@ -16,7 +16,7 @@ def test_customer_footer_attribution_is_scoped(stock, monkeypatch, party, settin
     monkeypatch.setattr(customer_experience, 'load_school_config', lambda slug:
         SimpleNamespace(raw={'scheduling': {'customer_experience': policy}}))
     html = render_to_string('scheduling/experience/base.html', {
-        'business': stock.school, 'demo': {'name': 'Studio'}, 'party_experience': party,
+        'business': stock.school, 'experience': {'name': 'Studio'}, 'party_experience': party,
     })
     assert ('Powered by Pontora' in html) == visible
     assert ('href="https://mypontora.com/"' in html) == visible

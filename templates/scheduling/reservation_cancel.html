@@ -1,8 +1,9 @@
 {% extends 'scheduling/base.html' %}
+{% load tz %}
 {% block title %}Cancel reservation{% endblock %}
 {% block page_heading %}{% include 'scheduling/reservation_heading.html' %}{% endblock %}
 {% block content %}<section class="cancellation-review{% if not calendar_editor %} setup-editor-surface{% endif %}" data-calendar-editor><h2>Cancel reservation</h2>
-<p><strong>{{ item.snapshot.name }}</strong> &middot; {{ item.starts_at|date:'D, M j, g:i A T' }}</p>
+<p><strong>{{ item.snapshot.name }}</strong> &middot; {% timezone item.snapshot.timezone %}{{ item.starts_at|date:'D, M j, g:i A T' }}{% endtimezone %}</p>
 <form method="post" action="{% url 'scheduling:reservation_cancel' school_slug=business.slug public_id=item.public_id %}" class="setup-form booking-editor">{% csrf_token %}
 {% for field in form.hidden_fields %}{% if field.name != 'resolution' %}{{ field }}{{ field.errors }}{% endif %}{% endfor %}{{ form.non_field_errors }}
 {% include 'scheduling/cancellation_notice.html' %}

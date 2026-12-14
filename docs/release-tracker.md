@@ -1,5 +1,96 @@
 # Release Tracker
 
+### December 14 · Plushie booking and import changes submitted for CI
+
+- Supersedes the local verification notes below. Full local regression passed
+  in 19m 15s: 8,245 Python and 372 JavaScript tests, no skips or failures.
+  Source unchanged throughout. Unrelated workstation tooling excluded from push.
+- Demo deployment pending CI. No live import, notification activation, production
+  promotion or customer redesign approved by this push.
+
+### December 14 · Party space, corrections and customer booking review (local only)
+
+- Scheduling 0081 applied to local preview only. Locations without rooms reserve
+  the full studio for a party. Review any roomless reservations before reversing
+  the migration: the previous constraint requires a room on every party.
+- Local cancellation time, mixed AM/PM headings, updated recipient names,
+  closed selection links, canceled workshop vs abandoned checkout and audited
+  manual payment voids. A void corrects a record; it is not a processor refund.
+  Private workshop links remain shared across contact edits.
+- 891 distinct passing Python cases across targeted runs including browser
+  checks, plus 7 notification JS tests. Final void flow rechecked on Chromium
+  desktop, phone and both tablet orientations. No migration drift. No full
+  regression, physical-device check, hosted comparison or deployment this round.
+- Guest list, unavailable-party and cancellation redesigns are local proposals
+  only. No change to inventory settlement or selection deadlines.
+
+### December 14 · Imported booking communications and shared checkout (local only)
+
+- Payments 0019 follows 0018. New live imports remain silent until operator approval
+  per order. Only new operational communications are eligible after cutover.
+  Keep import identity, review protection and both migrations on rollback.
+- Shared workshop checkout and icons no longer live in demo directories. Preserve
+  existing snapshot keys, demo simulation boundaries and school-specific copy.
+  No live import, activation, site edits or deployment authorized.
+- Local targeted evidence on c6d3d1b plus working changes (pre-report fingerprint
+  6cfcec309d71946425bb50968b00ab913dc2cdffdab387879f65c327725cea86):
+  cutover-targeted.xml (768/770), cutover-recheck.xml (150 passed including both
+  failures), cutover-browser.xml (19 passed after fixing absent notification toggle).
+  910 distinct passing cases across runs, plus 2 booking-edit JS tests. Migration
+  drift and diff checks passed. Chromium desktop/phone including SBMC; booking
+  tablet portrait/landscape emulated. Physical devices, paired hosted visuals,
+  live delivery not verified.
+- Full run regression-20261214-import-cutover failed two assertions (disabled
+  workshop notifications and old icon path); inventory rejected failed partitions.
+  Updated tests only. Both workspaces, cancellation email and SBMC workflow passed
+  (181/181, cutover-workspace-fixes.xml, exit 0, c6d3d1b plus working changes
+  9db981e1e9afb00c20e2e07bbc40965dc0257adc682a3032c8a48413a926656f).
+  Full regression not repeated after the test fixes.
+
+### December 14 · Production imported-record safeguard (local only)
+
+- Owner authorized safeguards, not an import. No hosted data, Wix, production
+  configuration, feature activation, commit or deployment changed. Only the
+  existing local preview schema/server was refreshed; tests used synthetic data.
+- Reused `PaymentOrder.require_actionable`, existing booking outbox eligibility,
+  reminder/receipt capture, staff notification controls and Square's shared booking
+  lock. Added non-editable source/reference provenance with school/environment
+  uniqueness and complete-identity constraints. Imported orders must retain the
+  legacy `review_only` flag so older application code remains safe on rollback.
+  Existing ordinary orders, enrollment/SBMC configuration and templates are unchanged.
+- Reject direct staff composition before capture; recheck Square recovery/retry
+  actions before provider access. Imported booking edits and participant selections
+  remain usable; financial amounts remain unavailable rather than showing paid/zero.
+  No activation switch: future communication approval and financial reconciliation
+  remain separate work. Never clear import provenance as a shortcut to enabling them.
+- Verification: **472 targeted tests passed**, including Square card/Terminal,
+  duplicate identities, capture/delivery/resends, schema upgrade/rollback and SBMC
+  workflows. **8 Chromium browser checks passed** for demo and production-marked
+  synthetic imports at 1440x900, 390x844, 768x1024 and 1024x768 with touch emulation.
+  Participant choice editing and reservation editing persisted without messages,
+  payment attempts or ledger writes. Screenshots inspected across those viewports.
+  Physical devices and paired hosted visual comparisons remain pending. Visual
+  inventory updated; this was not a new public checkout journey or a live payment test.
+- Evidence: `test-results/production-import-safety/targeted.xml`, `browser.xml`,
+  and `browser/` screenshots/traces. Both final runs exited 0 on base `c6d3d1b` plus
+  these local edits. Worktree fingerprint before final documentation update:
+  `6e94c3f4139daf1b3323a3e8c660a221fa9693be24d7ae6b03414e126e521e2e`.
+  Migration drift and diff whitespace checks passed. Initial browser invocations
+  exposed missing test-plugin setup and a demo-host fixture mismatch; corrected
+  the invocations/fixture and reran all eight. No full regression was requested/run.
+- Launch plan reordered; Notion removed from the checklist. Final Wix import stays
+  after Jasmine's sign-off, immediately before reconciled cutover. Keep schema on
+  code rollback; do not migrate below payments 0017 after importing protected rows.
+
+### December 13 · Stock checks feature complete
+
+- Owner confirmed CI passed for `c6d3d1b` and accepted the feature as complete.
+  Implementation, targeted tests, manual customer journey and preceding full
+  regression evidence are recorded below. The timestamp-only test correction
+  passed 48 targeted tests and CI; its extra local regression was canceled by request.
+- Production promotion/activation remains a separate go-live decision. Physical
+  device and hosted visual comparisons have not been represented as completed.
+
 ### December 13 · Inventory CI timestamp assertion correction
 
 - CI run 49231030658 failed only the inventory atomic-retry test: it compared

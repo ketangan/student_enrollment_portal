@@ -3,7 +3,7 @@ from core.services.config_loader import load_school_config
 
 
 COPY_KEYS = {"logo", "photo", "participant_note", "sharing_note", "accessories_note",
-             "party_note", "waiver_note", "base_images_only", "tint_fallback", "show_powered_by"}
+             "party_title", "participant_label", "party_note", "waiver_note", "base_images_only", "tint_fallback", "show_powered_by"}
 
 
 def _copy(config):
@@ -55,5 +55,5 @@ def checkout_presentation(item, review_url):
             "step": 3, "payment_review_url": review_url,
             "party_duration_label": duration_label,
             "offering": item.party_request.offering if party else item.workshop_request.session.offering,
-            "demo": {"name": str(school), "logo": customer_logo(school, copy)},
+            "experience": {"name": str(school), "logo": customer_logo(school, copy)},
             "party_quote": item.snapshot.get("party_package", {})}

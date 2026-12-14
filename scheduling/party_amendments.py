@@ -48,7 +48,7 @@ def plan(item, values):
     if selected:
         package = selected if changed_package else agreed
         if changed_package:
-            if not selected.room_id or not selected.duration_minutes:
+            if (not selected.room_id and selected.offering.location.rooms.exists()) or not selected.duration_minutes:
                 raise ValidationError("Set a room and duration for this package before using it for a reservation.")
             room, space = selected.room, selected.space
             duration = timedelta(minutes=selected.duration_minutes)

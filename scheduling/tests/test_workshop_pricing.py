@@ -9,7 +9,8 @@ from django.http import Http404
 
 from core.models import AdminAuditLog
 from scheduling import reservations
-from scheduling.experience_demo import config, service
+from scheduling.experience_demo import config
+from scheduling.experience import service
 from scheduling.forms import OfferingForm
 from scheduling.models import Offering, Reservation
 from scheduling.setup import build_form

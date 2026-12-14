@@ -23,9 +23,16 @@ def active_claims(now=None):
         | Q(order_id__in=pending_orders))
 
 
+def at_location(location_id):
+    return (Q(party_request__offering__location_id=location_id)
+            | Q(session__offering__location_id=location_id)
+            | Q(room__location_id=location_id))
+
+
 def studio_claims(location_id, start, end, exclude=None):
-    return active_claims().exclude(pk=exclude).filter(room__location_id=location_id,
-        snapshot__space="studio", starts_at__lt=end, ends_at__gt=start)
+    return active_claims().exclude(pk=exclude).filter(
+        party_request__offering__location_id=location_id, starts_at__lt=end, ends_at__gt=start
+    ).filter(Q(snapshot__space="studio") | Q(room__isnull=True))
 
 
 def ensure_studio_available(location_id, start, end, exclude=None):
@@ -49,13 +56,13 @@ def available_party_slots(slots, location_id, exclude=None):
         room_session=Exists(sessions.filter(room_id=OuterRef("package__room_id"))),
         room_camp=Exists(occurrences.filter(room_id=OuterRef("package__room_id"))),
         room_lesson=Exists(lessons.filter(series__room_id=OuterRef("package__room_id"))),
-        studio_claimed=Exists(claims.filter(room__location_id=location_id)),
+        studio_claimed=Exists(claims.filter(at_location(location_id))),
         studio_session=Exists(sessions.filter(offering__location_id=location_id)),
         studio_camp=Exists(occurrences.filter(session__offering__location_id=location_id)),
         studio_lesson=Exists(lessons.filter(series__location_id=location_id)),
     ).filter(studio_blocked=False, room_exclusive=False, room_session=False, room_camp=False, room_lesson=False).exclude(
         Q(package__space__in=["exclusive", "studio"], room_claimed=True)
-        | (Q(package__space="studio") & (Q(studio_claimed=True) | Q(studio_session=True) | Q(studio_camp=True) | Q(studio_lesson=True))))
+        | ((Q(package__space="studio") | Q(package__room__isnull=True)) & (Q(studio_claimed=True) | Q(studio_session=True) | Q(studio_camp=True) | Q(studio_lesson=True))))
 
 
 def peak_quantity(intervals):
@@ -87,7 +94,7 @@ def party_slot_remaining(slots):
         intervals = [(max(begins, slot.starts_at), min(finish, ends), quantity)
             for begins, finish, quantity in by_room[slot.package.room_id]
             if begins < ends and finish > slot.starts_at]
-        result[str(slot.pk)] = max(0, slot.package.room.capacity - peak_quantity(intervals)) if slot.package.room_id else 0
+        result[str(slot.pk)] = max(0, slot.package.room.capacity - peak_quantity(intervals)) if slot.package.room_id else (slot.package.participant_limit + slot.package.additional_participant_limit)
     return result
 
 
@@ -166,20 +173,28 @@ def ensure_capacity(item):
         ensure_session_capacity(item, session, item.starts_at, item.ends_at, item.room_id)
         return
     ensure_party_capacity(item.room, item.starts_at, item.ends_at, item.quantity,
-                          exclusive=item.exclusive, space=item.snapshot.get("space"), exclude=item.pk)
+                          exclusive=item.exclusive, space=item.snapshot.get("space"), exclude=item.pk,
+                          location_id=item.party_request.offering.location_id if not item.room_id else None)
 
 
-def ensure_party_capacity(room, starts_at, ends_at, quantity, *, exclusive, space, exclude=None):
+def ensure_party_capacity(room, starts_at, ends_at, quantity, *, exclusive, space, exclude=None, location_id=None):
     claims = active_claims().exclude(pk=exclude)
-    ensure_studio_available(room.location_id, starts_at, ends_at, exclude)
-    if space == "studio":
+    if room:
+        location_id = room.location_id
+    elif not location_id:
+        raise ValidationError("Choose a location for this party.")
+    # Without a room allocation the whole location must be free, in both directions.
+    ensure_studio_available(location_id, starts_at, ends_at, exclude)
+    if not room or space == "studio":
         from .lessons import capacity_lessons
         window = dict(starts_at__lt=ends_at, ends_at__gt=starts_at)
-        if (claims.filter(room__location_id=room.location_id, **window).exists()
-                or Session.objects.filter(offering__location_id=room.location_id, is_published=True, **window).exists()
-                or ReservationOccurrence.objects.filter(reservation__in=claims, session__offering__location_id=room.location_id, **window).exists()
-                or capacity_lessons().filter(series__location_id=room.location_id, **window).exists()):
+        if (claims.filter(at_location(location_id), **window).exists()
+                or Session.objects.filter(offering__location_id=location_id, is_published=True, **window).exists()
+                or ReservationOccurrence.objects.filter(reservation__in=claims, session__offering__location_id=location_id, **window).exists()
+                or capacity_lessons().filter(series__location_id=location_id, **window).exists()):
             raise ValidationError("The full studio is not available at that time.")
+        if not room:
+            return
     from .lessons import validate_lesson_room
     validate_lesson_room(room.pk, starts_at, ends_at)
     overlaps = claims.filter(room=room, starts_at__lt=ends_at, ends_at__gt=starts_at)
@@ -238,7 +253,8 @@ def create_reservation(user, slug, kind, public_id, total_cents=None, deposit_ce
             return existing
         if source_revision is not None and source.revision != source_revision:
             raise ValidationError("The party proposal changed. Open a new reservation form before approving it.")
-        if source.status != "reviewed" or not source.room_id or source.proposed_total is None or not source.ends_at:
+        if (source.status != "reviewed" or source.proposed_total is None or not source.ends_at
+                or (not source.room_id and source.offering.location.rooms.exists())):
             raise ValidationError("Review this party with a proposed room, duration, total and deposit first.")
         total_cents, deposit_cents = int(source.proposed_total * 100), int(source.proposed_deposit * 100)
         item = party_reservation_item(profile, source)
@@ -375,7 +391,8 @@ def cancel_reservation(user, slug, public_id):
     if item.state == "completed":
         raise ValidationError("Completed reservations cannot be canceled. Review any payment adjustment separately.")
     if item.state != "canceled":
+        item.snapshot["state_before_cancellation"] = item.state
         item.state = "canceled"
-        item.save(update_fields=["state"])
+        item.save(update_fields=["state", "snapshot"])
         _audit(user, item, "canceled")
     return item

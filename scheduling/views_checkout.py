@@ -75,7 +75,7 @@ def customer_payment(request, school_slug, token):
     template = "scheduling/party_payment.html" if context.get("party_experience") else "scheduling/customer_payment.html"
     if context.get("workshop_experience") and editable(item):
         from .workshop_experience import context as experience_context, offering_config
-        from .experience_demo import service as experience_service
+        from .experience import service as experience_service
         profile, config = experience_context(request, school_slug)
         source = item.workshop_request
         config = offering_config(profile, config, source.session.offering)

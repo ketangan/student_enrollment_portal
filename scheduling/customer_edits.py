@@ -176,7 +176,7 @@ def save_party(item, offering, data, token):
 
 
 def save_workshop(item, session, data, token, config, *, review_token, browser):
-    from .experience_demo import service
+    from .experience import service
     from .workshop_experience import snapshot_key
     if already_saved(item, token, data):
         return item

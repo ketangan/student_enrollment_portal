@@ -24,7 +24,9 @@ def locked_attempt(attempt):
     SchedulingProfile.objects.select_for_update().get(pk=item.profile_id)
     School.objects.select_for_update().get(pk=attempt.order.school_id)
     PaymentOrder.objects.select_for_update().get(pk=attempt.order_id)
-    return PaymentAttempt.objects.select_for_update(of=("self",)).select_related("order__account", "account__school").get(pk=attempt.pk)
+    current = PaymentAttempt.objects.select_for_update(of=("self",)).select_related("order__account", "account__school").get(pk=attempt.pk)
+    current.order.require_actionable()
+    return current
 
 
 def notify_failure(attempt):

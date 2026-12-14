@@ -160,7 +160,7 @@ class PartyInquiryForm(forms.Form):
                         self.add_error("party_slot", "Choose an available time for this party.")
                     else:
                         data["starts_at"] = slot.starts_at
-                    if not package.room_id or package.effective_tax_rate is None:
+                    if (not package.room_id and package.offering.location.rooms.exists()) or package.effective_tax_rate is None:
                         self.add_error("package", "This party is not ready for online booking. Please contact the studio.")
                 else:
                     data["party_slot"] = None
@@ -175,12 +175,13 @@ class PartyInquiryForm(forms.Form):
                         data["package_snapshot"] = quote
                         data["proposed_total"], data["proposed_deposit"] = Decimal(quote["total"]), package.deposit
                         data["room"] = package.room
-                if package.booking_mode == "direct" and package.room_id and slot and data.get("group_size"):
+                if package.booking_mode == "direct" and slot and data.get("group_size"):
                     from .reservations import ensure_party_capacity
                     try:
                         ensure_party_capacity(package.room, slot.starts_at,
                             slot.starts_at + timedelta(minutes=package.duration_minutes), data["group_size"],
-                            exclusive=package.space != "shared", space=package.space, exclude=self.exclude_reservation)
+                            exclusive=package.space != "shared", space=package.space, exclude=self.exclude_reservation,
+                            location_id=package.offering.location_id)
                     except forms.ValidationError as exc:
                         self.add_error("party_slot", exc)
             elif "package" not in self.errors and not data.get("space"):
@@ -322,9 +323,9 @@ class PartyPackageForm(forms.ModelForm):
                 raise forms.ValidationError("Choose Save Draft or Save and Publish.")
             data["is_published"] = action == "publish"
         if self.policy["packages_only"] and data.get("is_published"):
-            if not data.get("room"):
-                self.add_error("room", "Choose a room before publishing this package.")
             offering = data.get("offering")
+            if not data.get("room") and offering and offering.location.rooms.exists():
+                self.add_error("room", "Choose a room before publishing this package.")
             if data.get("tax_rate") is None and (not offering or offering.location.default_tax_rate is None):
                 self.add_error("tax_rate", "Set a location default or enter a tax rate (0 if no tax applies) before publishing.")
         return data
@@ -356,6 +357,11 @@ class PartyReviewForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["room"].queryset = Room.objects.filter(location=self.instance.offering.location)
+        self.has_rooms = self.fields["room"].queryset.exists()
+        if not self.has_rooms:
+            self.fields["room"].widget = forms.HiddenInput()
+        elif not self.instance.room_id and self.instance.package_id:
+            self.initial["room"] = self.instance.package.room_id
         self.fields["revision"].initial = self.instance.revision
         if self.instance.starts_at and self.instance.ends_at:
             self.fields.pop("duration_minutes")
@@ -387,6 +393,6 @@ class PartyReviewForm(forms.ModelForm):
                 self.add_error("proposed_deposit", "Enter the deposit amount, or 0 if no deposit is required.")
         if total is not None and deposit is not None and deposit > total:
             self.add_error("proposed_deposit", "The deposit cannot exceed the total.")
-        if data.get("status") == PartyRequest.Status.REVIEWED and self.instance.space in (PartyRequest.Space.EXCLUSIVE, PartyRequest.Space.STUDIO) and not data.get("room"):
-            self.add_error("room", "Choose a proposed room before marking a private-room inquiry reviewed.")
+        if data.get("status") == PartyRequest.Status.REVIEWED and not data.get("room") and self.has_rooms:
+            self.add_error("room", "Choose the proposed room in Party Prep before marking this inquiry reviewed.")
         return data

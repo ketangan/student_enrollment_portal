@@ -17,6 +17,10 @@
       const frame = module.querySelector('iframe');
       let controller, timer, revision = 0;
       function state() {
+        const customer = form.elements.namedItem('purchaser_name');
+        if (customer && recipient.options.length === 1) {
+          recipient.options[0].textContent = customer.value.trim() || 'Customer';
+        }
         fields.hidden = !toggle.checked;
         const custom = template.value === 'custom';
         module.dataset.notificationMode = custom ? 'custom' : 'saved';

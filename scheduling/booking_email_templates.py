@@ -152,7 +152,7 @@ def facts(item, event, *, before=None, refund_requested=False, customer_message=
             paragraphs.append("Your places are reserved. Please arrange any outstanding payment with the studio.")
     if event == "rescheduled":
         paragraphs.append("Your agreed price and payments have not changed.")
-    if event in {"booking_updated", "party_appointment_reminder", "workshop_appointment_reminder"}:
+    if not item.order.import_restricted and event in {"booking_updated", "party_appointment_reminder", "workshop_appointment_reminder"}:
         money = money or totals(item.order)
         currency = item.order.currency.upper()
         details.extend([("Reservation total", f"{currency} {money['total']:.2f}"),
