@@ -1,5 +1,21 @@
 # Release Tracker
 
+### December 13 · Inventory CI timestamp assertion correction
+
+- CI run 49231030658 failed only the inventory atomic-retry test: it compared
+  regenerated timestamped edit-token strings, not their signed state. Crossing a
+  second changed the signature while the protected state correctly stayed intact.
+  Local regression passed by timing coincidence; this was an invalid test assertion.
+- Reproduced locally by issuing a token 60 seconds earlier. Compare verified signed
+  payloads instead, test both fresh/older tokens, retain successful original-token
+  retry, and assert the original token is rejected after the actual state change.
+  No application behavior changed and no test disabled or threshold lowered.
+- 48 targeted inventory/editing tests passed (`test-results/stock-token-ci-fix.xml`).
+  Requested background rerun: `test-results/regression-20261213-stock-token-ci-fix/`.
+  Owner canceled this rerun and authorized a scoped push based on the 48 targeted
+  passes. Runner stopped by SIGTERM, workers cleaned up; its recorded failed status
+  represents cancellation, not a test failure. CI verification remains pending.
+
 ### December 13 · Inventory release verification
 
 - Owner authorized push after regression. Full run

@@ -1,11 +1,13 @@
 """Stock policy transitions must not invent quantities or lose committed demand."""
 from copy import deepcopy
+import time
+from unittest.mock import patch
 
 import pytest
 from django.core.exceptions import ValidationError
 
 from scheduling import inventory
-from scheduling.editing import protect_edit
+from scheduling.editing import EDIT_SALT, protect_edit
 from scheduling.inventory_control import StockControlBlocked, set_enforcement
 from scheduling.inventory_forms import InventoryControlForm
 from scheduling.models import Location, MaterialRequirement, StockAdjustment, StockAllocation
@@ -78,19 +80,25 @@ def test_failed_transition_rolls_back_every_booking(stock):
     assert not s.location.enforce_inventory
 
 
-def test_blocked_enable_lists_all_bookings_and_retry_is_atomic(stock):
+@pytest.mark.parametrize("token_age", [0, 60])
+def test_blocked_enable_lists_all_bookings_and_retry_is_atomic(stock, token_age):
+    from django.core import signing
     from core.models import AdminAuditLog
     from core.payments.models import PaymentAttempt
     s = stock
     switch(s, False)
     first, second, third = reserve(s, 3), reserve(s, 3), reserve(s, 3)
     audits = AdminAuditLog.objects.count()
-    revision = token(s)
+    with patch.object(signing.TimestampSigner, "timestamp",
+            return_value=signing.b62_encode(int(time.time()) - token_age)):
+        revision = token(s)
     with pytest.raises(StockControlBlocked) as blocked:
         switch(s, True)
     assert [issue["booking"].pk for issue in blocked.value.issues] == [second.pk, third.pk]
     assert not StockAllocation.objects.exists()
-    assert token(s) == revision
+    # Signing timestamps can change without changing the protected database state.
+    original_state = signing.loads(revision, salt=EDIT_SALT)
+    assert signing.loads(token(s), salt=EDIT_SALT) == original_state
     path = url(s, "settings") + f"?location={s.location.pk}"
     data = {"action": "stock_control", "enforce_inventory": "on",
         "counts_confirmed": "on", "edit_revision": revision}
@@ -111,7 +119,9 @@ def test_blocked_enable_lists_all_bookings_and_retry_is_atomic(stock):
     s.level.save()
     assert s.client.post(path, data).status_code == 302
     assert StockAllocation.objects.count() == 3
-    assert token(s) != revision
+    assert signing.loads(token(s), salt=EDIT_SALT) != original_state
+    assert s.client.post(path, data).status_code == 400
+    assert StockAllocation.objects.count() == 3
 
 
 def test_manual_still_rejects_inactive_variants_and_bad_choices(stock):
