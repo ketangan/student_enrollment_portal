@@ -59,6 +59,25 @@ def test_shared_capacity_checked_before_review(client, direct_party, policy):
     assert not response.json()["errors"]
 
 
+@pytest.mark.parametrize("space", ["shared", "exclusive", "studio"])
+def test_roomless_party_alongside_published_workshop(client, direct_party, policy, space):
+    package = direct_party.package
+    package.room = None
+    package.space = space
+    package.save()
+    package.offering.location.rooms.all().delete()
+    Session.objects.create(offering=package.offering, starts_at=direct_party.starts_at,
+        ends_at=direct_party.starts_at + timedelta(hours=1), capacity=10, is_published=True)
+    slot = str(direct_party.pk)
+    if space == "studio":
+        assert slot not in PartyInquiryForm(offering=package.offering).slot_dates
+        return
+    assert slot in PartyInquiryForm(offering=package.offering).slot_dates
+    item, _ = booked(client, direct_party)
+    assert not item.room_id
+    assert slot not in PartyInquiryForm(offering=package.offering).slot_dates
+
+
 def test_published_workshop_hides_party_time(direct_party):
     package = direct_party.package
     Session.objects.create(offering=package.offering, room=package.room,

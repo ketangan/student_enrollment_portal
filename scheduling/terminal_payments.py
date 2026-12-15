@@ -38,7 +38,7 @@ class TerminalPaymentForm(forms.Form):
 
 
 class VoidTerminalPaymentForm(forms.Form):
-    reason = forms.CharField(label="Reason for correction", max_length=240,
+    reason = forms.CharField(label="Reason for correction (optional)", required=False, max_length=240,
         widget=forms.Textarea(attrs={"rows": 2}))
     confirm = forms.BooleanField(label="This is an incorrect record, not a refund to the customer")
 

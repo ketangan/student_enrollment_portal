@@ -1108,7 +1108,7 @@
       "title": "Bookings / Record payment dialog",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
       "role": "staff",
-      "state": "paid reservation with the Record payment dialog open; correction editor includes a separate audited void confirmation",
+      "state": "paid reservation with the Record payment dialog open; audited void requires confirmation but the reason is optional",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "actions": [

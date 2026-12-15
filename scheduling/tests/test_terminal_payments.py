@@ -634,7 +634,8 @@ def test_concurrent_submits_only_record_once(paid_booking, booking_member, metho
         assert futures[0].result() == futures[1].result()
     assert totals(paid_booking.order)["paid_cents"] == 6500
 
-def test_staff_cash_void_requires_confirmation_and_is_idempotent(paid_booking, booking_member, client):
+@pytest.mark.parametrize("reason", ["Entered twice", ""])
+def test_staff_cash_void_requires_confirmation_and_is_idempotent(paid_booking, booking_member, client, reason):
     client.force_login(booking_member.user)
     address = url(booking_member, paid_booking)
     record(booking_member, paid_booking, data(paid_booking, method="cash", external_reference=""))
@@ -642,12 +643,13 @@ def test_staff_cash_void_requires_confirmation_and_is_idempotent(paid_booking, b
     page = client.get(address, {"edit_payment": entry.pk})
     assert b'Void recorded payment of $40.00' in page.content
     assert b'name="action" value="void_terminal"' in page.content
-    payload = {"action": "void_terminal", "entry_id": entry.pk, "reason": "Entered twice"}
+    payload = {"action": "void_terminal", "entry_id": entry.pk, "reason": reason}
     assert client.post(address, payload).status_code == 400
     assert totals(paid_booking.order)["outstanding_cents"] == 0
     for _ in range(2):
         assert client.post(address, {**payload, "confirm": "on"}).status_code == 302
-    assert paid_booking.order.entries.filter(kind="void", reverses=entry).count() == 1
+    reversal = paid_booking.order.entries.get(kind="void", reverses=entry)
+    assert reversal.actor == booking_member.user and reversal.note == reason
     assert totals(paid_booking.order)["outstanding_cents"] == 4000
     assert totals(paid_booking.order)["refunded_cents"] == 0
     assert AdminAuditLog.objects.filter(changes__action="terminal_payment_voided").count() == 1

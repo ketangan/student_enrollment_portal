@@ -402,6 +402,11 @@ def test_checkout_check_and_expiry_actions(attempt, monkeypatch, client):
     assert b"Complete your payment" in page.content
     assert b"Square sandbox" not in page.content and b"Test card details" not in page.content
     assert b"https://sandbox.web.squarecdn.com/v1/square.js" in page.content
+    policy = page["Content-Security-Policy"]
+    assert "https://web.squarecdn.com" not in policy and "https://pci-connect.squareup.com" not in policy
+    assert "script-src 'self' https://sandbox.web.squarecdn.com;" in policy
+    assert "frame-src 'self' https://sandbox.web.squarecdn.com;" in policy
+    assert "connect-src 'self' https://sandbox.web.squarecdn.com https://pci-connect.squareupsandbox.com" in policy
     assert client.post(url, {"action": "retry"}).status_code == 200
     assert PaymentAttempt.objects.count() == 1
     PaymentAttempt.objects.filter(pk=attempt.pk).update(state="unknown", submitted_at=timezone.now())

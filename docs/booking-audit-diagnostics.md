@@ -37,9 +37,12 @@ business-action history remains independent of optional page-view tracking.
 
 ## Temporary Square Diagnostics
 
-Set `PAYMENTS_SQUARE_DIAGNOSTICS_ENABLED=true` on the affected web/maintenance
-service, then restart/redeploy that service to reload environment settings. Leave
-it unset or `false` normally. This is an operator-controlled deployment setting,
+For initial Square rollout, dedicated production services default to metadata
+logging on; demo and shared environments still default off. Explicit
+`PAYMENTS_SQUARE_DIAGNOSTICS_ENABLED=true` or `false` overrides this on each
+service. After successful pairing, charge, refund and recovery verification,
+set it to `false` on both web and maintenance and redeploy the approved build.
+Removing the override during rollout re-enables it on production. This is an operator-controlled deployment setting,
 not a customer preference, and applies only to Square calls on that service.
 Do not enable Django DEBUG, HTTP wire logging or broad SDK debug logging.
 

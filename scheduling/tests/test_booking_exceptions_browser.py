@@ -101,7 +101,7 @@ def test_void_cash_from_staff_record(intake, live_server, browser_page, width, h
     page.get_by_role('link', name='Correct payment of $50.00', exact=True).click()
     page.get_by_text('Void recorded payment of $50.00', exact=True).click()
     form = page.locator('form').filter(has=page.locator('input[value=void_terminal]'))
-    form.locator('[name=reason]').fill('Duplicate cash entry')
+    expect(form.get_by_label('Reason for correction (optional)')).to_have_value('')
     submit = form.get_by_role('button', name='Void payment')
     submit.click()
     expect(form.locator('[name=confirm]')).not_to_be_checked()

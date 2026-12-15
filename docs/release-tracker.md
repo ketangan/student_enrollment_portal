@@ -1,5 +1,45 @@
 # Release Tracker
 
+### December 14 · Booking corrections and Square readiness submitted for CI
+
+- Supersedes the three local entries below. Full regression passed in 19m 12s:
+  8,625 tests, no failures or skips, coverage and migration checks passed.
+  Source unchanged during regression-20261214-square-rollout.
+- CI and demo verification pending. No production promotion or live activation.
+
+### December 14 · Square production rollout review (local only)
+
+- Square checkout now sends environment-specific CSP. Dedicated production
+  defaults to metadata-only Square diagnostics on deployment; set
+  PAYMENTS_SQUARE_DIAGNOSTICS_ENABLED=false on web and maintenance after verification.
+- 418 targeted Python checks (test-results/square-rollout-check.xml), 8 JS tests,
+  isolated Chromium script/frame checks with simulated SDK and settings checks passed.
+  No real SDK charge, physical pairing, hosted settings change, push or deployment.
+- Live app credentials, callback, webhook subscription/signing key, seller mappings,
+  live recovery option and approved payment checks remain launch gates. See
+  docs/workshop-production-enablement.md. No change to payment activation defaults.
+
+### December 14 · Production configuration and Square readiness (local tests only)
+
+- 366 passed, zero skipped, exit 0 (test-results/plushie-readiness.xml).
+  HEAD 428f526 plus local changes; post-test tree before this documentation:
+  e3016f0fabb008152b05d80818de9713970c7f61e13e3c413b5204e78dd8f862.
+- Added production-mode workshop checkout with the actual school YAML loader,
+  an isolated config directory and no Square test credentials. Provider replies
+  simulated. No application behavior, hosted settings or data changed.
+- Still verify the actual school's approved assets, policies and launch studios
+  (preflight only checks locations with upcoming eligible sessions), live seller
+  mapping, signed webhook, scheduled live recovery and approved charge/refund.
+  Verify physical devices separately before enabling Terminal.
+
+### December 14 · Roomless party and payment correction follow-up (local only)
+
+- Supersedes the roomless rule in 428f526. Only explicit full-studio parties
+  block workshops; prevent overlapping roomless parties at the same location.
+- Cash and terminal entry void reasons optional. Confirmation and actor audit retained.
+- 335 targeted checks passed, including four browser viewport checks. No full
+  regression or hosted comparison for this follow-up. Not yet pushed.
+
 ### December 14 · Plushie booking and import changes submitted for CI
 
 - Supersedes the local verification notes below. Full local regression passed

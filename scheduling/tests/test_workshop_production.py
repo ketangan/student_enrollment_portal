@@ -94,10 +94,29 @@ def held(s):
     return WorkshopRequest.objects.get(), response.url, path, data
 
 
-def test_real_school_complete_flow_no_demo_config_or_owner(live, monkeypatch):
+@pytest.mark.parametrize("dedicated", [False, True], ids=["shared", "production-no-demo"])
+def test_real_school_complete_flow_no_demo_config_or_owner(live, monkeypatch, settings, tmp_path, dedicated):
     s = live
+    if dedicated:
+        from core.services.config_loader import load_school_config
+
+        settings.PORTAL_DEPLOYMENT_ENV = "production"
+        settings.BASE_DIR = tmp_path
+        for suffix in ("APPLICATION_ID", "ACCESS_TOKEN", "LOCATION_ID", "WEBHOOK_SECRET",
+                       "WEBHOOK_URL", "APPLICATION_SECRET", "OAUTH_REDIRECT_URI"):
+            setattr(settings, f"PAYMENTS_SQUARE_TEST_{suffix}", "")
+        monkeypatch.setattr(experience, "load_school_config", load_school_config)
+        assert s.browser.get(url(s, "experience_start")).status_code == 404
+        schools = tmp_path / "configs" / "schools"
+        schools.mkdir(parents=True)
+        (schools / f"{s.school.slug}.yaml").write_text(
+            "scheduling:\n  customer_experience:\n    enabled: true\n    start_title: Studio booking\n",
+            encoding="utf-8")
+        call_command("check_workshop_launch", s.school.slug, stdout=StringIO())
     SchedulingMembership.objects.filter(profile=s.profile).delete()
     page = s.browser.get(url(s, "experience_start"))
+    if dedicated:
+        assert b"Studio booking" in page.content
     assert b"demo/plushumi" not in page.content and b"vendor/lucide.js" in page.content
     assert b"Choose your plushies" not in page.content
     assert page.status_code == 200 and page.context["sessions"][0]["places"] == 100

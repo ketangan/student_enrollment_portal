@@ -19,6 +19,21 @@ from .checkout import prepare_booking_checkout, recover_attempt, settle_booking_
 from .models import Reservation, SchedulingProfile
 
 
+def card_policy(environment):
+    # Square Web Payments SDK: allow only the selected environment on the card page.
+    sdk, pci = {
+        "live": ("https://web.squarecdn.com", "https://pci-connect.squareup.com"),
+        "test": ("https://sandbox.web.squarecdn.com", "https://pci-connect.squareupsandbox.com"),
+    }[environment]
+    return (
+        "default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
+        f"script-src 'self' {sdk}; frame-src 'self' {sdk}; "
+        f"connect-src 'self' {sdk} {pci} https://o160250.ingest.sentry.io; "
+        f"style-src 'self' 'unsafe-inline' {sdk}; img-src 'self' data: https:; "
+        "font-src 'self' https://square-fonts-production-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net"
+    )
+
+
 def locked_attempt(attempt):
     item = Reservation.objects.get(order_id=attempt.order_id)
     SchedulingProfile.objects.select_for_update().get(pk=item.profile_id)
@@ -144,6 +159,7 @@ def square_checkout(request, school_slug, token):
                            "locationId": attempt.account.location_reference, "amount": str(attempt.amount)},
     })
     response["Referrer-Policy"] = "same-origin"
+    response["Content-Security-Policy"] = card_policy(attempt.account.environment)
     return response
 
 

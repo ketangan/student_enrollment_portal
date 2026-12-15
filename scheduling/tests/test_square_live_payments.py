@@ -114,6 +114,11 @@ def test_live_deposit_balance_and_sdk(live_attempt, monkeypatch, client):
     assert page.status_code == 200
     assert b'https://web.squarecdn.com/v1/square.js' in page.content
     assert b'sandbox.web.squarecdn.com' not in page.content
+    policy = page["Content-Security-Policy"]
+    assert "sandbox" not in policy
+    assert "script-src 'self' https://web.squarecdn.com;" in policy
+    assert "frame-src 'self' https://web.squarecdn.com;" in policy
+    assert "connect-src 'self' https://web.squarecdn.com https://pci-connect.squareup.com" in policy
     assert b'sq0idp-live-app' in page.content and b'live-seller-token' not in page.content
     pay(live_attempt, monkeypatch)
     assert live_attempt.state == "paid" and live_attempt.entry.environment == "live"

@@ -472,12 +472,15 @@ def test_concurrent_staff_reviews_only_one_wins(client, party_offering, booking_
     item.refresh_from_db()
     assert item.revision == 1 and item.proposed_total in {Decimal(400), Decimal(401)}
 
-def test_review_without_rooms_reserves_the_location_only(client, party_offering, booking_member):
+@pytest.mark.parametrize("space", ["shared", "exclusive", "studio"])
+def test_review_without_rooms_only_full_studio_blocks_workshops(client, party_offering, booking_member, space):
     from scheduling.reservations import create_reservation, validate_session_edit
     profile = booking_member.profile
     profile.native_reservations_enabled = True
     profile.save()
     first, second = [create_inquiry(client, party_offering) for _ in range(2)]
+    first.space = space
+    first.save()
     values = review_data(first, room="")
     party_offering.location.rooms.all().delete()
     client.force_login(booking_member.user)
@@ -494,7 +497,10 @@ def test_review_without_rooms_reserves_the_location_only(client, party_offering,
         book(second)
     session = Session(offering=party_offering, starts_at=first.starts_at, ends_at=first.ends_at,
                       capacity=10, is_published=True)
-    with pytest.raises(ValidationError, match="studio"):
+    if space == "studio":
+        with pytest.raises(ValidationError, match="studio"):
+            validate_session_edit(session)
+    else:
         validate_session_edit(session)
     other = Location.objects.create(profile=profile, name="Second studio")
     session.offering = Offering.objects.create(location=other, name="Other")

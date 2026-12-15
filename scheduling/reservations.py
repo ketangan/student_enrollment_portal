@@ -32,7 +32,11 @@ def at_location(location_id):
 def studio_claims(location_id, start, end, exclude=None):
     return active_claims().exclude(pk=exclude).filter(
         party_request__offering__location_id=location_id, starts_at__lt=end, ends_at__gt=start
-    ).filter(Q(snapshot__space="studio") | Q(room__isnull=True))
+    ).filter(snapshot__space=PartyRequest.Space.STUDIO)
+
+
+def roomless_party(location_id):
+    return Q(party_request__offering__location_id=location_id, room__isnull=True)
 
 
 def ensure_studio_available(location_id, start, end, exclude=None):
@@ -57,12 +61,14 @@ def available_party_slots(slots, location_id, exclude=None):
         room_camp=Exists(occurrences.filter(room_id=OuterRef("package__room_id"))),
         room_lesson=Exists(lessons.filter(series__room_id=OuterRef("package__room_id"))),
         studio_claimed=Exists(claims.filter(at_location(location_id))),
+        party_claimed=Exists(claims.filter(roomless_party(location_id))),
         studio_session=Exists(sessions.filter(offering__location_id=location_id)),
         studio_camp=Exists(occurrences.filter(session__offering__location_id=location_id)),
         studio_lesson=Exists(lessons.filter(series__location_id=location_id)),
     ).filter(studio_blocked=False, room_exclusive=False, room_session=False, room_camp=False, room_lesson=False).exclude(
         Q(package__space__in=["exclusive", "studio"], room_claimed=True)
-        | ((Q(package__space="studio") | Q(package__room__isnull=True)) & (Q(studio_claimed=True) | Q(studio_session=True) | Q(studio_camp=True) | Q(studio_lesson=True))))
+        | Q(package__room__isnull=True, party_claimed=True)
+        | (Q(package__space="studio") & (Q(studio_claimed=True) | Q(studio_session=True) | Q(studio_camp=True) | Q(studio_lesson=True))))
 
 
 def peak_quantity(intervals):
@@ -183,9 +189,8 @@ def ensure_party_capacity(room, starts_at, ends_at, quantity, *, exclusive, spac
         location_id = room.location_id
     elif not location_id:
         raise ValidationError("Choose a location for this party.")
-    # Without a room allocation the whole location must be free, in both directions.
     ensure_studio_available(location_id, starts_at, ends_at, exclude)
-    if not room or space == "studio":
+    if space == PartyRequest.Space.STUDIO:
         from .lessons import capacity_lessons
         window = dict(starts_at__lt=ends_at, ends_at__gt=starts_at)
         if (claims.filter(at_location(location_id), **window).exists()
@@ -193,8 +198,11 @@ def ensure_party_capacity(room, starts_at, ends_at, quantity, *, exclusive, spac
                 or ReservationOccurrence.objects.filter(reservation__in=claims, session__offering__location_id=location_id, **window).exists()
                 or capacity_lessons().filter(series__location_id=location_id, **window).exists()):
             raise ValidationError("The full studio is not available at that time.")
-        if not room:
-            return
+    if not room:
+        # One party slot, not exclusive use of the studio.
+        if claims.filter(roomless_party(location_id), starts_at__lt=ends_at, ends_at__gt=starts_at).exists():
+            raise ValidationError("This studio already has a party at that time.")
+        return
     from .lessons import validate_lesson_room
     validate_lesson_room(room.pk, starts_at, ends_at)
     overlaps = claims.filter(room=room, starts_at__lt=ends_at, ends_at__gt=starts_at)

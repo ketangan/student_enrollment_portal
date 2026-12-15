@@ -245,6 +245,27 @@ simulation helpers stay separate.
 
 ## Payment and Activation Checks
 
+Square production cutover (December 14 review; not an activation):
+
+- Configure the Square application in Production, not Sandbox. Use the production
+  HTTPS origin with `/bookings/square/oauth/callback/` and
+  `/bookings/square/live/webhook/`. On web and maintenance set
+  `PAYMENTS_SQUARE_LIVE_` values for `APPLICATION_ID`, `APPLICATION_SECRET`,
+  `OAUTH_REDIRECT_URI`, `WEBHOOK_URL` and `WEBHOOK_SECRET`. Never copy seller
+  tokens or pairings. Verify the URL used for signature validation matches exactly.
+- Subscribe to `payment.created`, `payment.updated`, `refund.created`,
+  `refund.updated` and, for Terminal, `terminal.checkout.created` and
+  `terminal.checkout.updated`. Verify signed delivery and duplicate handling.
+- Keep intake paused. After approval, enable `PAYMENTS_SQUARE_LIVE_ENABLED`
+  for online collection, verify scheduled live recovery below, test a controlled
+  charge/refund. For Terminal, pair physical devices, verify the location and
+  separately authorize `PAYMENTS_SQUARE_TERMINAL_LIVE_ENABLED`. Confirm metadata
+  logs during commissioning, then [turn them off](booking-audit-diagnostics.md).
+- Square guidance: [OAuth](https://developer.squareup.com/docs/oauth-api/movetoprod),
+  [webhooks](https://developer.squareup.com/docs/webhooks/movetoprod),
+  [card CSP](https://developer.squareup.com/docs/web-payments/content-security-policy),
+  [pairing](https://developer.squareup.com/docs/terminal-api/pos-integration).
+
 1. Authorize the real Square seller account(s) in existing Integrations settings and
    map each studio to its correct Square location. Do not copy demo credentials.
 2. Verify the live application/webhook configuration and activation switch, signed
