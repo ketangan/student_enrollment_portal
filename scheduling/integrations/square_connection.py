@@ -1,5 +1,6 @@
 """School-scoped OAuth lifecycle. Provider calls never hold database locks."""
 import hashlib
+import logging
 import json
 import secrets
 import uuid
@@ -57,11 +58,12 @@ def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def _audit(connection, actor, action):
+def _audit(connection, actor, action, **details):
     AdminAuditLog.objects.create(actor=actor, action="action",
+        actor_type="scheduled" if actor is None else "staff",
         environment="demo" if connection.environment == "test" else "production",
         model_label=connection._meta.label_lower, object_id=str(connection.pk),
-        object_repr="Square connection", extra={"name": action, "scheduling_profile_id": connection.profile_id})
+        object_repr="Square connection", extra={"name": action, "scheduling_profile_id": connection.profile_id, **details})
 
 
 def _available(connection):
@@ -155,7 +157,7 @@ def finish(request):
         grant = app.exchange(request.GET.get("code", ""))
         _save_grant(connection.pk, lease, app, grant, request.user)
     except (ValidationError, IntegrityError, Http404):
-        _failed(connection.pk, lease)
+        _failed(connection.pk, lease, request.user)
         raise ValidationError("Square could not be connected. Check the account and try again.") from None
     return profile.school.slug, True
 
@@ -172,6 +174,9 @@ def _save_grant(pk, lease, app, grant, actor):
         raise ValidationError(RESTART)
     if connection.merchant_id and connection.merchant_id != grant.merchant_id:
         raise ValidationError("Reconnect the original Square account.")
+    routine = (actor is None and connection.status == "connected" and connection.expires_at
+               and connection.expires_at > timezone.now() and connection.application_id == app.application_id
+               and connection.merchant_id == grant.merchant_id)
     connection.application_id = app.application_id
     connection.merchant_id = grant.merchant_id
     connection.credential_ciphertext = vault.seal(connection, json.dumps({
@@ -183,11 +188,12 @@ def _save_grant(pk, lease, app, grant, actor):
     connection.next_check_at = min(timezone.now() + timedelta(days=1), grant.expires_at - timedelta(hours=1))
     connection.operation = connection.operation_until = None
     connection.save()
-    _audit(connection, actor, "square_connection_verified")
+    if not routine or connection.profile.school.audit_level != "essential":
+        _audit(connection, actor, "square_connection_verified")
 
 
 @transaction.atomic
-def _failed(pk, lease):
+def _failed(pk, lease, actor=None):
     connection = SquareConnection.objects.select_for_update().get(pk=pk)
     if connection.operation != lease:
         return
@@ -196,7 +202,11 @@ def _failed(pk, lease):
     connection.operation = connection.operation_until = None
     connection.next_check_at = timezone.now() + timedelta(hours=1)
     connection.save()
-    _audit(connection, None, "square_connection_needs_attention")
+    reference = uuid.uuid4().hex
+    _audit(connection, actor, "square_connection_needs_attention", error_reference=reference)
+    logging.getLogger(__name__).error("Square connection needs attention [%s]", reference, extra={
+        "ops_code": "square_connection_needs_attention", "ops_school_id": connection.profile.school_id,
+        "ops_audited": True, "pontora_reference": reference})
 
 
 @sensitive_variables()
@@ -241,7 +251,7 @@ def maintain(pk, *, disconnect=False, actor=None, expected_revision=None):
             grant = app.refresh(credential["refresh_token"], merchant_id=connection.merchant_id)
             _save_grant(pk, lease, app, grant, actor)
     except (ValidationError, ValueError, KeyError, TypeError, IntegrityError, Http404):
-        _failed(pk, lease)
+        _failed(pk, lease, actor)
         raise ValidationError("Square could not verify the update. Check the connection and retry.") from None
 
 

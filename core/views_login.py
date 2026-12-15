@@ -62,7 +62,8 @@ def _log_login(request, name: str, user=None, username_attempted: str = "") -> N
         extra = {"name": name}
         if username_attempted:
             extra["username_attempted"] = username_attempted
-        log_admin_audit(request=request, action="action", obj=user, extra=extra)
+        log_admin_audit(request=request, action="action", obj=user, extra=extra,
+                        actor_type="visitor" if name == "login_fail" else "unknown")
     except Exception:
         pass
 

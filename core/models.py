@@ -167,6 +167,13 @@ class School(models.Model):
     is_active = models.BooleanField(default=True)
     is_demo = models.BooleanField(default=False, db_index=True)
     activity_tracking_enabled = models.BooleanField(default=False)
+    audit_routine_checks = models.BooleanField(default=True, db_default=True)
+
+    @property
+    def audit_level(self):
+        if self.activity_tracking_enabled:
+            return "detailed"
+        return "standard" if self.audit_routine_checks else "essential"
     stripe_cancel_at = models.DateTimeField(null=True, blank=True)
     stripe_cancel_at_period_end = models.BooleanField(default=False)
     stripe_current_period_end = models.DateTimeField(null=True, blank=True)
@@ -1163,6 +1170,20 @@ class Lead(models.Model):
 
 
 class AdminAuditLog(models.Model):
+    class Source(models.TextChoices):
+        STAFF = "staff", "Staff"
+        CUSTOMER = "customer", "Customer"
+        SYSTEM = "system", "System"
+        SCHEDULED = "scheduled", "Scheduled job"
+        IMPORT = "import", "Import"
+        SCRIPT = "script", "Admin script"
+        VISITOR = "visitor", "Unauthenticated visitor"
+        UNKNOWN = "unknown", "Unknown"
+
+    actor_type = models.CharField(max_length=16, choices=Source.choices, default=Source.UNKNOWN,
+                                  db_default="unknown", db_index=True)
+    actor_username = models.CharField(max_length=150, blank=True, default="", db_default="")
+    actor_reference = models.CharField(max_length=64, blank=True, default="", db_default="")
     environment = models.CharField(max_length=16, default="unknown", db_default="unknown", db_index=True,
         choices=(("production", "Production"), ("demo", "Demo"), ("unknown", "Unclassified legacy")))
     ACTION_ADD = "add"
@@ -1206,6 +1227,10 @@ class AdminAuditLog(models.Model):
     extra = models.JSONField(default=dict, blank=True)
 
     _MODEL_LABEL_MAP = {
+        "scheduling.reservation": "Reservation",
+        "scheduling.squareconnection": "Square connection",
+        "scheduling.lessonbooking": "Lesson booking",
+        "scheduling.workshoprequest": "Workshop request",
         "core.school": "School",
         "core.submission": "Submission",
         "core.submissiondraft": "Draft",
@@ -1225,10 +1250,29 @@ class AdminAuditLog(models.Model):
         return f"{self.created_at} {self.action} {self.model_label}#{self.object_id}"
 
     def save(self, *args, **kwargs):
+        if self._state.adding and self.actor_id is not None:
+            self.actor_type = self.Source.STAFF
+            self.actor_username = self.actor.get_username()
+            self.actor_reference = str(self.actor_id)
         if self._state.adding and self.environment == "unknown":
             from core.services.audit_environment import infer_environment
             self.environment = infer_environment(self, using=kwargs.get("using") or "default")
         super().save(*args, **kwargs)
+
+    @property
+    def actor_label(self):
+        if self.actor_username:
+            return self.actor_username
+        if self.actor_id:
+            return self.actor.get_username()
+        if self.actor_type == self.Source.IMPORT and (self.extra or {}).get("source") == "wix":
+            return "Wix import"
+        return self.get_actor_type_display()
+
+    @property
+    def change_rows(self):
+        from core.services.audit_display import change_rows
+        return change_rows(self.changes, self.extra)
 
     @property
     def human_model_label(self) -> str:
@@ -1239,6 +1283,14 @@ class AdminAuditLog(models.Model):
         extra = self.extra or {}
         changes = self.changes or {}
         name = extra.get("name", "")
+        if self.model_label.startswith("scheduling.") and isinstance(changes, dict):
+            from core.services.audit_display import booking_summary
+            summary = booking_summary(changes)
+            if summary:
+                return summary
+
+        if name == "audit_level_updated":
+            return "Audit logging level changed"
 
         if name == "page_view":
             page = extra.get("page", "")
@@ -1522,6 +1574,25 @@ class DemoArchive(models.Model):
 
     def __str__(self) -> str:
         return f"DemoArchive({self.school.slug}, {self.archived_at.date()})"
+
+
+class OpsError(models.Model):
+    """Latest safe context per failure group. Technical details belong in Sentry."""
+    fingerprint = models.CharField(max_length=64, unique=True)
+    environment = models.CharField(max_length=16)
+    school = models.ForeignKey(School, null=True, on_delete=models.SET_NULL)
+    reference = models.UUIDField(db_index=True)
+    summary = models.CharField(max_length=160)
+    source = models.CharField(max_length=200)
+    screen = models.CharField(max_length=150, blank=True)
+    exception_type = models.CharField(max_length=100, blank=True)
+    actor_username = models.CharField(max_length=150, blank=True)
+    severity = models.CharField(max_length=16)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now, db_index=True)
+    occurrences = models.PositiveBigIntegerField(default=1)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.CharField(max_length=150, blank=True)
 
 
 class OpsIncident(models.Model):

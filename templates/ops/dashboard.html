@@ -106,7 +106,7 @@
           {% for entry in recent_activity %}
           <tr>
             <td class="pt-num">{{ entry.created_at|date:"M j, H:i" }}</td>
-            <td>{{ entry.actor.username|default:"—" }}</td>
+            <td>{{ entry.actor_label }}</td>
             <td>{% include "ops/_audit_action.html" %}</td>
             <td>{{ entry.object_repr|default:entry.model_label|truncatechars:40 }}</td>
             <td>{% if entry.extra.name %}{{ entry.extra.name }}{% elif entry.changes %}{{ entry.changes|length }} field{{ entry.changes|length|pluralize }} changed{% endif %}</td>

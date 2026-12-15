@@ -157,6 +157,7 @@ def begin(profile, session, data, browser, config):
     if profile.school.is_demo:
         from scheduling.experience_demo.simulation import actor
         reservations.create_reservation(actor(profile, config), profile.school.slug, "workshop", item.public_id,
+                                       customer_checkout=True,
                                        total_cents=total, deposit_cents=deposit, online=bool(config.get("stripe_checkout")))
     else:
         from scheduling.workshop_experience import live_account

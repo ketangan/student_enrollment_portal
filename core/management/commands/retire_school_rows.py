@@ -70,7 +70,7 @@ class Command(BaseCommand):
             self.stdout.write("Dry run only. Back up the database before applying.")
             return
         for school in schools:
-            AdminAuditLog.objects.create(action=AdminAuditLog.ACTION_DELETE, model_label="core.school",
+            AdminAuditLog.objects.create(actor_type="script", action=AdminAuditLog.ACTION_DELETE, model_label="core.school",
                 object_id=str(school.pk), object_repr=school.slug,
                 extra={"name": "retired_school_rows_deleted", "batch_counts": counts})
         queryset.delete()

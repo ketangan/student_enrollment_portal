@@ -104,8 +104,8 @@ def setup_form(profile, kind, data=None, pk=None):
     return protect_edit(form, profile)
 
 
-def audit(user, profile, instance, action, details):
-    AdminAuditLog.objects.create(actor=user, action=action, model_label=instance._meta.label_lower,
+def audit(user, profile, instance, action, details, *, actor_type="unknown"):
+    AdminAuditLog.objects.create(actor=user, actor_type=actor_type, action=action, model_label=instance._meta.label_lower,
         object_id=str(instance.pk), object_repr=str(instance.pk), changes=details,
         extra={"scheduling_profile_id": profile.pk})
 

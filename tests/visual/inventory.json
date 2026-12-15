@@ -262,7 +262,7 @@
       "title": "Ops / Dashboard",
       "path": "/ops/",
       "role": "operator",
-      "state": "populated: trial expiring in 5 days, expired trial, recent schools and activity",
+      "state": "populated: trial expiring in 5 days, expired trial, recent schools and activity; historical actor labels",
       "fixture": "ops"
     },
     {
@@ -363,7 +363,7 @@
       "title": "Ops / Customer school",
       "path": "/ops/schools/{customer}/",
       "role": "operator",
-      "state": "production customer: subscription, booking settings, members, checklist, audit",
+      "state": "production customer: subscription, booking settings, members, checklist, audit; audit level selector",
       "fixture": "ops"
     },
     {
@@ -384,7 +384,7 @@
       "title": "Ops / Demo school",
       "path": "/ops/schools/{demo}/",
       "role": "operator",
-      "state": "demo with active demo link, recipient and visited pages",
+      "state": "demo with active demo link, recipient and visited pages; audit level selector",
       "fixture": "ops"
     },
     {
@@ -392,7 +392,7 @@
       "title": "Ops / School awaiting trial start",
       "path": "/ops/schools/{pending_trial}/",
       "role": "operator",
-      "state": "customer trial waiting for the written go-live notice",
+      "state": "customer trial waiting for the written go-live notice; audit level selector",
       "fixture": "ops"
     },
     {
@@ -471,7 +471,7 @@
       "title": "Ops / User detail",
       "path": "/ops/users/{user}/",
       "role": "operator",
-      "state": "school owner with membership, audit and login history",
+      "state": "school owner with membership, audit and login history; historical actor labels",
       "fixture": "ops"
     },
     {
@@ -524,7 +524,7 @@
       "title": "Ops / Audit log",
       "path": "/ops/audit/",
       "role": "operator",
-      "state": "59 entries over two pages: changes, logins, page views",
+      "state": "59 entries over two pages: changes, logins, page views; source filter, actor labels and IP only in details",
       "fixture": "ops"
     },
     {
@@ -532,7 +532,7 @@
       "title": "Ops / Audit log entry expanded",
       "path": "/ops/audit/",
       "role": "operator",
-      "state": "first entry details expanded",
+      "state": "first entry details expanded; source filter, actor labels and IP only in details",
       "fixture": "ops",
       "actions": [
         {
@@ -545,7 +545,40 @@
       "title": "Ops / Audit log without page views",
       "path": "/ops/audit/?hide_page_views=1",
       "role": "operator",
-      "state": "page views hidden",
+      "state": "page views hidden; source filter, actor labels and IP only in details",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-errors",
+      "title": "Ops / Open errors",
+      "path": "/ops/audit/errors/",
+      "role": "operator",
+      "state": "grouped failure",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-errors-expanded",
+      "title": "Ops / Error details",
+      "path": "/ops/audit/errors/",
+      "role": "operator",
+      "state": "latest reference and resolution",
+      "fixture": "ops",
+      "actions": [{"click": "button[aria-controls^=\"error-\"]"}]
+    },
+    {
+      "id": "ops-errors-resolved",
+      "title": "Ops / Resolved errors",
+      "path": "/ops/audit/errors/?state=resolved",
+      "role": "operator",
+      "state": "resolved groups",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-errors-empty",
+      "title": "Ops / No errors",
+      "path": "/ops/audit/errors/?q=unmatched",
+      "role": "operator",
+      "state": "empty search",
       "fixture": "ops"
     },
     {
@@ -553,7 +586,7 @@
       "title": "Ops / Outreach clicks",
       "path": "/ops/audit/clicks/",
       "role": "operator",
-      "state": "click log loaded (Google Sheets stubbed)",
+      "state": "Errors tab alongside click log (Google Sheets stubbed)",
       "fixture": "ops"
     },
     {
@@ -561,7 +594,7 @@
       "title": "Ops / Outreach clicks error",
       "path": "/ops/audit/clicks/",
       "role": "operator",
-      "state": "Google Sheets unavailable message",
+      "state": "Errors tab alongside Google Sheets unavailable message",
       "fixture": "ops",
       "fixtureState": [
         "click-log-error"

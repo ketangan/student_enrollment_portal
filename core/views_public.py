@@ -1751,6 +1751,7 @@ def school_lead_form_view(request, school_slug, form_key=None):
                 lead.save(update_fields=["status", "updated_at"])
 
             log_admin_audit(
+                actor_type="customer",
                 request=request,
                 action="add",
                 obj=lead,

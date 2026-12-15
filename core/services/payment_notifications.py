@@ -59,7 +59,9 @@ def deliver_payment_notice(pk):
         except Exception as exc:
             notice.last_error = type(exc).__name__
             notice.next_attempt_at = timezone.now() + timedelta(minutes=min(2 ** min(notice.attempts, 6), 60))
-            logger.error("Payment notification %s failed: %s", notice.pk, notice.last_error)
+            logger.error("Payment notification %s failed: %s", notice.pk, notice.last_error,
+                         extra={"ops_code": "payment_notification_failed", "ops_school_id": notice.school_id,
+                                "ops_model": notice._meta.label_lower, "ops_object_id": notice.pk})
         else:
             notice.sent_at = timezone.now()
             notice.last_error = ""

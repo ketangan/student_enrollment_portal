@@ -50,7 +50,8 @@ def inquiry_token(offering, browser):
 
 
 def audit_party(user, profile, item, changes, *, created=False):
-    AdminAuditLog.objects.create(actor=user, action="add" if created or user is None else "change",
+    AdminAuditLog.objects.create(actor=user, actor_type="customer" if user is None else "staff",
+        action="add" if created or user is None else "change",
         model_label="scheduling.partyrequest", object_id=str(item.pk), object_repr=str(item.public_id),
         changes=changes, extra={"school_slug": profile.school.slug, "scheduling_profile_id": profile.pk})
 

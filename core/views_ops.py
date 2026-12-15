@@ -2,20 +2,22 @@
 Ops portal views — /ops/ prefix, superuser-only.
 """
 from functools import wraps
+from uuid import UUID
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, FloatField, Max, Prefetch, Q, Value
 from django.db.models.functions import Cast, NullIf
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsIncident, School, SchoolAdminMembership, Submission
+from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from core.services import outreach_clicks
 from core.services.portal_environment import scope_audit, scope_schools, scope_users, scope_incidents, scope_form_choices
 from core.services.mock_template_sources import (
@@ -876,24 +878,86 @@ def ops_demo_token_extend_view(request, slug):
 
 @ops_required
 @require_POST
+@transaction.atomic
 def ops_activity_tracking_toggle_view(request, slug):
-    school = get_object_or_404(School, slug=slug)
-    school.activity_tracking_enabled = not school.activity_tracking_enabled
-    school.save(update_fields=["activity_tracking_enabled"])
-    state = "enabled" if school.activity_tracking_enabled else "disabled"
-    _log(request, "action", "core.school", school.pk, str(school),
-         {"name": f"activity_tracking_{state}"})
-    messages.success(request, f"Activity tracking {state} for {school.display_name or school.slug}.")
+    school = get_object_or_404(scope_schools(School.objects.select_for_update(), request), slug=slug)
+    previous = school.audit_level
+    level = request.POST.get("level")
+    name = "audit_level_updated"
+    if level is None:  # Existing page-view toggle on older clients.
+        level = "detailed" if previous != "detailed" else "standard" if school.audit_routine_checks else "essential"
+        name = "activity_tracking_enabled" if level == "detailed" else "activity_tracking_disabled"
+    if level not in {"essential", "standard", "detailed"}:
+        return HttpResponseBadRequest("Invalid audit level.")
+    if previous != level:
+        school.activity_tracking_enabled = level == "detailed"
+        if level != "detailed":
+            school.audit_routine_checks = level == "standard"
+        school.save(update_fields=["activity_tracking_enabled", "audit_routine_checks"])
+        AdminAuditLog.objects.create(
+            actor=request.user, action="action", model_label="core.school", object_id=str(school.pk),
+            object_repr=str(school), changes={"audit_level": {"from": previous, "to": level}},
+            extra={"name": name, "school_id": school.pk})
+        messages.success(request, f"Audit logging set to {level} for {school.display_name or school.slug}.")
     return redirect("ops_school_detail", slug=slug)
 
 
 # ── Audit log ─────────────────────────────────────────────────────────────────
 
 @ops_required
+def ops_errors_view(request):
+    errors = scope_audit(OpsError.objects, request).select_related("school").order_by("-last_seen", "-pk")
+    state = request.GET.get("state", "open")
+    if state != "all":
+        errors = errors.filter(resolved_at__isnull=state != "resolved")
+    school = request.GET.get("school", "")
+    if school:
+        errors = errors.filter(school__slug=school)
+    query = request.GET.get("q", "").strip()
+    if query:
+        try:
+            reference = UUID(query)
+        except ValueError:
+            errors = errors.filter(Q(summary__icontains=query) | Q(screen__icontains=query)
+                                   | Q(source__icontains=query) | Q(exception_type__icontains=query))
+        else:
+            errors = errors.filter(reference=reference)
+    return render(request, "ops/errors.html", {
+        "active_nav": "audit", "state": state, "selected_school": school, "query": query,
+        "schools": scope_schools(School.objects.all(), request).order_by("display_name"),
+        "page_obj": Paginator(errors, _OPS_PAGE_SIZE).get_page(request.GET.get("page")),
+    })
+
+
+@ops_required
+@require_POST
+@transaction.atomic
+def ops_error_resolve_view(request, pk):
+    group = get_object_or_404(scope_audit(OpsError.objects.select_for_update(), request), pk=pk)
+    if not group.resolved_at:
+        if request.POST.get("reference") != group.reference.hex:
+            messages.warning(request, "This error happened again. Review the latest occurrence first.")
+        else:
+            group.resolved_at = timezone.now()
+            group.resolved_by = request.user.get_username()
+            group.save(update_fields=["resolved_at", "resolved_by"])
+            AdminAuditLog.objects.create(
+                actor=request.user, action="change", environment=group.environment,
+                model_label="core.opserror", object_id=str(group.pk), object_repr=group.summary,
+                extra={"name": "error_resolved", "error_reference": group.reference.hex,
+                       "school_id": group.school_id})
+            messages.success(request, "Marked resolved. A new occurrence will reopen it.")
+    return redirect("ops_errors")
+
+
+@ops_required
 def ops_audit_log_view(request):
     scoped = scope_audit(AdminAuditLog.objects, request)
     qs = scoped.select_related("actor").order_by("-created_at")
 
+    source_filter = request.GET.get("source", "").strip()
+    if source_filter:
+        qs = qs.filter(actor_type=source_filter)
     actor_filter = request.GET.get("actor", "").strip()
     action_filter = request.GET.get("action", "").strip()
     model_filter = request.GET.get("model", "").strip()
@@ -902,7 +966,7 @@ def ops_audit_log_view(request):
     search_q = request.GET.get("q", "").strip()
 
     if actor_filter:
-        qs = qs.filter(actor__username__icontains=actor_filter)
+        qs = qs.filter(actor_username__icontains=actor_filter)
     if action_filter:
         qs = qs.filter(action=action_filter)
     if model_filter:
@@ -922,7 +986,8 @@ def ops_audit_log_view(request):
     if search_q:
         qs = qs.filter(
             Q(object_repr__icontains=search_q)
-            | Q(actor__username__icontains=search_q)
+            | Q(actor_username__icontains=search_q)
+            | Q(changes__action__icontains=search_q)
             | Q(extra__icontains=search_q)
             | Q(path__icontains=search_q)
         )
@@ -937,10 +1002,10 @@ def ops_audit_log_view(request):
 
     actor_choices = (
         scoped
-        .exclude(actor__isnull=True)
-        .values_list("actor__username", flat=True)
+        .exclude(actor_username="")
+        .values_list("actor_username", flat=True)
         .distinct()
-        .order_by("actor__username")
+        .order_by("actor_username")
     )
 
     return render(request, "ops/audit_log.html", {
@@ -948,6 +1013,8 @@ def ops_audit_log_view(request):
         "page_obj": page_obj,
         "total_count": total_count,
         "action_choices": AdminAuditLog.ACTION_CHOICES,
+        "source_choices": AdminAuditLog.Source.choices,
+        "source_filter": source_filter,
         "actor_choices": actor_choices,
         "actor_filter": actor_filter,
         "action_filter": action_filter,
@@ -1214,7 +1281,7 @@ def ops_diagnostics_view(request):
                     if recent_logs:
                         log_lines = []
                         for lg in recent_logs:
-                            actor = lg.actor.username if lg.actor else "—"
+                            actor = lg.actor_label
                             log_lines.append(
                                 f"{lg.created_at.strftime('%Y-%m-%d %H:%M')} | {actor} | {lg.human_summary}"
                             )

@@ -358,6 +358,7 @@ def apply_auto_enrollment(school, submission, program, session=None, *, config_r
         from core.admin.audit import log_admin_audit
         log_admin_audit(
             request=None,
+            actor_type="system",
             action="action",
             obj=submission,
             changes={},

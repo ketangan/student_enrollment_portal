@@ -164,5 +164,5 @@ def register_camp(slug, pk, data, browser):
         total_cents=total // count + (index < total % count),
         deposit_cents=deposit // count + (index < deposit % count)) for index, session in enumerate(sessions)])
     ensure_capacity(item)
-    _audit(None, item, "camp_registered", occurrences=count)
+    _audit(None, item, "camp_registered", actor_type="customer", occurrences=count)
     return registration, purchaser, participants

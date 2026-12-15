@@ -390,3 +390,33 @@ def test_simultaneous_callback_exchanges_code_only_once(client, setup):
         assert future.result(timeout=10) == 302
     assert setup[2].call_count == 1
     assert SquareConnection.objects.get().status == "connected"
+
+
+def test_essential_only_omits_healthy_automated_checks(client, setup):
+    member, _, _, refresh, _ = setup
+    saved = connected(client, setup)
+    school = member.profile.school
+    verified = AdminAuditLog.objects.filter(extra__name="square_connection_verified")
+    service.maintain(saved.pk)
+    assert verified.filter(actor_type="scheduled").count() == 1
+    school.audit_routine_checks = False
+    school.save(update_fields=["audit_routine_checks"])
+    service.maintain(saved.pk)
+    assert verified.filter(actor_type="scheduled").count() == 1
+    service.maintain(saved.pk, actor=member.user)
+    assert verified.filter(actor=member.user, actor_type="staff").count() == 2
+    refresh.side_effect = ValidationError("private-error")
+    for actor in [None, member.user]:
+        with pytest.raises(ValidationError):
+            service.maintain(saved.pk, actor=actor)
+        failure = AdminAuditLog.objects.filter(extra__name="square_connection_needs_attention").latest("pk")
+        assert failure.actor == actor
+        from core.models import OpsError
+        group = OpsError.objects.get(school=school)
+        assert group.reference.hex == failure.extra["error_reference"] and group.severity == "Critical"
+        assert failure.actor_type == ("staff" if actor else "scheduled")
+    refresh.side_effect = None
+    service.maintain(saved.pk)
+    assert verified.filter(actor_type="scheduled").count() == 2
+    saved.refresh_from_db()
+    assert saved.status == "connected"

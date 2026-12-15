@@ -1,4 +1,5 @@
 """Transactional outbox with fenced claims and a deliberately local-only transport."""
+import logging
 import uuid
 from datetime import timedelta
 
@@ -221,6 +222,10 @@ def finish(message, result):
     current.save()
     BookingMessageAttempt.objects.filter(token=message.lease_token).update(finished_at=timezone.now(),
         outcome=result, result_code=current.result_code)
+    if current.state in {"failed", "uncertain"}:
+        logging.getLogger(__name__).error("Booking email delivery %s", current.state, extra={
+            "ops_code": f"booking_delivery_{current.state}", "ops_school_id": profile.school_id,
+            "ops_model": current._meta.label_lower, "ops_object_id": current.pk})
     return True
 
 

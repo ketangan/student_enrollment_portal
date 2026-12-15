@@ -1,5 +1,38 @@
 # Release Tracker
 
+### December 15 · Super Admin error index (pending CI and demo review)
+
+- Core 0089 adds grouped failures, scoped to environment and school. Audit log >
+  Errors filters and resolves groups; recurrence reopens them. Sentry keeps the
+  technical detail, correlated via pontora_reference. See booking-audit-diagnostics.md
+  for business events, logging coverage and limits. No hosted changes.
+- 389 targeted checks passed including in-memory Sentry correlation, isolation,
+  retries, migration model checks and Chromium at 1440x900, 390x844, 768x1024
+  and 1024x768. No migration drift. Local visual capture: 18 states/viewports;
+  comparison to 82f1f08 reported 10 changed and 81 pending (including 8 new
+  views and unrelated screens). No baseline approved. Hosted, physical-device
+  and live Sentry delivery checks pending.
+- Full regression passed: test-results/regression-20261215-ops-errors.
+  All 13 stages passed with unchanged sources, including 8,267 Python tests.
+
+### December 15 · Audit attribution and volume controls (pending CI and demo review)
+
+- Ops school detail: Essential omits page views and healthy scheduled Square
+  checks, Standard retains those checks, Detailed adds page views. Existing
+  tracking preferences preserved. No changes to payment processing or diagnostics.
+- Audit grid: source filtering, staff username/ID snapshots, IP in details only,
+  booking summaries and field differences. Demo renames no longer delete history.
+  Migration core.0088 preserves linked usernames as of migration and leaves
+  ambiguous events Unknown. Local preview retained 3,791 records, 147 Unknown,
+  and all 11 school preferences (9 Standard, 2 Detailed).
+- Local targeted suites: 867 + 52 passed, including school isolation, login,
+  backfill, simulated Square failure/recovery, design audit and Chromium Ops
+  checks at 1440x900, 390x844, 768x1024 and 1024x768. No migration drift.
+  Compared 16 affected fixture captures to end6a (82f1f08): 14 changed,
+  2 unchanged, 67 unrelated comparisons pending. No baseline approval.
+  Full regression passed with the error index above. Physical devices, hosted
+  review and deployment pending.
+
 ### December 14 · Booking corrections and Square readiness submitted for CI
 
 - Supersedes the three local entries below. Full regression passed in 19m 12s:

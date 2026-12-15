@@ -280,7 +280,7 @@ def confirm_booking(slug, session, token, raw, family=False, expected_offer=None
         intake=intake, hold_until=timezone.now() + timedelta(minutes=15) if online_trial else None)
     if not online_trial:
         save_notice(booking, "confirmed", "Lesson booked")
-    audit(actor, profile, booking, "add", {"lesson_booking": "staff_trial" if actor else "family" if grant else "public_trial", "grant_id": grant.pk if grant else None})
+    audit(actor, profile, booking, "add", {"lesson_booking": "staff_trial" if actor else "family" if grant else "public_trial", "grant_id": grant.pk if grant else None}, actor_type="staff" if actor else "customer")
     return booking
 
 

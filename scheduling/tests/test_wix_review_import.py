@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from core.models import AdminAuditLog
 from core.payments.models import LedgerEntry, PaymentAttempt, PaymentOrder
 from scheduling.booking_documents import snapshot
 from scheduling.message_models import BookingMessage
@@ -54,6 +55,9 @@ def test_dry_run_commit_retry_and_no_outbound_effects(import_data, mailoutbox):
     assert import_review(data, school_slug=profile.school.slug, commit=True)["created"] == 1
     assert import_review(data, school_slug=profile.school.slug, commit=True)["existing"] == 1
     item = Reservation.objects.get()
+    log = AdminAuditLog.objects.get(changes__action="imported_review", object_id=str(item.pk))
+    assert log.actor_type == "import" and log.actor_label == "Wix import"
+    assert log.human_summary == "Reservation imported for review"
     assert item.order.review_only and item.order.account_id is None
     assert item.snapshot["source_import"]["payment_status"] == "Partly paid"
     assert item.workshop_request.purchaser_email.endswith("@example.invalid")

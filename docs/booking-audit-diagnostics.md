@@ -26,14 +26,41 @@ business actions, not failed form submissions. The reservation detail's Audit lo
 merges reservation, payment, stock and email history. The operator Audit Log has
 broader setup/team/integration records and environment filtering.
 
-The identified gap was optional staff page-view activity. Booking pages now use
-the existing school `activity_tracking_enabled` preference and `_log_page_view`
-helper. Operators control it through the existing school Activity Tracking toggle.
-No school preference is changed by deployment. Successful authorized GET HTML
+Super Admin > Schools > school > Audit logging controls future writes only.
+Essential keeps business changes, access events, payments, errors, recoveries
+and manual checks. Standard also logs healthy scheduled Square renewals.
+Detailed adds admin page views via the existing `activity_tracking_enabled`
+preference and `_log_page_view` helper. Existing schools retain Standard or
+Detailed according to their prior page-view setting. Level changes are audited.
+No level changes Square processing, diagnostics, payment evidence or prior records.
+
+Staff events retain the username and ID at write time. For older linked events,
+migration 0088 captures the last known username, not necessarily the name at
+the time. Known non-user sources are labeled separately; ambiguous historical
+events remain Unknown. IP remains available in expanded request details.
+
+ Successful authorized GET HTML
 responses from the booking workspace produce one page-view event; polling JSON,
 redirects, error responses and POST responses do not. Query strings/form data are
 not captured. Enrollment/SBMC page-view callers remain unchanged. Financial and
 business-action history remains independent of optional page-view tracking.
+
+## Super Admin error review
+
+Audit log > Errors is a local operational index, not a copy of Sentry or the
+manually maintained incident register. It listens to ERROR and CRITICAL records
+from core, scheduling and django.request, independently of the school's audit
+level. Review the latest reference using the Sentry tag `pontora_reference`.
+The reference also links to the audit event for Square connection failures,
+school email errors, payment alert failures and failed/uncertain booking mail.
+Temporary booking retries, ordinary validation errors and 404s do not by
+themselves create groups. Resolution is audited; recurrence reopens the group.
+
+The index stores the latest safe context and a cumulative count, not exception
+messages, request data, stack traces or a separate row for every repeat.
+Sentry delivery depends on its own configuration and filters. An unavailable
+database, rolled-back transaction, unlogged exception or failure outside these
+loggers may leave no local entry. Continue checking Sentry and server logs.
 
 ## Temporary Square Diagnostics
 

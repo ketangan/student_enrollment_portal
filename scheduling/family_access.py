@@ -135,7 +135,7 @@ def redeem_invitation(slug, secret, session):
     session_secret = secrets.token_urlsafe(32)
     grant.session_hash, grant.redeemed_at = digest(session_secret), now
     grant.save(update_fields=["session_hash", "redeemed_at"])
-    audit(None, profile, grant, "change", {"family_access": "opened"})
+    audit(None, profile, grant, "change", {"family_access": "opened"}, actor_type="customer")
     # Use Django's existing session, rotating its ID without granting any staff identity.
     session.cycle_key()
     session[SESSION_KEY] = {**session.get(SESSION_KEY, {}), str(profile.pk): session_secret}
@@ -166,7 +166,7 @@ def close_family_access(slug, session):
         if grant:
             grant.revoked_at = timezone.now()
             grant.save(update_fields=["revoked_at"])
-            audit(None, profile, grant, "change", {"family_access": "signed_out"})
+            audit(None, profile, grant, "change", {"family_access": "signed_out"}, actor_type="customer")
     remaining = dict(session.get(SESSION_KEY, {}))
     remaining.pop(str(profile.pk), None)
     session[SESSION_KEY] = remaining

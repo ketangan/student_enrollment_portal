@@ -47,6 +47,7 @@ def test_create_assign_reload_and_audit(client, tagged_school):
     assert b"Monday students" in page.content
     assert b"student-tags__picker" in page.content
     entry = AdminAuditLog.objects.get(extra__name="student_tags_updated")
+    assert entry.actor_type == "staff" and entry.actor_label == tagged_school[2].username
     assert entry.changes["tags"] == {"from": [], "to": ["Monday students"]}
 
 

@@ -154,7 +154,7 @@ def submit_request(slug, pk, data, browser, *, for_reservation=False):
     )
     RequestParticipant.objects.bulk_create([RequestParticipant(request=result, name=form.cleaned_data["name"],
         position=index, **form.participant_snapshot()) for index, form in enumerate(participants)])
-    AdminAuditLog.objects.create(action="add", model_label="scheduling.workshoprequest", object_id=str(result.pk),
+    AdminAuditLog.objects.create(actor_type="customer", action="add", model_label="scheduling.workshoprequest", object_id=str(result.pk),
         object_repr=str(result.public_id), changes={"status": {"from": None, "to": "pending"}},
         extra={"school_slug": slug, "scheduling_profile_id": session.offering.location.profile_id})
     return result, purchaser, participants

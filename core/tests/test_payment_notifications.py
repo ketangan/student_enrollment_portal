@@ -258,6 +258,9 @@ def test_failed_mail_is_durable_and_retried(school):
         assert not deliver_payment_notice(item.pk)
     item.refresh_from_db()
     assert item.sent_at is None and item.last_error == "TimeoutError"
+    from core.models import OpsError, AdminAuditLog
+    error = OpsError.objects.get(school=school)
+    assert AdminAuditLog.objects.filter(extra__error_reference=error.reference.hex, object_id=str(item.pk)).exists()
     assert not deliver_payment_notice(item.pk)
     PaymentNotification.objects.filter(pk=item.pk).update(next_attempt_at=timezone.now())
     call_command("send_payment_notifications")

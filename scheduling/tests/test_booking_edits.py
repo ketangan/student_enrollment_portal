@@ -298,6 +298,10 @@ def test_contact_and_move_preserve_identity_money_and_other_bookings(intake):
     audit = AdminAuditLog.objects.filter(changes__action="staff_booking_updated").get()
     assert audit.extra["before"]["snapshot"]["name"] == "Phone customer"
     assert audit.extra["after"]["snapshot"]["name"] == "Updated"
+    rows = {row["field"]: row for row in audit.change_rows}
+    assert rows["name"]["before"] == "Phone customer" and rows["name"]["after"] == "Updated"
+    assert rows["session"]["after"] == destination.pk and "snapshot" not in rows
+    assert audit.actor == s.user and audit.actor_type == "staff"
 
 
 def test_count_reduction_requires_review_preserves_payment_and_records_excess(intake):

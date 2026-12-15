@@ -79,6 +79,6 @@ def save(slug, token, participant_id, data):
         previous_name = person.name
         person.name = form.cleaned_data["guest_name"]
         person.save(update_fields=["name"])
-        _audit(None, item, "workshop_participant_named", participant_id=person.pk,
+        _audit(None, item, "workshop_participant_named", actor_type="customer", participant_id=person.pk,
             participant_name=person.name, previous_name=previous_name)
     return item, form

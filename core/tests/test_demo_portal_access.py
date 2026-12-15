@@ -213,6 +213,10 @@ def test_ops_lists_counters_filters_reports_and_details_are_scoped(client, porta
         wrong = reverse("ops_school_detail", args=[other.slug])
         assert client.get(wrong, HTTP_HOST=host).status_code == 302
         assert client.post(wrong, {}, HTTP_HOST=host).status_code == 403
+        tracking = reverse("ops_activity_tracking_toggle", args=[other.slug])
+        assert client.post(tracking, {"level": "essential"}, HTTP_HOST=host).status_code in (403, 404)
+        other.refresh_from_db()
+        assert other.audit_level == "standard"
     assert portals.owner.username.encode() not in client.get("/ops/users/", HTTP_HOST="app.example.com").content
     assert client.get(reverse("ops_user_detail", args=[portals.owner.pk]), HTTP_HOST="app.example.com").status_code == 404
     assert client.post(reverse("ops_user_toggle_active", args=[portals.owner.pk]), HTTP_HOST="app.example.com").status_code == 404
@@ -237,22 +241,25 @@ def test_django_admin_records_related_choices_and_recent_actions_are_scoped(clie
         assert list(admin.site.get_log_entries(request).values_list("object_repr", flat=True)) == [school.display_name]
 
 
-def test_account_maintenance_dry_run_then_exact_deletion_preserves_business_data(portals):
+def test_account_maintenance_dry_run_then_rename_preserves_business_data(portals):
     audit = AdminAuditLog.objects.create(actor=portals.owner, action="change", object_repr="old test action")
     related = AdminAuditLog.objects.create(action="change", model_label="auth.user", object_id=str(portals.owner.pk))
     keep = AdminAuditLog.objects.create(actor=portals.operator, action="change", extra={"school_id":portals.live.pk})
     school_history = AdminAuditLog.objects.create(action="change", extra={"school_id":portals.demo.pk})
     ct = ContentType.objects.get_for_model(School)
     history = LogEntry.objects.create(user=portals.owner, content_type=ct, object_id=str(portals.demo.pk), action_flag=CHANGE)
-    args = [portals.demo.slug, "--username", portals.owner.username, "--rename", "new_demo_admin", "--delete-old-audit"]
+    args = [portals.demo.slug, "--username", portals.owner.username, "--rename", "new_demo_admin"]
+    with pytest.raises(CommandError, match="audit history"):
+        call_command("maintain_demo_account", *args, "--delete-old-audit", "--apply")
     output = StringIO()
     call_command("maintain_demo_account", *args, stdout=output)
     assert "Dry run" in output.getvalue() and AdminAuditLog.objects.filter(pk=audit.pk).exists()
     call_command("maintain_demo_account", *args, "--apply", stdout=output)
     portals.owner.refresh_from_db()
     assert portals.owner.username == "new_demo_admin" and portals.owner.check_password("admin")
-    assert not AdminAuditLog.objects.filter(pk__in=[audit.pk, related.pk]).exists()
-    assert not LogEntry.objects.filter(pk=history.pk).exists()
+    assert AdminAuditLog.objects.filter(pk__in=[audit.pk, related.pk]).count() == 2
+    assert AdminAuditLog.objects.get(pk=audit.pk).actor_label == args[2]
+    assert LogEntry.objects.filter(pk=history.pk).exists()
     assert AdminAuditLog.objects.filter(pk__in=[keep.pk, school_history.pk]).count() == 2
     assert SchedulingMembership.objects.get(pk=portals.membership.pk).user_id == portals.owner.pk
     assert AdminAuditLog.objects.get(extra__name="demo_account_updated").environment == "demo"

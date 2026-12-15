@@ -158,6 +158,13 @@ def seed():
                                                completed_by=users["ops_admin"])
 
     _audit(users, schools)
+    from core.models import OpsError
+    for index, closed in enumerate((False, True), 1):
+        OpsError.objects.create(
+            fingerprint=f"fixture-{index}", reference=uuid.UUID(int=index), school=schools["harbor-arts-academy"],
+            environment="production", summary="Booking email could not be delivered", severity="Error",
+            source="scheduling.messaging.finish", occurrences=3, first_seen=ago(days=2), last_seen=ago(hours=index),
+            resolved_at=ago(minutes=15) if closed else None, resolved_by="ops_admin" if closed else "")
     return {
         "customer": harbor.slug,
         "demo": "maplewood-learning",
@@ -201,6 +208,8 @@ def _audit(users, schools):
                                   path=f"/schools/{harbor.slug}/admin/{pages[index % 4][1]}",
                                   extra={"name": "page_view", "page": pages[index % 4][0]},
                                   ip_address="198.51.100.24"))
-    created = AdminAuditLog.objects.bulk_create(rows)
-    for index, entry in enumerate(created):
+    for index, entry in enumerate(rows):
+        if entry.extra.get("name") == "login_fail":
+            entry.actor_type = "visitor"
+        entry.save()
         AdminAuditLog.objects.filter(pk=entry.pk).update(created_at=ago(hours=index * 3 + 1))

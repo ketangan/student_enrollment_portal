@@ -102,7 +102,7 @@
             <td class="pt-num">{{ log.created_at|date:"M j, Y H:i" }}</td>
             <td>{% if log.extra.name == "login_ok" %}{% include "ui/badge.html" with tone="success" label="Success" only %}{% else %}{% include "ui/badge.html" with tone="danger" label="Failed" only %}{% endif %}</td>
             <td class="pt-mono">{{ log.ip_address|default:"—" }}</td>
-            <td>{% if log.extra.username_attempted %}{{ log.extra.username_attempted }}{% elif log.actor %}{{ log.actor.username }}{% else %}—{% endif %}</td>
+            <td>{% if log.extra.username_attempted %}{{ log.extra.username_attempted }}{% else %}{{ log.actor_label }}{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -123,7 +123,7 @@
           {% for log in recent_audit %}
           <tr>
             <td class="pt-num">{{ log.created_at|date:"M j H:i" }}</td>
-            <td>{{ log.actor.username|default:"—" }}</td>
+            <td>{{ log.actor_label }}</td>
             <td>{% include "ops/_audit_action.html" with entry=log %}</td>
             <td class="pt-diff">
               {% if log.extra.name %}{{ log.extra.name }}{% endif %}

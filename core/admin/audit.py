@@ -23,6 +23,7 @@ def log_admin_audit(
     changes: dict[str, Any] | None = None,
     extra: dict[str, Any] | None = None,
     environment: str = "unknown",
+    actor_type: str = AdminAuditLog.Source.UNKNOWN,
 ):
     """
     Level 1 audit log:
@@ -63,6 +64,7 @@ def log_admin_audit(
         user_agent = getattr(request, "META", {}).get("HTTP_USER_AGENT", "") or ""
 
     AdminAuditLog.objects.create(
+        actor_type=actor_type,
         environment=environment,
         actor=actor,
         action=action,

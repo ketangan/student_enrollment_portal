@@ -102,6 +102,8 @@ def test_retry_backoff_maximum_and_manual_budget(enabled, booking_member, bookin
         message.refresh_from_db()
         assert message.attempts==number
         assert message.state==("retry" if number<3 else "failed")
+        from core.models import OpsError
+        assert OpsError.objects.filter(school=enabled.school).count() == (1 if number == 3 else 0)
         assert msg.process_batch(enabled.pk)==0
         due(message)
     for number in (4,5):

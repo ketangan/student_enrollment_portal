@@ -128,7 +128,7 @@ def test_real_school_complete_flow_no_demo_config_or_owner(live, monkeypatch, se
     assert item.reservation.order.environment == "live"
     assert item.reservation.order.account == s.account
     assert item.reservation.stock_allocations.get().quantity == 1
-    assert AdminAuditLog.objects.filter(model_label="scheduling.reservation", actor__isnull=True).exists()
+    assert AdminAuditLog.objects.filter(model_label="scheduling.reservation", actor__isnull=True, actor_type="customer", changes__action="created").exists()
     assert s.browser.post(path, data).url == receipt
     assert Reservation.objects.count() == PaymentOrder.objects.count() == 1
     assert b"Simulate" not in s.browser.get(receipt).content

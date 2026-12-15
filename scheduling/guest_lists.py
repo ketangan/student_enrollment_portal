@@ -248,5 +248,6 @@ def _persist(item, form, rows, *, actor=None, submit=False):
     source.save(update_fields=["materials", "revision"])
     item.save(update_fields=["snapshot", "prepared_at", "prepared_by", "preparation_version"])
     from .reservations import _audit
-    _audit(actor, item, "guest_list_submitted" if submitted else "guest_list_draft_saved")
+    _audit(actor, item, "guest_list_submitted" if submitted else "guest_list_draft_saved",
+           actor_type="customer" if actor is None else "staff")
     return item, form

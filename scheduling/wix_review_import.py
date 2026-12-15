@@ -176,7 +176,7 @@ def import_review(payload, *, school_slug, commit=False):
                     total_cents=0, deposit_cents=0, description=row["service"], review_only=True)
                 item.full_clean()
                 item.save()
-                _audit(None, item, "imported_review", source="wix", batch=row["batch"], source_row=row["row"])
+                _audit(None, item, "imported_review", actor_type="import", source="wix", batch=row["batch"], source_row=row["row"])
                 if row["kind"] == "workshop":
                     sessions[session_key] = session
                 result["created"] += 1

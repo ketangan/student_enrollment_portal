@@ -84,7 +84,9 @@ X_FRAME_OPTIONS = "DENY"
 SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
 
 if IS_PROD and SENTRY_DSN:
+    from core.services.ops_errors import tag_sentry_event
     sentry_sdk.init(
+        before_send=tag_sentry_event,
         dsn=SENTRY_DSN,
         integrations=[DjangoIntegration()],
         send_default_pii=False,
@@ -215,6 +217,7 @@ LOGGING = {
         },
     },
     "handlers": {
+        "ops_errors": {"class": "core.services.ops_errors.ErrorHandler", "level": "ERROR"},
         "console": {
             "class": "logging.StreamHandler",
             "formatter": "verbose",
@@ -237,9 +240,11 @@ LOGGING = {
             "level": os.getenv("DJANGO_LOG_LEVEL", "WARNING"),
             "propagate": False,
         },
-        # App code — no own handler; propagates to root so pytest caplog works.
+        # Index application errors separately; preserve console output and test capture.
+        "django.request": {"handlers": ["ops_errors"], "level": "WARNING", "propagate": True},
+        "scheduling": {"handlers": ["ops_errors"], "level": _LOG_LEVEL, "propagate": True},
         "core": {
-            "handlers": [],
+            "handlers": ["ops_errors"],
             "level": _LOG_LEVEL,
             "propagate": True,
         },

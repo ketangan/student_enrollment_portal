@@ -276,12 +276,20 @@
   <section class="pt-card" aria-labelledby="tracking-title">
     <div class="pt-section-header">
       <div>
-        <h2 class="pt-title-3" id="tracking-title">Activity tracking</h2>
-        <p class="pt-help">{% if school.activity_tracking_enabled %}Page views by the school admin are being logged to the audit trail.{% else %}Off. Turn it on to record page views for this school's admin portal.{% endif %}</p>
+        <h2 class="pt-title-3" id="tracking-title">Audit logging</h2>
+        <p class="pt-help" id="level-help">Essential keeps changes, payments, access events and failures. Standard adds routine Square checks. Detailed also logs admin page views.</p>
       </div>
-      <form method="post" action="{% url 'ops_activity_tracking_toggle' school.slug %}">
+      <form class="pt-filters" method="post" action="{% url 'ops_activity_tracking_toggle' school.slug %}">
         {% csrf_token %}
-        <button type="submit" class="pt-btn {% if school.activity_tracking_enabled %}pt-btn--secondary{% else %}pt-btn--primary{% endif %}">{% if school.activity_tracking_enabled %}Turn off tracking{% else %}Turn on tracking{% endif %}</button>
+        <div class="pt-field">
+          <label class="pt-label" for="audit-level">Level</label>
+          <select class="pt-select" name="level" id="audit-level" aria-describedby="level-help">
+            <option value="essential" {% if school.audit_level == 'essential' %}selected{% endif %}>Essential</option>
+            <option value="standard" {% if school.audit_level == 'standard' %}selected{% endif %}>Standard</option>
+            <option value="detailed" {% if school.audit_level == 'detailed' %}selected{% endif %}>Detailed</option>
+          </select>
+        </div>
+        <button type="submit" class="pt-btn pt-btn--secondary">Save level</button>
       </form>
     </div>
   </section>
@@ -341,7 +349,7 @@
           {% for log in recent_audit %}
           <tr>
             <td class="pt-num">{{ log.created_at|date:"M j H:i" }}</td>
-            <td>{{ log.actor.username|default:"—" }}</td>
+            <td>{{ log.actor_label }}</td>
             <td>{% include "ops/_audit_action.html" with entry=log %}</td>
             <td class="pt-diff">
               {% if log.extra.name %}{{ log.extra.name }}{% endif %}

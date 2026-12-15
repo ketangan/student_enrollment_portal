@@ -33,12 +33,12 @@ def simulate(profile, item, config, action):
         if reservation.state not in ("confirmed", "completed"):
             reservations.ensure_capacity(reservation)
         return reservations.settle_offline(user, profile.school.slug, reservation.public_id,
-            key=uuid.uuid5(item.public_id, "local-demo-success"), kind="payment",
+            customer_checkout=True, key=uuid.uuid5(item.public_id, "local-demo-success"), kind="payment",
             amount_cents=reservation.order.deposit_cents or reservation.order.total_cents, reference=f"DEMO-NO-MONEY-{item.public_id}")
     if action == "abandon":
         if reservation.state in ("confirmed", "completed"):
             raise ValidationError("A confirmed booking cannot be abandoned from checkout.")
-        return reservations.cancel_reservation(user, profile.school.slug, reservation.public_id)
+        return reservations.cancel_reservation(user, profile.school.slug, reservation.public_id, customer_checkout=True)
     raise ValidationError("Choose a supported demo action.")
 
 

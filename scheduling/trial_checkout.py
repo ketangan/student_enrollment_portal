@@ -100,7 +100,7 @@ def _settle(booking, attempt):
         item.save(update_fields=['state'])
         save_notice(booking, 'confirmed' if valid else 'payment_review',
             'Trial lesson confirmed' if valid else 'Trial payment received - please contact the school')
-        audit(None, booking.series.profile, booking, 'change', {'trial_checkout': item.state})
+        audit(None, booking.series.profile, booking, 'change', {'trial_checkout': item.state}, actor_type="system")
     elif attempt.state == 'expired' and item.state == 'held':
         item.state = 'expired'
         item.save(update_fields=['state'])
@@ -133,7 +133,7 @@ def _settle_claim(booking, attempt):
         claim.save(update_fields=['state', 'snapshot'])
         save_notice(booking, 'confirmed' if valid else 'payment_review',
             'Trial lesson confirmed' if valid else 'Trial payment received - please contact the school')
-        audit(None, booking.series.profile, booking, 'change', {'trial_checkout': claim.state})
+        audit(None, booking.series.profile, booking, 'change', {'trial_checkout': claim.state}, actor_type="system")
     elif attempt.state == 'expired' and claim.state == 'held':
         claim.state = 'released'
         claim.save(update_fields=['state'])

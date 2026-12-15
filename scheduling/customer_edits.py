@@ -124,7 +124,7 @@ def finish(item, total, deposit, description, token, digest):
     item.order.description = description
     item.order.full_clean()
     item.order.save(update_fields=["total_cents", "deposit_cents", "description"])
-    reservations._audit(None, item, "customer_updated_unpaid_booking", before=before,
+    reservations._audit(None, item, "customer_updated_unpaid_booking", actor_type="customer", before=before,
                         total_cents=total, deposit_cents=deposit)
     return item
 

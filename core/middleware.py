@@ -11,11 +11,14 @@ class PortalEnvironmentMiddleware:
 
     def __call__(self, request):
         from core.services.portal_environment import current_environment, request_environment
+        from core.services.ops_errors import current_request
+        request_token = current_request.set(request)
         token = current_environment.set(request_environment(request) or "unknown")
         try:
             return self.get_response(request)
         finally:
             current_environment.reset(token)
+            current_request.reset(request_token)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         from core.models import School

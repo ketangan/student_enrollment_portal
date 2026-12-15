@@ -49,7 +49,7 @@ def manage_tag(*, request, school, operation, name="", expected=None):
         if not changes:
             return tag
         tag.save(update_fields=["name", "is_archived"])
-    log_admin_audit(request=request, action="action", obj=tag, changes=changes,
+    log_admin_audit(request=request, action="action", actor_type="script" if request is None else "unknown", obj=tag, changes=changes,
                     extra={"name": "student_tag_" + operation, "school_id": school.pk},
                     environment=school_environment(school))
     return tag
@@ -57,7 +57,7 @@ def manage_tag(*, request, school, operation, name="", expected=None):
 
 def _audit_tags(request, submission, before, after, *, environment="unknown"):
     log_admin_audit(
-        request=request, action="action", obj=submission,
+        request=request, action="action", actor_type="script" if request is None else "unknown", obj=submission,
         changes={"tags": {"from": [tag.name for tag in before], "to": [tag.name for tag in after]}},
         extra={"name": "student_tags_updated"},
         environment=environment,

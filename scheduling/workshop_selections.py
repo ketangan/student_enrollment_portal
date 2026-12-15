@@ -87,7 +87,8 @@ def complete(item, person, data, *, actor=None):
         old_name = person.name
         person.name = form.cleaned_data["name"]
         person.save(update_fields=["name"])
-        _audit(actor, item, "participant_name_changed", participant_id=person.pk,
+        _audit(actor, item, "participant_name_changed",
+           actor_type="customer" if actor is None else "staff", participant_id=person.pk,
             previous_name=old_name, participant_name=person.name)
     if not person.selections_deferred and {(row["group_id"], row["option_id"]) for row in selected} == {
             (row["group_id"], row["option_id"]) for row in previous if row["group_id"] in group_ids}:
@@ -103,7 +104,7 @@ def complete(item, person, data, *, actor=None):
         mark_manual(item)
         item.snapshot["workshop_selections_pending"] = item.workshop_request.participants.filter(selections_deferred=True).exists()
         item.save(update_fields=["snapshot", "prepared_at", "prepared_by", "preparation_version"])
-        _audit(actor, item, "workshop_selections_completed" if was_pending else "workshop_selections_changed",
+        _audit(actor, item, "workshop_selections_completed" if was_pending else "workshop_selections_changed", actor_type="customer" if actor is None else "staff",
             participant_id=person.pk, participant_name=person.name, selections=selected, previous_selections=previous)
         return item
     from .legacy_materials import workshop_recipes, RecalculationRequired, confirmed
@@ -156,7 +157,8 @@ def complete(item, person, data, *, actor=None):
         "workshop_participant_materials": recipes,
         "workshop_selections_pending": item.workshop_request.participants.filter(selections_deferred=True).exists()}
     item.save(update_fields=["snapshot", "prepared_at", "prepared_by", "preparation_version"])
-    _audit(actor, item, "workshop_selections_completed" if was_pending else "workshop_selections_changed", participant_id=person.pk,
+    _audit(actor, item, "workshop_selections_completed" if was_pending else "workshop_selections_changed",
+           actor_type="customer" if actor is None else "staff", participant_id=person.pk,
         participant_name=person.name, selections=selected, previous_selections=previous)
     return item
 
@@ -190,6 +192,7 @@ def recalculate(item, person, selected, retained, previous, actor):
     item.snapshot = {**item.snapshot, "materials": materials, "workshop_participant_materials": recipes,
         "workshop_selections_pending": any(p.selections_deferred for p in people)}
     item.save(update_fields=["snapshot", "prepared_at", "prepared_by", "preparation_version"])
-    _audit(actor, item, "workshop_selections_changed", participant_id=person.pk,
+    _audit(actor, item, "workshop_selections_changed",
+           actor_type="customer" if actor is None else "staff", participant_id=person.pk,
         participant_name=person.name, selections=selected, previous_selections=previous)
     return item

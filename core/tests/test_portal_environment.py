@@ -74,6 +74,28 @@ def test_both_memberships_choose_current_environment(client, portals):
     assert client.get("/login/", HTTP_HOST="demo.example.com").url == reverse("school_dashboard", args=[portals.demo.slug])
 
 
+def test_source_backfill_is_conservative_and_preserves_evidence(portals):
+    logs = AdminAuditLog.objects
+    # Simulate old writers which did not snapshot usernames.
+    logs.bulk_create([
+        AdminAuditLog(actor=portals.user, action="action"),
+        AdminAuditLog(action="change", model_label="scheduling.reservation",
+                      changes={"action": "imported_review"}, extra={"source": "wix"}),
+        AdminAuditLog(action="action", extra={"name": "login_fail"}),
+        AdminAuditLog(action="action", extra={"name": "square_connection_verified"}),
+        AdminAuditLog(action="change", model_label="scheduling.reservation", changes={"action": "created"}),
+    ])
+    original = list(logs.order_by("pk").values("pk", "created_at", "actor_id", "changes", "extra"))
+    migration = import_module("core.migrations.0088_audit_attribution_and_volume")
+    for _ in range(2):
+        migration.attribute_existing(apps, SimpleNamespace(connection=SimpleNamespace(alias="default")))
+    assert list(logs.order_by("pk").values("pk", "created_at", "actor_id", "changes", "extra")) == original
+    assert list(logs.order_by("pk").values_list("actor_type", flat=True)) == [
+        "staff", "import", "visitor", "unknown", "unknown"]
+    staff = logs.get(actor_type="staff")
+    assert staff.actor_username == portals.user.username and staff.actor_reference == str(portals.user.pk)
+
+
 def test_background_audits_and_historical_backfill_use_business_not_actor_or_payment_mode(portals):
     evidence = [
         {"extra": {"scheduling_profile_id": portals.profile.pk}},

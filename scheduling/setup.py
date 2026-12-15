@@ -103,7 +103,7 @@ def _audit(user, profile, instance, before, action):
     after = json.loads(json.dumps(setup_snapshot(instance), cls=DjangoJSONEncoder))
     before = json.loads(json.dumps(before, cls=DjangoJSONEncoder))
     AdminAuditLog.objects.create(
-        actor=user, action=action, model_label=instance._meta.label_lower,
+        actor=user, actor_type="customer" if user is None else "staff", action=action, model_label=instance._meta.label_lower,
         object_id=str(instance.pk), object_repr=str(instance),
         changes={key: {"from": before.get(key), "to": value} for key, value in after.items() if before.get(key) != value},
         extra={"scheduling_profile_id": profile.pk, "school_slug": profile.school.slug},

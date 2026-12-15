@@ -15,6 +15,15 @@ from django.utils import timezone
 
 from core.models import AdminAuditLog, School, SchoolAdminMembership, Submission
 
+def test_legacy_edit_values_are_preserved_without_showing_secrets():
+    log = AdminAuditLog(extra={"changes": {"plan": {"old": "starter", "new": "pro"},
+                                         "password": {"old": "private", "new": "sensitive"}}})
+    assert list(log.change_rows) == [
+        {"field": "plan", "paired": True, "before": "starter", "after": "pro"},
+        {"field": "password", "value": "Redacted"},
+    ]
+
+
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -90,6 +99,50 @@ def test_log_page_view_skips_when_disabled(rf, non_tracking_school, school_admin
         object_id=str(non_tracking_school.pk),
         extra__page="dashboard",
     ).exists()
+
+
+def test_level_is_scoped_idempotent_and_audited(client, superuser, non_tracking_school, tracking_school):
+    client.force_login(superuser)
+    school = non_tracking_school
+    url = reverse("ops_activity_tracking_toggle", args=[school.slug])
+    assert client.post(url, {"level": "off"}).status_code == 400
+    prior = "standard"
+    for index, level in enumerate(["essential", "detailed", "standard", "essential"], 1):
+        for _ in range(2):
+            assert client.post(url, {"level": level}).status_code == 302
+        school.refresh_from_db()
+        tracking_school.refresh_from_db()
+        assert school.audit_level == level and tracking_school.audit_level == "detailed"
+        events = AdminAuditLog.objects.filter(extra__name="audit_level_updated")
+        assert events.count() == index
+        event = events.latest("pk")
+        assert event.actor == superuser and event.object_id == str(school.pk)
+        assert event.changes["audit_level"] == {"from": prior, "to": level}
+        prior = level
+
+
+def test_audit_actor_snapshot_and_source_filters(client, superuser, school_admin):
+    client.force_login(superuser)
+    name, pk = school_admin.username, school_admin.pk
+    log = AdminAuditLog.objects.create(actor=school_admin, action="change", object_repr="Manual change",
+        ip_address="192.0.2.77", changes={"seats": {"from": 0, "to": 1}, "enabled": False})
+    school_admin.username = "renamed"
+    school_admin.save()
+    assert AdminAuditLog.objects.get(pk=log.pk).actor_label == name
+    school_admin.delete()
+    log.refresh_from_db()
+    assert log.actor_id is None and log.actor_reference == str(pk) and log.actor_label == name
+    AdminAuditLog.objects.create(actor_type="customer", action="change", model_label="scheduling.reservation",
+                                 changes={"action": "guest_list_submitted"})
+    url = reverse("ops_audit_log")
+    html = client.get(url, {"actor": name, "source": "staff"}).content.decode()
+    assert "Manual change" in html and "Guest list submitted" not in html
+    assert "<del>0</del>" in html and "<dd>False</dd>" in html
+    assert ">IP</th>" not in html and html.count("192.0.2.77") == 1
+    html = client.get(url, {"source": "customer"}).content.decode()
+    assert "Guest list submitted" in html and "Manual change" not in html
+    assert AdminAuditLog().actor_label == "Unknown"
+
 
 
 @pytest.mark.django_db

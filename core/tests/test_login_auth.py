@@ -374,6 +374,7 @@ def test_failed_login_known_user_creates_login_fail_entry(client, db):
         extra__name="login_fail",
     ).first()
     assert entry is not None
+    assert entry.actor_type == "visitor" and entry.actor_id is None
     assert entry.extra["username_attempted"] == "audit_fail"
 
 

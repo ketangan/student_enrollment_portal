@@ -39,8 +39,8 @@ October 12 access release: **deployed and verified**, revision `357a4b5`:
   revokes old demo links. They cannot grant another school's access or superuser access.
   Core migration `0064_demo_access_recipient` preserves legacy enrollment links.
 - `maintain_demo_account` defaults to dry run and validates a demo-only account before
-  renaming or deleting its old actor/account audit entries. It does not delete reservations,
-  payments or other business records. Hosted maintenance deleted exactly 65 old audit entries
+  renaming it. The command now refuses audit deletion and preserves business records.
+  Before this safeguard, hosted maintenance deleted exactly 65 old audit entries
   after Render's October 12, 18:23 UTC backup completed. No production DB was copied locally.
 - No checkout/subscription processing, Stripe configuration or SBMC school/billing settings
   changed. The payment-account Django admin list/form is environment-scoped like other lists.

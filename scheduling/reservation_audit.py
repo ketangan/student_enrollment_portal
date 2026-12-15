@@ -2,33 +2,12 @@
 from decimal import Decimal
 from django.db.models import Q
 from core.models import AdminAuditLog
+from core.services.audit_display import LABELS
 from core.payments.models import Refund
 from .models import StockAdjustment
 from .message_models import BookingMessage, BookingMessageAttempt
 from core.services.email_content import clean_html
 
-
-LABELS = {
-    "materials_recalculated": "Materials recalculated; preparation reset",
-    "participant_prepared": "Participant prepared",
-    "participant_prep_reopened": "Participant preparation reopened",
-    "participant_name_changed": "Participant name updated",
-    "terminal_payment_corrected": "Payment record corrected",
-    "workshop_selections_completed": "Participant selections saved",
-    "workshop_selections_changed": "Participant selections changed",
-    "workshop_participant_named": "Participant name updated",
-    "internal_notes_updated": "Internal notes updated",
-    "internal_note_added": "Internal note added",
-    "created": "Reservation created", "checkout_status": "Checkout status updated",
-    "canceled": "Reservation canceled", "verified_test_payment": "Payment verified",
-    "close_checkout_requested": "Checkout closure requested", "payment_review_confirmed": "Reservation confirmed after payment review",
-    "terminal_payment_requested": "Terminal payment requested",
-    "refund_approved": "Refund approved", "cancellation_decision": "Cancellation instructions saved",
-    "refund_status": "Refund status updated",
-    "completed": "Reservation completed",
-    "guest_list_submitted": "Guest list submitted",
-    "guest_list_draft_saved": "Guest-list progress saved",
-}
 
 EMAIL_LABELS = {
     "draft": "Email not sent", "queued": "Email queued", "sending": "Email sending",
@@ -91,9 +70,9 @@ def audit_page(item, raw_page):
     end = page * 25
     rows = []
 
-    def add(stamp, key, title, detail="", actor=None):
+    def add(stamp, key, title, detail="", actor=None, *, actor_label=None):
         rows.append({"at": stamp, "key": key, "title": title, "detail": detail,
-            "actor": actor.get_username() if actor else "System"})
+            "actor": actor_label or (actor.get_username() if actor else "System")})
 
     logs = AdminAuditLog.objects.filter(model_label="scheduling.reservation", object_id=str(item.pk)).exclude(
         Q(changes__has_key="action") & Q(changes__action__in=["offline_settlement", "terminal_payment_recorded", "terminal_payment_voided"])).select_related("actor").order_by("-created_at", "-pk")
@@ -126,7 +105,7 @@ def audit_page(item, raw_page):
             elif not action:
                 detail = "; ".join(f'{key.replace("_", " ").capitalize()}: {value.get("from")} -> {value.get("to")}'
                     for key, value in log.changes.items() if isinstance(value, dict))
-        add(log.created_at, f"audit-{log.pk}", title, detail, log.actor)
+        add(log.created_at, f"audit-{log.pk}", title, detail, actor_label=log.actor_label)
     for entry in item.order.entries.select_related("actor").order_by("-created_at", "-pk")[:end + 1]:
         if entry.channel in {"terminal", "cash"}:
             method = "Terminal" if entry.channel == "terminal" else "Cash"

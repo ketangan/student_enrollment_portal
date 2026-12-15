@@ -124,12 +124,12 @@ def _settle(item, attempt, previous):
             else:
                 item.state = "confirmed"
         item.save(update_fields=["state"])
-        _audit(None, item, "verified_test_payment" if item.order.environment == "test" else "verified_payment")
+        _audit(None, item, "verified_test_payment" if item.order.environment == "test" else "verified_payment", actor_type="system")
     elif attempt.state == "expired" and item.state == "held":
         # Only verified provider expiry releases an unpaid online hold.
         item.hold_until = timezone.now()
         item.save(update_fields=["hold_until"])
-    _audit(None, item, "checkout_status", attempt=str(attempt.public_id), status=attempt.get_state_display())
+    _audit(None, item, "checkout_status", actor_type="system", attempt=str(attempt.public_id), status=attempt.get_state_display())
 
 
 @transaction.atomic

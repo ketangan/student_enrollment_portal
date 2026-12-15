@@ -143,6 +143,10 @@ def test_deferred_selection_survives_review_checkout_and_confirmation(demo, brow
         assert item.participants.count() == 6
         assert b'Choose your designs' in confirmation.content
     assert item.reservation.state == 'confirmed'
+    from core.models import AdminAuditLog
+    events = AdminAuditLog.objects.filter(model_label="scheduling.reservation", object_id=str(item.reservation.pk),
+                                         changes__action__in=["created", "offline_settlement"])
+    assert events.filter(actor_type="customer", actor__isnull=True).count() == 2
     assert not item.reservation.stock_allocations.exists()
 
 

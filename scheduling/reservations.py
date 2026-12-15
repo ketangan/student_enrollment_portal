@@ -219,8 +219,8 @@ def ensure_party_capacity(room, starts_at, ends_at, quantity, *, exclusive, spac
         raise ValidationError("This room does not have enough shared capacity for the whole group.")
 
 
-def _audit(user, item, action, **details):
-    AdminAuditLog.objects.create(actor=user, action="change", model_label="scheduling.reservation",
+def _audit(user, item, action, *, actor_type="unknown", **details):
+    AdminAuditLog.objects.create(actor=user, actor_type=actor_type, action="change", model_label="scheduling.reservation",
         object_id=str(item.pk), object_repr=str(item.public_id), changes={"action": action, "state": item.state},
         extra={"scheduling_profile_id": item.profile_id, **details})
 
@@ -232,7 +232,8 @@ def locked_profile(user, slug):
 
 
 @transaction.atomic
-def create_reservation(user, slug, kind, public_id, total_cents=None, deposit_cents=None, source_revision=None, online=False, staff_managed=False):
+def create_reservation(user, slug, kind, public_id, total_cents=None, deposit_cents=None, source_revision=None, online=False, staff_managed=False,
+                       *, customer_checkout=False):
     profile = locked_profile(user, slug)
     if not profile.native_reservations_enabled:
         raise ValidationError("Native reservations are not enabled for this workspace.")
@@ -271,7 +272,7 @@ def create_reservation(user, slug, kind, public_id, total_cents=None, deposit_ce
     if staff_managed and kind == "party":
         item.snapshot["staff_managed"] = True
         item.state = "confirmed"
-    return save_reservation(item, source, kind, total_cents, deposit_cents, account, user)
+    return save_reservation(item, source, kind, total_cents, deposit_cents, account, None if customer_checkout and profile.school.is_demo else user)
 
 
 def workshop_reservation_item(profile, source):
@@ -308,7 +309,7 @@ def save_reservation(item, source, kind, total_cents, deposit_cents, account, us
     item.save()
     from .inventory import allocate
     allocate(item)
-    _audit(user, item, "created")
+    _audit(user, item, "created", actor_type="customer" if user is None else "staff")
     return item
 
 
@@ -363,7 +364,7 @@ def booking_account(profile, online, location=None):
 
 
 @transaction.atomic
-def settle_offline(user, slug, public_id, *, key, kind, amount_cents, reference):
+def settle_offline(user, slug, public_id, *, key, kind, amount_cents, reference, customer_checkout=False):
     profile = locked_profile(user, slug)
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
     # Exact retries remain valid after cancellation. A different payload is rejected in the ledger.
@@ -386,12 +387,12 @@ def settle_offline(user, slug, public_id, *, key, kind, amount_cents, reference)
     elif item.state == "held" and item.hold_until <= timezone.now():
         item.state = "review"
         item.save(update_fields=["state"])
-    _audit(user, item, "offline_settlement")
+    _audit(None if customer_checkout and profile.school.is_demo else user, item, "offline_settlement", actor_type="customer")
     return item
 
 
 @transaction.atomic
-def cancel_reservation(user, slug, public_id):
+def cancel_reservation(user, slug, public_id, *, customer_checkout=False):
     profile = locked_profile(user, slug)
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
     if item.order.attempts.filter(state__in=PaymentAttempt.ACTIVE).exists():
@@ -402,5 +403,5 @@ def cancel_reservation(user, slug, public_id):
         item.snapshot["state_before_cancellation"] = item.state
         item.state = "canceled"
         item.save(update_fields=["state", "snapshot"])
-        _audit(user, item, "canceled")
+        _audit(None if customer_checkout and profile.school.is_demo else user, item, "canceled", actor_type="customer")
     return item

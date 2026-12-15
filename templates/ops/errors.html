@@ -1,0 +1,89 @@
+{% extends "ops/base.html" %}
+{% load pontora %}
+{% block page_title %}Errors{% endblock %}
+{% block content %}
+<div class="pt-page-header">
+  <div>
+    <h1 class="pt-title-1">Errors</h1>
+    <p class="pt-page-header__sub">{{ page_obj.paginator.count }} error group{{ page_obj.paginator.count|pluralize }}</p>
+  </div>
+</div>
+<div class="pt-stack">
+  {% include "ops/_audit_tabs.html" with current="errors" %}
+  <form method="get" class="pt-card pt-filters" role="search" aria-label="Filter errors">
+    <div class="pt-field">
+      <label class="pt-label" for="q">Search</label>
+      <input class="pt-input" type="search" id="q" name="q" value="{{ query }}" placeholder="Error, screen or reference">
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="school">School or studio</label>
+      <select class="pt-select" id="school" name="school">
+        <option value="">All schools and studios</option>
+        {% for item in schools %}<option value="{{ item.slug }}" {% if selected_school == item.slug %}selected{% endif %}>{{ item.display_name|default:item.slug }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="pt-field">
+      <label class="pt-label" for="state">Status</label>
+      <select class="pt-select" id="state" name="state">
+        <option value="open">Open</option>
+        <option value="resolved" {% if state == 'resolved' %}selected{% endif %}>Resolved</option>
+        <option value="all" {% if state == 'all' %}selected{% endif %}>All</option>
+      </select>
+    </div>
+    <button class="pt-btn pt-btn--secondary" type="submit">{% pt_icon "filter" %}Filter</button>
+    {% if query or selected_school or state != 'open' %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_errors' %}">Clear filters</a>{% endif %}
+  </form>
+  {% if page_obj.object_list %}
+  <div class="pt-table-wrap" role="region" aria-label="Error groups" tabindex="0">
+    <table class="pt-table">
+      <thead><tr>
+        <th scope="col"><span class="pt-sr-only">Details</span></th>
+        <th scope="col">Last seen</th><th scope="col">School or studio</th>
+        <th scope="col">Error</th><th scope="col">Severity</th><th scope="col">Count</th><th scope="col">Status</th>
+      </tr></thead>
+      <tbody>
+      {% for error in page_obj %}
+        <tr>
+          <td><button type="button" class="pt-icon-btn" data-pt-toggle="error-{{ error.pk }}" aria-controls="error-{{ error.pk }}" aria-expanded="false" aria-label="Details for {{ error.summary }}">{% pt_icon "chevron-down" "sm" %}</button></td>
+          <td class="pt-num">{{ error.last_seen|date:"M j, Y H:i:s" }}</td>
+          <td>{{ error.school|default:"Unassigned" }}</td>
+          <td>{{ error.summary }}{% if error.screen %}<div class="pt-help">{{ error.screen }}</div>{% endif %}</td>
+          <td>{% include "ui/badge.html" with tone="danger" label=error.severity only %}</td>
+          <td class="pt-num">{{ error.occurrences }}</td>
+          <td>{% if error.resolved_at %}Resolved{% else %}Open{% endif %}</td>
+        </tr>
+        <tr id="error-{{ error.pk }}" class="pt-collapsible"><td colspan="7">
+          <div class="pt-columns">
+            <dl class="pt-dl">
+              <dt>First seen</dt><dd>{{ error.first_seen|date:"M j, Y H:i:s" }}</dd>
+              <dt>Environment</dt><dd>{{ error.environment|capfirst }}</dd>
+              <dt>Latest user</dt><dd>{{ error.actor_username|default:"Not identified" }}</dd>
+              {% if error.resolved_at %}<dt>Resolved by</dt><dd>{{ error.resolved_by }} · {{ error.resolved_at|date:"M j, Y H:i:s" }}</dd>{% endif %}
+            </dl>
+            <dl class="pt-dl">
+              <dt>Source</dt><dd>{{ error.source }}</dd>
+              {% if error.exception_type %}<dt>Exception</dt><dd>{{ error.exception_type }}</dd>{% endif %}
+              <dt>Latest reference</dt><dd class="pt-mono">{{ error.reference.hex }}</dd>
+            </dl>
+          </div>
+          <div class="pt-row">
+            {% if not error.resolved_at %}
+            <form method="post" action="{% url 'ops_error_resolve' error.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="reference" value="{{ error.reference.hex }}">
+              <button class="pt-btn pt-btn--secondary" type="submit">{% pt_icon "check" %}Mark resolved</button>
+            </form>
+            {% endif %}
+            <a class="pt-link" href="{% url 'ops_audit_log' %}?q={{ error.reference.hex }}">Related audit entries</a>
+          </div>
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "ops/_pagination.html" %}
+  {% else %}
+  <div class="pt-card"><div class="pt-empty">{% pt_icon "check" %}<h2 class="pt-title-3">No matching errors</h2></div></div>
+  {% endif %}
+</div>
+{% endblock %}

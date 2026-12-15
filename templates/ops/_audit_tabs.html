@@ -1,4 +1,5 @@
-{# Internal audit / Email clicks tabs; expects `current` ("audit" or "clicks"). #}<nav class="pt-tabs" aria-label="Audit sources">
+{# Internal audit / Errors / Email clicks tabs; expects `current` ("audit" or "clicks"). #}<nav class="pt-tabs" aria-label="Audit sources">
   <a class="pt-tab" href="{% url 'ops_audit_log' %}"{% if current == "audit" %} aria-current="page"{% endif %}>Internal audit</a>
+  <a class="pt-tab" href="{% url 'ops_errors' %}"{% if current == "errors" %} aria-current="page"{% endif %}>Errors</a>
   <a class="pt-tab" href="{% url 'ops_audit_clicks' %}"{% if current == "clicks" %} aria-current="page"{% endif %}>Email clicks</a>
 </nav>

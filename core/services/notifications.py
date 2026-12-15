@@ -110,7 +110,8 @@ def _alert_smtp_failure(school) -> None:
         ).send(fail_silently=True)
         cache.set(cache_key, True, 60 * 60 * 24)
     except Exception:
-        logger.exception("Failed to send SMTP failure alert for school %s", school.pk)
+        logger.exception("Failed to send SMTP failure alert for school %s", school.pk,
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
 
 
 # ----------------------------
@@ -492,7 +493,8 @@ def send_applicant_confirmation_email(
         return True
 
     except Exception:
-        logger.exception("Failed to send applicant confirmation email")
+        logger.exception("Failed to send applicant confirmation email",
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
         _alert_smtp_failure(school)
         return False
 
@@ -586,7 +588,8 @@ def send_resume_link_email(*, draft, school, request=None) -> bool:
         msg.send(fail_silently=False)
         return True
     except Exception:
-        logger.exception("Failed to send resume link email to %s", draft.email)
+        logger.exception("Failed to send resume link email",
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
         _alert_smtp_failure(school)
         return False
 
@@ -614,7 +617,8 @@ def send_status_link_email(*, to_email: str, status_url: str, school_name: str, 
         msg.send(fail_silently=False)
         return True
     except Exception:
-        logger.exception("Failed to send status link email to %s", to_email)
+        logger.exception("Failed to send status link email",
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
         _alert_smtp_failure(school)
         return False
 
@@ -666,7 +670,8 @@ def send_submission_notification_email(
         return True
 
     except Exception:
-        logger.exception("Failed to send submission notification email")
+        logger.exception("Failed to send submission notification email",
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
         _alert_smtp_failure(school)
         return False
 
@@ -754,7 +759,8 @@ def send_admin_message(
         msg.send(fail_silently=False)
         return True
     except Exception:
-        logger.exception("Failed to send admin message to %s", to_email)
+        logger.exception("Failed to send admin message",
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
         _alert_smtp_failure(school)
         return False
 
@@ -850,7 +856,8 @@ def send_lead_admin_notification(
         msg.send(fail_silently=False)
         return True
     except Exception:
-        logger.exception("Non-blocking: lead admin notification failed for lead %s", lead.pk)
+        logger.exception("Non-blocking: lead admin notification failed for lead %s", lead.pk,
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
         _alert_smtp_failure(school)
         return False
 
@@ -894,6 +901,7 @@ def send_lead_confirmation(
         msg.send(fail_silently=False)
         return True
     except Exception:
-        logger.exception("Non-blocking: lead confirmation failed for lead %s", lead.pk)
+        logger.exception("Non-blocking: lead confirmation failed for lead %s", lead.pk,
+                         extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
         _alert_smtp_failure(school)
         return False
