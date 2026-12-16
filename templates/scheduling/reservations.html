@@ -1,11 +1,12 @@
 {% extends 'scheduling/base.html' %}{% load static tz booking_navigation %}
 {% block title %}Reservations{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261213-deadcss">{% endblock %}
+{% load pontora %}
 {% block content %}
-<nav class="booking-quick-filters" aria-label="Reservation quick filters">
-  <a class="quick-filter" href="{{ total_url }}"{% if not attention_only and not preparation_only and not balance_only %} aria-current="page"{% endif %}>All <span>{{ total_count }}</span></a>
-  <a class="quick-filter quick-filter--attention" href="{{ balance_url }}"{% if balance_only %} aria-current="page"{% endif %}>Balance due <span>{{ balance_count }}</span></a>
-  <a class="quick-filter" href="{{ preparation_url }}"{% if preparation_only %} aria-current="page"{% endif %}>Prep pending <span>{{ preparation_count }}</span></a>
+<nav class="pt-tabs" aria-label="Reservation quick filters">
+  <a class="pt-tab" href="{{ total_url }}"{% if not attention_only and not preparation_only and not balance_only %} aria-current="page"{% endif %}>All <span class="pt-count">{{ total_count }}</span></a>
+  <a class="pt-tab" href="{{ balance_url }}"{% if balance_only %} aria-current="page"{% endif %}>Balance due <span class="pt-count pt-count--warning">{{ balance_count }}</span></a>
+  <a class="pt-tab" href="{{ preparation_url }}"{% if preparation_only %} aria-current="page"{% endif %}>Prep pending <span class="pt-count">{{ preparation_count }}</span></a>
 </nav>
 <form method="get" id="reservation-filters" aria-label="Find reservations">
   {% if attention_only %}<input type="hidden" name="attention" value="1">{% endif %}
@@ -14,9 +15,9 @@
   {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
   {{ filter_form.non_field_errors }}
   <div class="reservation-search-toolbar">
-    <div class="booking-search-row"><label class="sr-only" for="{{ filter_form.q.id_for_label }}">Customer or workshop</label>{{ filter_form.q }}<button type="submit" class="pt-btn pt-btn--primary" aria-label="Apply reservation filters" title="Apply filters"><i data-lucide="search" aria-hidden="true"></i></button></div>
+    <div class="pt-search"><div class="pt-field"><label class="pt-sr-only" for="{{ filter_form.q.id_for_label }}">Customer or workshop</label>{{ filter_form.q|pontora_field }}</div><button type="submit" class="pt-icon-btn pt-icon-btn--outlined" aria-label="Apply reservation filters" title="Apply filters"><i data-lucide="search" aria-hidden="true"></i></button></div>
     {% include 'scheduling/show_completed_switch.html' %}
-    {% if has_filters %}<a href="{% if attention_only %}{{ attention_url }}{% else %}{{ total_url }}{% endif %}">Clear filters</a>{% endif %}
+    {% if has_filters %}<a class="pt-link pt-link--quiet" href="{% if attention_only %}{{ attention_url }}{% else %}{{ total_url }}{% endif %}">Clear filters</a>{% endif %}
     {% if reservation_editor_enabled %}
     <button type="button" class="pt-btn pt-btn--primary calendar-new-button reservation-new-button" id="reservation-new" popovertarget="reservation-new-menu"><i data-lucide="plus" aria-hidden="true"></i> New <span class="calendar-new-divider"><i data-lucide="chevron-down" aria-hidden="true"></i></span></button>
     <div id="reservation-new-menu" popover class="calendar-new-menu">
@@ -26,34 +27,34 @@
     {% elif party_packages_only and can_edit_sessions %}<a class="pt-btn pt-btn--primary reservation-new-button" href="{% url 'scheduling:staff_party_create' school_slug=business.slug %}">New party booking</a>{% endif %}
   </div>{{ filter_form.q.errors }}
 <div class="booking-list-toolbar"><p class="pt-small" role="status">{{ items.paginator.count }} reservation{{ items.paginator.count|pluralize }}{% if preparation_only %} to prepare{% endif %}</p></div>
-<div class="dash-card reservation-table">
-<div class="dash-table-scroll" role="region" aria-label="Reservations" tabindex="0">
-  <table class="dash-table">
+<div class="pt-table-wrap reservation-table">
+<div class="pt-table-scroll" role="region" aria-label="Reservations" tabindex="0">
+  <table class="pt-table">
     <colgroup><col class="reservation-customer"><col class="reservation-workshop"><col class="reservation-scheduled"><col class="reservation-quantity"><col class="reservation-state"><col class="reservation-prep"><col class="reservation-total"><col class="reservation-actions"></colgroup>
     <thead><tr>
       <th scope="col"{% if sort == 'name' %} aria-sort="ascending"{% elif sort == '-name' %} aria-sort="descending"{% endif %}><a class="reservation-sort-link" href="{{ sort_urls.name }}">Customer <span class="reservation-sort-icon" aria-hidden="true">{% if sort == 'name' %}&uarr;{% elif sort == '-name' %}&darr;{% else %}&varr;{% endif %}</span></a></th>
       <th scope="col"><button type="button" class="column-menu-trigger" data-column-menu="reservation-workshop-filter" aria-expanded="false">Workshop / location <span aria-hidden="true">▾</span></button><div class="col-filter-panel" id="reservation-workshop-filter"><p class="cf-title">Workshop</p>{% include 'scheduling/column_filter_options.html' with field=filter_form.offering %}<hr class="cf-sep"><p class="cf-title">Location</p>{% include 'scheduling/column_filter_options.html' with field=filter_form.location %}</div></th>
-      <th scope="col"{% if sort == 'scheduled' %} aria-sort="ascending"{% elif sort == '-scheduled' %} aria-sort="descending"{% endif %}><button type="button" class="column-menu-trigger" data-column-menu="reservation-date-filter" aria-expanded="false">Scheduled <span aria-hidden="true">▾</span></button><div class="col-filter-panel" id="reservation-date-filter"><a class="cf-option" href="{{ sort_urls.scheduled }}">Reverse date order</a><div class="reservation-date-filter"><label for="{{ filter_form.date_from.id_for_label }}">From</label>{{ filter_form.date_from }}{{ filter_form.date_from.errors }}<label for="{{ filter_form.date_to.id_for_label }}">Through</label>{{ filter_form.date_to }}{{ filter_form.date_to.errors }}<button type="submit" class="pt-btn pt-btn--primary">Apply dates</button></div></div></th>
-      <th scope="col" class="number">Participants</th><th scope="col"><button type="button" class="column-menu-trigger" data-column-menu="reservation-status-filter" aria-expanded="false">Status <span aria-hidden="true">▾</span></button><div class="col-filter-panel" id="reservation-status-filter"><p class="cf-title">Status</p>{% include 'scheduling/column_filter_options.html' with field=filter_form.state %}</div></th><th scope="col"><button type="button" class="column-menu-trigger" data-column-menu="reservation-prep-filter" aria-expanded="false">Prep status <span aria-hidden="true">▾</span></button><div class="col-filter-panel" id="reservation-prep-filter"><p class="cf-title">Prep status</p>{% include 'scheduling/column_filter_options.html' with field=filter_form.prep %}</div></th><th scope="col" class="number">Payment</th><th scope="col"><span class="sr-only">Actions</span></th>
+      <th scope="col"{% if sort == 'scheduled' %} aria-sort="ascending"{% elif sort == '-scheduled' %} aria-sort="descending"{% endif %}><button type="button" class="column-menu-trigger" data-column-menu="reservation-date-filter" aria-expanded="false">Scheduled <span aria-hidden="true">▾</span></button><div class="col-filter-panel" id="reservation-date-filter"><a class="cf-option" href="{{ sort_urls.scheduled }}">Reverse date order</a><div class="reservation-date-filter"><label class="pt-label" for="{{ filter_form.date_from.id_for_label }}">From</label>{{ filter_form.date_from|pontora_field }}{{ filter_form.date_from.errors }}<label class="pt-label" for="{{ filter_form.date_to.id_for_label }}">Through</label>{{ filter_form.date_to|pontora_field }}{{ filter_form.date_to.errors }}<button type="submit" class="pt-btn pt-btn--primary">Apply dates</button></div></div></th>
+      <th scope="col" class="is-num">Participants</th><th scope="col"><button type="button" class="column-menu-trigger" data-column-menu="reservation-status-filter" aria-expanded="false">Status <span aria-hidden="true">▾</span></button><div class="col-filter-panel" id="reservation-status-filter"><p class="cf-title">Status</p>{% include 'scheduling/column_filter_options.html' with field=filter_form.state %}</div></th><th scope="col"><button type="button" class="column-menu-trigger" data-column-menu="reservation-prep-filter" aria-expanded="false">Prep status <span aria-hidden="true">▾</span></button><div class="col-filter-panel" id="reservation-prep-filter"><p class="cf-title">Prep status</p>{% include 'scheduling/column_filter_options.html' with field=filter_form.prep %}</div></th><th scope="col" class="is-num">Payment</th><th scope="col"><span class="sr-only">Actions</span></th>
     </tr></thead>
     <tbody>
     {% for item in items %}
       <tr>
-        <td><div class="dash-student-cell"><a class="dash-student-name" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">{{ item.snapshot.name }}</a></div>{% if item.contact_phone %}<span class="reservation-cell-secondary">{{ item.contact_phone }}</span>{% endif %}<span class="reservation-kind{% if item.party_request_id %} reservation-kind--party{% endif %}">{% if item.party_request_id %}<i data-lucide="party-popper" aria-hidden="true"></i>Party{% else %}<i data-lucide="ticket" aria-hidden="true"></i>Workshop{% endif %}</span></td>
-        <td><span class="reservation-cell-primary">{{ item.snapshot.workshop }}</span>{% if item.location_name %}<span class="reservation-cell-secondary">{{ item.location_name }}</span>{% endif %}</td>
-        <td class="reservation-date-cell">{% timezone item.snapshot.timezone %}<span class="reservation-cell-primary">{{ item.starts_at|date:"M j, Y" }}</span><span class="reservation-cell-secondary">{{ item.starts_at|date:"g:i A" }}</span>{% endtimezone %}</td>
-        <td class="number">{{ item.quantity }}</td>
+        <td><a class="pt-link" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}">{{ item.snapshot.name }}</a>{% if item.contact_phone %}<span class="pt-cell-sub">{{ item.contact_phone }}</span>{% endif %}<div><span class="pt-badge{% if item.party_request_id %} pt-badge--party{% endif %}">{% if item.party_request_id %}<i class="pt-icon" data-lucide="party-popper" aria-hidden="true"></i>Party{% else %}<i class="pt-icon" data-lucide="ticket" aria-hidden="true"></i>Workshop{% endif %}</span></div></td>
+        <td><span class="reservation-cell-primary">{{ item.snapshot.workshop }}</span>{% if item.location_name %}<span class="pt-cell-sub">{{ item.location_name }}</span>{% endif %}</td>
+        <td class="reservation-date-cell">{% timezone item.snapshot.timezone %}<span class="reservation-cell-primary">{{ item.starts_at|date:"M j, Y" }}</span><span class="pt-cell-sub">{{ item.starts_at|date:"g:i A" }}</span>{% endtimezone %}</td>
+        <td class="is-num">{{ item.quantity }}</td>
         <td>{% include 'scheduling/reservation_status.html' %}</td>
-        <td><a class="prep-link" href="{% url 'scheduling:reservation_preparation' school_slug=business.slug public_id=item.public_id %}"><span class="sr-only">Workshop prep for {{ item.snapshot.name }}: </span>{% include 'scheduling/preparation_badge.html' %}</a></td>
-        <td class="number reservation-payment-cell">{% if item.order.import_restricted %}<strong class="pt-small">Payment amounts unavailable</strong><span class="reservation-cell-secondary">Wix: {{ item.snapshot.source_import.payment_status|default:'Unavailable' }}</span>{% elif item.state == 'canceled' %}<strong class="pt-small">Canceled</strong><span class="reservation-cell-secondary">${{ item.total_amount|floatformat:2 }}</span>{% elif item.balance_amount %}<strong class="payment-due">${{ item.balance_amount|floatformat:2 }} due</strong><span class="reservation-cell-secondary">of ${{ item.total_amount|floatformat:2 }}</span>{% else %}<strong class="payment-paid">{% if item.effective_total %}Paid{% else %}No payment due{% endif %}</strong><span class="reservation-cell-secondary">${{ item.total_amount|floatformat:2 }}</span>{% endif %}</td>
-        <td><a class="dash-action-btn dash-action-btn--secondary booking-row-icon" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}" aria-label="View {{ item.snapshot.name }}" title="View reservation"><i data-lucide="eye" aria-hidden="true"></i></a></td>
+        <td><a class="pt-link pt-link--quiet" href="{% url 'scheduling:reservation_preparation' school_slug=business.slug public_id=item.public_id %}"><span class="sr-only">Workshop prep for {{ item.snapshot.name }}: </span>{% include 'scheduling/preparation_badge.html' %}</a></td>
+        <td class="is-num reservation-payment-cell">{% if item.order.import_restricted %}<strong class="pt-small">Payment amounts unavailable</strong><span class="pt-cell-sub">Wix: {{ item.snapshot.source_import.payment_status|default:'Unavailable' }}</span>{% elif item.state == 'canceled' %}<strong class="pt-small">Canceled</strong><span class="pt-cell-sub">${{ item.total_amount|floatformat:2 }}</span>{% elif item.balance_amount %}<strong class="payment-due">${{ item.balance_amount|floatformat:2 }} due</strong><span class="pt-cell-sub">of ${{ item.total_amount|floatformat:2 }}</span>{% else %}<strong class="payment-paid">{% if item.effective_total %}Paid{% else %}No payment due{% endif %}</strong><span class="pt-cell-sub">${{ item.total_amount|floatformat:2 }}</span>{% endif %}</td>
+        <td class="is-actions"><a class="pt-btn pt-btn--sm pt-btn--secondary pt-icon-btn" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}" aria-label="View {{ item.snapshot.name }}" title="View reservation"><i data-lucide="eye" aria-hidden="true"></i></a></td>
       </tr>
-    {% empty %}
-      <tr><td colspan="8">{% if has_filters %}No reservations match these filters.{% elif attention_only %}No payments need follow-up.{% else %}No reservations yet.{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
+{% if not items %}<div class="pt-empty">{% if has_filters %}No reservations match these filters.{% elif attention_only %}No payments need follow-up.{% else %}No reservations yet.{% endif %}</div>{% endif %}
+
 </div>
 </form>
 {% if reservation_editor_enabled %}

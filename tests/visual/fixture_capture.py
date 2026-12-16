@@ -104,6 +104,10 @@ def run_actions(page, actions, expected_invalid=None):
             # Click actions only reveal UI (menus, dialogs, row details); they never submit or navigate.
             if target.evaluate("el => el.tagName === 'A' || el.type === 'submit' || !!el.closest('a')"):
                 raise ValueError(f"Refusing to click a link or submit button: {action['click']}")
+            if target.get_attribute("data-column-menu"):
+                # Scrolling closes column filters. Settle horizontal table scrolling before clicking.
+                target.scroll_into_view_if_needed()
+                page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
             target.click()
             # Dialogs that fetch their content show a loading state first; wait for the loaded part
             # (networkidle alone can pass before the fetch starts).
@@ -253,7 +257,9 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
         # innerWidth cannot reveal overflow; measure against the requested width.
         data["documentWidth"] = page.evaluate("document.documentElement.scrollWidth")
         data["overflow"] = data["documentWidth"] > viewport["width"]
-        page.screenshot(path=str(output / f"{stem}.jpg"), type="jpeg", quality=85, full_page=True,
+        # Full-page emulation can resize the viewport and dismiss fixed column menus.
+        column_menu = page.locator("[data-column-menu][aria-expanded=true]").count() > 0
+        page.screenshot(path=str(output / f"{stem}.jpg"), type="jpeg", quality=85, full_page=not column_menu,
                         animations="disabled", caret="hide")
         if os.environ.get("PONTORA_CSS_AUDIT"):
             # A subfolder: the report reads every .json beside the images as a capture record.

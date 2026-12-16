@@ -277,7 +277,7 @@ def test_staff_form_permissions_and_required_markers(booking_member, studio, cli
     assert response.context["booking_navigation"]["section"]["key"] == "reservations"
     assert response.context["form"]["offering"].value() is None
     assert not response.context["form"].fields["age_range"].required
-    assert b"Continue to review" in response.content and b'aria-hidden="true"> *</span>' in response.content
+    assert b"Continue to review" in response.content and b'class="pt-req" aria-hidden="true">*</span>' in response.content
     invalid = client.post(route(booking_member), data_for(booking_member, studio, organizer_email="bad"))
     assert invalid.status_code == 400 and b"bad" in invalid.content
     assert b"New party request" in client.get(route(booking_member, "parties")).content

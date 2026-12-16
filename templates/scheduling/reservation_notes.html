@@ -1,9 +1,9 @@
-{% load tz %}
-<section class="reservation-section" aria-labelledby="internal-notes"><h2 id="internal-notes">Internal notes</h2>
+{% load tz pontora %}
+<section class="reservation-section" aria-labelledby="internal-notes"><h2 class="pt-title-2" id="internal-notes">Internal notes</h2>
 {% if can_edit_sessions %}
 <form method="post" class="reservation-notes-form">{% csrf_token %}<input type="hidden" name="action" value="save_notes">
 {{ notes_form.non_field_errors }}{% for hidden in notes_form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
-<div class="form-field"><label for="{{ notes_form.body.id_for_label }}">{{ notes_form.body.label }}</label>{{ notes_form.body }}{{ notes_form.body.errors }}</div>
+{% include 'ui/forms/field.html' with field=notes_form.body|pontora_field only %}
 <button type="submit" class="pt-btn pt-btn--primary">Add note</button>
 </form>
 {% endif %}

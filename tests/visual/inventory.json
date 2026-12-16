@@ -1072,11 +1072,205 @@
       ]
     },
     {
+      "id": "bk-reservations-empty",
+      "title": "Bookings / No matching reservations",
+      "path": "/bookings/{bookings}/reservations/?q=unmatched",
+      "role": "staff",
+      "state": "No matching reservations",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-reservations-filter",
+      "title": "Bookings / Reservation status menu",
+      "path": "/bookings/{bookings}/reservations/",
+      "role": "staff",
+      "state": "Reservation status menu",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[data-column-menu=\"reservation-status-filter\"]",
+          "waitFor": "#reservation-status-filter.open"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-reservations-new",
+      "title": "Bookings / New reservation menu",
+      "path": "/bookings/{bookings}/reservations/",
+      "role": "staff",
+      "state": "New reservation menu",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#reservation-new"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-reservations-balance",
+      "title": "Bookings / Balance due filter",
+      "path": "/bookings/{bookings}/reservations/?balance=1",
+      "role": "staff",
+      "state": "Balance due filter",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-reservation-email",
+      "title": "Bookings / Email drawer",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
+      "role": "staff",
+      "state": "Email drawer",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[data-email-open]"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-reservation-complete",
+      "title": "Bookings / Completion confirmation",
+      "path": "/bookings/{bookings}/reservations/{reservation_prepared}/complete/",
+      "role": "staff",
+      "state": "Completion confirmation",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-reservation-scheduler",
+      "title": "Bookings / Scheduler detail",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
+      "role": "staff",
+      "state": "Scheduler detail",
+      "fixture": "bookings",
+      "signedIn": "bookings_scheduler",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-parties-empty",
+      "title": "Bookings / No matching inquiries",
+      "path": "/bookings/{bookings}/parties/?q=unmatched",
+      "role": "staff",
+      "state": "No matching inquiries",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-parties-review",
+      "title": "Bookings / Awaiting review",
+      "path": "/bookings/{bookings}/parties/?review=1",
+      "role": "staff",
+      "state": "Awaiting review",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-parties-filter",
+      "title": "Bookings / Inquiry status menu",
+      "path": "/bookings/{bookings}/parties/",
+      "role": "staff",
+      "state": "Inquiry status menu",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[data-column-menu=\"party-status-filter\"]",
+          "waitFor": "#party-status-filter.open"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-party-prep",
+      "title": "Bookings / Inquiry preparation",
+      "path": "/bookings/{bookings}/parties/{party_pending}/?tab=preparation",
+      "role": "staff",
+      "state": "Inquiry preparation",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-party-new",
+      "title": "Bookings / New inquiry",
+      "path": "/bookings/{bookings}/parties/new/",
+      "role": "staff",
+      "state": "New inquiry",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-party-reviewed",
+      "title": "Bookings / Reviewed inquiry",
+      "path": "/bookings/{bookings}/parties/{party_pending}/",
+      "role": "staff",
+      "state": "Reviewed inquiry",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "reviewed"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-reservation-create",
+      "title": "Bookings / Confirm party quote",
+      "path": "/bookings/{bookings}/reservations/new/party/{party_pending}/",
+      "role": "staff",
+      "state": "Confirm party quote",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "reviewed"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-party-package-new",
+      "title": "Bookings / Select party workshop",
+      "path": "/bookings/{bookings}/parties/new/",
+      "role": "staff",
+      "state": "Select party workshop",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "packages"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-party-package-offering",
+      "title": "Bookings / Package party details",
+      "path": "/bookings/{bookings}/parties/new/?offering={offering}",
+      "role": "staff",
+      "state": "Package party details",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "packages"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
       "id": "bk-reservations",
       "title": "Bookings / Reservations",
       "path": "/bookings/{bookings}/reservations/",
       "role": "staff",
-      "state": "list across locations and states",
+      "state": "list across locations and states; 14px workshop and party badge icons",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1091,7 +1285,7 @@
       "title": "Bookings / Reservation (paid)",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
       "role": "staff",
-      "state": "paid in full, not yet prepared",
+      "state": "paid in full, not yet prepared; participant table on a card with scroll hints only on overflow",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1216,7 +1410,7 @@
       "title": "Bookings / Reservation (party)",
       "path": "/bookings/{bookings}/reservations/{reservation_party}/",
       "role": "staff",
-      "state": "booked party: deposit paid, balance due, guest list",
+      "state": "booked party: deposit paid, balance due, guest list in a scrollable card",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [

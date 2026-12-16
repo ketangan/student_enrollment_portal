@@ -2,7 +2,7 @@
 <dl class="reservation-facts">
   <div><dt>{% if item.camp_registration_id %}Camp dates{% else %}Scheduled{% endif %}</dt><dd>{% include 'scheduling/reservation_time.html' %}</dd></div>
   <div><dt>Participants</dt><dd>{{ item.quantity }}</dd></div>
-  <div><dt>Contact</dt><dd>{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}Not provided{% endif %}</dd></div>
+  <div><dt>Contact</dt><dd>{% if contact_email %}<a class="pt-link pt-link--quiet" href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}Not provided{% endif %}</dd></div>
   {% if contact_phone %}<div><dt>Phone</dt><dd>{{ contact_phone }}</dd></div>{% endif %}
   <div><dt>Studio</dt><dd>{{ reservation_location.name }}</dd></div>
   {% if item.snapshot.party_package.name %}<div><dt>Party</dt><dd>{{ item.snapshot.party_package.name }}</dd></div>{% endif %}

@@ -1,31 +1,32 @@
 {% extends 'scheduling/base.html' %}{% load static %}
 {% block title %}New party request{% endblock %}
+{% load pontora %}
 {% block content %}
-<section data-calendar-editor{% if not calendar_editor %} class="setup-editor-surface session-editor-surface"{% endif %}>
+<section data-calendar-editor{% if not calendar_editor %} class="pt-main--form pt-stack"{% endif %}>
 {% if not calendar_editor %}
 <a class="pt-back" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}"><i data-lucide="arrow-left" aria-hidden="true"></i> {% if calendar_return %}Calendar{% else %}Party inquiries{% endif %}</a>
 {% endif %}
-<h2>New party request</h2>
-<form method="post" class="setup-form staff-party-form party-request-layout" novalidate>
+<h2 class="pt-title-2">New party request</h2>
+<form method="post" class="staff-party-form party-request-layout" novalidate>
   {% csrf_token %}
   {% if form.errors %}<div class="pt-alert pt-alert--danger" role="alert">Please correct the fields below.{{ form.non_field_errors }}</div>{% endif %}
   {% include 'scheduling/form_hidden_fields.html' %}
-  <div class="party-request-fields">
-    <section class="reservation-section"><h2><span class="party-step">1</span> Where and when</h2>
-      {% include 'scheduling/party_form_field.html' with field=form.offering %}
-      <div class="party-field-pair">{% include 'scheduling/party_form_field.html' with field=form.starts_at %}{% include 'scheduling/party_form_field.html' with field=form.space %}</div>
-      {% include 'scheduling/party_form_field.html' with field=form.duration_minutes %}
+  <div class="pt-stack">
+    <section class="pt-form-section"><h3 class="pt-title-3"><span class="party-step">1</span> Where and when</h3>
+      {% include 'ui/forms/field.html' with field=form.offering|pontora_field only %}
+      <div class="pt-fields">{% include 'ui/forms/field.html' with field=form.starts_at|pontora_field only %}{% include 'ui/forms/field.html' with field=form.space|pontora_field only %}</div>
+      {% include 'ui/forms/field.html' with field=form.duration_minutes|pontora_field only %}
     </section>
-    <section class="reservation-section"><h2><span class="party-step">2</span> The party</h2>
-      <div class="party-field-pair">{% include 'scheduling/party_form_field.html' with field=form.group_size %}{% include 'scheduling/party_form_field.html' with field=form.age_range %}</div>
-      {% include 'scheduling/party_form_field.html' with field=form.occasion %}
-      {% include 'scheduling/party_form_field.html' with field=form.customer_notes %}
+    <section class="pt-form-section"><h3 class="pt-title-3"><span class="party-step">2</span> The party</h3>
+      <div class="pt-fields">{% include 'ui/forms/field.html' with field=form.group_size|pontora_field only %}{% include 'ui/forms/field.html' with field=form.age_range|pontora_field only %}</div>
+      {% include 'ui/forms/field.html' with field=form.occasion|pontora_field only %}
+      {% include 'ui/forms/field.html' with field=form.customer_notes|pontora_field only %}
     </section>
-    <section class="reservation-section"><h2><span class="party-step">3</span> Customer</h2>
-      {% include 'scheduling/party_form_field.html' with field=form.organizer_name %}
-      <div class="party-field-pair">{% include 'scheduling/party_form_field.html' with field=form.organizer_email %}{% include 'scheduling/party_form_field.html' with field=form.organizer_phone %}</div>
+    <section class="pt-form-section"><h3 class="pt-title-3"><span class="party-step">3</span> Customer</h3>
+      {% include 'ui/forms/field.html' with field=form.organizer_name|pontora_field only %}
+      <div class="pt-fields">{% include 'ui/forms/field.html' with field=form.organizer_email|pontora_field only %}{% include 'ui/forms/field.html' with field=form.organizer_phone|pontora_field only %}</div>
     </section>
-    <div class="actions form-actions"><button type="submit" class="pt-btn pt-btn--primary">Continue to review</button><a class="pt-btn pt-btn--secondary" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}">Cancel</a></div>
+    <div class="pt-form-actions"><a class="pt-btn pt-btn--secondary" href="{% if calendar_return %}{{ calendar_return }}{% else %}{% url 'scheduling:parties' school_slug=business.slug %}{% endif %}">Cancel</a><button type="submit" class="pt-btn pt-btn--primary">Continue to review</button></div>
   </div>
 </form>
 </section>

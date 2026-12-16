@@ -1,7 +1,7 @@
 {% extends 'scheduling/base.html' %}{% load static %}
 {% block title %}{{ item.snapshot.name }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=settings-20261216">{% endblock %}
-{% block page_heading %}{% include 'scheduling/reservation_heading.html' %}{% endblock %}
+{% block page_heading %}{% include 'scheduling/reservation_heading.html' with staff_detail=True %}{% endblock %}
 {% block content %}
 <div class="reservation-workspace" data-reservation-workspace>
   <div class="reservation-workspace-main">

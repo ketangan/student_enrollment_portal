@@ -18,7 +18,7 @@ import pytest
 from django.core.management import call_command
 from django.db import connection
 
-from bookings_fixture import BOOKING_DEMOS, CONFIGS, FIXED_NOW, seed
+from bookings_fixture import BOOKING_DEMOS, CONFIGS, FIXED_NOW, SLUG, review_party, seed
 from fixture_capture import (capture_screens, config_base_dir, frozen_clock, regression_lock,  # noqa: F401 (fixture)
                              selected_screens, session_for)
 
@@ -50,14 +50,23 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
         # Sessions are written before the browser starts: Django refuses database
         # calls inside Playwright's event loop.
         sessions = {name: session_for(users[name]) for name in {s["signedIn"] for s in screens if s.get("signedIn")}}
-        # Keep the empty delivery history and populated delivery dialogs independent.
-        states = ([], ["incoming"], ["branding"])
+        # Capture the original inquiries before reviewing one or switching the intake policy.
+        states = ([], ["incoming"], ["reviewed"], ["packages"], ["branding"])
         assert all(s.get("fixtureState", []) in states for s in screens), "Unknown bookings fixture state"
         for state in states:
             group = [s for s in screens if s.get("fixtureState", []) == state]
             if not group:
                 continue
+            if state == ["reviewed"]:
+                review_party(users["bookings_owner"], placeholders["party_pending"], placeholders["room"])
+            if state == ["packages"]:
+                from scheduling.models import PartyPackage
+                PartyPackage.objects.filter(pk=placeholders["package"]).update(is_published=True)
+                policy = {"packages_only": True, "allow_approval_packages": True}
+                config = {SLUG: {**CONFIGS[SLUG], "scheduling": {"party_booking": policy}}}
+                settings.BASE_DIR = config_base_dir(tmp_path / "packages", config, BOOKING_DEMOS)
             if state == ["branding"]:
+                settings.BASE_DIR = tmp_path / "base"
                 from bookings_fixture import prepare_communications
                 prepare_communications(placeholders)
             if state == ["incoming"]:

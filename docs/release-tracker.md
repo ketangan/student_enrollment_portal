@@ -1,6 +1,26 @@
 # Release Tracker
 
-### December 16 · Booking staff communications (awaiting owner screenshot approval)
+### December 16 · Booking reservations and parties (awaiting owner screenshot approval)
+
+- Phase 3a, `codex/plushie-pt-reservations` from `f5ccef2`. Staff lists, details,
+  selection and preparation panels, notes, party entry, quote, completion and
+  email drawer. Shared reservation status and payment controls unchanged.
+  No customer, delivery, payment or scheduling logic changes.
+- Added 16 visual states. References: `bookings-r3-before-2026-12-16T07-36-26-139Z`
+  at `d95e25c` (viewport captures for two open menus), and
+  `{school,admin,shell}-res-before-2026-12-16T*` at `d9e7ec6`.
+  After-only CSS evidence: `*-res-after-2026-12-16T*`. Removed 9 admin-theme
+  selectors and 10 color literals. Initial review `res-final`: 444 bookings,
+  90 school, 84 admin, 70 shell. No shared exceptions. See PR for exact paths.
+- Review update: shared table cards on participant and guest lists, and 14px
+  badge icons on reservation rows. Refreshed booking label: `res-cards`.
+- At `f6eb1cd`: 2,284 targeted Python and 16 visual-tool tests passed.
+  Local Chromium at 1280, 390, 768 and 1024: list filters, row reachability,
+  party entry and drawer focus/dismissal. No external send. Physical iPad,
+  Android Chrome, full regression and demo comparison pending. Payments, refunds,
+  void, terminal and cancellation remain in 3b after 3a approval and merge.
+
+### December 16 · Booking staff communications (approved and merged in #24)
 
 - Branch `codex/plushie-pt-booking-settings` from `8908d7a`: guest communication,
   booking email settings and the staff notification composer. Booking-only opt-in
