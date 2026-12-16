@@ -37,6 +37,9 @@ def test_catalog_color_picker_create_edit_and_legacy_photo_preservation(stock):
     option.image_url = "https://example.com/legacy.jpg"
     option.save(update_fields=["image_url"])
     edit = url(s, "inventory_option_edit", catalog_pk=s.catalog.pk, group_pk=s.color.pk, pk=option.pk)
+    settings = s.client.get(url(s, "catalog_settings", catalog_pk=s.catalog.pk))
+    assert find(settings.content, "a", text_is="Rename catalog")
+    assert find(settings.content, "a", href=edit, text_is="Edit", aria_label="Edit Coral")
     assert s.client.get(edit).context["title"] == "Edit color"
     assert post_form(s.client, edit, {"label": "Coral", "swatch": "#112233", "position": 2,
         "is_active": "on", "image_url": "https://example.com/overwrite.jpg"}).status_code == 302
