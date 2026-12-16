@@ -289,8 +289,8 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-table .pt-cell-sub { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--pt-ink-muted); }
 .pt-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
 .pt-table .is-actions { text-align: right; white-space: nowrap; width: 1%; }
-.pt-table .is-actions > form { display: inline-flex; vertical-align: middle; }
-.pt-table .is-actions .pt-btn { min-width: max-content; vertical-align: middle; }
+.pt-table .is-actions.is-inline > form { display: inline-flex; vertical-align: middle; }
+.pt-table .is-actions.is-inline .pt-btn { min-width: max-content; vertical-align: middle; }
 .pt-table .is-actions > * + * { margin-left: var(--pt-space-2); }
 .pt-table tfoot th, .pt-table tfoot td { border-top: 1px solid var(--pt-border); border-bottom: 0; font-weight: 600; color: var(--pt-ink); }
 .pt-table-scroll { position: relative; overflow-x: auto; } /* positioned so it also clips .pt-sr-only text in cells */

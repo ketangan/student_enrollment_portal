@@ -17,7 +17,7 @@
 <thead><tr><th>Available</th><th>Expected<br>({{ level.material.unit }})</th><th>Received<br>({{ level.material.unit }})</th><th>Status</th><th>Actions</th></tr></thead>
 <tbody>{% for delivery in deliveries %}<tr><td>{{ delivery.arrives_on|date:'M j, Y' }}</td><td>{{ delivery.quantity|material_amount }}</td><td>{{ delivery.received|material_amount }}</td>
 <td>{% if delivery.canceled %}Canceled{% elif not delivery.remaining %}Received{% elif delivery.overdue %}Overdue{% elif delivery.received %}Part received{% else %}Expected{% endif %}</td>
-<td class="is-actions">{% if not delivery.canceled and delivery.remaining %}
+<td class="is-actions is-inline">{% if not delivery.canceled and delivery.remaining %}
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="receive"><input type="hidden" name="delivery_id" value="{{ delivery.pk }}"><input type="hidden" name="amount" value="{{ delivery.remaining|stringformat:'s' }}">{% for field in delivery.receipt_form.hidden_fields %}{{ field }}{% endfor %}<button class="pt-btn pt-btn--secondary pt-btn--sm" type="submit">Mark received</button></form>
 <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?delivery_action=receive&amp;delivery_id={{ delivery.pk }}">Partial receipt</a>
 <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?delivery_action=edit&amp;delivery_id={{ delivery.pk }}" aria-label="Edit delivery {{ delivery.pk }}" title="Edit delivery">Edit</a>

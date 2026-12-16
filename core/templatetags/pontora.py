@@ -51,7 +51,7 @@ def pontora_tokens():
 
 @register.simple_tag
 def pontora_components():
-    return format_html('<link rel="stylesheet" href="{}">', static("pontora/components.css") + "?v=20261215-actions")
+    return format_html('<link rel="stylesheet" href="{}">', static("pontora/components.css") + "?v=20261215-inline")
 
 
 def _style(context, css):
