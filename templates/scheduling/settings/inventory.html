@@ -8,10 +8,10 @@
 {% include 'scheduling/settings/stock_control.html' %}
 <form method="get" class="pt-filters">{% if selected_location %}<input type="hidden" name="location" value="{{ selected_location.pk }}">{% endif %}{% if selected_workshop %}<input type="hidden" name="workshop" value="{{ selected_workshop.pk }}">{% endif %}<label class="pt-field"><span class="pt-label">Search materials</span><input class="pt-input" name="q" value="{{ query }}" type="search" maxlength="100" placeholder="Fabric, stuffing, eyes..."></label><button class="pt-btn pt-btn--primary">Search</button>{% if query %}<a class="pt-btn pt-btn--secondary" href="?{% if selected_location %}location={{ selected_location.pk }}{% endif %}{% if selected_workshop %}&amp;workshop={{ selected_workshop.pk }}{% endif %}">Clear</a>{% endif %}</form>
 {% if selected_location and not selected_location.enforce_inventory %}<p class="pt-setting__description">On-hand amounts are the last counts. Reserved and available aren't tracked while stock checks are off.</p>{% endif %}
-<div class="pt-table-wrap" role="region" aria-label="Materials inventory" tabindex="0"><table class="pt-table inventory-table"><thead><tr><th>Material</th>{% if not selected_location %}<th>Location</th>{% endif %}<th class="is-num">On hand</th><th class="is-num">Reserved</th><th class="is-num">Available</th><th>Stock status</th><th><span class="pt-sr-only">Actions</span></th></tr></thead><tbody>
+<div class="pt-table-wrap" role="region" aria-label="Materials inventory" tabindex="0"><table class="pt-table pt-table--words inventory-table"><thead><tr><th>Material</th>{% if not selected_location %}<th>Location</th>{% endif %}<th class="is-num">On hand</th><th class="is-num">Reserved</th><th class="is-num">Available</th><th>Stock status</th><th><span class="pt-sr-only">Actions</span></th></tr></thead><tbody>
 {% for row in stock %}<tr>
   <th scope="row"><strong>{{ row.level.material.name }}</strong><div class="pt-small">{{ row.level.material.sku }}</div></th>
-  {% if not selected_location %}<td>{{ row.level.location.name }}</td>{% endif %}
+  {% if not selected_location %}<td class="is-name">{{ row.level.location.name }}</td>{% endif %}
   <td class="is-num stock-on-hand">{{ row.level.on_hand|material_amount }} {{ row.level.material.unit }}</td>
   <td class="is-num stock-reserved">{% if row.level.location.enforce_inventory %}{{ row.reserved|material_amount }} {{ row.level.material.unit }}{% else %}&mdash;{% endif %}</td>
   <td class="is-num">{% if row.level.location.enforce_inventory %}<strong>{{ row.available|material_amount }} {{ row.level.material.unit }}</strong>{% else %}&mdash;{% endif %}</td>
@@ -33,10 +33,10 @@
 {% endif %}
 <section class="pt-card pt-col" id="incoming-deliveries">
   <div class="pt-section-header"><h3 class="pt-title-3">Incoming deliveries</h3></div>
-  <div class="pt-table-wrap" role="region" aria-label="Incoming deliveries" tabindex="0"><table class="pt-table">
+  <div class="pt-table-wrap" role="region" aria-label="Incoming deliveries" tabindex="0"><table class="pt-table pt-table--words">
     <thead><tr><th>Material</th>{% if not selected_location %}<th>Location</th>{% endif %}<th>Available at studio</th><th class="is-num">Expected</th><th class="is-num">Received</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>{% for delivery in deliveries %}<tr>
-      <td>{{ delivery.level.material.name }} <span class="pt-small">({{ delivery.level.material.unit }})</span></td>{% if not selected_location %}<td>{{ delivery.level.location.name }}</td>{% endif %}
+      <td>{{ delivery.level.material.name }} <span class="pt-small">({{ delivery.level.material.unit }})</span></td>{% if not selected_location %}<td class="is-name">{{ delivery.level.location.name }}</td>{% endif %}
       <td>{{ delivery.arrives_on|date:'M j, Y' }}</td><td class="is-num">{{ delivery.quantity|material_amount }}</td><td class="is-num">{{ delivery.received|material_amount }}</td>
       <td>{% if delivery.canceled %}Canceled{% elif not delivery.remaining %}Received{% elif delivery.overdue %}<span class="pt-badge pt-badge--danger">Overdue</span>{% elif delivery.received %}Part received{% else %}Expected{% endif %}</td>
       <td>{% if can_edit_setup %}<a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'scheduling:inventory_stock' school_slug=business.slug pk=delivery.level_id %}#incoming-deliveries">Stock &amp; activity</a>{% endif %}</td>
@@ -47,7 +47,7 @@
 {% if shortages %}<section class="pt-card pt-col" id="stock-review" aria-labelledby="stock-review-title">
   <h3 id="stock-review-title">Bookings needing stock review</h3>
   <div class="pt-table-wrap" tabindex="0" role="region" aria-label="Stock shortages"><table class="pt-table"><thead><tr><th>Material</th><th>Location</th><th>Needed by</th><th>Reservation</th></tr></thead><tbody>
-    {% for row in shortages %}<tr><td>{{ row.level.material.name }}</td><td>{{ row.level.location.name }}</td><td>{{ row.needed_on|date:'M j, Y' }}</td><td><a class="pt-btn pt-btn--tertiary pt-btn--sm" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=row.reservation.public_id %}">View reservation</a></td></tr>{% endfor %}
+    {% for row in shortages %}<tr><td>{{ row.level.material.name }}</td><td class="is-name">{{ row.level.location.name }}</td><td>{{ row.needed_on|date:'M j, Y' }}</td><td><a class="pt-btn pt-btn--tertiary pt-btn--sm" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=row.reservation.public_id %}">View reservation</a></td></tr>{% endfor %}
   </tbody></table></div>
   {% if shortages.has_other_pages %}<nav class="pagination" aria-label="Stock review pages">{% if shortages.has_previous %}<a class="pt-link" href="?{% if selected_location %}location={{ selected_location.pk }}&amp;{% endif %}shortages_page={{ shortages.previous_page_number }}#stock-review">Previous</a>{% endif %}<span>{{ shortages.number }} / {{ shortages.paginator.num_pages }}</span>{% if shortages.has_next %}<a class="pt-link" href="?{% if selected_location %}location={{ selected_location.pk }}&amp;{% endif %}shortages_page={{ shortages.next_page_number }}#stock-review">Next</a>{% endif %}</nav>{% endif %}
 </section>{% endif %}

@@ -13,7 +13,7 @@
 <div class="pt-fields">{% for field in stock_entry_form.visible_fields %}{% include 'ui/forms/field.html' with field=field|pontora_field only %}{% endfor %}</div>
 <div class="pt-btn-group pt-btn-group--end"><button class="pt-btn pt-btn--primary" type="submit">Save</button></div></form>
 <h3 class="pt-title-3">Deliveries</h3>
-<div class="pt-table-wrap" role="region" aria-label="Expected deliveries" tabindex="0"><table class="pt-table stock-deliveries">
+<div class="pt-table-wrap" role="region" aria-label="Expected deliveries" tabindex="0"><table class="pt-table pt-table--words stock-deliveries">
 <thead><tr><th>Available</th><th>Expected<br>({{ level.material.unit }})</th><th>Received<br>({{ level.material.unit }})</th><th>Status</th><th>Actions</th></tr></thead>
 <tbody>{% for delivery in deliveries %}<tr><td>{{ delivery.arrives_on|date:'M j, Y' }}</td><td>{{ delivery.quantity|material_amount }}</td><td>{{ delivery.received|material_amount }}</td>
 <td>{% if delivery.canceled %}Canceled{% elif not delivery.remaining %}Received{% elif delivery.overdue %}Overdue{% elif delivery.received %}Part received{% else %}Expected{% endif %}</td>

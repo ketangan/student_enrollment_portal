@@ -257,7 +257,7 @@ button.pt-tab { background: none; border-width: 0 0 2px; border-style: solid; bo
 /* Page column under the AppHeader; --form for single-column editors, --wide for embedded tools */
 .pt-main { width: 100%; max-width: var(--pt-page-max); margin: 0 auto; padding: var(--pt-space-8) var(--pt-space-6) var(--pt-space-12); }
 .pt-main--form { max-width: calc(var(--pt-form-max) + 2 * var(--pt-space-6)); }
-.pt-main--form:where(form) { max-width: var(--pt-form-max); }
+.pt-main--form:where(form, section) { max-width: var(--pt-form-max); }
 .pt-main--wide { max-width: none; }
 .pt-flash { display: flex; flex-direction: column; gap: var(--pt-space-2); margin-bottom: var(--pt-space-5); }
 .pt-notices { display: flex; flex-direction: column; gap: var(--pt-space-2); max-width: calc(var(--pt-page-max) + 2 * var(--pt-space-6)); margin: 0 auto; padding: var(--pt-space-4) var(--pt-space-6) 0; font-size: 14px; color: var(--pt-ink); }
@@ -287,6 +287,8 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-table tbody tr:hover > * { background: var(--pt-surface-sunken); }
 .pt-table tbody tr:last-child > * { border-bottom: 0; }
 .pt-table .pt-cell-sub { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--pt-ink-muted); }
+.pt-table .is-name, .pt-table--words :is(th, td) { overflow-wrap: normal; word-break: normal; }
+.pt-table .is-name { min-width: calc(12ch + 2 * var(--pt-space-4)); }
 .pt-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
 .pt-table .is-actions { text-align: right; white-space: nowrap; width: 1%; }
 .pt-table .is-actions.is-inline > form { display: inline-flex; vertical-align: middle; }

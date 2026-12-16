@@ -16,8 +16,10 @@
   after opting only the four Setup action columns into inline layout.
   16 visual-tool checks and design audit passed. No full regression.
 - Evidence: local-artifacts/ui-baselines/setup-review.html; setup-before and dialogs-before
-  reference sets (292 bookings), school 90, admin 84, shell 70. Use setup-checked
-  at the PR head only, not earlier setup-final, setup-dialogs, setup-reviewed or setup-head.
+  reference sets (292 bookings), school 90, admin 84, shell 70. Use setup-words
+  at the PR head only; setup-checked is the prior review at 7dde715.
+  Tablet follow-up: preserve whole names and delivery statuses, scroll to actions,
+  constrain package editing to form-max and test actual browser word boundaries.
   See PR #23 for final run folders, pixel/style counts and per-screen touch checks.
 - Local Chromium on 8002: 1280x900, 390x844, 768x1024, 1024x768. Narrow tables
   scroll horizontally. Physical devices, native keyboards, demo and CI pending.

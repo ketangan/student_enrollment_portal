@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 
 from core.payments.models import PaymentAttempt, PaymentOrder
 from scheduling.experience_demo.config import configuration
-from scheduling.models import ChoiceGroup, ChoiceOption, IncomingDelivery, Reservation, Session, StockAllocation, StockLevel
+from scheduling.models import ChoiceGroup, ChoiceOption, IncomingDelivery, PartyPackage, Reservation, Session, StockAllocation, StockLevel
 from scheduling.tests.test_experience_demo import SLUG, local
 from scheduling.tests.test_inventory import stock, url
 from testing.browser import assert_fits, db_call, sign_in
@@ -205,4 +205,24 @@ def test_setup_touch_rows(stock, live_server, browser_page, width, height):
     page.goto(live_server.url + url(stock, 'workshop_detail', pk=stock.offering.pk))
     actions = page.locator(f'#session-{stock.session.pk} td').last
     assert_row_actions(actions, 2)
+    assert_fits(page)
+
+    package = db_call(lambda: PartyPackage.objects.create(
+        offering=stock.offering, name="Studio celebration", participant_limit=8,
+        duration_minutes=90, total=350, deposit=100))
+    page.goto(live_server.url + url(stock, 'party_setup'))
+    row = page.locator(f'#package-{package.pk}')
+    name = row.get_by_role('rowheader')
+    expect(name).to_have_text(package.name)
+    # A 44px button can still squeeze its neighbour down to a few letters.
+    assert name.evaluate(r"""cell => {
+        const range = document.createRange();
+        for (const word of cell.textContent.matchAll(/\S+/g)) {
+            range.setStart(cell.firstChild, word.index);
+            range.setEnd(cell.firstChild, word.index + word[0].length);
+            if (range.getClientRects().length !== 1) return false;
+        }
+        return true;
+    }""")
+    assert_row_actions(row.locator('td').last, 2)
     assert_fits(page)

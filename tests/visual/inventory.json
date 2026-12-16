@@ -1261,7 +1261,7 @@
       "title": "Bookings / Party setup",
       "path": "/bookings/{bookings}/parties/setup/",
       "role": "staff",
-      "state": "party packages",
+      "state": "party packages with whole-word names and horizontally scrollable row actions",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1366,7 +1366,7 @@
       "title": "Bookings / All-location stock policies",
       "path": "/bookings/{bookings}/settings/?location=",
       "role": "staff",
-      "state": "only off locations shown in warning with Review links; mixed table rows show Not checked for off locations; no bulk switch; browser captures in test_inventory_control_browser.py; demo comparison pending",
+      "state": "only off locations shown in warning with Review links; location names wrap between words; mixed table rows show Not checked for off locations; no bulk switch; browser captures in test_inventory_control_browser.py; demo comparison pending",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
@@ -1526,7 +1526,7 @@
       "title": "Bookings / package edit",
       "path": "/bookings/{bookings}/parties/setup/?location={location}&edit={package}",
       "role": "staff",
-      "state": "package edit",
+      "state": "package editor capped at form-max",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
