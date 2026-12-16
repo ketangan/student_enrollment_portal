@@ -1072,6 +1072,197 @@
       ]
     },
     {
+      "id": "bk-prep-empty",
+      "title": "Bookings / Studio prep / No bookings",
+      "path": "/bookings/{bookings}/preparation/?date=2027-01-04",
+      "role": "staff",
+      "state": "No bookings",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-invalid",
+      "title": "Bookings / Studio prep / Invalid date",
+      "path": "/bookings/{bookings}/preparation/?date=invalid",
+      "role": "staff",
+      "state": "Invalid date",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-completed",
+      "title": "Bookings / Studio prep / Completed bookings",
+      "path": "/bookings/{bookings}/preparation/?completed=1&period=month",
+      "role": "staff",
+      "state": "Completed bookings",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-hidden",
+      "title": "Bookings / Studio prep / Prepared hidden",
+      "path": "/bookings/{bookings}/preparation/?hide_prepared=1&location={location}",
+      "role": "staff",
+      "state": "Prepared hidden",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-staff",
+      "title": "Bookings / Studio prep / Edit staff",
+      "path": "/bookings/{bookings}/preparation/?staff={reservation_paid}&location={location}",
+      "role": "staff",
+      "state": "Edit staff",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-person",
+      "title": "Bookings / Studio prep / Edit participant",
+      "path": "/bookings/{bookings}/preparation/?edit={reservation_paid}:{participant_paid}&location={location}",
+      "role": "staff",
+      "state": "Edit participant",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-note",
+      "title": "Bookings / Studio prep / Add internal note",
+      "path": "/bookings/{bookings}/preparation/?note={reservation_paid}:new&location={location}",
+      "role": "staff",
+      "state": "Add internal note",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-edit-note",
+      "title": "Bookings / Studio prep / Edit internal note",
+      "path": "/bookings/{bookings}/preparation/?note={reservation_paid}:reservation&location={location}",
+      "role": "staff",
+      "state": "Existing internal note open for editing",
+      "fixture": "bookings",
+      "fixtureState": ["prep_note"],
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-prep-party",
+      "title": "Bookings / Studio prep / Party guest editor",
+      "path": "/bookings/{bookings}/preparation/?date=2026-11-29&edit={reservation_party}:0&location={location}",
+      "role": "staff",
+      "state": "Party guest editor",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-day",
+      "title": "Bookings / Studio prep / Day print with notes space",
+      "path": "/bookings/{bookings}/preparation/?print=1&period=day&date=2026-11-14&location={location}",
+      "role": "staff",
+      "state": "Day print with notes space",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-week",
+      "title": "Bookings / Studio prep / Week print",
+      "path": "/bookings/{bookings}/preparation/?print=1&period=week&location={location}",
+      "role": "staff",
+      "state": "Week print",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-month",
+      "title": "Bookings / Studio prep / Month print including completed",
+      "path": "/bookings/{bookings}/preparation/?print=1&period=month&completed=1&location={location}",
+      "role": "staff",
+      "state": "Month print including completed",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-prep-blank",
+      "title": "Bookings / Studio prep / Empty print",
+      "path": "/bookings/{bookings}/preparation/?print=1&date=2027-01-04",
+      "role": "staff",
+      "state": "Empty print",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-reservations-empty",
       "title": "Bookings / No matching reservations",
       "path": "/bookings/{bookings}/reservations/?q=unmatched",

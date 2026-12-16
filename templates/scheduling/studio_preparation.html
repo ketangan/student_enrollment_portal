@@ -1,34 +1,34 @@
-{% extends 'scheduling/base.html' %}{% load static tz %}
+{% extends 'scheduling/base.html' %}{% load static tz pontora %}
 {% block title %}Studio Prep{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/studio-preparation.css' %}?v=20261210-6c">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scheduling/studio-preparation.css' %}?v=20261216-prep">{% endblock %}
 {% block page_heading %}{% endblock %}
 {% block content %}
 <section class="studio-prep{% if hide_prepared %} hide-prepared{% endif %}" data-clean-url="{{ clean_url }}">
   <header class="pt-page-header">
     <div><h1 class="pt-title-1">Studio prep</h1><p class="pt-page-header__sub">{{ selected_location.name|default:'All locations' }} &middot; {{ print_start|date:'M j' }} &ndash; {{ print_end|date:'M j' }}</p></div>
-    <div class="prep-toolbar">
-      <nav class="prep-week" aria-label="Preparation week">
-        {% if previous_week %}<a href="{{ previous_week }}" aria-label="Previous week" title="Previous week"><i data-lucide="chevron-left"></i></a>{% endif %}
-        <a href="{{ current_week }}">This week</a>
-        <a href="{{ next_week }}" aria-label="Next week" title="Next week"><i data-lucide="chevron-right"></i></a>
+    <div class="pt-btn-group">
+      <nav class="pt-btn-group" aria-label="Preparation week">
+        {% if previous_week %}<a class="pt-icon-btn pt-icon-btn--outlined" href="{{ previous_week }}" aria-label="Previous week" title="Previous week">{% pt_icon "chevron-left" %}</a>{% endif %}
+        <a class="pt-btn pt-btn--secondary" href="{{ current_week }}">This week</a>
+        <a class="pt-icon-btn pt-icon-btn--outlined" href="{{ next_week }}" aria-label="Next week" title="Next week">{% pt_icon "chevron-right" %}</a>
       </nav>
-      <a class="pt-icon-btn pt-icon-btn--outlined prep-print" href="{{ print_url }}" target="_blank" rel="noopener" aria-label="Print selected week" title="Print selected week"><i data-lucide="printer" aria-hidden="true"></i></a>
+      <a class="pt-icon-btn pt-icon-btn--outlined prep-print" href="{{ print_url }}" target="_blank" rel="noopener" aria-label="Print selected week" title="Print selected week">{% pt_icon "printer" %}</a>
     </div>
   </header>
-  {{ preparation_range.errors }}
+  {% if preparation_range.errors %}<div class="pt-alert pt-alert--danger" role="alert">{{ preparation_range.errors }}</div>{% endif %}
   <div id="prep-error" class="pt-alert pt-alert--danger" role="alert" hidden></div>
   {% for studio in studios %}
   <section class="prep-studio" aria-label="{{ studio.location.name }}">
-    {% if not selected_location %}<h2>{{ studio.location.name }}</h2>{% endif %}
-    <div class="weekly-prep-overview">
+    {% if not selected_location %}<h2 class="pt-title-2">{{ studio.location.name }}</h2>{% endif %}
+    <div class="pt-card">
       <div class="prep-progress-row"><span><strong>{{ studio.prepared_count }} of {{ studio.participants }}</strong> plushies prepared</span><progress value="{{ studio.prepared_count }}" max="{{ studio.participants|default:1 }}" aria-label="{{ studio.location.name }} plushies prepared"></progress>
-        <label class="prep-hide"><input type="checkbox" role="switch" data-hide-prepared {% if hide_prepared %}checked{% endif %}><span>Hide prepared</span></label>
+        <label class="pt-switch"><input type="checkbox" role="switch" data-hide-prepared {% if hide_prepared %}checked{% endif %}><span>Hide prepared</span></label>
       </div>
     </div>
     {% timezone studio.location.timezone_name %}
     {% for day in studio.days %}
     <section class="prep-day">
-      <header class="prep-day-heading"><h2>{{ day.date|date:'l, M j' }}</h2>{% if day.today %}<span class="pt-badge pt-badge--info">Today</span>{% endif %}</header>
+      <header class="prep-day-heading"><h2 class="pt-title-2">{{ day.date|date:'l, M j' }}</h2>{% if day.today %}<span class="pt-badge pt-badge--info">Today</span>{% endif %}</header>
       {% for slot in day.slots %}
       <div class="prep-slot">
         <div class="prep-time"><strong>{{ slot.start|date:'g:i A' }}</strong><span>to {{ slot.end|date:'g:i A' }}</span>{% if slot.entries|length > 1 %}<small>{{ slot.entries|length }} bookings &middot; {{ slot.total }} makers</small>{% endif %}</div>
@@ -39,11 +39,11 @@
       {% endfor %}
     </section>
     {% endfor %}
-    {% if studio.completed_entries %}<details class="prep-completed" open><summary>{{ studio.completed_entries|length }} completed booking{{ studio.completed_entries|pluralize }}</summary>{% for entry in studio.completed_entries %}<p>{{ entry.starts_at|date:'D, M j, g:i A' }} &middot; <a href="{% url 'scheduling:reservation_preparation' school_slug=business.slug public_id=entry.item.public_id %}?prep={{ preparation_return_path|urlencode }}">{{ entry.item.snapshot.name }}</a></p>{% endfor %}</details>{% endif %}
+    {% if studio.completed_entries %}<details class="pt-disclosure prep-completed" open><summary>{% pt_icon "chevron-right" "sm" %}{{ studio.completed_entries|length }} completed booking{{ studio.completed_entries|pluralize }}</summary>{% for entry in studio.completed_entries %}<p>{{ entry.starts_at|date:'D, M j, g:i A' }} &middot; <a class="pt-link pt-link--quiet" href="{% url 'scheduling:reservation_preparation' school_slug=business.slug public_id=entry.item.public_id %}?prep={{ preparation_return_path|urlencode }}">{{ entry.item.snapshot.name }}</a></p>{% endfor %}</details>{% endif %}
     {% endtimezone %}
   </section>
-  {% empty %}{% if not preparation_range.errors and location_filter.is_valid %}<p class="pt-small">No confirmed bookings for these dates.</p>{% endif %}{% endfor %}
-  <a class="prep-completed-link" href="{{ completed_url }}">{% if show_completed %}Hide{% else %}Show{% endif %} completed bookings</a>
+  {% empty %}{% if not preparation_range.errors and location_filter.is_valid %}<div class="pt-card pt-empty">No confirmed bookings for these dates.</div>{% endif %}{% endfor %}
+  <a class="pt-link pt-link--quiet" href="{{ completed_url }}">{% if show_completed %}Hide{% else %}Show{% endif %} completed bookings</a>
 </section>
 {% endblock %}
 {% block scripts %}<script defer src="{% static 'scheduling/studio-preparation.js' %}?v=20261111-inline-notes"></script>{% endblock %}
