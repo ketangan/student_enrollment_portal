@@ -96,7 +96,7 @@ def selected_screens(fixture):
     return screens
 
 
-def run_actions(page, actions):
+def run_actions(page, actions, expected_invalid=None):
     for action in actions:
         if "click" in action:
             target = page.locator(action["click"]).first
@@ -119,6 +119,27 @@ def run_actions(page, actions):
             page.locator("[data-inline-editor]").first.wait_for()
             if page.url != before:
                 raise ValueError(f"Inline editor navigated away from {before}")
+        elif "clearRequired" in action:
+            field = page.locator(action["clearRequired"])
+            if expected_invalid is None or not field.evaluate("""el =>
+                el.matches('input[type=text]:required:enabled:not([readonly])') &&
+                el.form && el.form.method === 'post' && el.form.action === location.href &&
+                el.form.querySelectorAll('button[type=submit]').length === 1 &&
+                !el.form.querySelector('[formaction],[formmethod]')"""):
+                raise ValueError("Expected a required text field in a same-page POST editor")
+            field.fill("")
+            if not field.evaluate("el => el.validity.valueMissing"):
+                raise ValueError("Field did not become invalid")
+            field.evaluate("el => el.form.noValidate = true")
+            with page.expect_navigation(wait_until="networkidle") as navigation:
+                field.locator("xpath=ancestor::form").locator("button[type=submit]").click()
+            response = navigation.value
+            if (not response or response.status != 400 or response.request.method != "POST"
+                    or response.request.redirected_from or not field.is_visible()
+                    or field.get_attribute("aria-invalid") != "true"
+                    or not field.locator("..").locator(".errorlist").is_visible()):
+                raise ValueError("Expected a rejected edit with a visible field error")
+            expected_invalid.append(response)
         elif "submitInvalid" in action:
             button = page.locator(action["submitInvalid"]).first
             # Error states only: submit the page's own form without filling it in.
@@ -194,15 +215,16 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     # axe-core re-fetches stylesheets and resolves @import against the page URL, so
     # its requests are kept apart from the page's own (auditor, not application).
     phase = {"requests": errors}
-    page.on("response", lambda response: phase["requests"].append(
+    invalid, failures = [], []
+    page.on("response", lambda response: failures.append((phase["requests"], response,
         f"HTTP {response.status} {urlsplit(response.url).path}"
-        f" (from {urlsplit(response.request.headers.get('referer', '')).path or 'unknown'})")
+        f" (from {urlsplit(response.request.headers.get('referer', '')).path or 'unknown'})"))
         if response.status >= 400 and urlsplit(response.url).netloc == origin else None)
     record = {"environment": label, "screen": screen["id"], "viewportName": viewport_name,
               "role": screen["role"], "roleVerified": True, "fixture": screen["fixture"]}
     try:
         response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
-        run_actions(page, screen.get("actions", []))
+        run_actions(page, screen.get("actions", []), invalid)
         page.evaluate("document.fonts.ready")
         load_script(page, ROOT / "scripts/visual/capture.cjs")
         data = page.evaluate("inspectDOM()")
@@ -220,6 +242,9 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
         phase["requests"] = auditor = []
         violations = accessibility(page)
         # A screen that expects the sign-in page (role "public" on /login/) is captured, not inaccessible.
+        for destination, failed, message in failures:
+            if failed not in invalid:
+                destination.append(message)
         health = ("failed" if response.status >= 400 or data["errorPage"] or errors
                   else "inaccessible" if data["login"] and not screen.get("signInPage") else "captured")
         record.update(data, health=health, errors=errors, httpStatus=response.status, image=f"{stem}.jpg",

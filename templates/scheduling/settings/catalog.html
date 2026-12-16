@@ -1,23 +1,30 @@
 {% extends 'scheduling/base.html' %}{% load material_numbers %}{% load static %}
+{% load pontora %}
 {% block title %}{{ catalog.name }} | Catalog{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:catalogs' school_slug=business.slug %}"><i data-lucide="arrow-left" aria-hidden="true"></i> Catalog</a>
-<div class="section-heading"><h2>{{ catalog.name }}</h2>{% if can_edit_setup %}<div class="actions"><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:inventory_catalog_edit' school_slug=business.slug catalog_pk=catalog.pk %}">Rename</a><a class="pt-btn pt-btn--primary" href="{% url 'scheduling:catalog_design_new' school_slug=business.slug catalog_pk=catalog.pk %}"><i data-lucide="plus" aria-hidden="true"></i> Add design</a></div>{% endif %}</div>
-<form method="get" class="stock-filter"><label>Search designs<input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Design name"></label><button class="pt-btn pt-btn--primary">Search</button>{% if query %}<a href="?">Clear</a>{% endif %}</form>
+<div class="pt-stack">
+<a class="pt-back" href="{% url 'scheduling:catalogs' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %} Catalog</a>
+<div class="pt-section-header"><h2 class="pt-title-2">{{ catalog.name }}</h2>{% if can_edit_setup %}<div class="pt-row"><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:inventory_catalog_edit' school_slug=business.slug catalog_pk=catalog.pk %}">Rename</a><a class="pt-btn pt-btn--primary" href="{% url 'scheduling:catalog_design_new' school_slug=business.slug catalog_pk=catalog.pk %}">{% pt_icon "plus" "sm" %} Add design</a></div>{% endif %}</div>
+<form method="get" class="pt-filters"><label class="pt-field"><span class="pt-label">Search designs</span><input class="pt-input" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Design name"></label><button class="pt-btn pt-btn--primary">Search</button>{% if query %}<a class="pt-btn pt-btn--secondary" href="?">Clear</a>{% endif %}</form>
 <div class="design-catalog">
 {% for design in designs %}
-<details class="design-entry" {% if forloop.first %}open{% endif %}>
-<summary class="design-entry-heading">
-<i data-lucide="chevron-right" class="design-disclosure" aria-hidden="true"></i>
+<section class="pt-card pt-card--flush">
+<header class="pt-card__header pt-row">
+<div class="pt-row">
 {% if design.option.image_url %}<img class="design-catalog-photo" src="{{ design.option.image_url }}" alt="{{ design.option.label }}">{% elif design.preview %}<span class="design-catalog-photo" role="img" aria-label="{{ design.option.label }}" style="--photo: url('{{ design.reference_image }}'); --photo-x: {{ design.preview.x }}; --photo-y: {{ design.preview.y }}"></span>{% else %}<span class="design-catalog-placeholder"><i data-lucide="shapes" aria-hidden="true"></i></span>{% endif %}
-<div><h3>{{ design.option.label }}</h3><span class="status {% if not design.option.is_active %}inactive{% endif %}">{% if design.option.is_active %}Visible{% else %}Hidden{% endif %}</span></div>
-{% if can_edit_setup %}<a class="pt-btn pt-btn--secondary design-edit" href="{% url 'scheduling:catalog_design_edit' school_slug=business.slug catalog_pk=catalog.pk pk=design.option.pk %}"><i data-lucide="pencil" aria-hidden="true"></i> Edit design</a>{% endif %}
-</summary>
-<div class="table-wrap"><table class="dash-table recipe-summary"><thead><tr><th>Color / variant</th><th>Materials for one participant</th><th>Recipe</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
-{% for variant in design.variants %}<tr><th scope="row">{{ variant.name }}{% if not variant.is_active %} <span class="status inactive">Hidden</span>{% endif %}</th><td>{% for row in variant.requirements.all %}<span class="recipe-material">{{ row.material.name }} <strong>{{ row.quantity|material_amount }} {{ row.material.unit }}</strong></span>{% empty %}<span class="pt-small">No recipe</span>{% endfor %}</td><td><span class="prep-badge {% if variant.recipe_ready %}prep-complete{% else %}prep-pending{% endif %}">{% if variant.recipe_ready %}Ready{% else %}Needs attention{% endif %}</span></td><td>{% if can_edit_setup %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:catalog_recipe' school_slug=business.slug catalog_pk=catalog.pk pk=variant.pk %}">Edit recipe</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No colors selected.</td></tr>{% endfor %}
+<div><h3 class="pt-title-3">{{ design.option.label }}</h3><span class="pt-badge{% if design.option.is_active %} pt-badge--success{% endif %}">{% if design.option.is_active %}Visible{% else %}Hidden{% endif %}</span></div>
+</div>
+{% if can_edit_setup %}<a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'scheduling:catalog_design_edit' school_slug=business.slug catalog_pk=catalog.pk pk=design.option.pk %}">Edit design</a>{% endif %}
+</header>
+<details {% if forloop.first %}open{% endif %}>
+<summary class="pt-card__body"> Color recipes<span class="pt-sr-only"> for {{ design.option.label }}</span></summary>
+<div class="pt-table-scroll" tabindex="0" role="region" aria-label="{{ design.option.label }} recipes"><table class="pt-table recipe-summary"><thead><tr><th>Color / variant</th><th>Materials for one participant</th><th>Recipe</th><th><span class="pt-sr-only">Actions</span></th></tr></thead><tbody>
+{% for variant in design.variants %}<tr><th scope="row">{{ variant.name }}{% if not variant.is_active %} <span class="pt-badge">Hidden</span>{% endif %}</th><td>{% for row in variant.requirements.all %}<span class="recipe-material">{{ row.material.name }} <strong>{{ row.quantity|material_amount }} {{ row.material.unit }}</strong></span>{% empty %}<span class="pt-small">No recipe</span>{% endfor %}</td><td><span class="pt-badge {% if variant.recipe_ready %}pt-badge--success{% else %}pt-badge--warning{% endif %}">{% if variant.recipe_ready %}Ready{% else %}Needs attention{% endif %}</span></td><td>{% if can_edit_setup %}<a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'scheduling:catalog_recipe' school_slug=business.slug catalog_pk=catalog.pk pk=variant.pk %}">Edit recipe</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No colors selected.</td></tr>{% endfor %}
 </tbody></table></div>
 </details>
-{% empty %}<p class="empty-state">{% if query %}No designs match your search.{% else %}No designs yet.{% endif %}</p>{% endfor %}
+</section>
+{% empty %}<p class="pt-label">{% if query %}No designs match your search.{% else %}No designs yet.{% endif %}</p>{% endfor %}
 </div>
-{% if page_obj.has_other_pages %}<nav class="pagination" aria-label="Design pages">{% if page_obj.has_previous %}<a href="?q={{ query|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a href="?q={{ query|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+{% if page_obj.has_other_pages %}<nav class="pagination" aria-label="Design pages">{% if page_obj.has_previous %}<a class="pt-link" href="?q={{ query|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="pt-link" href="?q={{ query|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+</div>
 {% endblock %}

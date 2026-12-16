@@ -1,24 +1,13 @@
 .design-catalog {display:grid;gap:24px;margin:24px 0}
-.design-entry {background:var(--pt-surface);border:1px solid var(--pt-border);border-radius:8px;overflow:hidden}
-.design-entry-heading {display:flex;align-items:center;gap:16px;padding:20px 24px;flex-wrap:wrap}
-.design-entry-heading h3 {margin:0 0 8px;font-size:20px}
-.design-disclosure {transition:transform .15s;flex:none;color:var(--pt-ink-muted)}
-.design-entry[open] .design-disclosure {transform:rotate(90deg)}
-.design-edit {margin-left:auto}
 /* Catalog previews crop one design from the collage image: --photo, --photo-x and --photo-y come from the template. */
 span.design-catalog-photo {background-image:var(--photo,none);background-size:500% 300%;background-position:var(--photo-x,50%) var(--photo-y,50%)}
 .design-catalog-photo,.design-catalog-placeholder {width:76px;height:76px;object-fit:contain;background:var(--pt-subtle);border-radius:8px;flex:none}
 .design-catalog-placeholder {display:grid;place-items:center;color:var(--pt-ink-muted)}
-.design-entry .table-wrap {border:0;border-radius:0;margin:0}
 .recipe-material {display:block;color:var(--pt-ink-muted);font-size:14px;line-height:1.8}
 .recipe-material strong {color:var(--pt-ink-secondary);font-weight:500;margin-left:8px;white-space:nowrap}
 .recipe-summary th:first-child {width:26%}
 .recipe-summary th:nth-child(2) {width:42%}
 .recipe-summary th[scope=row] {text-transform:none;letter-spacing:0}
-.recipe-colors {display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--pt-border);margin:24px 0}
-.recipe-colors a {color:var(--pt-ink-muted);padding:12px 16px;text-decoration:none;border-bottom:3px solid transparent}
-.recipe-colors a[aria-current] {color:var(--pt-accent);border-color:var(--pt-accent);font-weight:600}
-.recipe-actions {margin:20px 0;flex-wrap:wrap}
 #recipe-form select {min-width:220px;width:100%}
 #recipe-form input[type=number] {width:140px}
 .material-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:600px;margin:20px 0}
@@ -48,22 +37,11 @@ span.design-catalog-photo {background-image:var(--photo,none);background-size:50
 .booking-admin .design-color-photo input[aria-invalid=true] {border-color:var(--pt-danger)}
 .design-color-photo .errorlist {margin:6px 0 0}
 .booking-admin .design-form > .actions {gap:16px;margin-top:20px}
-.catalog-settings-group {padding:20px 0;border-bottom:1px solid var(--dash-border);max-width:960px}
-.booking-admin .catalog-settings-group .catalog-option-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 20px}
-.booking-admin .catalog-settings-group .catalog-option-grid li {min-height:48px;padding:6px 0;gap:8px}
-.booking-admin .catalog-settings-group .option-label {flex:0 1 auto;color:var(--dash-text)}
-.booking-admin .catalog-settings-group .color-swatch {width:20px;height:20px;flex:none}
-.booking-admin .catalog-settings-group .icon-button {width:32px;height:32px;color:var(--dash-muted)}
-/* Pontora icon buttons keep their 44px target (step 6d fix). */
-.booking-admin .catalog-settings-group .pt-icon-btn {color:var(--pt-ink-secondary)}
-.booking-admin .catalog-settings-group :is(.icon-button, .pt-icon-btn) svg {width:15px;height:15px}
-.booking-admin .catalog-settings-group :is(.icon-button, .pt-icon-btn):hover {color:var(--dash-primary)}
 .color-picker {display:flex;align-items:center;gap:10px;max-width:250px}
 .booking-admin .color-picker input[type=color] {width:44px;height:38px;min-height:38px;padding:3px;cursor:pointer;flex:none}
 .booking-admin .color-picker input[type=text] {min-width:0;font-variant-numeric:tabular-nums}
 .booking-admin .color-picker [hidden] {display:none}
-.booking-admin .recipe-actions button {display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.recipe-actions svg,.recipe-delete svg {width:18px;height:18px;flex:none}
+.recipe-delete svg {width:18px;height:18px;flex:none}
 .booking-admin .recipe-delete {color:var(--pt-danger);display:inline-flex;align-items:center;justify-content:center}
 .booking-admin .recipe-delete:hover {background:var(--pt-danger-soft);border-color:var(--pt-danger-line)}
 .recipe-row[hidden] {display:none!important}
@@ -82,4 +60,4 @@ span.design-catalog-photo {background-image:var(--photo,none);background-size:50
 .inventory-table td.stock-reserved {background:transparent}
 .stock-threshold {display:block;margin-top:6px;color:var(--pt-ink-muted);font-size:12px;white-space:nowrap}
 @media(max-width:680px) {.design-main-fields{grid-template-columns:1fr;gap:16px}.design-color-head,.design-color-option{grid-template-columns:minmax(110px, .8fr) minmax(0,1fr);gap:12px}.booking-admin .design-color-toggle{gap:8px;min-height:44px}.booking-admin .design-color-photo input{height:44px}.material-metrics{gap:8px}.material-metrics div{padding:14px}.material-metrics strong{font-size:20px}}
-@media(max-width:680px) {.design-entry-heading{padding:16px}.design-edit{margin-left:0}.recipe-summary{min-width:680px}.inventory-table{min-width:760px}.design-catalog-photo,.design-catalog-placeholder{width:56px;height:56px}}
+@media(max-width:680px) {.recipe-summary{min-width:680px}.design-catalog-photo,.design-catalog-placeholder{width:56px;height:56px}}

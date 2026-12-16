@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import uuid
 
 import pytest
+from testing.html import find
 from pytest_django.asserts import assertContains
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -161,7 +162,7 @@ def test_stock_search_pagination_and_filter_isolation(stock):
     search = s.client.get(url(s, "settings"), {"q": "blue CAT", "location": s.location.pk})
     assert len(search.context["stock"]) == 1
     assert search.context["stock"][0]["level"] == s.level
-    assertContains(search, f'<a href="?location={s.location.pk}">Clear</a>', html=True)
+    assert find(search.content, "a", href=f"?location={s.location.pk}", text_is="Clear")
     empty = s.client.get(url(s, "settings"), {"q": "no match"})
     assert len(empty.context["stock"]) == 0
     assertContains(empty, 'No materials match this view.')

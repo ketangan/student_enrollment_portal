@@ -57,7 +57,7 @@
    "static/admin/settings.css": 135,
    "static/admin/student_tags.css": 50,
    "static/admin/tag-settings.css": 26,
-   "static/scheduling/admin-theme.css": 711,
+   "static/scheduling/admin-theme.css": 695,
    "static/scheduling/booking-dashboard.css": 28,
    "static/scheduling/booking-document.css": 45,
    "static/scheduling/calendar.css": 270,
@@ -67,7 +67,7 @@
    "static/scheduling/guest-communication.css": 96,
    "static/scheduling/integrations/accounts.css": 18,
    "static/scheduling/location-editors.css": 28,
-   "static/scheduling/materials.css": 99,
+   "static/scheduling/materials.css": 74,
    "static/scheduling/preparation-print.css": 50,
    "static/scheduling/rooms.css": 17,
    "static/scheduling/schedule-compact.css": 90,
@@ -100,7 +100,6 @@
    "templates/scheduling/admissions/settings.html": 1,
    "templates/scheduling/guest_list.html": 1,
    "templates/scheduling/party_inquiry.html": 1,
-   "templates/scheduling/party_setup.html": 1,
    "templates/scheduling/workshop_followup.html": 1,
    "templates/school_trial_page.html": 1
   }

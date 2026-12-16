@@ -1261,7 +1261,7 @@
       "title": "Bookings / Party setup",
       "path": "/bookings/{bookings}/parties/setup/",
       "role": "staff",
-      "state": "party packages",
+      "state": "party packages with whole-word names and horizontally scrollable row actions",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1366,7 +1366,7 @@
       "title": "Bookings / All-location stock policies",
       "path": "/bookings/{bookings}/settings/?location=",
       "role": "staff",
-      "state": "only off locations shown in warning with Review links; mixed table rows show Not checked for off locations; no bulk switch; browser captures in test_inventory_control_browser.py; demo comparison pending",
+      "state": "only off locations shown in warning with Review links; location names wrap between words; mixed table rows show Not checked for off locations; no bulk switch; browser captures in test_inventory_control_browser.py; demo comparison pending",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
@@ -1399,6 +1399,521 @@
         "phone",
         "tablet-portrait",
         "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-location-new",
+      "title": "Bookings / location new",
+      "path": "/bookings/{bookings}/locations/?new_location=1",
+      "role": "staff",
+      "state": "location new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-location-edit",
+      "title": "Bookings / location edit",
+      "path": "/bookings/{bookings}/locations/?edit_location={location}",
+      "role": "staff",
+      "state": "location edit",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-room-new",
+      "title": "Bookings / room new",
+      "path": "/bookings/{bookings}/locations/?new_room={location}",
+      "role": "staff",
+      "state": "room new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-room-edit",
+      "title": "Bookings / room edit",
+      "path": "/bookings/{bookings}/locations/?edit_room={room}",
+      "role": "staff",
+      "state": "room edit",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-workshop-new",
+      "title": "Bookings / workshop new",
+      "path": "/bookings/{bookings}/workshops/new/",
+      "role": "staff",
+      "state": "workshop new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-workshop-edit",
+      "title": "Bookings / workshop edit",
+      "path": "/bookings/{bookings}/workshops/{offering}/edit/",
+      "role": "staff",
+      "state": "workshop edit",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-session-new",
+      "title": "Bookings / session new",
+      "path": "/bookings/{bookings}/workshops/{offering}/sessions/new/",
+      "role": "staff",
+      "state": "session new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-package-new",
+      "title": "Bookings / package new",
+      "path": "/bookings/{bookings}/parties/packages/new/?location={location}",
+      "role": "staff",
+      "state": "package new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-package-edit",
+      "title": "Bookings / package edit",
+      "path": "/bookings/{bookings}/parties/setup/?location={location}&edit={package}",
+      "role": "staff",
+      "state": "package editor capped at form-max",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-package-rules",
+      "title": "Bookings / package rules",
+      "path": "/bookings/{bookings}/parties/setup/?location={location}&edit={package}&section=rules",
+      "role": "staff",
+      "state": "package rules",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-catalog-new",
+      "title": "Bookings / catalog new",
+      "path": "/bookings/{bookings}/settings/catalog/new/",
+      "role": "staff",
+      "state": "catalog new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-design-new",
+      "title": "Bookings / design new",
+      "path": "/bookings/{bookings}/catalog/{catalog}/designs/new/",
+      "role": "staff",
+      "state": "design new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-design-edit",
+      "title": "Bookings / design edit",
+      "path": "/bookings/{bookings}/catalog/{catalog}/designs/{design}/",
+      "role": "staff",
+      "state": "design edit",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-recipe",
+      "title": "Bookings / recipe",
+      "path": "/bookings/{bookings}/catalog/{catalog}/recipes/{variant}/",
+      "role": "staff",
+      "state": "recipe",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-stock-dialog",
+      "title": "Bookings / stock dialog",
+      "path": "/bookings/{bookings}/settings/?location={location}",
+      "role": "staff",
+      "state": "stock dialog",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "click": "[data-pt-dialog-open=\"stock-control-dialog\"]",
+          "waitFor": "#stock-control-dialog[open]"
+        }
+      ]
+    },
+    {
+      "id": "bk-design-collapsed",
+      "title": "Bookings / design collapsed",
+      "path": "/bookings/{bookings}/settings/catalog/{catalog}/",
+      "role": "staff",
+      "state": "design collapsed",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "click": "main details[open] summary"
+        }
+      ]
+    },
+    {
+      "id": "bk-location-new-invalid",
+      "title": "Bookings / location new invalid",
+      "path": "/bookings/{bookings}/locations/?new_location=1",
+      "role": "staff",
+      "state": "location new invalid",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "clearRequired": "input[name=\"name\"]"
+        }
+      ]
+    },
+    {
+      "id": "bk-location-edit-invalid",
+      "title": "Bookings / location edit invalid",
+      "path": "/bookings/{bookings}/locations/?edit_location={location}",
+      "role": "staff",
+      "state": "location edit invalid",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "clearRequired": "input[name=\"name\"]"
+        }
+      ]
+    },
+    {
+      "id": "bk-room-new-invalid",
+      "title": "Bookings / room new invalid",
+      "path": "/bookings/{bookings}/locations/?new_room={location}",
+      "role": "staff",
+      "state": "room new invalid",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "clearRequired": "input[name=\"name\"]"
+        }
+      ]
+    },
+    {
+      "id": "bk-room-edit-invalid",
+      "title": "Bookings / room edit invalid",
+      "path": "/bookings/{bookings}/locations/?edit_room={room}",
+      "role": "staff",
+      "state": "room edit invalid",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "clearRequired": "input[name=\"name\"]"
+        }
+      ]
+    },
+    {
+      "id": "bk-design-search-empty",
+      "title": "Bookings / design search empty",
+      "path": "/bookings/{bookings}/settings/catalog/{catalog}/?q=nomatchingdesign",
+      "role": "staff",
+      "state": "design search empty",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-material-search-empty",
+      "title": "Bookings / material search empty",
+      "path": "/bookings/{bookings}/settings/?location={location}&q=nomatchingmaterial",
+      "role": "staff",
+      "state": "material search empty",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-workshop-materials",
+      "title": "Bookings / workshop materials",
+      "path": "/bookings/{bookings}/settings/?location={location}&workshop={offering}",
+      "role": "staff",
+      "state": "workshop materials",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-catalog-rename",
+      "title": "Bookings / catalog rename",
+      "path": "/bookings/{bookings}/settings/catalog/{catalog}/edit/",
+      "role": "staff",
+      "state": "catalog rename",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-material-new",
+      "title": "Bookings / material new",
+      "path": "/bookings/{bookings}/materials/new/",
+      "role": "staff",
+      "state": "material new",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-catalog-usage",
+      "title": "Bookings / catalog usage",
+      "path": "/bookings/{bookings}/catalog/",
+      "role": "staff",
+      "state": "catalog usage",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "click": "main details summary"
+        }
+      ]
+    },
+    {
+      "id": "bk-recipe-add",
+      "title": "Bookings / recipe add",
+      "path": "/bookings/{bookings}/catalog/{catalog}/recipes/{variant}/",
+      "role": "staff",
+      "state": "recipe add",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "actions": [
+        {
+          "click": "#add-recipe-row"
+        }
+      ]
+    },
+    {
+      "id": "bk-stock-count",
+      "title": "Bookings / stock count",
+      "path": "/bookings/{bookings}/settings/stock/{stock}/?delivery_action=count",
+      "role": "staff",
+      "state": "stock count",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-delivery-edit",
+      "title": "Bookings / delivery edit",
+      "path": "/bookings/{bookings}/settings/stock/{stock}/?delivery_action=edit&delivery_id={delivery}",
+      "role": "staff",
+      "state": "delivery edit",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "fixtureState": [
+        "incoming"
+      ]
+    },
+    {
+      "id": "bk-delivery-cancel",
+      "title": "Bookings / delivery cancel",
+      "path": "/bookings/{bookings}/settings/stock/{stock}/?delivery_action=cancel&delivery_id={delivery}",
+      "role": "staff",
+      "state": "delivery cancel",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "fixtureState": [
+        "incoming"
+      ]
+    },
+    {
+      "id": "bk-delivery-receive",
+      "title": "Bookings / delivery receive",
+      "path": "/bookings/{bookings}/settings/stock/{stock}/?delivery_action=receive&delivery_id={delivery}",
+      "role": "staff",
+      "state": "delivery receive",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "fixtureState": [
+        "incoming"
       ]
     },
     {

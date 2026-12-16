@@ -1,12 +1,12 @@
 {% extends 'scheduling/base.html' %}
-{% load tz %}
+{% load pontora tz %}
 {% block title %}{{ offering.name }}{% endblock %}
 {% block page_heading %}
 {% if simplified_school %}{% url 'scheduling:school_schedule' school_slug=business.slug as schedule_url %}{% include 'scheduling/school/back_link.html' with back_url=school_schedule_return|default:schedule_url back_label='Schedule' %}{% else %}<a class="pt-back" href="{% url 'scheduling:workshops' school_slug=business.slug %}"><i data-lucide="arrow-left" aria-hidden="true"></i> Workshops</a>{% endif %}
-<div class="workshop-heading">
-  <div><h1>{{ offering.name }}</h1><p>{{ offering.location.name }}</p></div>
-  <div class="actions">
-    <span class="status {% if not offering.is_published %}draft{% endif %}">{% if offering.is_published %}Published{% else %}Draft{% endif %}</span>
+<div class="{% if simplified_school %}workshop-heading{% else %}pt-page-header{% endif %}">
+  <div><h1{% if not simplified_school %} class="pt-title-1"{% endif %}>{{ offering.name }}</h1><p>{{ offering.location.name }}</p></div>
+  <div class="{% if simplified_school %}actions{% else %}pt-row{% endif %}">
+    {% if simplified_school %}<span class="status {% if not offering.is_published %}draft{% endif %}">{% if offering.is_published %}Published{% else %}Draft{% endif %}</span>{% elif offering.is_published %}{% include "ui/badge.html" with label="Published" tone="success" only %}{% else %}{% include "ui/badge.html" with label="Draft" only %}{% endif %}
     {% if can_edit_setup %}
     <a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:workshop_edit' school_slug=business.slug pk=offering.pk %}"><i data-lucide="pencil" aria-hidden="true"></i> Edit details</a>
     <form method="post" action="{% url 'scheduling:workshop_publish' school_slug=business.slug pk=offering.pk %}">{% csrf_token %}<button name="action" value="{% if offering.is_published %}unpublish{% else %}publish{% endif %}" class="pt-btn {% if offering.is_published %}pt-btn--secondary{% else %}pt-btn--primary{% endif %}">{% if offering.is_published %}Unpublish{% else %}Publish workshop{% endif %}</button></form>
@@ -15,47 +15,50 @@
 </div>
 {% endblock %}
 {% block content %}
-<section class="workshop-materials workshop-payment-summary" aria-label="Workshop payments">
-  <dl><dt>Price per participant</dt><dd>{% if offering.price_per_participant != None %}${{ offering.price_per_participant|floatformat:2 }} + tax{% else %}Not set{% endif %}</dd></dl>
-  {% if simplified_school %}<dl><dt>Registration requests</dt><dd>{% if offering.accepts_requests %}Enabled{% else %}Closed{% endif %}</dd></dl>{% else %}<dl><dt>Payment at booking</dt><dd>{% if offering.deposit_per_participant %}${{ offering.deposit_per_participant|floatformat:2 }} deposit per participant{% else %}Full payment{% endif %}</dd></dl>
-  {% if offering.deposit_per_participant %}<dl><dt>Remaining balance</dt><dd>Due on the workshop day</dd></dl>{% endif %}{% endif %}
+{% if not simplified_school %}<div class="pt-stack">{% endif %}
+{% if not simplified_school %}<div class="pt-card pt-col">{% endif %}
+<section class="{% if simplified_school %}workshop-materials workshop-payment-summary{% else %}pt-fields{% endif %}" aria-label="Workshop payments">
+  <dl><dt{% if not simplified_school %} class="pt-small"{% endif %}>Price per participant</dt><dd{% if not simplified_school %} class="pt-title-3"{% endif %}>{% if offering.price_per_participant != None %}${{ offering.price_per_participant|floatformat:2 }} + tax{% else %}Not set{% endif %}</dd></dl>
+  {% if simplified_school %}<dl><dt{% if not simplified_school %} class="pt-small"{% endif %}>Registration requests</dt><dd{% if not simplified_school %} class="pt-title-3"{% endif %}>{% if offering.accepts_requests %}Enabled{% else %}Closed{% endif %}</dd></dl>{% else %}<dl><dt{% if not simplified_school %} class="pt-small"{% endif %}>Payment at booking</dt><dd{% if not simplified_school %} class="pt-title-3"{% endif %}>{% if offering.deposit_per_participant %}${{ offering.deposit_per_participant|floatformat:2 }} deposit per participant{% else %}Full payment{% endif %}</dd></dl>
+  {% if offering.deposit_per_participant %}<dl><dt{% if not simplified_school %} class="pt-small"{% endif %}>Remaining balance</dt><dd{% if not simplified_school %} class="pt-title-3"{% endif %}>Due on the workshop day</dd></dl>{% endif %}{% endif %}
 </section>
 {% if 'participant_choices' in school_workflows.optional_features %}
 {% if offering.inventory_catalog_id %}
-<section class="workshop-materials" aria-label="Workshop inventory">
-  <dl><dt>Materials Catalog</dt><dd>{{ offering.inventory_catalog.name }}</dd></dl>
-  {% if school_wide_access %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:inventory_catalog' school_slug=business.slug catalog_pk=offering.inventory_catalog_id %}"><i data-lucide="book-open" aria-hidden="true"></i> View Catalog</a>{% endif %}
+<section class="{% if simplified_school %}workshop-materials{% else %}pt-section-header{% endif %}" aria-label="Workshop inventory">
+  <dl><dt{% if not simplified_school %} class="pt-small"{% endif %}>Materials catalog</dt><dd{% if not simplified_school %} class="pt-title-3"{% endif %}>{{ offering.inventory_catalog.name }}</dd></dl>
+  {% if school_wide_access %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:inventory_catalog' school_slug=business.slug catalog_pk=offering.inventory_catalog_id %}"><i data-lucide="book-open" aria-hidden="true"></i> View catalog</a>{% endif %}
 </section>
 {% else %}
 <details class="workshop-options">
   <summary>Booking options</summary>
   {% if can_edit_setup %}<p><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:choice_new' school_slug=business.slug offering_pk=offering.pk %}">Add choice</a></p>{% endif %}
   {% for group in choice_groups %}
-  <section class="choice-setup"><div class="section-heading"><h3>{{ group.name }}{% if not group.is_active %} <span class="status inactive">Hidden</span>{% endif %}</h3>{% if can_edit_setup %}<div class="actions"><a href="{% url 'scheduling:choice_edit' school_slug=business.slug offering_pk=offering.pk group_pk=group.pk %}">Edit choice</a><a href="{% url 'scheduling:option_new' school_slug=business.slug offering_pk=offering.pk group_pk=group.pk %}">Add option</a></div>{% endif %}</div>
+  <section class="choice-setup"><div class="{% if simplified_school %}section-heading{% else %}pt-section-header{% endif %}"><h3>{{ group.name }}{% if not group.is_active %} <span class="status inactive">Hidden</span>{% endif %}</h3>{% if can_edit_setup %}<div class="{% if simplified_school %}actions{% else %}pt-row{% endif %}"><a href="{% url 'scheduling:choice_edit' school_slug=business.slug offering_pk=offering.pk group_pk=group.pk %}">Edit choice</a><a href="{% url 'scheduling:option_new' school_slug=business.slug offering_pk=offering.pk group_pk=group.pk %}">Add option</a></div>{% endif %}</div>
   <ul class="option-list">{% for option in group.options.all %}<li>{% if option.swatch %}<span class="color-swatch" style="--swatch: {{ option.swatch }}" aria-hidden="true"></span>{% endif %}<span>{{ option.label }}</span>{% if not option.is_active %}<span class="status inactive">Hidden</span>{% endif %}{% if can_edit_setup %}<a href="{% url 'scheduling:option_edit' school_slug=business.slug offering_pk=offering.pk group_pk=group.pk option_pk=option.pk %}" aria-label="Edit {{ option.label }}">Edit</a>{% endif %}</li>{% empty %}<li>No options yet.</li>{% endfor %}</ul></section>
   {% empty %}<p class="pt-small">No booking options configured.</p>{% endfor %}
 </details>
 {% endif %}
 {% endif %}
+{% if not simplified_school %}</div>{% endif %}
 <section class="workshop-sessions" aria-labelledby="sessions-heading">
-  <div class="section-heading"><h2 id="sessions-heading">Sessions</h2>{% if can_edit_sessions %}<div class="actions"><a class="pt-btn pt-btn--primary" href="{% if profile.native_reservations_enabled and features.reservations %}{% url 'scheduling:session_new' school_slug=business.slug offering_pk=offering.pk %}{% else %}?edit_session=new#session-new{% endif %}"><i data-lucide="plus" aria-hidden="true"></i> New session</a></div>{% endif %}</div>
+  <div class="{% if simplified_school %}section-heading{% else %}pt-section-header{% endif %}"><h2{% if not simplified_school %} class="pt-title-2"{% endif %} id="sessions-heading">Sessions</h2>{% if can_edit_sessions %}<div class="{% if simplified_school %}actions{% else %}pt-row{% endif %}"><a class="pt-btn pt-btn--primary" href="{% if profile.native_reservations_enabled and features.reservations %}{% url 'scheduling:session_new' school_slug=business.slug offering_pk=offering.pk %}{% else %}?edit_session=new#session-new{% endif %}"><i data-lucide="plus" aria-hidden="true"></i> New session</a></div>{% endif %}</div>
   {% timezone offering.location.timezone_name %}
   {% if adding_session %}<div class="session-new-editor" id="session-new">{% include 'scheduling/session_inline_form.html' %}</div>{% endif %}
-  <div class="dash-card workshop-session-table"><div class="dash-table-scroll" role="region" aria-label="Workshop sessions" tabindex="0">
-  <table class="dash-table">
-    <colgroup><col class="session-date-col"><col class="session-time-col"><col class="session-room-col"><col class="session-capacity-col"><col class="session-status-col"><col class="session-actions-col"></colgroup>
-    <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Room</th><th scope="col" class="number">Capacity</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <div class="{% if simplified_school %}dash-card workshop-session-table{% else %}pt-card pt-card--flush{% endif %}"><div class="{% if simplified_school %}dash-table-scroll{% else %}pt-table-scroll{% endif %}" role="region" aria-label="Workshop sessions" tabindex="0">
+  <table class="{% if simplified_school %}dash-table{% else %}pt-table{% endif %}">
+    {% if simplified_school %}<colgroup><col class="session-date-col"><col class="session-time-col"><col class="session-room-col"><col class="session-capacity-col"><col class="session-status-col"><col class="session-actions-col"></colgroup>{% endif %}
+    <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Room</th><th scope="col" class="{% if simplified_school %}number{% else %}is-num{% endif %}">Capacity</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
     {% for session in sessions %}{% with starts_at=session.starts_at|localtime ends_at=session.ends_at|localtime %}
       <tr id="session-{{ session.pk }}"{% if editing_session.pk == session.pk %} class="session-selected"{% endif %}>
-        <td><strong>{{ starts_at|date:"D, M j, Y" }}</strong></td>
-        <td>{{ starts_at|date:"g:i A" }} &ndash; {% if starts_at.date != ends_at.date %}{{ ends_at|date:"M j, Y" }} {% endif %}{{ ends_at|date:"g:i A" }}</td>
-        <td>{{ session.room.name|default:"Unassigned" }}</td><td class="number">{{ session.capacity }}</td>
-        <td><span class="status {% if not session.is_published %}draft{% endif %}">{% if session.is_published %}Published{% else %}Draft{% endif %}</span></td>
-        <td>{% if can_edit_sessions %}<div class="session-actions">
-          <a class="dash-action-btn dash-action-btn--secondary" href="{% if profile.native_reservations_enabled and features.reservations %}{% url 'scheduling:session_edit' school_slug=business.slug pk=session.pk %}{% else %}?edit_session={{ session.pk }}#session-{{ session.pk }}{% endif %}" aria-label="Edit session {{ session.pk }}" title="Edit session"><i data-lucide="pencil" aria-hidden="true"></i><span class="sr-only">Edit session</span></a>
-          <form method="post" action="{% url 'scheduling:session_publish' school_slug=business.slug pk=session.pk %}">{% csrf_token %}<button class="dash-action-btn dash-action-btn--secondary" name="action" value="{% if session.is_published %}unpublish{% else %}publish{% endif %}" title="{% if session.is_published %}Unpublish session{% else %}Publish session{% endif %}" aria-label="{% if session.is_published %}Unpublish{% else %}Publish{% endif %} session {{ session.pk }}"><i data-lucide="{% if session.is_published %}eye-off{% else %}eye{% endif %}" aria-hidden="true"></i><span class="sr-only">{% if session.is_published %}Unpublish{% else %}Publish{% endif %} session</span></button></form>
-        </div>{% endif %}</td>
+        <td>{% if not simplified_school %}<time datetime="{{ starts_at|date:'Y-m-d' }}">{% endif %}<strong>{{ starts_at|date:"D, M j, Y" }}</strong>{% if not simplified_school %}</time>{% endif %}</td>
+        <td>{% if not simplified_school %}<time datetime="{{ starts_at|date:'c' }}">{% endif %}{{ starts_at|date:"g:i A" }}{% if not simplified_school %}</time>{% endif %} &ndash; {% if starts_at.date != ends_at.date %}{{ ends_at|date:"M j, Y" }} {% endif %}{% if not simplified_school %}<time datetime="{{ ends_at|date:'c' }}">{% endif %}{{ ends_at|date:"g:i A" }}{% if not simplified_school %}</time>{% endif %}</td>
+        <td>{{ session.room.name|default:"Unassigned" }}</td><td class="{% if simplified_school %}number{% else %}is-num{% endif %}">{{ session.capacity }}</td>
+        <td>{% if simplified_school %}<span class="status {% if not session.is_published %}draft{% endif %}">{% if session.is_published %}Published{% else %}Draft{% endif %}</span>{% elif session.is_published %}{% include "ui/badge.html" with label="Published" tone="success" only %}{% else %}{% include "ui/badge.html" with label="Draft" only %}{% endif %}</td>
+        <td{% if not simplified_school %} class="is-actions is-inline"{% endif %}>{% if can_edit_sessions %}{% if simplified_school %}<div class="session-actions">{% endif %}
+          <a class="{% if simplified_school %}dash-action-btn dash-action-btn--secondary{% else %}pt-btn pt-btn--secondary pt-btn--sm{% endif %}" href="{% if profile.native_reservations_enabled and features.reservations %}{% url 'scheduling:session_edit' school_slug=business.slug pk=session.pk %}{% else %}?edit_session={{ session.pk }}#session-{{ session.pk }}{% endif %}" aria-label="Edit session {{ session.pk }}" title="Edit session">{% if simplified_school %}<i data-lucide="pencil" aria-hidden="true"></i><span class="sr-only">Edit session</span>{% else %}Edit{% endif %}</a>
+          <form method="post" action="{% url 'scheduling:session_publish' school_slug=business.slug pk=session.pk %}">{% csrf_token %}<button class="{% if simplified_school %}dash-action-btn dash-action-btn--secondary{% else %}pt-btn pt-btn--secondary pt-btn--sm{% endif %}" name="action" value="{% if session.is_published %}unpublish{% else %}publish{% endif %}" title="{% if session.is_published %}Unpublish session{% else %}Publish session{% endif %}" aria-label="{% if session.is_published %}Unpublish{% else %}Publish{% endif %} session {{ session.pk }}">{% if simplified_school %}<i data-lucide="{% if session.is_published %}eye-off{% else %}eye{% endif %}" aria-hidden="true"></i><span class="sr-only">{% if session.is_published %}Unpublish{% else %}Publish{% endif %} session</span>{% elif session.is_published %}Unpublish{% else %}Publish{% endif %}</button></form>
+        {% if simplified_school %}</div>{% endif %}{% endif %}</td>
       </tr>
       {% if editing_session.pk == session.pk %}<tr class="session-editor-row"><td colspan="6">{% include 'scheduling/session_inline_form.html' %}</td></tr>{% endif %}
     {% endwith %}{% empty %}<tr><td colspan="6">No sessions yet.</td></tr>{% endfor %}
@@ -63,4 +66,5 @@
   </table></div></div>
   {% endtimezone %}
 </section>
+{% if not simplified_school %}</div>{% endif %}
 {% endblock %}

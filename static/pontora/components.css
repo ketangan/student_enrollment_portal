@@ -62,7 +62,7 @@ dialog.pt-dialog::backdrop { background: var(--pt-overlay); }
 @keyframes pt-spin { to { transform: rotate(360deg); } }
 /* Buttons never shrink beside a field (the field gives way); a label wraps only when the button alone
    is wider than its container, as in a narrow alert. In tables and the header it stays on one line. */
-.pt-table .pt-btn, .pt-appbar .pt-btn { white-space: nowrap; }
+.pt-table .pt-btn, .pt-table td > time, .pt-appbar .pt-btn { white-space: nowrap; }
 .pt-btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-3); }
 .pt-btn-group--end { justify-content: flex-end; }
 
@@ -93,7 +93,7 @@ dialog.pt-dialog::backdrop { background: var(--pt-overlay); }
 .pt-input:focus-visible, .pt-select:focus-visible, .pt-textarea:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 0; border-color: var(--pt-focus); }
 .pt-input[aria-invalid="true"], .pt-select[aria-invalid="true"], .pt-textarea[aria-invalid="true"] { border-color: var(--pt-danger); box-shadow: inset 0 0 0 1px var(--pt-danger); }
 .pt-input:disabled, .pt-select:disabled, .pt-textarea:disabled { background: var(--pt-subtle); color: var(--pt-ink-disabled); cursor: not-allowed; }
-.pt-input[readonly], .pt-textarea[readonly] { background: var(--pt-surface-sunken); }
+.pt-input[readonly]:where(:not([aria-haspopup="dialog"])), .pt-textarea[readonly] { background: var(--pt-surface-sunken); }
 .pt-textarea[readonly] { resize: none; }
 .pt-select { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--pt-ink-muted) 50%), linear-gradient(135deg, var(--pt-ink-muted) 50%, transparent 50%); background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 :is(.pt-input, .pt-textarea).pt-mono { font-family: var(--pt-font-mono); } /* keys, links, snippets; size stays 14/16px */
@@ -257,6 +257,7 @@ button.pt-tab { background: none; border-width: 0 0 2px; border-style: solid; bo
 /* Page column under the AppHeader; --form for single-column editors, --wide for embedded tools */
 .pt-main { width: 100%; max-width: var(--pt-page-max); margin: 0 auto; padding: var(--pt-space-8) var(--pt-space-6) var(--pt-space-12); }
 .pt-main--form { max-width: calc(var(--pt-form-max) + 2 * var(--pt-space-6)); }
+.pt-main--form:where(form, section) { max-width: var(--pt-form-max); }
 .pt-main--wide { max-width: none; }
 .pt-flash { display: flex; flex-direction: column; gap: var(--pt-space-2); margin-bottom: var(--pt-space-5); }
 .pt-notices { display: flex; flex-direction: column; gap: var(--pt-space-2); max-width: calc(var(--pt-page-max) + 2 * var(--pt-space-6)); margin: 0 auto; padding: var(--pt-space-4) var(--pt-space-6) 0; font-size: 14px; color: var(--pt-ink); }
@@ -286,8 +287,12 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-table tbody tr:hover > * { background: var(--pt-surface-sunken); }
 .pt-table tbody tr:last-child > * { border-bottom: 0; }
 .pt-table .pt-cell-sub { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--pt-ink-muted); }
+.pt-table .is-name, .pt-table--words :is(th, td) { overflow-wrap: normal; word-break: normal; }
+.pt-table .is-name { min-width: calc(12ch + 2 * var(--pt-space-4)); }
 .pt-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
 .pt-table .is-actions { text-align: right; white-space: nowrap; width: 1%; }
+.pt-table .is-actions.is-inline > form { display: inline-flex; vertical-align: middle; }
+.pt-table .is-actions.is-inline .pt-btn { min-width: max-content; vertical-align: middle; }
 .pt-table .is-actions > * + * { margin-left: var(--pt-space-2); }
 .pt-table tfoot th, .pt-table tfoot td { border-top: 1px solid var(--pt-border); border-bottom: 0; font-weight: 600; color: var(--pt-ink); }
 .pt-table-scroll { position: relative; overflow-x: auto; } /* positioned so it also clips .pt-sr-only text in cells */

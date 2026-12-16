@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 
 from core.payments.models import PaymentAttempt, PaymentOrder
 from scheduling.experience_demo.config import configuration
-from scheduling.models import ChoiceGroup, ChoiceOption, IncomingDelivery, Reservation, Session, StockAllocation, StockLevel
+from scheduling.models import ChoiceGroup, ChoiceOption, IncomingDelivery, PartyPackage, Reservation, Session, StockAllocation, StockLevel
 from scheduling.tests.test_experience_demo import SLUG, local
 from scheduling.tests.test_inventory import stock, url
 from testing.browser import assert_fits, db_call, sign_in
@@ -65,12 +65,29 @@ def capture(page, name):
     page.screenshot(path=str(evidence / f'{name}-{size["width"]}x{size["height"]}.png'), full_page=True)
 
 
+def assert_row_actions(cell, count):
+    controls = cell.locator('button, a')
+    expect(controls).to_have_count(count)
+    tops = controls.evaluate_all("els => els.map(el => el.getBoundingClientRect().top)")
+    assert max(tops) - min(tops) < 2
+    for control in controls.all():
+        control.evaluate("el => el.scrollIntoView({block: 'center', inline: 'center'})")
+        expect(control).to_be_in_viewport(ratio=1)
+        box = control.bounding_box()
+        assert box['height'] >= 44 and box['width'] >= 44
+        assert control.evaluate('el => el.scrollWidth <= el.clientWidth')
+
+
 def add_delivery(page, server, s):
     sign_in(page, server, s.user)
     page.goto(server.url + url(s, 'inventory_stock', pk=s.level.pk))
     form = page.locator('.stock-entry-form')
-    form.get_by_label('Quantity (pieces):', exact=True).fill('1')
-    form.get_by_label('Available date:', exact=True).click()
+    quantity = form.get_by_label('Quantity (pieces)*', exact=True)
+    quantity.fill('1')
+    available = form.get_by_label('Available date*', exact=True)
+    expect(available).to_have_css('background-color', quantity.evaluate('el => getComputedStyle(el).backgroundColor'))
+    assert form.get_by_role('button', name='Save').bounding_box()['width'] < form.bounding_box()['width'] / 2
+    available.click()
     calendar = page.get_by_role('dialog', name='Choose date', exact=True)
     day = calendar.locator(f'.flatpickr-day[aria-label="{s.arrival.strftime("%B")} {s.arrival.day}, {s.arrival.year}"]')
     if day.count() == 0:
@@ -82,6 +99,7 @@ def add_delivery(page, server, s):
     assert delivery.quantity == 1 and delivery.received == 0 and delivery.arrives_on == s.arrival
     assert db_call(lambda: StockLevel.objects.get(pk=s.level.pk).on_hand) == 0
     assert_fits(page)
+    assert_row_actions(page.locator('.stock-deliveries tbody tr').first.locator('td').last, 4)
     capture(page, 'incoming-staff-delivery')
     page.context.clear_cookies()
     return delivery
@@ -170,4 +188,41 @@ def test_checkout_rechecks_delivery_changed_after_customer_review(
     assert db_call(lambda: PaymentOrder.objects.count()) == 0
     assert db_call(lambda: PaymentAttempt.objects.count()) == 0
     assert not mailoutbox
+    assert_fits(page)
+
+
+@pytest.mark.parametrize('width,height', [(390, 844), (768, 1024), (1024, 768)])
+def test_setup_touch_rows(stock, live_server, browser_page, width, height):
+    page = browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    sign_in(page, live_server, stock.user)
+    page.goto(live_server.url + url(stock, 'settings') + f'?location={stock.location.pk}')
+    actions = page.locator('.inventory-table tbody tr').first.locator('td').last
+    if width >= 768:
+        expect(actions.get_by_text('Stock & activity')).to_be_in_viewport(ratio=1)
+    assert_row_actions(actions, 2)
+    assert_fits(page)
+    page.goto(live_server.url + url(stock, 'workshop_detail', pk=stock.offering.pk))
+    actions = page.locator(f'#session-{stock.session.pk} td').last
+    assert_row_actions(actions, 2)
+    assert_fits(page)
+
+    package = db_call(lambda: PartyPackage.objects.create(
+        offering=stock.offering, name="Studio celebration", participant_limit=8,
+        duration_minutes=90, total=350, deposit=100))
+    page.goto(live_server.url + url(stock, 'party_setup'))
+    row = page.locator(f'#package-{package.pk}')
+    name = row.get_by_role('rowheader')
+    expect(name).to_have_text(package.name)
+    # A 44px button can still squeeze its neighbour down to a few letters.
+    assert name.evaluate(r"""cell => {
+        const range = document.createRange();
+        for (const word of cell.textContent.matchAll(/\S+/g)) {
+            range.setStart(cell.firstChild, word.index);
+            range.setEnd(cell.firstChild, word.index + word[0].length);
+            if (range.getClientRects().length !== 1) return false;
+        }
+        return true;
+    }""")
+    assert_row_actions(row.locator('td').last, 2)
     assert_fits(page)

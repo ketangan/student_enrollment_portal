@@ -1,5 +1,30 @@
 # Release Tracker
 
+### December 15 · Booking staff Setup (awaiting owner screenshot approval)
+
+- Branch `codex/plushie-pt-setup` from `6dbaf5a`: workshops, party packages and rules,
+  designs, recipes, stock and deliveries, locations and rooms. Reuses Pontora fields
+  through an opt-in bound-field renderer. School defaults and customer flows unchanged.
+  Adds required-field rejection captures for room and location editors.
+- Review 23: single-line text actions, touch sizing, editable-looking date picker,
+  compact workshop and package editors, consistent Cancel then Save, heading and facts hierarchy.
+  41 legacy selectors removed across the PR (admin-theme 711 to 695; materials 99 to 74);
+  one party style block removed. No baseline increase.
+- Targeted: 1,813/1,815 passed, then both affected test files passed (70/70,
+  including overnight session text and touch geometry) after test-only fixes.
+  199 catalog/inventory checks passed on clean rerun; 301 targeted checks passed
+  after opting only the four Setup action columns into inline layout.
+  16 visual-tool checks and design audit passed. No full regression.
+- Evidence: local-artifacts/ui-baselines/setup-review.html; setup-before and dialogs-before
+  reference sets (292 bookings), school 90, admin 84, shell 70. Use setup-words
+  at the PR head only; setup-checked is the prior review at 7dde715.
+  Tablet follow-up: preserve whole names and delivery statuses, scroll to actions,
+  constrain package editing to form-max and test actual browser word boundaries.
+  See PR #23 for final run folders, pixel/style counts and per-screen touch checks.
+- Local Chromium on 8002: 1280x900, 390x844, 768x1024, 1024x768. Narrow tables
+  scroll horizontally. Physical devices, native keyboards, demo and CI pending.
+  No promotion or activation.
+
 ### December 15 · Super Admin error index (pending CI and demo review)
 
 - Core 0089 adds grouped failures, scoped to environment and school. Audit log >

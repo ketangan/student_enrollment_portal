@@ -11,6 +11,7 @@ from django.http import Http404
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from core.models import AdminAuditLog, School, SchoolAdminMembership
 from scheduling.forms import LocationForm, OfferingForm, RoomForm, SessionForm
@@ -257,7 +258,7 @@ def test_workshop_session_date_range_uses_studio_local_dates(client, booking_mem
     client.force_login(booking_member.user)
     page = client.get(url("workshop_detail", booking_member.profile, pk=catalog[2].pk))
     assert page.status_code == 200
-    assert expected.encode() in page.content
+    assert expected in strip_tags(page.content.decode())
 
 
 def test_timezone_and_parent_location_are_protected_after_setup(booking_member, catalog, session, other_catalog):

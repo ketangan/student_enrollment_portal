@@ -1,8 +1,7 @@
+{% load pontora %}
 <div class="design-main-fields">
   {% for field in form.design_fields %}
-  <div class="form-field{% if field.field.widget.input_type == 'checkbox' %} check-field{% endif %}">
-    {{ field.label_tag }}{{ field }}{{ field.errors }}
-  </div>
+  {% include 'ui/forms/field.html' with field=field|pontora_field only %}
   {% endfor %}
 </div>
 <fieldset class="design-colors">
@@ -19,7 +18,7 @@
       </label>
       <div class="design-color-photo">
         <label class="sr-only" for="{{ row.image.id_for_label }}">{{ row.image.label }}</label>
-        {{ row.image }}{{ row.image.errors }}
+        {{ row.image|pontora_field }}{{ row.image.errors }}
       </div>
     </div>
     {% empty %}

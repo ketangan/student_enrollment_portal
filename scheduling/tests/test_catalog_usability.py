@@ -37,6 +37,9 @@ def test_catalog_color_picker_create_edit_and_legacy_photo_preservation(stock):
     option.image_url = "https://example.com/legacy.jpg"
     option.save(update_fields=["image_url"])
     edit = url(s, "inventory_option_edit", catalog_pk=s.catalog.pk, group_pk=s.color.pk, pk=option.pk)
+    settings = s.client.get(url(s, "catalog_settings", catalog_pk=s.catalog.pk))
+    assert find(settings.content, "a", text_is="Rename catalog")
+    assert find(settings.content, "a", href=edit, text_is="Edit", aria_label="Edit Coral")
     assert s.client.get(edit).context["title"] == "Edit color"
     assert post_form(s.client, edit, {"label": "Coral", "swatch": "#112233", "position": 2,
         "is_active": "on", "image_url": "https://example.com/overwrite.jpg"}).status_code == 302
@@ -63,7 +66,7 @@ def test_compact_design_form_preserves_labels_fields_and_invalid_input(stock, ed
         s, "catalog_design_new", catalog_pk=s.catalog.pk
     )
     page = s.client.get(target)
-    assert b'class="setup-form design-form"' in page.content
+    assert find(page.content, "form", method="post", classes=("design-form",))
     assert b'class="design-main-fields"' in page.content
     assert b'class="design-color-head"' in page.content
     assert find(page.content, "label", text_is="Blue photo URL", **{"for": f"id_image_{s.blue.pk}"})
@@ -88,7 +91,7 @@ def test_design_with_no_active_colors_keeps_the_same_editor_layout(stock):
     stock.blue.is_active = False
     stock.blue.save(update_fields=["is_active"])
     response = stock.client.get(url(stock, "catalog_design_new", catalog_pk=stock.catalog.pk))
-    assert b'class="setup-form design-form"' in response.content
+    assert find(response.content, "form", method="post", classes=("design-form",))
     assert b"No active colors." in response.content
 
 
@@ -217,7 +220,7 @@ def test_delete_recipe_row_preserves_other_rows_and_saved_reservation(stock):
     added = MaterialRequirement.objects.create(variant=s.item, material=other, quantity=2)
     target, data = recipe_post(s)
     page = s.client.get(target)
-    assert b'class="pt-icon-btn recipe-delete"' in page.content
+    assert find(page.content, "button", classes=("recipe-delete",), aria_label="Remove material row", text_is="Remove")
     assert b'type="checkbox"' not in page.content
     for i in range(data["recipe-TOTAL_FORMS"]):
         if data[f"recipe-{i}-id"] == added.pk: data[f"recipe-{i}-DELETE"] = "on"

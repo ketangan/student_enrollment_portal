@@ -57,12 +57,6 @@
 .booking-admin .notice.error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
 .booking-admin .notice.warning { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
 .booking-admin .errorlist { color: #991b1b; }
-.booking-admin .catalog-entry { padding: 20px 0; border-bottom: 1px solid var(--dash-border); }
-.booking-admin .catalog-summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
-.booking-admin .catalog-summary > div { min-width: 0; }
-.booking-admin .catalog-summary h3 { margin: 0 0 6px; font-size: 16px; overflow-wrap: anywhere; }
-.booking-admin .catalog-summary p { margin: 0; }
-.booking-admin .catalog-summary .button { flex-shrink: 0; }
 .booking-admin .catalog-usage { margin-top: 16px; }
 .booking-admin .catalog-usage summary { cursor: pointer; min-height: 44px; padding-block: 12px; color: var(--dash-muted); }
 .booking-admin .catalog-usage[open] summary { color: var(--dash-text); }
@@ -115,9 +109,6 @@
 /* Keep offscreen accessible labels inside the table's scroll boundary. */
 .booking-admin .dash-table-scroll { position: relative; }
 .booking-admin table { font-size: 13px; min-width: 560px; table-layout: auto; }
-.booking-admin .inventory-table { min-width: 800px; }
-.booking-admin .inventory-table th:first-child { width: 24%; }
-.booking-admin .inventory-table th:nth-child(2), .booking-admin .inventory-table th:last-child { width: 20%; }
 .booking-admin thead { background: var(--dash-card); }
 .booking-admin thead th { height: 28px; padding: 0 10px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0; color: var(--dash-muted); vertical-align: middle; }
 .booking-admin tbody :is(th, td) { padding: 11px 10px; font-size: 13px; vertical-align: middle; border-color: var(--booking-row-border); color: var(--dash-muted); }
@@ -195,7 +186,6 @@
 .booking-admin .workshop-materials dt { font-size: 11px; text-transform: uppercase; color: var(--dash-muted); margin-bottom: 6px; }
 .booking-admin .workshop-materials dd { font-size: 14px; font-weight: 600; }
 .booking-admin .workshop-payment-summary { justify-content: flex-start; gap: 20px 48px; margin-bottom: 0; border-bottom: 0; }
-.booking-admin .workshop-edit-heading :is(.back-link, .pt-back) { margin-bottom: 20px; }
 .booking-admin .workshop-settings-form { max-width:960px; }
 .booking-admin .workshop-settings-form.setup-editor-surface { width:100%; max-width:736px; box-sizing:border-box; }
 .booking-admin .workshop-settings-section { min-width: 0; padding: 20px 0 24px; margin: 0 0 24px; border: 0; border-bottom: 1px solid var(--dash-border); }
@@ -452,7 +442,6 @@
 }
 @media(max-width:600px) {
   .booking-admin main { padding: 20px 16px 40px; }
-  .booking-admin .catalog-summary { align-items: flex-start; flex-direction: column; gap: 14px; }
       .booking-admin .reservation-row > .actions { margin-left: 0; }
 }
 .booking-admin .square-settings { margin-bottom: 32px; padding-bottom: 28px; border-bottom: 1px solid var(--dash-border); }
@@ -462,8 +451,6 @@
 .booking-admin .square-settings input, .booking-admin .square-settings select, .booking-admin .square-settings button { min-height: 44px; }
 .booking-admin .stock-entry-form { margin-bottom: 28px; }
 .booking-admin .stock-entry-form > button { margin-top: 16px; }
-.booking-admin .stock-deliveries { min-width: 720px; }
-.booking-admin .stock-deliveries th, .booking-admin .stock-deliveries td { white-space: nowrap; }
 .booking-admin .reservation-workspace { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:28px; align-items:start; }
 .reservation-workspace-main { min-width:0; }
 .booking-admin [data-reservation-panel][hidden] { display:none; }
@@ -718,7 +705,6 @@
 .booking-admin .reservation-note-list > :is(.muted, .pt-small, p:not([class])),
 .booking-admin .section-heading :is(.muted, .pt-small, p:not([class])),
 .booking-admin .pagination > span,
-.booking-admin .catalog-summary :is(.muted, .pt-small),
 .booking-admin :is(.studio-prep, .reservation-section, .reservation-note, .workshop-settings-section, .feature-form) > :is(.muted, .pt-small),
 .booking-admin .catalog-usage > summary,
 .booking-admin .booking-view-toggle a:not([aria-current]) { color: var(--pt-ink-secondary); }
