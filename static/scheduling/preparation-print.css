@@ -1,8 +1,7 @@
 * { box-sizing:border-box; }
-body { margin:0; background:var(--pt-border); color:var(--pt-ink); font:12px/1.4 Arial,sans-serif; }
+body { margin:0; background:var(--pt-border); color:var(--pt-ink); font:12px/1.4 var(--pt-font-text); }
 .print-controls { display:flex; align-items:center; gap:16px; padding:16px; justify-content:center; }
-.print-controls button { min-height:44px; padding:8px 20px; font:inherit; cursor:pointer; }
-.studio-sheet { background:var(--pt-surface); width:min(100%,210mm); min-height:275mm; padding:14mm; margin:16px auto; }
+.studio-sheet { background:var(--pt-surface); width:min(100%,210mm); min-height:275mm; padding:min(4vw,14mm); margin:16px auto; }
 .report-header { display:flex; justify-content:space-between; align-items:end; gap:20px; border-bottom:2px solid var(--pt-ink-secondary); padding-bottom:10px; margin-bottom:16px; }
 .report-header small { text-transform:uppercase; }
 .report-header > div, .booking-heading > div { min-width:0; overflow-wrap:anywhere; }
@@ -20,19 +19,19 @@ h1 { font-size:20px; margin:0; } p { margin:4px 0; }
 .booking-heading b { margin-left:8px; }
 .prep-state { white-space:nowrap; }
 .staff-note { padding:6px; background:var(--pt-surface-sunken); border:1px solid var(--pt-border); white-space:pre-wrap; overflow-wrap:anywhere; break-inside:avoid; }
-table { width:100%; border-collapse:collapse; margin-top:8px; table-layout:fixed; }
+table { width:100%; border-collapse:collapse; margin-top:8px; min-width:22rem; }
 th,td { text-align:left; padding:5px 6px; border:1px solid var(--pt-border-control); overflow-wrap:anywhere; vertical-align:top; }
 thead { display:table-header-group; background:var(--pt-subtle); } th { font-weight:600; }
 tr { break-inside:avoid; } .participants td { height:27px; }
-.month-overview { font-size:10px; } .month-overview th:nth-child(3) { width:29%; } .month-overview th:nth-child(4) { width:8%; }
+.month-overview { min-width:40rem; font-size:10px; } .month-overview th:nth-child(3) { width:29%; } .month-overview th:nth-child(4) { width:8%; }
 .writing-lines { margin-top:10px; } .writing-lines div { height:22px; border-bottom:1px solid var(--pt-border-control); }
 footer { margin-top:24px; border-top:1px solid var(--pt-border-control); padding-top:8px; font-size:9px; color:var(--pt-ink-secondary); }
 @page { size:auto; margin:12mm; }
 @media print {
-  html, body { width:auto; max-width:100%; margin:0; padding:0; background:var(--pt-surface); font-size:10px; }
+  html, body { width:auto; max-width:100%; margin:0; padding:0; background:var(--pt-surface); font:10px/1.4 Arial,sans-serif; }
   .print-controls { display:none; }
   .studio-sheet { width:100%; max-width:100%; min-width:0; min-height:0; margin:0; padding:2mm; break-before:page; }
-  table { width:100%; max-width:100%; min-width:0; }
+  table:is(.participants, .month-overview) { table-layout:fixed; width:100%; max-width:100%; min-width:0; }
   .report-header, .booking-heading, .materials-summary header { flex-wrap:wrap; }
   .materials-summary li { min-width:0; overflow-wrap:anywhere; }
   .studio-sheet:first-of-type { break-before:auto; }

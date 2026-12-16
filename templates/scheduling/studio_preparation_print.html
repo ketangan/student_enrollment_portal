@@ -1,15 +1,17 @@
 {% load static tz material_numbers pontora %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio prep</title>{% pontora_tokens %}{% pontora_components %}<link rel="stylesheet" href="{% static 'scheduling/preparation-print.css' %}?v=20261210-pontora"><script defer src="{% static 'scheduling/preparation-print.js' %}"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio prep</title>{% pontora_tokens %}{% pontora_components %}<link rel="stylesheet" href="{% static 'scheduling/preparation-print.css' %}?v=20261216-prep"><script defer src="{% static 'scheduling/preparation-print.js' %}"></script></head>
 <body data-print-ready="{{ print_valid|yesno:'true,false' }}">
-<nav class="print-controls"><button class="pt-btn pt-btn--secondary" type="button" id="print-report">Print</button><span>Studio prep &middot; {{ print_period|capfirst }}</span></nav>
-{% if not print_valid %}<main><h1>Choose valid dates and a location you can access.</h1>{{ preparation_range.errors }}{{ location_filter.errors }}</main>{% endif %}
+<nav class="print-controls"><button class="pt-btn pt-btn--secondary" type="button" id="print-report">{% pt_icon "printer" %}Print</button><span class="pt-title-3">Studio prep &middot; {{ print_period|capfirst }}</span></nav>
+{% if not print_valid %}<main class="pt-alert pt-alert--danger"><h1>Choose valid dates and a location you can access.</h1>{{ preparation_range.errors }}{{ location_filter.errors }}</main>{% endif %}
 {% for studio in studios %}{% timezone studio.location.timezone_name %}
 <main class="studio-sheet">
   <header class="report-header"><div><small>Studio prep &middot; {{ print_period }}</small><h1>{{ studio.location.name }}</h1></div><div class="report-range"><strong>{% if print_period == 'month' %}{{ print_start|date:'F Y' }}{% elif print_period == 'day' %}{{ print_start|date:'l, M j, Y' }}{% else %}{{ print_start|date:'D, M j' }} &ndash; {{ print_end|date:'D, M j, Y' }}{% endif %}</strong></div></header>
   {% if print_period == 'month' %}
+  <div class="pt-table-scroll" role="region" aria-label="Monthly bookings" tabindex="0">
   <table class="month-overview"><thead><tr><th>Date</th><th>Time</th><th>Booking</th><th>People</th><th>Selections</th><th>Prep</th></tr></thead><tbody>
   {% for entry in studio.entries %}<tr><td>{{ entry.starts_at|date:'D, M j' }}</td><td>{{ entry.starts_at|date:'g:i A' }}&ndash;{{ entry.ends_at|date:'g:i A' }}</td><td><strong>{{ entry.item.snapshot.name }}</strong><div>{{ entry.item.snapshot.workshop }}{% if entry.item.room %} &middot; {{ entry.item.room.name }}{% endif %}</div>{% for note in entry.notes %}<p class="staff-note">{{ note }}</p>{% endfor %}</td><td>{{ entry.item.quantity }}</td><td>{{ entry.selection_summary|default:'Choosing at the studio' }}</td><td>{% if entry.item.state == 'completed' %}Completed{% elif entry.item.prepared_at %}Prepared{% elif entry.is_past %}Past{% else %}<span class="check-box"></span> To do{% endif %}</td></tr>{% endfor %}
   </tbody></table>
+  </div>
   {% else %}
   {% for entry in studio.entries %}
   {% if print_period == 'week' %}{% ifchanged entry.starts_at|date:'Y-m-d' %}<h2 class="day-heading">{{ entry.starts_at|date:'l, M j' }}</h2>{% endifchanged %}{% endif %}
@@ -21,12 +23,14 @@
     {% if entry.phone %}<p class="staff-note"><strong>Phone:</strong> {{ entry.phone }}</p>{% endif %}
     {% for note in entry.notes %}<p class="staff-note"><strong>Internal note:</strong> {{ note }}</p>{% endfor %}
     {% if entry.customer_notes %}<p class="staff-note"><strong>Customer note:</strong> {{ entry.customer_notes }}</p>{% endif %}
+    <div class="pt-table-scroll" role="region" aria-label="Participants for {{ entry.item.snapshot.name }}" tabindex="0">
     <table class="participants"><thead><tr><th>Participant</th>{% for column in entry.print_columns %}<th>{{ column }}</th>{% empty %}<th>Selections (write in)</th>{% endfor %}</tr></thead><tbody>
     {% for person in entry.print_rows %}<tr><th scope="row"><span class="check-box">{% if person.prepared %}&#10003;{% endif %}</span> {{ person.name }}</th>{% for value in person.values %}<td>{{ value }}</td>{% empty %}<td></td>{% endfor %}</tr>{% endfor %}
     </tbody></table>
+    </div>
     {% if print_period == 'day' %}<div class="writing-lines"><small>Day-of notes</small><div></div><div></div></div>{% endif %}
   </section>
   {% endfor %}{% endif %}
   <footer>{{ business.display_name }} &middot; Printed {{ printed_at|date:'D, M j, Y, g:i A' }} &middot; {{ studio.location.name }}</footer>
-</main>{% endtimezone %}{% empty %}{% if print_valid %}<main class="studio-sheet"><h1>Studio prep</h1><p>{{ print_start|date:'M j, Y' }} &ndash; {{ print_end|date:'M j, Y' }}</p><p>No reservations for these dates and filters.</p></main>{% endif %}{% endfor %}
+</main>{% endtimezone %}{% empty %}{% if print_valid %}<main class="studio-sheet"><h1>Studio prep</h1><p class="pt-small">{{ print_start|date:'M j, Y' }} &ndash; {{ print_end|date:'M j, Y' }}</p><p>No reservations for these dates and filters.</p></main>{% endif %}{% endfor %}
 </body></html>

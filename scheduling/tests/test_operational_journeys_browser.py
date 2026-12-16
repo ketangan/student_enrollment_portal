@@ -103,7 +103,31 @@ def test_customer_already_open_form_rejects_save_after_cutoff(notifications, liv
     expect(page.get_by_role('button', name='Save selection')).to_have_count(0)
 
 
-@pytest.mark.parametrize('width,height', [(768, 1024), (1024, 768), (390, 844)])
+@pytest.mark.parametrize('width,height', [(390, 844), (768, 1024), (1024, 768), (1280, 900)])
+def test_monthly_prep_preview_and_print_fit(stock, live_server, browser_page, width, height):
+    page = browser_page
+    item, _ = db_call(lambda: pending_booking(stock, mixed=True))
+    params = db_call(lambda: query(item, period='month', print='1'))
+    page.set_viewport_size({'width': width, 'height': height})
+    sign_in(page, live_server, stock.user)
+    page.goto(live_server.url + url(stock, 'studio_preparation') + '?' + urlencode(params))
+    report = page.get_by_role('region', name='Monthly bookings').first
+    expect(report.locator('tbody tr').first).to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth') <= width
+    assert report.get_by_text('People', exact=True).evaluate(
+        """th => {
+            const range = document.createRange();
+            range.selectNodeContents(th);
+            return range.getClientRects().length === 1;
+        }""")
+    report.evaluate('region => region.scrollLeft = region.scrollWidth')
+    expect(report.get_by_role('columnheader', name='Prep', exact=True)).to_be_in_viewport(ratio=0.95)
+    page.emulate_media(media='print')
+    expect(page.locator('#print-report')).to_be_hidden()
+    assert report.evaluate('region => region.scrollWidth <= region.clientWidth + 1')
+
+
+@pytest.mark.parametrize('width,height', [(1280, 900), (768, 1024), (1024, 768), (390, 844)])
 @pytest.mark.parametrize('script_loaded', [True, False])
 def test_studio_prep_choices_note_print_and_completion(stock, live_server, browser_page, width, height, script_loaded):
     s, page = stock, browser_page
@@ -129,6 +153,14 @@ def test_studio_prep_choices_note_print_and_completion(stock, live_server, brows
     expect(booking.locator('.prep-note')).to_contain_text('Use the window table for this family.')
     page.reload()
     expect(booking).to_contain_text('Use the window table for this family.')
+    booking.get_by_role('link', name='Edit internal note', exact=True).click()
+    expect(booking.locator('textarea')).to_have_value('Use the window table for this family.')
+    booking.locator('textarea').fill('Use the window table for this family. Bring extra chairs.')
+    booking.get_by_role('button', name='Save note', exact=True).click()
+    expect(booking.locator('.prep-note')).to_contain_text('Bring extra chairs.')
+    page.reload()
+    expect(booking.locator('.prep-note')).to_have_count(1)
+    expect(booking.locator('.prep-note')).to_contain_text('Bring extra chairs.')
     for index in range(2):
         booking.get_by_role('checkbox').nth(index).click()
         expect(booking.get_by_role('checkbox').nth(index)).to_have_attribute('aria-checked', 'true')
@@ -136,10 +168,20 @@ def test_studio_prep_choices_note_print_and_completion(stock, live_server, brows
     assert item.prepared_at is not None
     assert db_call(lambda: type(s.level).objects.get(pk=s.level.pk).on_hand) == 5
     assert db_call(lambda: item.stock_allocations.get().quantity) == 2
+    if script_loaded:
+        toggle = page.get_by_role('switch', name='Hide prepared').first
+        toggle.check()
+        expect(booking).to_be_hidden()
+        assert 'hide_prepared=1' in page.locator('.prep-print').get_attribute('href')
+        toggle.uncheck()
+        expect(booking).to_be_visible()
+        assert 'hide_prepared' not in page.locator('.prep-print').get_attribute('href')
     with page.expect_popup() as printed:
         page.get_by_role('link', name='Print selected week', exact=True).click()
     print_page = printed.value
     print_page.emulate_media(media='print')
+    expect(print_page.locator('#print-report')).to_be_hidden()
+    expect(print_page.get_by_text('Bring extra chairs.', exact=False)).to_be_visible()
     expect(print_page.locator('th[scope=row]').filter(has_text='Morgan Prepared')).to_be_visible()
     expect(print_page.get_by_text('Use the window table for this family.', exact=False)).to_be_visible()
     output = Path(os.environ.get('PONTORA_BROWSER_OUTPUT', 'test-results/browser'))

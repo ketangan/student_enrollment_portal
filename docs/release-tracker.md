@@ -1,6 +1,19 @@
 # Release Tracker
 
-### December 16 · Booking payments (awaiting owner screenshot approval)
+### December 16 · Studio Prep (awaiting owner screenshot approval)
+
+- Phase 4, `codex/plushie-pt-studio-prep` from `d4150e7`. Updated weekly
+  navigation, progress, booking cards, editors, disclosure and print preview.
+  Reused existing Pontora controls. No service, permission or JS changes.
+- Added 13 visual states; references `*-prep-before-2026-12-16T*` at `efccd4c`,
+  CSS coverage `*-prep-after-2026-12-16T*`, review `*-prep-final-2026-12-16T*`.
+  See PR for exact paths and comparisons. Reduced studio-preparation.css by 25
+  selectors and preparation-print.css by one.
+- 371 targeted tests and 26 JS tests passed. Pending: populated 8002 preview
+  (server offline), physical iPad, Android Chrome, printer, full regression
+  and demo review.
+
+### December 16 · Booking payments (merged PR #27, d4150e7)
 
 - Phase 3b, `codex/plushie-pt-payments` from `40adab7`. Payment display,
   recording, corrections, void, terminal, refund and reservation cancellation
