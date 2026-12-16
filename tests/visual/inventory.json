@@ -1091,7 +1091,8 @@
       "signedIn": "bookings_owner",
       "actions": [
         {
-          "click": "[data-column-menu=\"reservation-status-filter\"]"
+          "click": "[data-column-menu=\"reservation-status-filter\"]",
+          "waitFor": "#reservation-status-filter.open"
         }
       ],
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
@@ -1186,7 +1187,8 @@
       "signedIn": "bookings_owner",
       "actions": [
         {
-          "click": "[data-column-menu=\"party-status-filter\"]"
+          "click": "[data-column-menu=\"party-status-filter\"]",
+          "waitFor": "#party-status-filter.open"
         }
       ],
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
