@@ -1,51 +1,55 @@
+{% load pontora %}
 {% if terminal_error and not terminal_form.is_bound %}<p role="alert" class="pt-alert pt-alert--danger">{{ terminal_error }}</p>{% endif %}
 {% if can_edit_setup %}{% if item.state == 'confirmed' or item.state == 'completed' %}
-<dialog id="terminal-payment-dialog" class="reservation-payment-dialog" aria-labelledby="terminal-payment-title"{% if terminal_error and terminal_form.is_bound %} data-payment-error{% endif %}>
-  <header><h2 id="terminal-payment-title">Record payment</h2><button type="button" class="payment-dialog-close" data-close-payment-dialog aria-label="Close payment form" title="Close"><i data-lucide="x" aria-hidden="true"></i></button></header>
-  <p class="pt-small">Money you already collected. {{ item.snapshot.name }} won't be charged.</p>
-  <dl class="payment-dialog-totals"><div><dt>Total</dt><dd>${{ amounts.total|floatformat:2 }}</dd></div><div><dt>Paid</dt><dd>${{ amounts.net|floatformat:2 }}</dd></div><div><dt>Balance due</dt><dd>${{ amounts.outstanding|floatformat:2 }}</dd></div></dl>
-  {% if terminal_error and terminal_form.is_bound %}<p role="alert" class="pt-alert pt-alert--danger">{{ terminal_error }}</p>{% endif %}
-  {% if checkout_pending %}<p class="pt-alert pt-alert--danger">A payment is still pending. Wait for it to finish or expire before recording another payment.</p>{% endif %}
-  <form method="post" action="{{ booking_navigation.section.tabs.0.url }}" class="setup-form" data-terminal-payment>{% csrf_token %}
-    <input type="hidden" name="action" value="record_terminal">
-    {{ terminal_form.key }}{{ terminal_form.expected_balance }}{{ terminal_form.expected_total }}
-    <fieldset class="payment-method"><legend>Paid with</legend>{{ terminal_form.method }}{{ terminal_form.method.errors }}</fieldset>
-    <div class="workshop-settings-fields">
-      <div class="form-field">{{ terminal_form.amount.label_tag }}{{ terminal_form.amount }}{{ terminal_form.amount.errors }}</div>
-      <div class="form-field">{{ terminal_form.paid_on.label_tag }}{{ terminal_form.paid_on }}{{ terminal_form.paid_on.errors }}</div>
+<dialog id="terminal-payment-dialog" class="pt-dialog" aria-labelledby="terminal-payment-title"{% if terminal_error and terminal_form.is_bound %} data-payment-error{% endif %}>
+  <header class="pt-dialog__header"><h2 class="pt-title-2" id="terminal-payment-title">Record payment</h2><button type="button" class="pt-icon-btn" data-close-payment-dialog aria-label="Close payment form" title="Close">{% pt_icon "x" %}</button></header>
+  <form method="post" action="{{ booking_navigation.section.tabs.0.url }}" data-terminal-payment>
+    <div class="pt-dialog__body">
+      <p class="pt-small">Money you already collected. {{ item.snapshot.name }} won't be charged.</p>
+      <dl class="payment-dialog-totals"><div><dt>Total</dt><dd>${{ amounts.total|floatformat:2 }}</dd></div><div><dt>Paid</dt><dd>${{ amounts.net|floatformat:2 }}</dd></div><div><dt>Balance due</dt><dd>${{ amounts.outstanding|floatformat:2 }}</dd></div></dl>
+      {% if terminal_error and terminal_form.is_bound %}<p role="alert" class="pt-alert pt-alert--danger">{{ terminal_error }}</p>{% endif %}
+      {% if checkout_pending %}<p class="pt-alert pt-alert--danger">A payment is still pending. Wait for it to finish or expire before recording another payment.</p>{% endif %}
+      {% csrf_token %}
+      <input type="hidden" name="action" value="record_terminal">
+      {{ terminal_form.key }}{{ terminal_form.expected_balance }}{{ terminal_form.expected_total }}
+      <fieldset class="payment-method"><legend class="pt-label">Paid with</legend>{{ terminal_form.method }}{{ terminal_form.method.errors }}</fieldset>
+      <div class="pt-fields">
+        {% include 'ui/forms/field.html' with field=terminal_form.amount|pontora_field only %}
+        {% include 'ui/forms/field.html' with field=terminal_form.paid_on|pontora_field only %}
+      </div>
+      <div data-terminal-extras>
+        <p class="pt-alert pt-alert--warning" data-extras-summary aria-live="polite"></p>
+        {% include 'ui/forms/field.html' with field=terminal_form.description|pontora_field only %}
+      </div>
+      <div data-payment-receipt>{% include 'ui/forms/field.html' with field=terminal_form.external_reference|pontora_field only %}</div>
+      <input type="hidden" name="confirm" value="on">
     </div>
-    <div class="terminal-extras" data-terminal-extras>
-      <p data-extras-summary aria-live="polite"></p>
-      <div class="form-field">{{ terminal_form.description.label_tag }}{{ terminal_form.description }}{{ terminal_form.description.errors }}</div>
-    </div>
-    <div class="form-field" data-payment-receipt>{{ terminal_form.external_reference.label_tag }}{{ terminal_form.external_reference }}{{ terminal_form.external_reference.errors }}</div>
-    <input type="hidden" name="confirm" value="on">
-    <div class="actions payment-dialog-footer"><span data-payment-after aria-live="polite"></span><button type="button" class="pt-btn pt-btn--secondary" data-close-payment-dialog>Cancel</button><button type="submit" class="pt-btn pt-btn--primary" data-payment-submit {% if checkout_pending %}disabled{% endif %}>Record payment</button></div>
+    <div class="pt-dialog__footer"><span data-payment-after aria-live="polite"></span><button type="button" class="pt-btn pt-btn--secondary" data-close-payment-dialog>Cancel</button><button type="submit" class="pt-btn pt-btn--primary" data-payment-submit {% if checkout_pending %}disabled{% endif %}>Record payment</button></div>
   </form>
 </dialog>
 {% endif %}{% endif %}
 {% if terminal_entries %}
-<details id="payment-corrections" class="payment-corrections"{% if payment_correction_form %} open{% endif %}><summary>Correct a recorded payment</summary>
+<details id="payment-corrections" class="payment-corrections pt-disclosure"{% if payment_correction_form %} open{% endif %}><summary>{% pt_icon "chevron-right" "sm" %}Correct a recorded payment</summary>
 {% if payment_correction_form %}<form id="payment-correction-form" method="post" action="{{ booking_navigation.section.tabs.0.url }}">{% csrf_token %}<input type="hidden" name="action" value="correct_terminal"><input type="hidden" name="entry_id" value="{{ payment_correction_entry.pk }}">{{ payment_correction_form.key }}{{ payment_correction_form.expected_balance }}{{ payment_correction_form.expected_total }}</form>{% endif %}
-<div class="table-wrap reservation-audit terminal-payments" role="region" aria-label="Terminal payments" tabindex="0">
-<table class="dash-table"><thead><tr><th>Payment date</th><th>Amount</th><th>Receipt number</th><th>Recorded by</th><th>Status</th><th></th></tr></thead><tbody>
+<div class="pt-table-wrap reservation-audit terminal-payments" role="region" aria-label="Terminal payments" tabindex="0">
+<table class="pt-table"><thead><tr><th>Payment date</th><th>Amount</th><th>Receipt number</th><th>Recorded by</th><th>Status</th><th></th></tr></thead><tbody>
 {% for entry in terminal_entries %}<tr>
-  <td>{{ entry.paid_on|date:"M j, Y" }}</td><td>{% if entry.correction_form %}{{ entry.correction_form.amount }}{{ entry.correction_form.amount.errors }}{% else %}${{ entry.amount|floatformat:2 }}{% endif %}{% if entry.extra_charge_cents %}<p>Includes ${{ entry.extra_charge|floatformat:2 }} extra purchases</p>{% endif %}</td>
-  <td>{% if entry.correction_form %}{{ entry.correction_form.external_reference }}{{ entry.correction_form.external_reference.errors }}{% else %}{{ entry.external_reference|default:"Not added" }}{% endif %}{% if entry.note %}<p>{{ entry.note }}</p>{% endif %}</td>
+  <td>{{ entry.paid_on|date:"M j, Y" }}</td><td>{% if entry.correction_form %}{{ entry.correction_form.amount|pontora_field }}{{ entry.correction_form.amount.errors }}{% else %}${{ entry.amount|floatformat:2 }}{% endif %}{% if entry.extra_charge_cents %}<p>Includes ${{ entry.extra_charge|floatformat:2 }} extra purchases</p>{% endif %}</td>
+  <td>{% if entry.correction_form %}{{ entry.correction_form.external_reference|pontora_field }}{{ entry.correction_form.external_reference.errors }}{% else %}{{ entry.external_reference|default:"Not added" }}{% endif %}{% if entry.note %}<p>{{ entry.note }}</p>{% endif %}</td>
   <td>{{ entry.actor.get_username }}</td>
   <td>{% if entry.reversal %}Voided<p>{{ entry.reversal.note }}</p>{% else %}Staff-recorded{% endif %}</td>
   <td>{% if can_edit_setup %}<div class="participant-actions">{% if entry.correction_form %}<button class="pt-icon-btn" type="submit" form="payment-correction-form" title="Save payment correction" aria-label="Save payment correction"><i data-lucide="check" aria-hidden="true"></i></button><a class="pt-icon-btn" data-inline-section="payment" href="{{ payment_cancel_url }}" title="Cancel edit" aria-label="Cancel payment edit"><i data-lucide="x" aria-hidden="true"></i></a>{% else %}<a class="pt-icon-btn" data-inline-section="payment" href="{{ entry.edit_url }}" aria-label="Correct payment of ${{ entry.amount|floatformat:2 }}" title="Correct payment"><i data-lucide="pencil" aria-hidden="true"></i></a>{% endif %}</div>{% endif %}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% endif %}
-{% if void_form %}{% load pontora %}
+{% if void_form %}
 <details class="pt-disclosure"{% if void_form.is_bound %} open{% endif %}>
   <summary>{% pt_icon "chevron-right" "sm" %}Void recorded payment of ${{ payment_correction_entry.amount|floatformat:2 }}</summary>
-  <form method="post" action="{{ booking_navigation.section.tabs.0.url }}" class="setup-form">
+  <form method="post" action="{{ booking_navigation.section.tabs.0.url }}">
     {% csrf_token %}
     <input type="hidden" name="action" value="void_terminal">
     <input type="hidden" name="entry_id" value="{{ payment_correction_entry.pk }}">
     <p>This removes the payment from the balance and keeps an audit record. It does not issue a refund.</p>
-    <div class="form-field">{{ void_form.reason.label_tag }}{{ void_form.reason }}{{ void_form.reason.errors }}</div>
+    {% include 'ui/forms/field.html' with field=void_form.reason|pontora_field only %}
     <label class="pt-check">{{ void_form.confirm }}<span>{{ void_form.confirm.label }}</span></label>{{ void_form.confirm.errors }}
     <div class="pt-form-actions">
       <a class="pt-btn pt-btn--secondary" data-inline-section="payment" href="{{ payment_cancel_url }}">Cancel</a>

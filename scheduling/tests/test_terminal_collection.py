@@ -9,6 +9,8 @@ from django.test import RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
+from testing.html import find
+
 from core.payments import checkout, square, square_terminal, refunds
 from core.payments.models import PaymentAttempt
 from core.payments.service import totals
@@ -200,9 +202,10 @@ def test_collection_form_uses_optional_controls_and_device_limit(item, sandbox_t
     client.force_login(booking_member.user)
     page = client.get(reverse("scheduling:reservation_detail", args=[item.profile.school.slug, item.public_id])).content.decode()
     assert 'data-maximum="25.00"' in page
-    assert 'Nothing more to pay after this' in page and 'Description (optional):' in page
-    assert '<textarea id="collection-reason"' in page
-    assert '<select name="device"' not in page
+    assert 'Nothing more to pay after this' in page
+    assert find(page, "label", text_is="Description (optional)", **{"for": "collection-reason"})
+    assert find(page, "textarea", id="collection-reason", name="reason")
+    assert not find(page, "select", name="device")
     assert f'type="hidden" name="device" value="{sandbox_terminal.pk}"' in page
     assert 'data-collection-treatment hidden disabled' in page
     assert 'Keep remaining balance due' not in page and 'Adjustment description' not in page
@@ -214,12 +217,13 @@ def test_multiple_terminals_require_explicit_selection_and_disabled_ones_are_hid
     client.force_login(booking_member.user)
     route = reverse("scheduling:reservation_detail", args=[item.profile.school.slug, item.public_id])
     page = client.get(route).content.decode()
-    assert '<select name="device"' in page and 'Choose a Terminal' in page
-    assert str(other.pk) in page
+    selector, = find(page, "select", name="device", required=True)
+    assert find(selector, "option", value="", text_is="Choose a Terminal")
+    assert find(selector, "option", value=str(other.pk))
     other.status = "disabled"
     other.save(update_fields=["status"])
     page = client.get(route).content.decode()
-    assert '<select name="device"' not in page and str(other.pk) not in page
+    assert not find(page, "select", name="device") and str(other.pk) not in page
 
 
 def test_hidden_terminal_cannot_be_replaced_with_disabled_or_foreign_device(item, sandbox_terminal, booking_member):
