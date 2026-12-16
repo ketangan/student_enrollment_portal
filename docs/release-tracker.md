@@ -1,5 +1,23 @@
 # Release Tracker
 
+### December 16 · Booking staff communications (awaiting owner screenshot approval)
+
+- Branch `codex/plushie-pt-booking-settings` from `8908d7a`: guest communication,
+  booking email settings and the staff notification composer. Booking-only opt-in
+  for shared email controls. No delivery, trigger, subject, recipient or default changes.
+  Removed 40 legacy selectors (admin settings 2, email 2, guest 26, notification 10).
+- Reference: `{bookings,school,admin,shell}-comm-before-2026-12-16T*` at `5b51809`.
+  Final capture label: `comm-final` (380 booking, 90 school, 84 admin, 70 shell);
+  see PR for exact folders and clean revision. The shell and bookings fixtures
+  both render the booking email settings URL. Only the page content may change:
+  - `shell-bookings-settings/desktop`: expected change, owner-approved exception (2026-12-16).
+  - `shell-bookings-settings/phone`: expected change, owner-approved exception (2026-12-16).
+  Compare the frame separately and cross-check the empty-list state. No exception
+  for any other screen, including shared school email controls.
+- 533 targeted tests passed with --maxfail=1000, plus 16 visual-tool checks.
+  Preview, local test delivery and event rendering verified. Physical iPad and Android
+  Chrome, full regression and deployment remain pending. Separate Ops audit work excluded.
+
 ### December 15 · Booking staff Setup (awaiting owner screenshot approval)
 
 - Branch `codex/plushie-pt-setup` from `6dbaf5a`: workshops, party packages and rules,

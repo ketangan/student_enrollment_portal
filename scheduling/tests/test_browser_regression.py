@@ -101,8 +101,13 @@ def test_notification_settings_and_preview_toggle_survive_reload(stock, live_ser
     page.keyboard.press('Enter')
     expect(page.locator('#template-preview')).to_be_visible()
     page.get_by_label('Email address', exact=True).fill('browser-test@example.invalid')
+    action = page.locator('[data-email-form]').evaluate("form => new URL(form.getAttribute('action'), location.href).href")
+    posts = []
+    page.on('response', lambda r: posts.append(r) if r.url == action and r.request.method == 'POST' else None)
     page.get_by_role('button', name='Send test', exact=True).click()
-    expect(page.locator('[data-test-email-status]')).to_contain_text('captured locally', timeout=15000)
+    status = page.locator('[data-test-email-status]')
+    expect(status).to_contain_text('captured locally', timeout=15000)
+    assert [r.json()['message'] for r in posts if r.status == 200 and 'message' in r.json()] == [status.inner_text()]
     assert len(mailoutbox) == 1 and mailoutbox[0].to == ['browser-test@example.invalid']
 
 
@@ -172,14 +177,14 @@ def test_branding_fields_update_preview_and_saved_preferences(stock, live_server
     page.get_by_role('button', name='Blue', exact=True).click()
     frame = page.locator('iframe[title="Booking email preview"]')
     expect(frame).to_have_attribute('srcdoc', re.compile('#2563eb'))
-    page.get_by_label('Business name:', exact=True).fill('Browser Studio')
-    page.get_by_label('Sign-off:', exact=True).fill('See you at the studio')
+    page.get_by_role('textbox', name='Business name', exact=True).fill('Browser Studio')
+    page.get_by_role('textbox', name='Sign-off', exact=True).fill('See you at the studio')
     preview = page.frame_locator('iframe[title="Booking email preview"]')
     expect(preview.locator('body')).to_contain_text('Browser Studio')
     expect(preview.locator('body')).to_contain_text('See you at the studio')
     page.get_by_role('button', name='Save branding', exact=True).click()
     page.reload()
-    expect(page.get_by_label('Business name:', exact=True)).to_have_value('Browser Studio')
+    expect(page.get_by_role('textbox', name='Business name', exact=True)).to_have_value('Browser Studio')
     saved = db_call(lambda: School.objects.get(pk=stock.school.pk))
     assert (saved.email_brand_color, saved.email_signoff) == ('#2563eb', 'See you at the studio')
     page.locator('[name=branded_booking_email]').uncheck()

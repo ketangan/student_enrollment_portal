@@ -156,17 +156,21 @@ def run_actions(page, actions, expected_invalid=None):
                 button.click()
         else:
             raise ValueError(f"Unknown capture action: {action}")
-    # A sandboxed srcdoc preview may not signal networkidle after insertion.
-    # Wait for the actual rendered email instead, not just its empty frame.
-    preview = page.locator("iframe[srcdoc]:visible")
-    if any("data-notification-preview" in step.get("waitFor", "") or
-           "data-message-target" in step.get("waitFor", "") for step in actions) and preview.count():
-        for frame in preview.all():
-            body = frame.content_frame.locator("body")
-            body.filter(has_text=re.compile(r"\S")).wait_for()
-            body.evaluate("el => el.ownerDocument.fonts.ready.then(() => true)")
-    else:
+    if not any('data-notification-preview' in a.get('waitFor', '') or
+               'data-message-target' in a.get('waitFor', '') for a in actions):
         page.wait_for_load_state("networkidle")
+
+
+def wait_for_email(page):
+    # Chromium can leave sandboxed srcdoc frames below the fold unpainted
+    # even in full-page screenshots. Wait for real email content and paint.
+    preview = page.locator('iframe[data-preview-frame][srcdoc]:not([srcdoc=""]):visible')
+    for frame in preview.all():
+        frame.scroll_into_view_if_needed()
+        body = frame.content_frame.locator("body")
+        body.filter(has_text=re.compile(r"\S")).wait_for()
+        body.evaluate("el => el.ownerDocument.fonts.ready.then(() => true)")
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
 
 
 def load_script(page, path):
@@ -239,6 +243,8 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     try:
         response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
         run_actions(page, screen.get("actions", []), invalid)
+        if screen["id"].startswith(("bk-notice-", "bk-email-", "bk-guest-")):
+            wait_for_email(page)
         page.evaluate("document.fonts.ready")
         load_script(page, ROOT / "scripts/visual/capture.cjs")
         data = page.evaluate("inspectDOM()")

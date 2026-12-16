@@ -1,29 +1,13 @@
-.communication-settings { display:grid; gap:20px; }
-.communication-settings > .notice { margin:0; }
-.settings-page .communication-section { padding:0; background:var(--dash-card); border:1px solid var(--dash-border); }
-.communication-section > .section-heading { margin:0; padding:16px 22px; border-bottom:1px solid var(--dash-border); }
-.communication-section .settings-form { max-width:none; }
-.communication-controls, .communication-section-body { padding:12px 22px; }
-.communication-notification-tabs { padding:8px 22px; border-bottom:1px solid var(--dash-border); }
-.communication-notification-tabs span { margin-left:8px; color:var(--dash-muted); }
 .communication-notification-row { display:flex; align-items:center; gap:12px; min-height:68px; }
 .communication-notification-row + .communication-notification-row { border-top:1px solid var(--dash-border); }
 .communication-notification-row > :first-child { flex:1; min-width:0; }
 .communication-notification-row > strong { overflow-wrap:anywhere; }
-.communication-notification-row > :is(.icon-button, .pt-icon-btn) { flex:none; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; }
-.communication-notification-row > :is(.icon-button, .pt-icon-btn) svg { width:18px; height:18px; }
-.communication-controls .settings-switch-row { padding:12px 0; }
-.communication-controls .settings-switch-row + .settings-switch-row { border-top:1px solid var(--dash-border); }
-.communication-controls .settings-switch-row > label { font-weight:600; }
-.communication-controls .settings-control-description { display:block; margin-top:4px; font-size:12px; font-weight:400; color:var(--dash-muted); }
-.communication-notifications .communication-save { justify-content:space-between; margin:0; padding:12px 22px; border-top:1px solid var(--dash-border); background:var(--dash-bg); }
+.communication-notification-row .pt-switch { justify-content:space-between; padding:12px 0; }
 .booking-admin .communication-save [data-notification-status] { color:var(--dash-text); }
 .communication-guide-file { display:flex; align-items:center; gap:14px; min-width:0; }
 .communication-guide-file > svg { width:28px; height:36px; color:var(--dash-muted); flex-shrink:0; }
 .communication-file-name { flex:1; min-width:0; font-size:13px; overflow-wrap:anywhere; }
 .communication-file-name :is(.muted, .pt-small) { display:block; margin-top:4px; font-size:12px; }
-.communication-guide-actions { display:flex; gap:8px; flex-wrap:wrap; }
-.communication-guide-actions .button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 14px; box-sizing:border-box; border:1px solid var(--dash-border); border-radius:6px; font-size:13px; text-decoration:none; cursor:pointer; }
 .communication-guide-actions [hidden], .communication-guide [hidden] { display:none; }
 .communication-guide .settings-file-action { margin-top:12px; }
 .communication-guide.is-enhanced .settings-field > input[type=file] { position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%); }
@@ -33,20 +17,16 @@
 .booking-admin .communication-settings table { table-layout:auto; }
 .booking-admin .communication-settings th:last-child { width:auto; }
 .communication-history summary:focus-visible { outline:2px solid var(--dash-primary); outline-offset:2px; }
-.communication-filters { display:flex; gap:4px; flex-wrap:wrap; }
-.communication-filters a { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 10px; box-sizing:border-box; color:var(--dash-muted); font-size:13px; text-decoration:none; border-bottom:2px solid transparent; }
-.communication-filters a[aria-current] { color:var(--dash-primary); border-bottom-color:var(--dash-primary); }
-.communication-filters a:focus-visible, .communication-more:focus-visible { outline:2px solid var(--dash-primary); outline-offset:-2px; }
 .communication-email-columns, .communication-email-summary { grid-template-columns:100px minmax(0,1.5fr) minmax(0,1.2fr) minmax(100px,.7fr); gap:12px; }
 .communication-email-columns { display:grid; padding:12px 22px 12px 42px; font-size:11px; text-transform:uppercase; font-weight:600; color:var(--dash-muted); }
 .communication-settings .communication-email { margin:0; border-top:1px solid var(--dash-border); }
 .communication-email > summary { padding:12px 22px; box-sizing:border-box; }
-.communication-email[open] > summary { background:#eff6ff; }
+.communication-email[open] > summary { background:var(--pt-accent-soft); }
 .communication-email-summary { display:inline-grid; align-items:center; width:calc(100% - 20px); vertical-align:middle; font-size:13px; }
 .communication-email-summary strong { font-weight:600; overflow-wrap:anywhere; }
 .communication-email-summary :is(time,.communication-recipient) { color:var(--dash-muted); font-size:12px; overflow-wrap:anywhere; }
 .communication-email-summary .status { display:inline-block; white-space:normal; }
-.communication-email .communication-message { margin:0; padding:20px 22px; background:#f8f9fa; }
+.communication-email .communication-message { margin:0; padding:20px 22px; background:var(--pt-surface-sunken); }
 .communication-email .email-preview-panel > .section-heading, .communication-email .email-preview-subject { display:none; }
 .communication-empty { padding:16px 22px; color:var(--dash-muted); }
 .communication-more { display:flex; align-items:center; justify-content:center; min-height:48px; border-top:1px solid var(--dash-border); font-size:13px; text-decoration:none; }
@@ -79,7 +59,7 @@
   .communication-email-columns, .communication-email-summary { grid-template-columns:80px minmax(0,1.2fr) minmax(0,1fr) 100px; gap:8px; }
 }
 @media(max-width:600px) {
-  .communication-section > .section-heading, .communication-controls, .communication-section-body, .communication-notifications .communication-save, .communication-email .communication-message { padding:12px 16px; }
+  .communication-email .communication-message { padding:12px 16px; }
   .communication-email > summary { padding:12px 16px; }
   .communication-email-columns { display:none; }
   .communication-email-summary { grid-template-columns:80px minmax(0,1fr); gap:6px 10px; }

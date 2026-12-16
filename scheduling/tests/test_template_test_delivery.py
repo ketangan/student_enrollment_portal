@@ -31,6 +31,9 @@ def test_actual_automatic_email_preserves_wording_and_brand_mode(stock, booking,
     stock.profile.school.use_email_branding = branded
     stock.profile.school.email_brand_color = '#ff8a92'
     stock.profile.school.save()
+    preview = emails.preview(stock.profile, template)
+    assert '<strong>Custom guests:</strong> 3' in preview['html']
+    assert ('#ff8a92' in preview['html']) == branded
     result = emails.payload(booking, 'party_confirmation', 'Old subject', 'Old body')
     message = messaging.capture(stock.profile, event_key='delivery-check', group_key='delivery-check',
         recipient='review@example.invalid', **result)
@@ -55,6 +58,8 @@ def test_sample_delivery_no_save_no_real_links(stock, mailoutbox, branded):
     original = template.body
     path = reverse('scheduling:email_template_edit', args=[stock.school.slug, template.pk])
     values = draft(stock, template)
+    preview = stock.client.post(path, {**values, 'action': 'preview'})
+    assert preview.status_code == 200
     response = stock.client.post(path, values)
     assert response.status_code == 200, response.content
     assert 'captured locally' in response.json()['message']
@@ -62,6 +67,9 @@ def test_sample_delivery_no_save_no_real_links(stock, mailoutbox, branded):
     assert email.to == ['review@example.invalid']
     assert email.subject == '[Test] Hello Maya Chen'
     html = email.alternatives[0].content
+    assert email.subject == '[Test] ' + preview.json()['subject']
+    note = '<p>Test email with sample details. Links are inactive; use a demo reservation to test booking actions.</p>'
+    assert html.replace(note, '') == preview.json()['html']
     assert '<strong>Guests:</strong> 3' in html
     assert 'href=' not in html and '/pay/' not in html
     assert all(label in html for label in ['Make payment', 'Add guest details', 'Design guide (PDF)'])

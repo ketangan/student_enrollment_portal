@@ -66,8 +66,16 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     expect(page.locator('.communication-notifications input[type=checkbox]')).to_have_count(11)
     expect(page.get_by_role('button', name='Save notifications')).to_be_disabled()
     toggle = page.locator('[name=party_appointment_reminder]')
-    assert toggle.bounding_box()['height'] >= 44
+    # The entire labelled row is the touch target, including the text.
+    target = page.locator('label.pt-switch').filter(has=toggle)
+    bounds = target.bounding_box()
+    assert bounds['height'] >= 44 and bounds['width'] >= 44
     toggle.tap()
+    expect(toggle).to_be_checked()
+    toggle.tap()
+    expect(toggle).not_to_be_checked()
+    target.tap(position={'x': 12, 'y': 16})
+    expect(toggle).to_be_checked()
     with page.expect_navigation(wait_until='load'):
         page.get_by_role('button', name='Save notifications').tap()
     page.reload()
@@ -80,7 +88,7 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     edit = page.get_by_role('link', name='Edit Party appointment reminder', exact=True)
     assert edit.bounding_box()['width'] >= 44
     edit.tap()
-    expect(page.get_by_label('Name:', exact=True)).to_have_value('Party appointment reminder')
+    expect(page.get_by_role('textbox', name='Name', exact=True)).to_have_value('Party appointment reminder')
     expect(page.locator('[name=is_active]')).to_have_count(0)
     expect(page.locator('[data-template-delete-open]')).to_have_count(0)
     assert_fits(page)

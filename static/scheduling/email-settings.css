@@ -28,10 +28,10 @@
 .email-delivery-modes input:focus-visible + span { outline:2px solid var(--dash-primary,var(--pt-accent)); outline-offset:2px; }
 .email-settings-form { max-width:720px; }
 .email-settings-form [hidden] { display:none; }
-.email-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--pt-border); margin-bottom: 24px; }
-.email-tabs a { display:inline-flex; align-items:center; padding:12px 4px; min-height:44px; box-sizing:border-box; text-decoration:none; font-family:inherit; font-size:13px; font-weight:500; line-height:normal; color:var(--dash-muted,var(--pt-ink-muted)); }
-.email-tabs a:hover, .email-tabs a[aria-current="page"] { color:var(--dash-primary,var(--pt-accent)); }
-.email-tabs [aria-current="page"] { border-bottom: 2px solid var(--pt-accent); font-weight: 600; }
+.email-tabs:where(:not(.pt-tabs)) { display: flex; gap: 24px; border-bottom: 1px solid var(--pt-border); margin-bottom: 24px; }
+.email-tabs:where(:not(.pt-tabs)) a { display:inline-flex; align-items:center; padding:12px 4px; min-height:44px; box-sizing:border-box; text-decoration:none; font-family:inherit; font-size:13px; font-weight:500; line-height:normal; color:var(--dash-muted,var(--pt-ink-muted)); }
+.email-tabs:where(:not(.pt-tabs)) a:hover, .email-tabs:where(:not(.pt-tabs)) a[aria-current="page"] { color:var(--dash-primary,var(--pt-accent)); }
+.email-tabs:where(:not(.pt-tabs)) [aria-current="page"] { border-bottom: 2px solid var(--pt-accent); font-weight: 600; }
 .email-brand-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .85fr); gap: 32px; align-items: start; }
 .email-brand-layout > * { min-width: 0; }
 :is(.booking-admin, .shared-email-workspace) .email-brand-layout .setup-form { width: 100%; max-width: none; margin: 0; }
@@ -88,7 +88,7 @@
 .email-template-scope-mobile { display: none; }
 .email-template-form { max-width: 1100px; }
 .email-settings-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 24px; border-bottom:1px solid var(--pt-border); margin-bottom:20px; }
-.email-settings-toolbar .email-tabs { margin-bottom:0; border-bottom:0; }
+.email-settings-toolbar .email-tabs:where(:not(.pt-tabs)) { margin-bottom:0; border-bottom:0; }
 .email-mode-control { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px 16px; margin:0; padding:0; }
 .email-mode-control > label { display:flex; align-items:center; gap:16px; font-weight:600; }
 .email-mode-control small { display:block; font-weight:400; color:var(--pt-ink-secondary); }
@@ -115,7 +115,7 @@
 .email-template-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; align-items: start; }
 .email-template-fields { min-width: 0; }
 .shared-email-workspace .email-template-workspace { background:transparent; padding:0; }
-.email-template-workspace .email-template-fields { background:var(--dash-card); padding:20px; border:1px solid var(--dash-border); border-radius:8px; }
+.email-template-workspace .email-template-fields:where(:not(.pt-card)) { background:var(--dash-card); padding:20px; border:1px solid var(--dash-border); border-radius:8px; }
 .email-template-workspace .email-editor-heading { align-items:start; }
 .email-template-workspace .email-editor-heading h2 { margin:0; flex:1; }
 .email-template-workspace .email-editor-heading button { flex-shrink:0; }
@@ -185,9 +185,7 @@
 }
 .email-template-actions { justify-content:flex-end; }
 .email-template-actions :is(button,.button), .email-delete-confirm button { min-height:44px; }
-.settings-page .email-template-actions .email-delete-link { margin-right:auto; color:var(--pt-danger); background:transparent; border-color:transparent; }
-.settings-page .email-delete-confirm .booking-danger-solid { background:var(--pt-danger); border-color:var(--pt-danger); color:var(--pt-on-accent); }
-.settings-page .email-delete-confirm .booking-danger-solid:hover { background:var(--pt-danger-hover); }
+.email-template-actions .email-delete-link { margin-right:auto; }
 .email-delete-confirm { display:flex; align-items:center; gap:12px; padding:12px; background:var(--pt-danger-soft); color:var(--pt-danger); border-radius:6px; }
 .email-delete-confirm p { flex:1; margin:0; }
 [data-template-actions] [hidden] { display:none; }
