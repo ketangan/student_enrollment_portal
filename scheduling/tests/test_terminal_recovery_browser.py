@@ -20,9 +20,12 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
     pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser release stage')]
 
 
-@pytest.mark.parametrize('scenario,width', [('pending', 1440), ('lost-response', 390), ('cancel', 1024)])
+@pytest.mark.parametrize('scenario', ['pending', 'lost-response', 'cancel'])
+@pytest.mark.parametrize('width,height,browser_page', [
+    (1440, 900, False), (390, 844, True), (768, 1024, True), (1024, 768, True),
+], indirect=['browser_page'])
 def test_terminal_recovery_then_partial_refund_keeps_one_payment(
-        item, terminal, booking_member, live_server, browser_page, monkeypatch, scenario, width):
+        item, terminal, booking_member, live_server, browser_page, monkeypatch, scenario, width, height):
     page = browser_page
     state, creates = {'status': 'PENDING'}, []
     def provider(method, path, payload=None):
@@ -36,7 +39,7 @@ def test_terminal_recovery_then_partial_refund_keeps_one_payment(
         value = result_for(attempt, state['status'])
         return {'checkouts': [value]} if path.endswith('/search') else {'checkout': value}
     monkeypatch.setattr(square, 'request', provider)
-    page.set_viewport_size({'width': width, 'height': 900})
+    page.set_viewport_size({'width': width, 'height': height})
     sign_in(page, live_server, booking_member.user)
     detail = live_server.url + reverse('scheduling:reservation_detail', kwargs={
         'school_slug': booking_member.profile.school.slug, 'public_id': item.public_id})

@@ -1,6 +1,17 @@
 # Release Tracker
 
-### December 16 · Booking reservations and parties (awaiting owner screenshot approval)
+### December 16 · Booking payments (awaiting owner screenshot approval)
+
+- Phase 3b, `codex/plushie-pt-payments` from `40adab7`. Payment display,
+  recording, corrections, void, terminal, refund and reservation cancellation
+  controls use Pontora components. No payment, email or permissions logic changed.
+- Added 12 fixture states. Reference `*-pay-before-2026-12-16T*` at `a848492`,
+  CSS evidence `*-pay-after-2026-12-16T*`, review `*-pay-final-2026-12-16T*`.
+  Removed 20 obsolete selectors and four color literals. See PR for comparisons.
+- 753 targeted tests and 16 visual-tool tests passed. Provider responses simulated.
+  Physical iPad and Android Chrome, full regression and demo review pending.
+
+### December 16 · Booking reservations and parties (merged PR #25, 40adab7)
 
 - Phase 3a, `codex/plushie-pt-reservations` from `f5ccef2`. Staff lists, details,
   selection and preparation panels, notes, party entry, quote, completion and

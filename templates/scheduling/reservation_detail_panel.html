@@ -3,16 +3,16 @@
 {% if overpaid %}<p role="alert" class="pt-alert pt-alert--danger">Recorded payments exceed this quote. Review the extra payment; no automatic refund has been issued.</p>{% endif %}
 {% if item.state == 'canceled' and amounts.net_cents %}<p role="alert" class="pt-alert pt-alert--danger">Canceled with ${{ amounts.net|floatformat:2 }} still received. A cancellation does not by itself return money.</p>{% endif %}
 <div data-reservation-shared-target="details">{% if reservation_tab != 'preparation' %}{% include 'scheduling/reservation_shared_details.html' %}{% endif %}</div>
-<section class="reservation-payment" aria-labelledby="money-title">
+<section class="pt-card pt-card--flush reservation-payment" aria-labelledby="money-title">
 {% if item.order.import_restricted %}
-<header><h2 id="money-title" tabindex="-1">Payment</h2></header>
+<header class="pt-card__header"><h2 class="pt-title-2" id="money-title" tabindex="-1">Payment</h2></header>
 <div class="payment-history">
 <p><strong>Payment amounts unavailable</strong></p>
 <p>Wix payment status: {{ item.snapshot.source_import.payment_status|default:'Unavailable' }}</p>
 <p class="pt-small">{% if item.order.import_source %}Imported booking awaiting reconciliation.{% else %}Imported for demo review.{% endif %} {% if email_form %}Payment actions are disabled{% else %}Emails and payment actions are disabled{% endif %} for this reservation.</p>
 </div>
 {% else %}
-<header><div class="payment-heading"><h2 id="money-title" tabindex="-1">Payment</h2><span class="payment-state{% if amounts.outstanding_cents %} payment-state-due{% endif %}">{% if item.state == 'canceled' %}Canceled{% elif amounts.outstanding_cents %}Balance due{% elif amounts.refunded_cents and not amounts.net_cents %}Refunded{% else %}Paid in full{% endif %}</span></div>
+<header class="pt-card__header"><div class="payment-heading"><h2 class="pt-title-2" id="money-title" tabindex="-1">Payment</h2><span class="pt-badge {% if item.state == 'canceled' %}pt-badge--danger{% elif amounts.outstanding_cents %}pt-badge--warning{% else %}pt-badge--success{% endif %}">{% if item.state == 'canceled' %}Canceled{% elif amounts.outstanding_cents %}Balance due{% elif amounts.refunded_cents and not amounts.net_cents %}Refunded{% else %}Paid in full{% endif %}</span></div>
 {% if item.party_request_id or item.workshop_request_id %}<div class="reservation-payment-actions" aria-label="Booking documents">
 <a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:booking_document' school_slug=business.slug public_id=item.public_id kind='statement' %}"><i data-lucide="file-text" aria-hidden="true"></i>Statement</a>
 {% if amounts.paid_cents %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:booking_document' school_slug=business.slug public_id=item.public_id kind='receipt' %}"><i data-lucide="receipt" aria-hidden="true"></i>Receipt</a>{% endif %}
@@ -31,7 +31,7 @@
 <dl class="payment-totals"><div><dt>Total</dt><dd>${{ amounts.total|floatformat:2 }}</dd></div>{% if item.order.deposit_cents %}<div><dt>Deposit required</dt><dd>${{ item.order.deposit|floatformat:2 }}</dd></div>{% endif %}<div><dt>Received</dt><dd>${{ amounts.paid|floatformat:2 }}</dd></div><div><dt>Refunded</dt><dd>${{ amounts.refunded|floatformat:2 }}</dd></div></dl>
 {% if amounts.extras_cents or amounts.discount_cents or amounts.credit_cents %}<dl class="payment-totals">{% if amounts.extras_cents %}<div><dt>Additional purchases</dt><dd>${{ amounts.extras|floatformat:2 }}</dd></div>{% endif %}{% if amounts.discount_cents %}<div><dt>Discount</dt><dd>-${{ amounts.discount|floatformat:2 }}</dd></div>{% endif %}{% if amounts.credit_cents %}<div><dt>Manual credit</dt><dd>-${{ amounts.credit|floatformat:2 }}</dd></div>{% endif %}</dl>{% endif %}
 {% if amounts.refund_reduction_cents %}<dl class="payment-totals"><div><dt>Refund price adjustment</dt><dd>-${{ amounts.refund_reduction|floatformat:2 }}</dd></div></dl>{% endif %}
-</div><div class="payment-history"><div class="section-heading"><h3>Payment history</h3></div>
+</div><div class="payment-history"><div class="section-heading"><h3 class="pt-title-3">Payment history</h3></div>
 {% for entry in payment_history %}<article class="payment-history-entry"><i data-lucide="{% if entry.channel == 'cash' %}banknote{% else %}credit-card{% endif %}" aria-hidden="true"></i><div><strong>{{ entry.get_channel_display }}{% if entry.refund_label %} &middot; {{ entry.refund_label }}{% elif entry.kind == 'refund' %} &middot; Refund{% if adjustable_refunds %} completed{% endif %}{% elif entry.reversal %} &middot; Voided{% elif entry.paymentattempt.collection_method == 'terminal' %} &middot; Terminal{% elif not entry.actor_id %} &middot; Paid online{% endif %}</strong><p class="pt-small">{% if entry.paid_on %}{{ entry.paid_on|date:"M j, Y" }}{% else %}{% timezone item.snapshot.timezone %}{{ entry.created_at|date:"M j, Y" }}{% endtimezone %}{% endif %}{% if entry.external_reference %} &middot; {{ entry.external_reference }}{% endif %}</p>{% if entry.refund_detail %}<p>{{ entry.refund_detail }}</p>{% endif %}{% if entry.note %}<p>{{ entry.note }}</p>{% endif %}
 </div><strong>${{ entry.amount|floatformat:2 }}</strong></article>{% empty %}<p class="pt-small">No payments recorded.</p>{% endfor %}
 </div></div>

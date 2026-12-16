@@ -192,6 +192,68 @@ def review_party(owner, public_id, room_id):
     assert response.status_code == 302, (response.status_code, form and (form.errors, form.material_forms.errors))
 
 
+def prepare_payments(placeholders, owner):
+    """Add fictional provider evidence only after the normal booking captures."""
+    from core.payments.models import LedgerEntry, PaymentAccount, PaymentAttempt
+    from core.payments.service import totals
+    from scheduling import reservations, terminal_payments
+    from scheduling.models import PartyRequest, Reservation, SquareTerminal
+
+    inquiry = PartyRequest.objects.get(public_id=placeholders["party_pending"])
+    if inquiry.status != "reviewed":
+        review_party(owner, inquiry.public_id, placeholders["room"])
+    unpaid = reservations.create_reservation(owner, SLUG, "party", inquiry.public_id, staff_managed=True)
+    placeholders.update(unpaid=unpaid.public_id, unpaid_order=unpaid.order_id)
+
+    for key, provider in (("reservation_prepared", "stripe"), ("reservation_party", "square")):
+        item = Reservation.objects.get(public_id=placeholders[key])
+        order = item.order
+        account = PaymentAccount.objects.create(
+            school=order.school, provider=provider, reference="fixture-" + provider,
+            location_reference="fixture-studio" if provider == "square" else "",
+            scope="platform_demo", enabled=True)
+        order.account = account
+        order.merchant_reference = account.reference
+        order.save(update_fields=["account", "merchant_reference"])
+        entry = LedgerEntry.objects.create(
+            order=order, school=order.school, environment="test", key=uuid.uuid4(),
+            kind="payment", channel=provider, amount_cents=2500, reference="fixture-" + provider + "-12345678")
+        PaymentAttempt.objects.create(
+            order=order, account=account, amount_cents=entry.amount_cents, state="paid",
+            provider_intent="fixture-" + provider + "-12345678", entry=entry,
+            expires_at=FIXED_NOW + timedelta(minutes=15))
+        if provider == "square":
+            for counter in ("Front desk", "Workshop"):
+                SquareTerminal.objects.create(
+                    location_id=placeholders["location"], account=account, name=counter,
+                    device_id="fixture-" + counter.lower().replace(" ", "-"), status="paired", simulation=True)
+            amounts = totals(order)
+            cash = terminal_payments.record(owner, SLUG, item.public_id, {
+                "key": uuid.uuid4(), "amount": "20", "method": "cash", "confirm": True,
+                "paid_on": terminal_payments.studio_today(item),
+                "expected_balance": amounts["outstanding_cents"], "expected_total": amounts["total_cents"],
+            })
+            placeholders["cash_id"] = cash.pk
+
+
+def payment_in_progress(placeholders, owner, state):
+    from core.payments.models import Refund
+    from scheduling.models import Reservation
+
+    item = Reservation.objects.get(public_id=placeholders["reservation_party"])
+    item.order.attempts.filter(state__in=["open", "unknown"]).update(state="expired", terminal_status="CANCELED")
+    if state in ("pending", "unknown"):
+        item.order.attempts.create(
+            account=item.order.account, state="open" if state == "pending" else "unknown",
+            amount_cents=2000, collection_method="terminal", requested_by=owner,
+            device_reference="fixture-front-desk", terminal_status="PENDING" if state == "pending" else "",
+            terminal_checkout_id="fixture_checkout" if state == "pending" else None, submitted_at=FIXED_NOW,
+            expires_at=FIXED_NOW + timedelta(minutes=10))
+    else:
+        Refund.objects.create(attempt=item.order.attempts.get(state="paid"), actor=owner, key=uuid.uuid4(),
+                              amount_cents=1000, state="pending", reason="One fewer guest")
+
+
 def prepare_communications(placeholders):
     """Opt in only for the final group, leaving plain-template callers intact."""
     from django.db import transaction

@@ -113,6 +113,13 @@ def test_void_cash_from_staff_record(intake, live_server, browser_page, width, h
     expect(page.get_by_text('Incorrect entry voided. No money was refunded.', exact=True)).to_be_visible()
     assert db_call(lambda: totals(item.order)['net_cents']) == 0
     assert db_call(lambda: item.order.entries.filter(kind='void').count()) == 1
+    reversal = db_call(lambda: item.order.entries.select_related('reverses').get(kind='void'))
+    assert reversal.actor_id == reversal.reverses.actor_id == s.user.pk
+    assert reversal.reverses.kind == 'payment' and reversal.reverses.channel == 'cash'
+    assert reversal.amount_cents == reversal.reverses.amount_cents == 5000
+    page.reload()
+    expect(page.get_by_role('link', name='Correct payment of $50.00')).to_have_count(0)
+    assert db_call(lambda: item.order.entries.filter(reverses=reversal.reverses).count()) == 1
     assert not db_call(lambda: PaymentAttempt.objects.exists() or Refund.objects.exists())
 
 

@@ -29,7 +29,9 @@ def record_cash(page, amount):
     expect(dialog).not_to_be_visible()
 
 
-@pytest.mark.parametrize('width,height', [(1440, 900), (390, 844)])
+@pytest.mark.parametrize('width,height,browser_page', [
+    (1440, 900, False), (390, 844, True), (768, 1024, True), (1024, 768, True),
+], indirect=['browser_page'])
 def test_phone_booking_cash_payment_and_calendar_roster(intake, live_server, browser_page, width, height):
     s, page = intake, browser_page
     page.set_viewport_size({'width': width, 'height': height})

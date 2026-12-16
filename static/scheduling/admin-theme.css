@@ -336,14 +336,11 @@
 .booking-admin .reservation-payment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
 .booking-admin [data-copy-status]:empty { display: none; }
 .booking-admin .reservation-payment-actions :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; box-sizing: border-box; }
-.booking-admin .reservation-payment-actions svg, .booking-admin .payment-dialog-close svg { width: 18px; height: 18px; flex-shrink: 0; }
-.booking-admin .reservation-payment-dialog { --booking-dialog-width: 560px; }
+.booking-admin .reservation-payment-actions svg { width: 18px; height: 18px; flex-shrink: 0; }
 .booking-admin .terminal-pairing { max-width: 640px; }
 .booking-admin .terminal-pairing-code { font-size: 28px; font-weight: 700; }
 .booking-admin #terminal-collection-dialog :is(button, select) { min-height: 44px; }
-.booking-admin #terminal-collection-dialog .payment-dialog-close { width: 44px; flex-basis: 44px; }
 .booking-admin #booking-refund-dialog :is(button, input:not([type="hidden"])) { min-height: 44px; }
-.booking-admin #booking-refund-dialog .payment-dialog-close { width: 44px; flex-basis: 44px; }
 .booking-admin .booking-refund-status { padding: 8px 22px; border-bottom: 1px solid var(--dash-border); font-size: 14px; }
 .booking-admin .booking-refund-status p { margin: 8px 0; }
 .booking-admin .booking-refund-status button { min-height: 44px; }
@@ -357,15 +354,8 @@
 @keyframes payment-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .booking-admin .payment-spinner { animation:none; } }
 .booking-admin .payment-balance > button { margin: 0 8px 8px 0; }
-.booking-admin .reservation-payment-dialog header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
-.booking-admin .reservation-payment-dialog h2 { margin: 0; font-size: 18px; }
-.booking-admin .reservation-payment-dialog .setup-form { width: 100%; max-width: none; }
-.booking-admin .reservation-payment-dialog .workshop-settings-fields { margin-bottom: 20px; }
-.booking-admin .reservation-payment-dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 24px; }
-.booking-admin .terminal-extras { padding: 12px; margin-bottom: 20px; border-left: 3px solid var(--dash-primary); background: #2563eb0a; }
-.booking-admin .terminal-extras p { margin: 0; }
-.booking-admin .reservation-payment-dialog .flatpickr-wrapper { display: block; width: 100%; }
-.booking-admin .reservation-payment-dialog .booking-calendar.static.open { position: relative; top: auto; left: auto; width: 100%; margin-top: 8px; }
+.booking-admin #terminal-payment-dialog .flatpickr-wrapper { display: block; width: 100%; }
+.booking-admin #terminal-payment-dialog .booking-calendar.static.open { position: relative; top: auto; left: auto; width: 100%; margin-top: 8px; }
 .booking-admin .reservation-audit table { min-width: 550px; }
 .booking-admin .reservation-audit th:first-child { width: 150px; }
 .booking-admin .reservation-audit th:last-child { width: 160px; }
@@ -492,7 +482,6 @@
 .booking-admin .payment-history-entry p { margin:4px 0 0; }
 .booking-admin .payment-secondary-actions { padding:0 22px 18px; }
 .booking-admin .payment-corrections { margin-top:16px; font-size:13px; }
-.booking-admin .reservation-payment-dialog { width:min(520px,calc(100vw - 32px)); border-radius:8px; }
 .booking-admin .payment-dialog-totals { display:grid; grid-template-columns:repeat(3,1fr); padding:14px; background:var(--dash-bg,#f3f4f6); border-radius:6px; gap:12px; }
 .booking-admin .payment-dialog-totals dt { font-size:12px; color:var(--pt-ink-secondary); }
 .booking-admin .payment-dialog-totals dd { margin:4px 0 0; font-weight:600; }
@@ -502,8 +491,6 @@
 .booking-admin .payment-method label { display:flex; justify-content:center; align-items:center; gap:8px; min-height:46px; padding:10px; border:1px solid var(--dash-border); border-radius:6px; font-size:14px; text-transform:none; cursor:pointer; }
 .booking-admin .payment-method label:has(input:checked) { border-color:var(--dash-primary); background:#eff6ff; color:var(--dash-primary); }
 .booking-admin .payment-method input { width:16px; height:16px; margin:0; }
-.booking-admin .payment-dialog-footer { display:flex; flex-wrap:wrap; align-items:center; gap:10px; border-top:1px solid var(--dash-border); padding-top:18px; }
-.booking-admin .payment-dialog-footer > span { margin-right:auto; font-size:13px; }
 .booking-admin .column-menu-trigger { border:0; background:transparent; padding:0; min-height:0; color:inherit; font:inherit; text-transform:inherit; border-radius:0; gap:6px; }
 .booking-admin .column-menu-trigger > span[aria-hidden] { font-size:18px; line-height:1; color:var(--dash-text); }
 .booking-admin thead th { line-height:20px; vertical-align:middle; }
@@ -556,14 +543,8 @@
 .booking-admin .reservation-action-menu summary::-webkit-details-marker { display:none; }
 .booking-admin .reservation-action-menu > div { position:absolute; z-index:10; top:calc(100% + 8px); right:0; min-width:240px; padding:8px; border:1px solid var(--dash-border); border-radius:8px; background:var(--dash-card,#fff); box-shadow:0 6px 20px #0002; }
 .booking-admin .reservation-action-menu a, .booking-admin .reservation-action-menu button { display:block; padding:12px; font-size:14px; border:0; background:none; text-align:left; text-decoration:none; }
-.booking-admin .reservation-payment-dialog .form-field > label { text-transform:none; font-size:14px; font-weight:500; letter-spacing:0; color:var(--dash-text); }
-.booking-admin .reservation-payment-dialog .collection-choice { display:flex; align-items:center; gap:10px; min-height:44px; font-size:14px; font-weight:400; text-transform:none; }
-.booking-admin .reservation-payment-dialog .collection-choice input { width:18px; height:18px; min-height:18px; margin:0; flex:none; }
 .booking-admin [data-collection-treatment] { margin:8px 0 0; padding:0 0 0 28px; border:0; }
 .booking-admin [data-collection-treatment] legend { font-size:13px; color:var(--dash-muted); }
-.booking-admin .reservation-payment-dialog .terminal-extras { border:1px solid #fed7aa; border-radius:6px; background:#fff7ed; color:#9a3412; }
-.booking-admin .reservation-payment-dialog .terminal-extras .form-field { margin:12px 0 0; }
-.booking-admin .reservation-payment-dialog .terminal-extras p { line-height:1.5; }
 .booking-admin .reservation-workspace { font-size:14px; line-height:1.5; }
 .booking-admin .reservation-workspace :is(h2, .reservation-notes-sidebar h2) { font-size:18px; line-height:1.4; }
 .booking-admin .reservation-workspace h3 { font-size:16px; line-height:1.4; }
