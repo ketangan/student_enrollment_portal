@@ -90,7 +90,6 @@ def seed():
     from core.models import School
     from scheduling.experience_demo.inventory_setup import seed_inventory
     from scheduling.experience_demo.material_samples import seed_reservations
-    from django.urls import reverse
     from scheduling import reservations
     from scheduling.experience_demo.workshop_setup import seed_workshops
     from scheduling.models import (InventoryCatalog, Offering, PartyRequest, Reservation, SchedulingMembership,
@@ -132,19 +131,8 @@ def seed():
 
         parties = list(PartyRequest.objects.filter(offering=offering).order_by("pk"))
         # The second inquiry is reviewed by staff, booked and its deposit paid: the balance stays due.
-        staff = Client()
-        staff.force_login(owner)
         reviewed = parties[1]
-        detail = reverse("scheduling:party_detail", kwargs={"school_slug": SLUG, "public_id": reviewed.public_id})
-        page = staff.get(detail)
-        assert page.status_code == 200, page.status_code
-        response = staff.post(detail, {
-            **rendered_formset(page.context["form"].material_forms),
-            "revision": str(reviewed.revision), "status": "reviewed", "room": str(first_location.rooms.first().pk),
-            "duration_minutes": "120", "proposed_total": "640.00", "proposed_deposit": "150.00",
-            "preparation_notes": "Set up eight stations by the window."})
-        form = response.context and response.context.get("form")
-        assert response.status_code == 302, (response.status_code, form and (form.errors, form.material_forms.errors))
+        review_party(owner, reviewed.public_id, first_location.rooms.first().pk)
         party_booking = reservations.create_reservation(owner, SLUG, "party", reviewed.public_id)
         reservations.settle_offline(owner, SLUG, party_booking.public_id, key=uuid.uuid4(), kind="payment",
                                     amount_cents=15000, reference="Deposit by card in studio")
@@ -181,6 +169,27 @@ def seed():
         "reservation_party": party_booking.public_id,
         "users": {"bookings_owner": owner, "bookings_scheduler": users["stitch.scheduler"]},
     }
+
+def review_party(owner, public_id, room_id):
+
+    from django.test import Client
+    from django.urls import reverse
+    from scheduling.models import PartyRequest
+
+    reviewed = PartyRequest.objects.get(public_id=public_id)
+    staff = Client()
+    staff.force_login(owner)
+    detail = reverse("scheduling:party_detail", kwargs={"school_slug": SLUG, "public_id": reviewed.public_id})
+    page = staff.get(detail)
+    assert page.status_code == 200, page.status_code
+    materials = page.context["form"].material_forms
+    response = staff.post(detail, {
+        **(rendered_formset(materials) if materials is not None else {}),
+        "revision": str(reviewed.revision), "status": "reviewed", "room": str(room_id),
+        "duration_minutes": "120", "proposed_total": "640.00", "proposed_deposit": "150.00",
+        "preparation_notes": "Set up eight stations by the window."})
+    form = response.context and response.context.get("form")
+    assert response.status_code == 302, (response.status_code, form and (form.errors, form.material_forms.errors))
 
 
 def prepare_communications(placeholders):
