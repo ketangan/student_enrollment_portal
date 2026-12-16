@@ -1,6 +1,23 @@
 # Release Tracker
 
-### December 16 · Studio Prep (awaiting owner screenshot approval)
+### December 16 · Booking dashboard (awaiting owner screenshot approval)
+
+- Phase 5a, `codex/plushie-pt-dashboard` from `de8b608`. Dashboard actions,
+  activity links, empty states and setup disclosure; no calendar UI edits.
+  Six booking-dashboard.css selectors removed; adopted pt-list__meta.
+- `cc14a13` adds dashboard and calendar state coverage before UI changes.
+  See `*-dash-before-2026-12-16T*`, `*-dash-after-2026-12-16T*` and
+  `*-dash-final-2026-12-16T*`; PR lists exact paths and comparison results.
+- Expected change, owner-approved exception (2026-12-16): dashboard content
+  only in shell-bookings-workspace (four widths), shell-bookings-account-menu
+  (desktop and phone), shell-bookings-phone-nav (phone). Must match the
+  equivalent empty-studio bookings captures. App bar, navigation, menus and
+  outside styles unchanged. No other shell, school or admin exceptions.
+  Does not apply to Phase 5b.
+- 1,161 targeted tests and 16 visual-tool tests passed. Pending: physical
+  iPad/Android Chrome, local populated preview, full regression and demo review.
+
+### December 16 · Studio Prep (merged PR #28, de8b608)
 
 - Phase 4, `codex/plushie-pt-studio-prep` from `d4150e7`. Updated weekly
   navigation, progress, booking cards, editors, disclosure and print preview.

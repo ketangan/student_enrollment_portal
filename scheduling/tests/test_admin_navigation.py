@@ -114,7 +114,7 @@ def test_rendered_navigation_and_existing_links(client, booking_member, route, s
     assert [text(name) for name in find(response.content, "span", classes=("pt-appbar__name",))] == ["Workshop Test"]
     if route == "workspace":
         assert find(response.content, "h1")
-        assert b'Recent Activity' in response.content
+        assert b'Recent activity' in response.content
     elif route == "studio_preparation":
         assert [text(h1) for h1 in find(response.content, "h1")] == ["Studio prep"]
     else:
