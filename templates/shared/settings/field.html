@@ -1,4 +1,8 @@
+{% load pontora %}{% if booking_settings %}
+  {% include 'ui/forms/field.html' with field=field|pontora_field only %}
+{% else %}
 <div class="form-field settings-field {{ extra_class }}">
   {{ field.label_tag }}{{ field }}{{ field.errors }}
   {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
 </div>
+{% endif %}

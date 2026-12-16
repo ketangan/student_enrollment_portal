@@ -110,8 +110,6 @@ dialog.team-dialog { width:min(600px, calc(100vw - 32px)); }
 .settings-page .settings-inline-field > label { margin:0; color:var(--dash-text); text-transform:none; font-size:13px; font-weight:400; }
 .settings-page .settings-inline-field input { width:72px; }
 .settings-inline-field .errorlist { flex-basis:100%; margin:0; }
-.settings-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px 16px; margin-top:16px; }
-.settings-actions > p { margin:0; }
 .settings-file-action { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:12px; }
 .settings-page .settings-file-action .settings-field { margin:0; }
 .settings-file-action .settings-field > label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }

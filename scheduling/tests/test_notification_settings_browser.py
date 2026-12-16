@@ -20,6 +20,31 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
     pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser stage')]
 
 
+def test_phone_booking_template_card_fits_empty_and_populated(stock, live_server, browser_page):
+    page = browser_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    sign_in(page, live_server, stock.user)
+    page.goto(live_server.url + url(stock, 'email_settings'))
+    region = page.locator('[role="region"][aria-label="Booking email templates"]')
+    expect(region.get_by_text('No booking email templates yet.')).to_be_visible()
+    assert region.evaluate('el => el.scrollWidth <= el.clientWidth')
+    db_call(lambda: SchoolEmailTemplate.objects.create(school=stock.school, purpose='bookings',
+        name='Party prep checklist', subject='Party', body='Party details'))
+    page.reload()
+    edit = region.get_by_role('link', name='Edit Party prep checklist')
+    expect(edit).to_be_visible()
+    assert region.evaluate('el => el.scrollLeft === 0 && el.scrollWidth <= el.clientWidth')
+    for locator in (edit, region.get_by_role('columnheader', name='Included button')):
+        box, card = locator.bounding_box(), region.bounding_box()
+        assert card['x'] <= box['x'] < box['x'] + box['width'] <= min(390, card['x'] + card['width'])
+    edit.tap()
+    page.wait_for_load_state('load')
+    label = page.locator('[data-email-editor] label')
+    expect(label).to_have_text('Message')
+    expect(label).to_have_css('text-transform', 'none')
+    expect(label).to_have_attribute('for', 'email-rich-message')
+
+
 def snapshot(page, name):
     output = Path(os.environ.get('PONTORA_BROWSER_OUTPUT', 'test-results/browser'))
     output.mkdir(parents=True, exist_ok=True)
@@ -66,8 +91,16 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     expect(page.locator('.communication-notifications input[type=checkbox]')).to_have_count(11)
     expect(page.get_by_role('button', name='Save notifications')).to_be_disabled()
     toggle = page.locator('[name=party_appointment_reminder]')
-    assert toggle.bounding_box()['height'] >= 44
+    # The entire labelled row is the touch target, including the text.
+    target = page.locator('label.pt-switch').filter(has=toggle)
+    bounds = target.bounding_box()
+    assert bounds['height'] >= 44 and bounds['width'] >= 44
     toggle.tap()
+    expect(toggle).to_be_checked()
+    toggle.tap()
+    expect(toggle).not_to_be_checked()
+    target.tap(position={'x': 12, 'y': 16})
+    expect(toggle).to_be_checked()
     with page.expect_navigation(wait_until='load'):
         page.get_by_role('button', name='Save notifications').tap()
     page.reload()
@@ -80,7 +113,7 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     edit = page.get_by_role('link', name='Edit Party appointment reminder', exact=True)
     assert edit.bounding_box()['width'] >= 44
     edit.tap()
-    expect(page.get_by_label('Name:', exact=True)).to_have_value('Party appointment reminder')
+    expect(page.get_by_role('textbox', name='Name', exact=True)).to_have_value('Party appointment reminder')
     expect(page.locator('[name=is_active]')).to_have_count(0)
     expect(page.locator('[data-template-delete-open]')).to_have_count(0)
     assert_fits(page)

@@ -153,7 +153,7 @@ def seed():
         from core.models import SchoolEmailTemplate
         saved_message = SchoolEmailTemplate.objects.create(
             school=school, purpose="bookings", name="Party prep checklist", subject="Getting ready for your party",
-            body="<p>Hi {{customer_name}},</p><p>Here is what to bring to your party on {{event_date}}.</p>")
+            body="<p>Hi {{customer_name}},</p><p>Here is what to bring to your party on {{booking_date}}.</p>")
 
         workshop_bookings = Reservation.objects.filter(profile=profile, workshop_request__session__offering=offering)
         by_name = {item.snapshot["name"]: item for item in workshop_bookings}
@@ -172,6 +172,7 @@ def seed():
         "catalog": catalog.pk,
         "stock": StockLevel.objects.filter(location=first_location).order_by("pk").first().pk,
         "reservation_paid": by_name["Jordan Miller"].public_id,
+        "booked_session": by_name["Jordan Miller"].workshop_request.session_id,
         "participant_paid": by_name["Jordan Miller"].workshop_request.participants.order_by("pk").first().pk,
         "reservation_prepared": by_name["Alex Chen"].public_id,
         "reservation_closed": by_name["Sam Rivera"].public_id,
@@ -180,3 +181,25 @@ def seed():
         "reservation_party": party_booking.public_id,
         "users": {"bookings_owner": owner, "bookings_scheduler": users["stitch.scheduler"]},
     }
+
+
+def prepare_communications(placeholders):
+    """Opt in only for the final group, leaving plain-template callers intact."""
+    from django.db import transaction
+    from scheduling.booking_email_templates import seed_defaults
+    from scheduling.message_models import BookingMessage
+    from scheduling.models import Reservation
+
+    booking = Reservation.objects.select_related("profile__school").get(public_id=placeholders["reservation_paid"])
+    booking.profile.notification_preferences = {"booking_canceled": False, "booking_updated": True}
+    booking.profile.save(update_fields=["notification_preferences"])
+    school = booking.profile.school
+    school.feature_flags = {**school.feature_flags, "enable_email_branding": True}
+    school.use_email_branding = True
+    school.save(update_fields=["feature_flags", "use_email_branding"])
+    with transaction.atomic():
+        seed_defaults(booking.profile)
+    BookingMessage.objects.create(
+        profile=booking.profile, reservation=booking, recipient="jordan@example.test",
+        event_key="visual-failed", group_key="visual-failed", subject="Workshop details",
+        body="We look forward to seeing you at the workshop.", state="failed", result_code="not_accepted")

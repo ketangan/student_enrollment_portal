@@ -1,4 +1,4 @@
-<span class="settings-switch">
+<span class="{% if booking_settings %}pt-switch{% else %}settings-switch{% endif %}">
   {% if control %}{{ control }}{% else %}<input type="checkbox" name="{{ name }}" {% if checked %}checked{% endif %}>{% endif %}
-  <span aria-hidden="true"></span>
+  {% if not booking_settings %}<span aria-hidden="true"></span>{% endif %}
 </span>

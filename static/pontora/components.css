@@ -295,6 +295,11 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-table .is-actions.is-inline .pt-btn { min-width: max-content; vertical-align: middle; }
 .pt-table .is-actions > * + * { margin-left: var(--pt-space-2); }
 .pt-table tfoot th, .pt-table tfoot td { border-top: 1px solid var(--pt-border); border-bottom: 0; font-weight: 600; color: var(--pt-ink); }
+@media (max-width: 560px) {
+  .pt-table.pt-table--fit { min-width: 0; }
+  .pt-table--fit thead th { white-space: normal; }
+  .pt-table--fit td:not(.is-actions) { overflow-wrap: anywhere; }
+}
 .pt-table-scroll { position: relative; overflow-x: auto; } /* positioned so it also clips .pt-sr-only text in cells */
 .pt-diff del { color: var(--pt-danger); }
 .pt-diff ins { color: var(--pt-success); text-decoration: none; }

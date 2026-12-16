@@ -9,6 +9,7 @@ import fcntl
 import functools
 import json
 import os
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
@@ -119,6 +120,9 @@ def run_actions(page, actions, expected_invalid=None):
             page.locator("[data-inline-editor]").first.wait_for()
             if page.url != before:
                 raise ValueError(f"Inline editor navigated away from {before}")
+        elif action.get("customNotice") is True:
+            page.locator("[data-staff-notification] select[name=notification_template]").select_option("custom")
+            page.locator("[data-customer-note] textarea").wait_for()
         elif "clearRequired" in action:
             field = page.locator(action["clearRequired"])
             if expected_invalid is None or not field.evaluate("""el =>
@@ -152,7 +156,21 @@ def run_actions(page, actions, expected_invalid=None):
                 button.click()
         else:
             raise ValueError(f"Unknown capture action: {action}")
-    page.wait_for_load_state("networkidle")
+    if not any('data-notification-preview' in a.get('waitFor', '') or
+               'data-message-target' in a.get('waitFor', '') for a in actions):
+        page.wait_for_load_state("networkidle")
+
+
+def wait_for_email(page):
+    # Chromium can leave sandboxed srcdoc frames below the fold unpainted
+    # even in full-page screenshots. Wait for real email content and paint.
+    preview = page.locator('iframe[data-preview-frame][srcdoc]:not([srcdoc=""]):visible')
+    for frame in preview.all():
+        frame.scroll_into_view_if_needed()
+        body = frame.content_frame.locator("body")
+        body.filter(has_text=re.compile(r"\S")).wait_for()
+        body.evaluate("el => el.ownerDocument.fonts.ready.then(() => true)")
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
 
 
 def load_script(page, path):
@@ -225,6 +243,8 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     try:
         response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
         run_actions(page, screen.get("actions", []), invalid)
+        if screen["id"].startswith(("bk-notice-", "bk-email-", "bk-guest-")):
+            wait_for_email(page)
         page.evaluate("document.fonts.ready")
         load_script(page, ROOT / "scripts/visual/capture.cjs")
         data = page.evaluate("inspectDOM()")

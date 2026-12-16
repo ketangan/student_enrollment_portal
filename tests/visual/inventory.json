@@ -1932,6 +1932,338 @@
       ]
     },
     {
+      "id": "bk-guest-saved",
+      "title": "Bookings / Saved messages",
+      "path": "/bookings/{bookings}/guest-communication/?notification_tab=saved",
+      "role": "staff",
+      "state": "Saved messages",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-guest-failed",
+      "title": "Bookings / Failed message details",
+      "path": "/bookings/{bookings}/guest-communication/?email_status=failed",
+      "role": "staff",
+      "state": "Failed message details",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "actions": [
+        {
+          "click": "[data-message-id] summary",
+          "waitFor": "[data-message-target] > *"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-guest-empty",
+      "title": "Bookings / No matching messages",
+      "path": "/bookings/{bookings}/guest-communication/?email_status=sent",
+      "role": "staff",
+      "state": "No matching messages",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-delete",
+      "title": "Bookings / Confirm deletion",
+      "path": "/bookings/{bookings}/settings/email/templates/{template}/",
+      "role": "staff",
+      "state": "Confirm deletion",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[data-template-delete-open]"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-test",
+      "title": "Bookings / Test email disclosure",
+      "path": "/bookings/{bookings}/settings/email/templates/{template}/",
+      "role": "staff",
+      "state": "Test email disclosure",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": ".email-test-control summary"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-new",
+      "title": "Bookings / New plain template",
+      "path": "/bookings/{bookings}/settings/email/templates/new/",
+      "role": "staff",
+      "state": "New plain template",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-workspace",
+      "title": "Bookings / Automatic templates with preview",
+      "path": "/bookings/{bookings}/settings/email/",
+      "role": "staff",
+      "state": "Automatic templates with preview",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-inline-new",
+      "title": "Bookings / New branded template",
+      "path": "/bookings/{bookings}/settings/email/?template=new",
+      "role": "staff",
+      "state": "New branded template",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-insert",
+      "title": "Bookings / Insert field menu",
+      "path": "/bookings/{bookings}/settings/email/?template={template}",
+      "role": "staff",
+      "state": "Insert field menu",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "actions": [
+        {
+          "click": ".email-insert-fields summary"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-collapsed",
+      "title": "Bookings / Preview hidden",
+      "path": "/bookings/{bookings}/settings/email/?template={template}",
+      "role": "staff",
+      "state": "Preview hidden",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "actions": [
+        {
+          "click": "[data-preview-toggle]"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-inline-delete",
+      "title": "Bookings / Confirm deletion in branded editor",
+      "path": "/bookings/{bookings}/settings/email/?template={template}",
+      "role": "staff",
+      "state": "Confirm deletion in branded editor",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "actions": [
+        {
+          "click": "[data-template-delete-open]"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-branding",
+      "title": "Bookings / Branding preferences and preview",
+      "path": "/bookings/{bookings}/settings/email/?tab=branding",
+      "role": "staff",
+      "state": "Branding preferences and preview",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "branding"
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-delivery",
+      "title": "Bookings / Default delivery",
+      "path": "/bookings/{bookings}/settings/email/?tab=delivery",
+      "role": "staff",
+      "state": "Default delivery",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-email-smtp",
+      "title": "Bookings / Custom SMTP fields",
+      "path": "/bookings/{bookings}/settings/email/?tab=delivery",
+      "role": "staff",
+      "state": "Custom SMTP fields",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[name=delivery_mode][value=custom]"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-notice-session-edit",
+      "title": "Bookings / Session change notice",
+      "path": "/bookings/{bookings}/sessions/{booked_session}/edit/",
+      "role": "staff",
+      "state": "Session change notice",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-notice-session-cancel",
+      "title": "Bookings / Cancel session notice",
+      "path": "/bookings/{bookings}/sessions/{booked_session}/cancel/",
+      "role": "staff",
+      "state": "Cancel session notice",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [
+        {
+          "click": "[name=resolution][value=without_refund]"
+        },
+        {
+          "click": "[data-staff-notification] label strong",
+          "waitFor": "[data-notification-fields] select"
+        }
+      ]
+    },
+    {
+      "id": "bk-notice-reservation-edit",
+      "title": "Bookings / Workshop reservation notice",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/edit/",
+      "role": "staff",
+      "state": "Workshop reservation notice",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "fixtureState": [
+        "branding"
+      ]
+    },
+    {
+      "id": "bk-notice-party-edit",
+      "title": "Bookings / Party reservation notice",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/edit/",
+      "role": "staff",
+      "state": "Party reservation notice",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "fixtureState": [
+        "branding"
+      ]
+    },
+    {
+      "id": "bk-notice-reservation-cancel",
+      "title": "Bookings / Reservation cancellation",
+      "path": "/bookings/{bookings}/reservations/{reservation_paid}/cancel/",
+      "role": "staff",
+      "state": "Reservation cancellation",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [
+        {
+          "click": "[name=resolution][value=without_refund]"
+        },
+        {
+          "click": "[data-staff-notification] label strong",
+          "waitFor": "[data-notification-fields] select"
+        }
+      ],
+      "fixtureState": [
+        "branding"
+      ]
+    },
+    {
+      "id": "bk-notice-preview",
+      "title": "Bookings / Session cancellation preview",
+      "path": "/bookings/{bookings}/sessions/{booked_session}/cancel/",
+      "role": "staff",
+      "state": "Session cancellation preview",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[name=resolution][value=without_refund]"
+        },
+        {
+          "click": "[data-staff-notification] label strong",
+          "waitFor": "[data-notification-fields] select"
+        },
+        {
+          "click": "[data-notification-preview-toggle]",
+          "waitFor": "[data-notification-preview] iframe[srcdoc]:not([srcdoc=\"\"])"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-notice-off",
+      "title": "Bookings / No notification",
+      "path": "/bookings/{bookings}/sessions/{booked_session}/cancel/",
+      "role": "staff",
+      "state": "No notification",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "bk-notice-custom",
+      "title": "Bookings / Custom notification",
+      "path": "/bookings/{bookings}/sessions/{booked_session}/cancel/",
+      "role": "staff",
+      "state": "Custom notification",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[name=resolution][value=without_refund]"
+        },
+        {
+          "click": "[data-staff-notification] label strong",
+          "waitFor": "[data-notification-fields] select"
+        },
+        {
+          "customNotice": true
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
       "id": "bk-guest-communication",
       "title": "Bookings / Guest communication",
       "path": "/bookings/{bookings}/guest-communication/",
