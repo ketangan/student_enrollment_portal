@@ -77,3 +77,25 @@ def test_booking_dashboard_stats_agenda_toggle_and_checklist(stock, live_server,
     toggle.get_by_role('link', name='Calendar').click()
     page.wait_for_url('**view=calendar**')
     expect(page.get_by_role('navigation', name='Dashboard view').get_by_role('link', name='Calendar')).to_have_attribute('aria-current', 'page')
+    page.wait_for_load_state('load')
+    toolbar = page.locator('section.booking-calendar .calendar-toolbar')
+    outlined = toolbar.locator('[data-calendar-action], #calendar-filter-button')
+    expect(outlined).to_have_count(4)
+    for button in outlined.all():
+        expect(button).to_be_visible()
+        assert button.evaluate("""(el, min) => {
+            const css = getComputedStyle(el);
+            return parseFloat(css.borderTopWidth) > 0 && css.borderTopColor !== 'rgba(0, 0, 0, 0)'
+                && css.borderTopColor !== css.backgroundColor && el.offsetHeight >= min && el.offsetWidth >= min;
+        }""", minimum)
+    for name in ('Day', 'Month', 'Week'):
+        choice = toolbar.get_by_role('button', name=name, exact=True)
+        choice.click()
+        expect(choice).to_have_attribute('aria-pressed', 'true')
+        expect(toolbar.locator('[data-calendar-range][aria-pressed=true]')).to_have_count(1)
+        assert choice.evaluate("""(el, min) => {
+            const other = el.parentElement.querySelector('[aria-pressed=false]');
+            return getComputedStyle(el).backgroundColor !== getComputedStyle(other).backgroundColor
+                && el.offsetWidth >= min && el.offsetHeight >= min;
+        }""", minimum)
+        assert_fits(page)

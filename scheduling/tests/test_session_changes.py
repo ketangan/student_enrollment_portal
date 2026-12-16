@@ -220,7 +220,7 @@ def test_cancel_review_only_shows_money_when_relevant(notifications, paid):
     assert response.status_code == 200
     assert (b"Payment received" in response.content) == paid
     assert (b"Cancel without refund keeps existing payments" in response.content) == paid
-    assert b'class="booking-danger booking-danger-solid"' in response.content
+    assert b'class="pt-btn pt-btn--danger"' in response.content
     assert response.context["cancellation_paid"] == paid
 
 

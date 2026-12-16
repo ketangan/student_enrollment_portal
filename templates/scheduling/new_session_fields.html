@@ -1,14 +1,15 @@
+{% load pontora %}
 {% if class_layout %}{% include 'scheduling/class_schedule_fields.html' %}{% else %}
 {% if form.lesson_service %}<div class="form-grid">
-<div class="form-field">{{ form.lesson_service.label_tag }}{{ form.lesson_service }}{{ form.lesson_service.errors }}</div>
-<div class="form-field">{{ form.teacher.label_tag }}{{ form.teacher }}{{ form.teacher.errors }}</div>
+<div class="form-field"><label for="{{ form.lesson_service.id_for_label }}">{{ form.lesson_service.label }}</label>{{ form.lesson_service }}{{ form.lesson_service.errors }}</div>
+<div class="form-field"><label for="{{ form.teacher.id_for_label }}">{{ form.teacher.label }}</label>{{ form.teacher }}{{ form.teacher.errors }}</div>
 </div>{% endif %}
 <div class="session-start-row">
-<div class="form-field">{{ form.starts_at.label_tag }}{{ form.starts_at }}{{ form.starts_at.errors }}</div>
-<div class="form-field" hidden>{{ form.repeat_date.label_tag }}{{ form.repeat_date }}{{ form.repeat_date.errors }}</div>
-<div class="form-field session-end-field"><label for="{{ form.last_date.id_for_label }}">Ends on</label>{{ form.last_date }}{{ form.last_date.errors }}</div>
-<div class="form-field">{{ form.duration_minutes.label_tag }}{{ form.duration_minutes }}{{ form.duration_minutes.errors }}</div>
-<div class="form-field">{{ form.capacity.label_tag }}{{ form.capacity }}{{ form.capacity.errors }}</div>
+<div class="form-field"><label for="{{ form.starts_at.id_for_label }}">{{ form.starts_at.label }}</label>{{ form.starts_at|pontora_field }}{{ form.starts_at.errors }}</div>
+<div class="form-field" hidden><label for="{{ form.repeat_date.id_for_label }}">{{ form.repeat_date.label }}</label>{{ form.repeat_date|pontora_field }}{{ form.repeat_date.errors }}</div>
+<div class="form-field session-end-field"><label for="{{ form.last_date.id_for_label }}">Ends on</label>{{ form.last_date|pontora_field }}{{ form.last_date.errors }}</div>
+<div class="form-field"><label for="{{ form.duration_minutes.id_for_label }}">{{ form.duration_minutes.label }}</label>{{ form.duration_minutes|pontora_field }}{{ form.duration_minutes.errors }}</div>
+<div class="form-field"><label for="{{ form.capacity.id_for_label }}">{{ form.capacity.label }}</label>{{ form.capacity|pontora_field }}{{ form.capacity.errors }}</div>
 </div>
 <section class="session-schedule-section"><h3>Schedule</h3>
 <div class="session-repeat-row">
@@ -16,9 +17,9 @@
 <div class="form-field"><label class="sr-only" for="{{ form.interval.id_for_label }}">Repeat every (weeks)</label>{{ form.interval }}<span data-repeat-unit>week</span>{{ form.interval.errors }}</div>
 </div>
 <div class="form-field">{% include 'scheduling/weekday_choices.html' with field=form.weekdays %}{{ form.weekdays.errors }}</div>
-<div data-weekday-times data-shared-time><div class="form-field">{{ form.shared_start_time.label_tag }}{{ form.shared_start_time }}{{ form.shared_start_time.errors }}</div></div>
+<div data-weekday-times data-shared-time><div class="form-field"><label for="{{ form.shared_start_time.id_for_label }}">{{ form.shared_start_time.label }}</label>{{ form.shared_start_time|pontora_field }}{{ form.shared_start_time.errors }}</div></div>
 </section>
-{% if not form.room.is_hidden %}<div class="form-field">{{ form.room.label_tag }}{{ form.room }}{{ form.room.errors }}</div>{% endif %}
+{% if not form.room.is_hidden %}<div class="form-field"><label for="{{ form.room.id_for_label }}">{{ form.room.label }}</label>{{ form.room|pontora_field }}{{ form.room.errors }}</div>{% endif %}
 <fieldset class="session-visibility"><legend>Visibility</legend>{% for choice in form.visibility %}
 <label for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}{% if not scheduling_only %}<small>{% if choice.data.value == 'published' %}Customers can find and book it online{% else %}Only staff can see it; you can still add bookings{% endif %}</small>{% endif %}</span></label>
 {% endfor %}{{ form.visibility.errors }}</fieldset>

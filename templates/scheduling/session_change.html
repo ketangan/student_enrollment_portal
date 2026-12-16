@@ -1,4 +1,5 @@
 {% extends 'scheduling/base.html' %}
+{% load pontora %}
 {% block title %}{% if canceling %}Cancel{% else %}Edit{% endif %} session{% endblock %}
 {% block page_heading %}{% if not calendar_editor %}
 <a class="pt-back" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}"><i data-lucide="arrow-left" aria-hidden="true"></i>{{ session.offering.name }}</a>
@@ -17,7 +18,7 @@
 {% if canceling %}
 {% include 'scheduling/cancellation_notice.html' %}
 {% else %}
-{% for field in form.visible_fields %}{% if field.name != 'email_customers' and field.name != 'notification_template' and field.name != 'customer_message' %}<div class="form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+{% for field in form.visible_fields %}{% if field.name != 'email_customers' and field.name != 'notification_template' and field.name != 'customer_message' %}<div class="pt-field form-field{% if field.name == 'resolution' %} session-payment-options cancellation-options{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field|pontora_field }}{{ field.errors }}</div>{% endif %}{% endfor %}
 {% endif %}
 </div>
 <div{% if not canceling %} data-session-live-review aria-live="polite"{% endif %}>{% include 'scheduling/session_change_review.html' %}</div>
@@ -30,8 +31,8 @@
 <span class="session-customer-seats">{{ customer.quantity }} seat{{ customer.quantity|pluralize }}</span>
 </li>{% endfor %}</ul></section>{% endif %}
 {% endif %}
-<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>{% if canceling %}Keep session{% else %}Cancel{% endif %}</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}">{% if canceling %}Keep session{% else %}Cancel{% endif %}</a>{% endif %}
-{% if canceling %}<button type="submit" class="booking-danger booking-danger-solid">Cancel session</button>{% else %}<button type="submit" class="pt-btn pt-btn--primary">{% if preview %}Confirm changes{% else %}Save session{% endif %}</button>{% endif %}</div>
+<div class="pt-form-actions actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>{% if canceling %}Keep session{% else %}Cancel{% endif %}</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:workshop_detail' school_slug=business.slug pk=session.offering_id %}">{% if canceling %}Keep session{% else %}Cancel{% endif %}</a>{% endif %}
+{% if canceling %}<button type="submit" class="pt-btn pt-btn--danger">Cancel session</button>{% else %}<button type="submit" class="pt-btn pt-btn--primary">{% if preview %}Confirm changes{% else %}Save session{% endif %}</button>{% endif %}</div>
 </form>
 </section>
 {% endblock %}
