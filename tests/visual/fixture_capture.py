@@ -221,10 +221,10 @@ def write_css_audit(page, path, screen):
             region = page.locator(selector)
             if region.is_visible():
                 region.screenshot(path=path.with_suffix(f".{selector[1:]}.png"), animations="disabled")
-    if screen["fixture"] == "school" and page.locator(".booking-calendar").is_visible():
-        outside = page.evaluate("""[...document.querySelectorAll('body *')].map(el => !el.closest('.booking-calendar'))""")
+    if screen["fixture"] == "school" and page.locator("section.booking-calendar").is_visible():
+        outside = page.evaluate("""[...document.querySelectorAll('body *')].map(el => !el.closest('section.booking-calendar'))""")
         coverage["frameStyles"] = [style for style, keep in zip(styles, outside, strict=True) if keep]
-        top = page.locator(".booking-calendar").evaluate("el => el.getBoundingClientRect().top + scrollY")
+        top = page.locator("section.booking-calendar").evaluate("el => el.getBoundingClientRect().top + scrollY")
         page.screenshot(path=path.with_suffix(".frame.png"), full_page=True, animations="disabled",
                         clip={"x": 0, "y": 0, "width": page.viewport_size["width"], "height": int(top)})
     path.write_text(json.dumps({**coverage, "styles": styles}))
