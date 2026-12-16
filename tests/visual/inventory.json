@@ -1270,7 +1270,7 @@
       "title": "Bookings / Reservations",
       "path": "/bookings/{bookings}/reservations/",
       "role": "staff",
-      "state": "list across locations and states",
+      "state": "list across locations and states; 14px workshop and party badge icons",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1285,7 +1285,7 @@
       "title": "Bookings / Reservation (paid)",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
       "role": "staff",
-      "state": "paid in full, not yet prepared",
+      "state": "paid in full, not yet prepared; participant table on a card with scroll hints only on overflow",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -1410,7 +1410,7 @@
       "title": "Bookings / Reservation (party)",
       "path": "/bookings/{bookings}/reservations/{reservation_party}/",
       "role": "staff",
-      "state": "booked party: deposit paid, balance due, guest list",
+      "state": "booked party: deposit paid, balance due, guest list in a scrollable card",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [

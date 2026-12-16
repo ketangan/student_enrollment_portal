@@ -204,6 +204,7 @@ def test_staff_screen_action_and_error(stock):
     assert b'title="Edit selections for ' in response.content
     assert b'<i data-lucide="pencil" aria-hidden="true"></i></a>' in response.content
     editing = s.client.get(url, {"edit_participant": person.pk})
+    assert b'class="pt-table-wrap participant-table" role="region" aria-label="Participant selections" tabindex="0"' in editing.content
     assert f'form="participant-form-{person.pk}"'.encode() in editing.content
     assert b'aria-label="Save selections for ' in editing.content
     assert b'<dialog id="participant-' not in editing.content

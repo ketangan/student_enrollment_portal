@@ -17,7 +17,7 @@ def test_quick_filters_payment_display_and_positive_completion_switch(inventory,
     page = client.get(url)
     assert b'Payment</th>' in page.content and b'$100.00 due' in page.content
     assert b'Workshop</span>' in page.content
-    assert b'data-lucide="ticket"' in page.content
+    assert b'class="pt-icon" data-lucide="ticket"' in page.content
     assert b'dash-initials' not in page.content
     assert page.context['balance_count'] == 1
     assert not page.context['filter_form']['show_completed'].value()

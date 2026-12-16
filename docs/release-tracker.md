@@ -10,8 +10,10 @@
   at `d95e25c` (viewport captures for two open menus), and
   `{school,admin,shell}-res-before-2026-12-16T*` at `d9e7ec6`.
   After-only CSS evidence: `*-res-after-2026-12-16T*`. Removed 9 admin-theme
-  selectors and 10 color literals. Final label `res-final`: 444 bookings,
+  selectors and 10 color literals. Initial review `res-final`: 444 bookings,
   90 school, 84 admin, 70 shell. No shared exceptions. See PR for exact paths.
+- Review update: shared table cards on participant and guest lists, and 14px
+  badge icons on reservation rows. Refreshed booking label: `res-cards`.
 - At `f6eb1cd`: 2,284 targeted Python and 16 visual-tool tests passed.
   Local Chromium at 1280, 390, 768 and 1024: list filters, row reachability,
   party entry and drawer focus/dismissal. No external send. Physical iPad,

@@ -78,6 +78,7 @@ def test_partial_submission_keeps_second_guest_and_shows_prep(client, stock, boo
     assert page.context["party_guest_selected_count"] == 2
     assert b"All parties" in page.content
     assert b"Guest 2" in page.content
+    assert b'class="pt-table-wrap participant-table" role="region" aria-label="Guest selections" tabindex="0"' in page.content
     assert b"Materials are reserved for the saved selections" in page.content
     assert b"Copy guest" not in page.content
 
