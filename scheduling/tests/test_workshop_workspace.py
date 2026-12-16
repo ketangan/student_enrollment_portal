@@ -9,6 +9,7 @@ from scheduling.models import InventoryCatalog, Location, Offering, SchedulingMe
 from scheduling.setup import build_form, save_setup
 from scheduling.tests.test_inventory import stock, url, reserve, request as workshop_request
 from scheduling.tests.test_setup import catalog, other_catalog
+from testing.html import find
 
 pytestmark = pytest.mark.django_db
 
@@ -35,9 +36,9 @@ def test_workshop_workspace_removes_cross_feature_clutter(stock):
                      'aria-label="Setup sections"',
                      url(s, "preparation", pk=s.session.pk)]:
         assert unwanted.encode() not in page.content
-    assert b"View Catalog" in page.content and b"View inventory" not in page.content
+    assert b"View catalog" in page.content and b"View inventory" not in page.content
     assert url(s, "inventory_catalog", catalog_pk=s.catalog.pk).encode() in page.content
-    assert b'class="dash-table"' in page.content
+    assert find(page.content, "div", role="region", aria_label="Workshop sessions")
     assert url(s, "session_edit", pk=s.session.pk).encode() in page.content
     assert f'?edit_session={s.session.pk}#session-{s.session.pk}'.encode() not in page.content
 
@@ -47,11 +48,11 @@ def test_materials_catalog_required_and_removed_controls_not_postable(stock):
     target = url(s, "workshop_edit", pk=s.offering.pk)
     page = s.client.get(target)
     form = page.context["form"]
-    assert b'<h1>Edit workshop</h1>' in page.content
-    assert b'<h1>Setup</h1>' not in page.content
+    assert find(page.content, "h1", text_is="Edit workshop")
+    assert not find(page.content, "h1", text_is="Setup")
     assert b'<legend>Workshop details</legend>' in page.content
     assert b'<legend>Booking payments</legend>' in page.content
-    assert b'workshop-settings-form' in page.content
+    assert find(page.content, "select", name="inventory_catalog", required=True)
     assert b'data-booking-deposit' in page.content
     assert form.fields["inventory_catalog"].required
     assert form.fields["inventory_catalog"].label == "Catalog"

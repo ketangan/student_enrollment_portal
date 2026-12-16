@@ -1,5 +1,31 @@
 # Release Tracker
 
+### December 15 · Booking staff Setup (awaiting owner screenshot approval)
+
+- Branch `codex/plushie-pt-setup` from `6dbaf5a`: workshops, party packages and rules,
+  designs, recipes, stock and deliveries, locations and rooms. Reuses Pontora fields
+  through an opt-in bound-field renderer. School defaults and customer flows unchanged.
+  Adds required-field rejection captures for room and location editors.
+- 33 legacy selectors removed (admin-theme 711 to 702; materials 99 to 75);
+  one party style block removed. No increase to any baseline.
+- Targeted: 1,641 passed; after dialog spacing, 806 relevant tests passed (overlap);
+  16 visual-tool checks and design audit passed. No full regression.
+- Review under `local-artifacts/ui-baselines/` (local only, setup-review.html).
+  40 changed Setup states at four widths. Two booking baselines partition 292 captures:
+  160 changed, 132 unchanged. Dialog-only follow-up supersedes 20 of those 160.
+  School 90, admin 84, shell 70: zero changed pixels by the existing comparator
+  and identical audited styles. Reports:
+  - `admin-setup-before-vs-setup-final-2026-12-15T23-20-09-243Z`
+  - `bookings-dialogs-before-vs-setup-final-2026-12-15T23-16-11-347Z`
+  - `bookings-setup-before-vs-setup-final-2026-12-15T23-14-29-999Z`
+  - `school-setup-before-vs-setup-final-2026-12-15T23-17-30-319Z`
+  - `shell-setup-before-vs-setup-final-2026-12-15T23-21-14-355Z`
+  - `bookings-setup-before-vs-setup-dialogs-2026-12-16T00-31-23-364Z`
+  - `bookings-dialogs-before-vs-setup-dialogs-2026-12-16T00-32-01-440Z`
+- Local Chromium checks on 8002 at 1280x900, 390x844, 768x1024 and 1024x768,
+  including keyboard and emulated touch. Physical devices, native keyboards, demo
+  review and CI pending. No promotion or activation.
+
 ### December 15 · Super Admin error index (pending CI and demo review)
 
 - Core 0089 adds grouped failures, scoped to environment and school. Audit log >

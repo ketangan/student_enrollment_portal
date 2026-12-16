@@ -14,6 +14,7 @@
                                     can then feed an included component)
 """
 import re
+from copy import copy
 from functools import lru_cache
 from pathlib import Path
 
@@ -26,8 +27,19 @@ from django.utils.safestring import mark_safe
 
 from core import csp
 from core.design_system import brand
+from core.design_system.forms import PontoraFormRenderer
 
 register = template.Library()
+_form_renderer = PontoraFormRenderer()
+
+
+@register.filter
+def pontora_field(field):
+    """Opt a bound field into the existing renderer without changing other callers of its form."""
+    bound = copy(field)
+    bound.form = copy(field.form)
+    bound.form.renderer = bound.renderer = _form_renderer
+    return bound
 ICONS = Path(__file__).resolve().parent.parent / "design_system" / "icons"
 ICON_NAME = re.compile(r"^[a-z0-9-]+$")
 

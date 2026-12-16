@@ -644,8 +644,8 @@ def test_new_package_save_action_controls_publication(client, package, booking_m
     address = route("party_package_new", package.offering)
     page = client.get(address)
     assert b'name="is_published"' not in page.content
-    assert b'>Save Draft<' in page.content
-    assert b'>Save and Publish<' in page.content
+    assert b'>Save draft<' in page.content
+    assert b'>Save and publish<' in page.content
     raw = {"name": "Action package", "offering": package.offering_id,
         "participant_limit": 8, "duration_minutes": 90, "total": "280",
         "deposit": "50", "space": "shared", "booking_mode": "review",
@@ -653,7 +653,7 @@ def test_new_package_save_action_controls_publication(client, package, booking_m
     invalid = client.post(address, {**raw, "deposit": "300"})
     assert invalid.status_code == 400
     assert not PartyPackage.objects.filter(name="Action package").exists()
-    assert b'>Save Draft<' in invalid.content and b'>Save and Publish<' in invalid.content
+    assert b'>Save draft<' in invalid.content and b'>Save and publish<' in invalid.content
     assert client.post(address, {**raw, "save_action": "unknown"}).status_code == 400
     assert client.post(address, raw).status_code == 302
     assert PartyPackage.objects.get(name="Action package").is_published is published

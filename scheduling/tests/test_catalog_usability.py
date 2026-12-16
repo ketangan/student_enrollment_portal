@@ -63,7 +63,7 @@ def test_compact_design_form_preserves_labels_fields_and_invalid_input(stock, ed
         s, "catalog_design_new", catalog_pk=s.catalog.pk
     )
     page = s.client.get(target)
-    assert b'class="setup-form design-form"' in page.content
+    assert find(page.content, "form", method="post", classes=("design-form",))
     assert b'class="design-main-fields"' in page.content
     assert b'class="design-color-head"' in page.content
     assert find(page.content, "label", text_is="Blue photo URL", **{"for": f"id_image_{s.blue.pk}"})
@@ -88,7 +88,7 @@ def test_design_with_no_active_colors_keeps_the_same_editor_layout(stock):
     stock.blue.is_active = False
     stock.blue.save(update_fields=["is_active"])
     response = stock.client.get(url(stock, "catalog_design_new", catalog_pk=stock.catalog.pk))
-    assert b'class="setup-form design-form"' in response.content
+    assert find(response.content, "form", method="post", classes=("design-form",))
     assert b"No active colors." in response.content
 
 

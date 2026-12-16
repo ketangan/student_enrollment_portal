@@ -157,12 +157,19 @@ def seed():
 
         workshop_bookings = Reservation.objects.filter(profile=profile, workshop_request__session__offering=offering)
         by_name = {item.snapshot["name"]: item for item in workshop_bookings}
+        package = offering.party_packages.first() or offering.party_packages.create(
+            name="Studio celebration", participant_limit=8, total=350, deposit=100, duration_minutes=90)
+        catalog = InventoryCatalog.objects.get(profile=profile)
     return {
         "bookings": SLUG,
+        "room": first_location.rooms.first().pk,
+        "package": package.pk,
+        "design": catalog.choice_groups.filter(tracks_stock=True).first().options.first().pk,
+        "variant": catalog.items.first().pk,
         "location": first_location.pk,
         "offering": offering.pk,
         "session": Session.objects.filter(offering=offering).order_by("starts_at").first().pk,
-        "catalog": InventoryCatalog.objects.get(profile=profile).pk,
+        "catalog": catalog.pk,
         "stock": StockLevel.objects.filter(location=first_location).order_by("pk").first().pk,
         "reservation_paid": by_name["Jordan Miller"].public_id,
         "participant_paid": by_name["Jordan Miller"].workshop_request.participants.order_by("pk").first().pk,

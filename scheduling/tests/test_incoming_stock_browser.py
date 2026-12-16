@@ -69,8 +69,8 @@ def add_delivery(page, server, s):
     sign_in(page, server, s.user)
     page.goto(server.url + url(s, 'inventory_stock', pk=s.level.pk))
     form = page.locator('.stock-entry-form')
-    form.get_by_label('Quantity (pieces):', exact=True).fill('1')
-    form.get_by_label('Available date:', exact=True).click()
+    form.get_by_label('Quantity (pieces)*', exact=True).fill('1')
+    form.get_by_label('Available date*', exact=True).click()
     calendar = page.get_by_role('dialog', name='Choose date', exact=True)
     day = calendar.locator(f'.flatpickr-day[aria-label="{s.arrival.strftime("%B")} {s.arrival.day}, {s.arrival.year}"]')
     if day.count() == 0:

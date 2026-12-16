@@ -16,6 +16,22 @@ const control = (name = "Search", width = 80) => ({
   style: { size: "13px" },
   box: { x: 0, y: 0, width, height: 40 },
 });
+
+test("bookings validation captures only clear names on location and room editors", () => {
+  const editors = new Set();
+  for (const screen of inventory.screens) {
+    for (const action of screen.actions || []) {
+      if (!("clearRequired" in action)) continue;
+      assert.equal(screen.fixture, "bookings");
+      assert.equal(screen.signedIn, "bookings_owner");
+      assert.deepEqual(screen.actions, [{ clearRequired: 'input[name="name"]' }]);
+      const match = screen.path.match(/^\/bookings\/\{bookings\}\/locations\/\?(new_location|edit_location|new_room|edit_room)=(1|\{room\}|\{location\})$/);
+      assert.ok(match, screen.id);
+      editors.add(match[1]);
+    }
+  }
+  assert.deepEqual([...editors].sort(), ["edit_location", "edit_room", "new_location", "new_room"]);
+});
 const capture = (controls = [control()]) => ({
   controls,
   health: "captured",

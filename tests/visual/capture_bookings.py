@@ -10,6 +10,7 @@ Determinism: fixed seed and identifiers, Django and browser clocks frozen at FIX
 fixture-owned configs in a temporary BASE_DIR, no outside hosts.
 """
 import os
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -49,6 +50,16 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
         # Sessions are written before the browser starts: Django refuses database
         # calls inside Playwright's event loop.
         sessions = {name: session_for(users[name]) for name in {s["signedIn"] for s in screens if s.get("signedIn")}}
-        capture_screens(screens=screens, live_server=live_server, browser_endpoint=browser_endpoint,
-                        placeholders=placeholders, output=output, label=label, now=FIXED_NOW,
-                        prepare=lambda screen: [("sessionid", sessions[screen["signedIn"]])] if screen.get("signedIn") else [])
+        # Keep the empty delivery history and populated delivery dialogs independent.
+        for incoming in (False, True):
+            group = [s for s in screens if ("incoming" in s.get("fixtureState", [])) == incoming]
+            if not group:
+                continue
+            if incoming:
+                from scheduling.models import IncomingDelivery
+                placeholders["delivery"] = IncomingDelivery.objects.create(
+                    level_id=placeholders["stock"], quantity=10, received=2,
+                    arrives_on=FIXED_NOW.date() + timedelta(days=4)).pk
+            capture_screens(screens=group, live_server=live_server, browser_endpoint=browser_endpoint,
+                            placeholders=placeholders, output=output, label=label, now=FIXED_NOW,
+                            prepare=lambda s: [("sessionid", sessions[s["signedIn"]])] if s.get("signedIn") else [])
