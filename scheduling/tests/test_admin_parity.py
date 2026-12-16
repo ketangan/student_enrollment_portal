@@ -147,8 +147,8 @@ def test_reservation_search_sort_clear_and_detail_location_switch(client, invent
     page = client.get(url(inventory[0], "reservations"), {"location": second_studio[1].location_id, "q": "Second", "sort": "scheduled"})
     assert list(page.context["items"]) == [second]
     assert b'aria-sort="ascending"' in page.content
-    assert b'class="dash-student-cell"' in page.content
-    assert b'booking-row-icon' in page.content
+    assert b'<td><a class="pt-link" href="' in page.content
+    assert b'class="pt-btn pt-btn--sm pt-btn--secondary pt-icon-btn"' in page.content
     assert b'title="View reservation"' in page.content
     assert reverse("scheduling:reservation_detail", kwargs={"school_slug": inventory[0].school.slug, "public_id": second.public_id}).encode() in page.content
     assert ("q", "Second") in page.context["location_query_fields"]

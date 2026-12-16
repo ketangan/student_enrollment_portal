@@ -409,7 +409,7 @@ def test_owner_browser_flow_forms_and_cancel(inventory, booking_member, client):
     source = workshop_request(inventory)
     url = path(booking_member,"reservation_from_workshop",public_id=source.public_id)
     quote = client.get(url)
-    assert quote.status_code == 200 and b"<h2>Create reservation</h2>" in quote.content
+    assert quote.status_code == 200 and b'<h2 class="pt-title-2">Create reservation</h2>' in quote.content
     assert b"This quote is fixed after creation" in quote.content
     assert client.post(url,{"total":"100","deposit":"101","confirm":"on"}).status_code == 400
     response = client.post(url,{"total":"100","deposit":"25","confirm":"on"})
@@ -543,7 +543,7 @@ def test_reservation_filters_have_active_state_and_specific_empty_message(bookin
     client.force_login(booking_member.user)
     target = path(booking_member, "reservations")
     normal = client.get(target)
-    assert b'booking-quick-filters' in normal.content
+    assert b'<nav class="pt-tabs" aria-label="Reservation quick filters">' in normal.content
     assert b'All reservations</a>' not in normal.content
     assert b"No payments need follow-up." not in normal.content
     attention = client.get(target, {"attention": 1})

@@ -36,7 +36,7 @@ def test_party_list_shared_controls_and_filters(party_offering, booking_member, 
     url = route("parties", party_offering)
     page = client.get(url)
     assert page.context["total_count"] == page.context["review_count"] == 1
-    assert b'booking-quick-filters' in page.content and b'Awaiting review' in page.content
+    assert b'<nav class="pt-tabs" aria-label="Party inquiry quick filters">' in page.content and b'Awaiting review' in page.content
     assert b'party-workshop-filter' in page.content and b'party-date-filter' in page.content and b'party-status-filter' in page.content
     assert b'Party packages</a>' not in page.content and b'Original inquiries' not in page.content
     assert b'Main Studio' in page.content

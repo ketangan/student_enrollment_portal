@@ -104,7 +104,7 @@ def test_grid_keeps_full_long_values_and_column_structure(stock):
     assert content.count('<col class="reservation-') == 8
     assert content.count('scope="col"') == 8
     assert 'class="reservation-cell-primary"' in content
-    assert 'class="reservation-cell-secondary"' in content
+    assert 'class="pt-cell-sub"' in content
     assert 'tabindex="0"' in content
     assert 'aria-label="View ' in content
     assert find(content, "div", classes=("reservation-table",))
