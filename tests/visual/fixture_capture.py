@@ -11,6 +11,7 @@ import json
 import os
 import re
 from contextlib import contextmanager
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 from urllib.parse import urlsplit
@@ -165,6 +166,19 @@ def run_actions(page, actions, expected_invalid=None):
         page.wait_for_load_state("networkidle")
 
 
+def wait_for_render(page):
+    # A mounted composer schedules a debounced request even when collapsed.
+    # Network idle alone can precede the request in a dynamically loaded editor.
+    for module in page.locator("[data-staff-notification]:visible").all():
+        if module.locator("input[type=checkbox]").first.is_checked() and module.locator("[data-preview-recipient]").input_value():
+            module.locator('iframe[srcdoc]:not([srcdoc=""]):not([data-updating])').wait_for(state="attached")
+    page.evaluate("document.fonts.ready")
+    # Read control styles only after finite transitions, including hover, settle.
+    page.wait_for_function("""() => !document.getAnimations().some(animation =>
+        animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime)
+    )""", polling=50)
+
+
 def wait_for_email(page):
     # Chromium can leave sandboxed srcdoc frames below the fold unpainted
     # even in full-page screenshots. Wait for real email content and paint.
@@ -207,6 +221,12 @@ def write_css_audit(page, path, screen):
             region = page.locator(selector)
             if region.is_visible():
                 region.screenshot(path=path.with_suffix(f".{selector[1:]}.png"), animations="disabled")
+    if screen["fixture"] == "school" and page.locator(".booking-calendar").is_visible():
+        outside = page.evaluate("""[...document.querySelectorAll('body *')].map(el => !el.closest('.booking-calendar'))""")
+        coverage["frameStyles"] = [style for style, keep in zip(styles, outside, strict=True) if keep]
+        top = page.locator(".booking-calendar").evaluate("el => el.getBoundingClientRect().top + scrollY")
+        page.screenshot(path=path.with_suffix(".frame.png"), full_page=True, animations="disabled",
+                        clip={"x": 0, "y": 0, "width": page.viewport_size["width"], "height": int(top)})
     path.write_text(json.dumps({**coverage, "styles": styles}))
 
 
@@ -239,8 +259,18 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     context.route("**/*", guard)
     if cookies:
         context.add_cookies([{"name": name, "value": value, "url": live_server.url} for name, value in cookies])
-    context.clock.set_fixed_time(now)
+    # Capture the initial terminal state, before its first status poll can
+    # mutate the shared attempt for subsequent viewports. Date alone isn't enough.
+    initial_payment = screen["id"] in {"bk-money-pending", "bk-money-unknown", "bk-money-refund-pending"}
+    if initial_payment:
+        context.clock.install(time=now - timedelta(seconds=1))
+        context.clock.pause_at(now)
+    else:
+        context.clock.set_fixed_time(now)
     page = context.new_page()
+    if initial_payment:
+        page.on("request", lambda request: errors.append(f"Unexpected payment write: {request.method}")
+                if request.method not in {"GET", "HEAD", "OPTIONS"} else None)
     page.set_default_timeout(15000)
     page.on("pageerror", lambda error: errors.append(f"JavaScript error: {error}"))
     # axe-core re-fetches stylesheets and resolves @import against the page URL, so
@@ -256,9 +286,9 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     try:
         response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
         run_actions(page, screen.get("actions", []), invalid)
+        wait_for_render(page)
         if screen["id"].startswith(("bk-notice-", "bk-email-", "bk-guest-", "bk-calendar-cancel")):
             wait_for_email(page)
-        page.evaluate("document.fonts.ready")
         load_script(page, ROOT / "scripts/visual/capture.cjs")
         data = page.evaluate("inspectDOM()")
         data["styleLeaks"] = page.evaluate("shellStyleLeaks()")
@@ -275,6 +305,9 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
             (output / "css-audit").mkdir(exist_ok=True)
             write_css_audit(page, output / "css-audit" / f"{stem}.json", screen)
         phase["requests"] = auditor = []
+        if initial_payment:
+            # axe uses browser timers. Keep the write guard active throughout.
+            context.clock.resume()
         violations = accessibility(page)
         # A screen that expects the sign-in page (role "public" on /login/) is captured, not inaccessible.
         for destination, failed, message in failures:
