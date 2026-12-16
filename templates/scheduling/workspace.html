@@ -2,7 +2,7 @@
 {% block title %}{{ business }}{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'school_admin/home.css' %}?v=20261210-kpis">
-<link rel="stylesheet" href="{% static 'scheduling/booking-dashboard.css' %}?v=20261210">
+<link rel="stylesheet" href="{% static 'scheduling/booking-dashboard.css' %}?v=20261216-dashboard">
 {% endblock %}
 {% block page_heading %}{% endblock %}
 {% block content %}
@@ -14,7 +14,7 @@
   <div class="pt-btn-group">
     {% if calendar_available %}{% include 'scheduling/dashboard_toggle.html' with active_view='dashboard' %}{% endif %}
     {% if features.lessons and profile.lessons_enabled %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:lessons' school_slug=business.slug %}">Open lesson calendar</a>{% endif %}
-    {% if request.user.is_superuser %}<a class="pt-link" href="{% url 'scheduling:features' school_slug=business.slug %}">Manage available features</a>{% endif %}
+    {% if request.user.is_superuser %}<a class="pt-link pt-link--quiet" href="{% url 'scheduling:features' school_slug=business.slug %}">Manage available features</a>{% endif %}
   </div>
 </header>
 <div class="pt-stack">
@@ -26,16 +26,16 @@
   <span class="pt-overline">{{ item.label }}</span>
   <span class="pt-stat__value{% if item.tone == 'warning' and item.count %} pt-stat__value--warning{% endif %}">{{ item.count }}</span>
   <span class="pt-stat__meta">{{ item.sub }}</span>
-  <a class="pt-link home-kpi-link" href="{{ item.url }}">{{ item.action }}{% pt_icon "arrow-right" "sm" %}</a>
+  <a class="pt-link pt-link--quiet home-kpi-link" href="{{ item.url }}">{{ item.action }}{% pt_icon "arrow-right" "sm" %}</a>
 </div>{% endfor %}
 </section>
 <div class="booking-dashboard-grid">
 <section class="pt-card pt-card--flush" aria-labelledby="agenda-heading">
-  <header class="pt-card__header">
-    <div><h2 class="pt-title-3" id="agenda-heading">Upcoming Sessions</h2><p class="pt-caption booking-agenda-range">Next 7 days</p></div>
-    {% if features.workshops %}<a class="pt-link home-kpi-link" href="{% url 'scheduling:workshops' school_slug=business.slug %}{% if selected_location %}?location={{ selected_location.pk }}{% endif %}">All workshop sessions{% pt_icon "arrow-right" "sm" %}</a>{% endif %}
+  <header class="pt-card__header pt-row">
+    <div><h2 class="pt-title-3" id="agenda-heading">Upcoming sessions</h2><p class="pt-caption booking-agenda-range">Next 7 days</p></div>
+    {% if features.workshops %}<a class="pt-link pt-link--quiet home-kpi-link" href="{% url 'scheduling:workshops' school_slug=business.slug %}{% if selected_location %}?location={{ selected_location.pk }}{% endif %}">All workshop sessions{% pt_icon "arrow-right" "sm" %}</a>{% endif %}
   </header>
-  <ol class="booking-agenda">{% for item in agenda %}{% timezone item.zone %}{% with local_start=item.start|localtime local_end=item.end|localtime %}
+  {% if agenda %}<ol class="booking-agenda">{% for item in agenda %}{% timezone item.zone %}{% with local_start=item.start|localtime local_end=item.end|localtime %}
   <li>
     <div class="booking-agenda-time"><strong>{{ local_start|date:"D, M j" }}</strong><span>{{ local_start|date:"g:i A" }} &ndash; {% if local_start.date != local_end.date %}{{ local_end|date:"M j, " }}{% endif %}{{ local_end|date:"g:i A" }}</span></div>
     <div class="booking-agenda-body">
@@ -44,20 +44,31 @@
       {% if item.reservation_count != None %}<p class="booking-agenda-meta"><strong>{{ item.reservation_count }}</strong> confirmed reservation{{ item.reservation_count|pluralize }}</p>{% else %}<span class="pt-badge">{{ item.kind }}</span>{% endif %}
     </div>
   </li>
-  {% endwith %}{% endtimezone %}{% empty %}<li class="booking-agenda-empty">Nothing scheduled in the next 7 days.</li>{% endfor %}</ol>
+  {% endwith %}{% endtimezone %}{% endfor %}</ol>
+  {% else %}<div class="pt-empty pt-small">Nothing scheduled in the next 7 days.</div>{% endif %}
   {% if agenda_truncated %}<p class="pt-caption booking-agenda-note">Showing the next 20 events. Open the relevant calendar or session list for the full schedule.</p>{% endif %}
 </section>
 <section class="pt-card pt-card--flush" aria-labelledby="activity-heading">
-  <header class="pt-card__header"><h2 class="pt-title-3" id="activity-heading">Recent Activity</h2></header>
-  {% if recent_activity %}<ul class="home-feed">{% for event in recent_activity %}
-    <li><div><a class="pt-link home-feed-who" href="{{ event.url }}">{{ event.name }}</a><span class="home-feed-what">{{ event.action }}</span><span class="home-when">{{ event.created_at|timesince }} ago</span></div></li>
-  {% endfor %}</ul>{% else %}<p class="home-feed-empty">No recent booking activity.</p>{% endif %}
+  <header class="pt-card__header"><h2 class="pt-title-3" id="activity-heading">Recent activity</h2></header>
+  {% if recent_activity %}
+  <div role="list">
+    {% for event in recent_activity %}
+    <div role="listitem">
+      <a class="pt-list__link" href="{{ event.url }}">
+        <span class="pt-list__title">{{ event.name }}</span>
+        <span class="pt-list__meta">{{ event.action }}</span>
+        <span class="pt-caption">{{ event.created_at|timesince }} ago</span>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<div class="pt-empty pt-small">No recent booking activity.</div>{% endif %}
 </section>
 </div>
 {% endif %}
-{% if can_edit_setup %}<details class="pt-card pt-card--flush booking-setup"{% if setup_remaining %} open{% endif %}>
-<summary class="booking-setup-summary">{% pt_icon "chevron-right" "sm" %}<span class="pt-title-3">Setup checklist</span><span class="pt-caption">All locations &middot; {{ setup_remaining }} remaining</span></summary>
-<ol class="booking-setup-list">{% for step in setup_steps %}<li><a class="pt-link" href="{{ step.url }}">{{ step.label }}</a>{% if step.complete %}<span class="pt-badge pt-badge--success">Configured</span>{% else %}<span class="pt-badge pt-badge--warning">Not set up</span>{% endif %}</li>{% endfor %}</ol>
+{% if can_edit_setup %}<details class="pt-card pt-card--flush pt-disclosure booking-setup"{% if setup_remaining %} open{% endif %}>
+<summary class="pt-card__body pt-row">{% pt_icon "chevron-right" "sm" %}<span class="pt-title-3">Setup checklist</span><span class="pt-caption">All locations &middot; {{ setup_remaining }} remaining</span></summary>
+<ol class="booking-setup-list">{% for step in setup_steps %}<li><a class="pt-link pt-link--quiet" href="{{ step.url }}">{{ step.label }}</a>{% if step.complete %}<span class="pt-badge pt-badge--success">Configured</span>{% else %}<span class="pt-badge pt-badge--warning">Not set up</span>{% endif %}</li>{% endfor %}</ol>
 </details>{% endif %}
 <p class="pt-caption booking-dashboard-role">{{ role_label }}{% if request.user.is_superuser %} (operator){% endif %} &middot; {{ request.user.get_username }}</p>
 </div>

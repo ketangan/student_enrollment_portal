@@ -18,8 +18,8 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
 # with a mouse and grow to 44px on touch.
 SMALL_TARGETS = """min => [...document.querySelectorAll(
     min < 44 ? 'main :is(a.pt-btn, button, .pt-segment, summary)'
-             : 'main :is(a.pt-btn, button, .pt-segment, summary, .booking-agenda-body > .pt-link, .booking-setup-list .pt-link)')]
-  .filter(el => el.checkVisibility() && el.getBoundingClientRect().height < min)
+             : 'main :is(a.pt-btn, button, .pt-segment, summary, a.pt-link, a.pt-list__link)')]
+  .filter(el => el.checkVisibility() && (el.getBoundingClientRect().height < min || el.getBoundingClientRect().width < min))
   .map(el => el.outerHTML.slice(0, 90))"""
 
 # A stat label wraps to at most two lines (it used to need a 10px font to fit at 390px).
@@ -52,9 +52,9 @@ def test_booking_dashboard_stats_agenda_toggle_and_checklist(stock, live_server,
     expect(stats.filter(has_text='Payment follow-up')).to_have_count(1)
     assert max(page.evaluate(LABEL_LINES)) <= 2
 
-    agenda = page.get_by_role('region', name='Upcoming Sessions')
+    agenda = page.get_by_role('region', name='Upcoming sessions')
     expect(agenda.get_by_role('link', name='Workshop', exact=True)).to_be_visible()
-    expect(page.get_by_role('region', name='Recent Activity')).to_be_visible()
+    expect(page.get_by_role('region', name='Recent activity')).to_be_visible()
 
     # Setup checklist: a real disclosure, opened by click or tap and closed again.
     checklist = page.locator('details.booking-setup')
@@ -62,6 +62,8 @@ def test_booking_dashboard_stats_agenda_toggle_and_checklist(stock, live_server,
     was_open = checklist.evaluate('el => el.open')
     summary.click()
     assert checklist.evaluate('el => el.open') is not was_open
+    assert_fits(page)
+    assert page.evaluate(SMALL_TARGETS, minimum) == []
     summary.click()
     assert checklist.evaluate('el => el.open') is was_open
 
