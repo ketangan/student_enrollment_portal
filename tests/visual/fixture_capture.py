@@ -193,12 +193,21 @@ def css_audit_selectors():
     return sorted({selector for path in sheets for selector in audit.css_selectors(audit._read(path))})
 
 
-def write_css_audit(page, path):
+def write_css_audit(page, path, screen):
     """PONTORA_CSS_AUDIT=1: record which page-CSS selectors match this state, and every element's
     computed style, for the dead-rule proof in docs/design-system.md. Read-only."""
     load_script(page, ROOT / "scripts/visual/css-audit.cjs")
     coverage = page.evaluate("selectors => cssCoverage(selectors)", css_audit_selectors())
-    path.write_text(json.dumps({**coverage, "styles": page.evaluate("styleSnapshot()")}))
+    styles = page.evaluate("styleSnapshot()")
+    if screen["id"].startswith(("shell-bookings-", "bk-dashboard")) and screen["path"] == "/bookings/{bookings}/":
+        # Keep the full audit. Also isolate every element outside the dashboard for review.
+        outside = page.evaluate("""[...document.querySelectorAll('body *')].map(el => !el.closest('#content'))""")
+        coverage["frameStyles"] = [style for style, keep in zip(styles, outside, strict=True) if keep]
+        for selector in (".pt-appbar", "#booking-nav", "#user-menu-dropdown"):
+            region = page.locator(selector)
+            if region.is_visible():
+                region.screenshot(path=path.with_suffix(f".{selector[1:]}.png"), animations="disabled")
+    path.write_text(json.dumps({**coverage, "styles": styles}))
 
 
 def accessibility(page):
@@ -247,7 +256,7 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     try:
         response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
         run_actions(page, screen.get("actions", []), invalid)
-        if screen["id"].startswith(("bk-notice-", "bk-email-", "bk-guest-")):
+        if screen["id"].startswith(("bk-notice-", "bk-email-", "bk-guest-", "bk-calendar-cancel")):
             wait_for_email(page)
         page.evaluate("document.fonts.ready")
         load_script(page, ROOT / "scripts/visual/capture.cjs")
@@ -264,7 +273,7 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
         if os.environ.get("PONTORA_CSS_AUDIT"):
             # A subfolder: the report reads every .json beside the images as a capture record.
             (output / "css-audit").mkdir(exist_ok=True)
-            write_css_audit(page, output / "css-audit" / f"{stem}.json")
+            write_css_audit(page, output / "css-audit" / f"{stem}.json", screen)
         phase["requests"] = auditor = []
         violations = accessibility(page)
         # A screen that expects the sign-in page (role "public" on /login/) is captured, not inaccessible.

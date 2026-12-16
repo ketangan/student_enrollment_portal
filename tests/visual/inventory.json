@@ -1057,6 +1057,295 @@
       ]
     },
     {
+      "id": "bk-dashboard-location",
+      "title": "Bookings / One location",
+      "path": "/bookings/{bookings}/?view=overview&location={location}",
+      "role": "staff",
+      "state": "One location",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-dashboard-checklist",
+      "title": "Bookings / Setup checklist toggled",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "Setup checklist toggled",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "details.booking-setup summary"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-dashboard-empty",
+      "title": "Bookings / Empty studio",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "Empty studio",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "empty_studio"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-dashboard-account",
+      "title": "Bookings / Account menu",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "Account menu",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "empty_studio"
+      ],
+      "actions": [
+        {
+          "click": "#user-menu-btn"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "bk-dashboard-phone",
+      "title": "Bookings / Phone navigation",
+      "path": "/bookings/{bookings}/",
+      "role": "staff",
+      "state": "Phone navigation",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "empty_studio"
+      ],
+      "actions": [
+        {
+          "click": "#booking-nav-toggle"
+        }
+      ],
+      "viewports": [
+        "phone"
+      ]
+    },
+    {
+      "id": "bk-calendar-filter",
+      "title": "Bookings / Workshop filter",
+      "path": "/bookings/{bookings}/?view=calendar",
+      "role": "staff",
+      "state": "Workshop filter",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#calendar-filter-button",
+          "waitFor": "#calendar-filters:popover-open"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-day",
+      "title": "Bookings / Day view",
+      "path": "/bookings/{bookings}/?view=calendar&range=day&date=2026-11-14",
+      "role": "staff",
+      "state": "Day view",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-month",
+      "title": "Bookings / Month view",
+      "path": "/bookings/{bookings}/?view=calendar&range=month",
+      "role": "staff",
+      "state": "Month view",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-empty",
+      "title": "Bookings / Empty week",
+      "path": "/bookings/{bookings}/?view=calendar&date=2027-01-04",
+      "role": "staff",
+      "state": "Empty week",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-hidden",
+      "title": "Bookings / Hide empty sessions",
+      "path": "/bookings/{bookings}/?view=calendar",
+      "role": "staff",
+      "state": "Hide empty sessions",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#calendar-hide-empty"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-create-session",
+      "title": "Bookings / New session editor",
+      "path": "/bookings/{bookings}/?view=calendar&location={location}",
+      "role": "staff",
+      "state": "New session editor",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#calendar-add-session"
+        },
+        {
+          "click": "[data-calendar-new=session]",
+          "waitFor": "#calendar-editor-body form"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-create-reservation",
+      "title": "Bookings / New reservation editor",
+      "path": "/bookings/{bookings}/?view=calendar&location={location}",
+      "role": "staff",
+      "state": "New reservation editor",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#calendar-add-session"
+        },
+        {
+          "click": "[data-calendar-new=reservation]",
+          "waitFor": "#calendar-editor-body form"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-edit",
+      "title": "Bookings / Session editor",
+      "path": "/bookings/{bookings}/?view=calendar&date=2026-11-14&location={location}",
+      "role": "staff",
+      "state": "Session editor",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#booking-calendar .ec-event.event-partial",
+          "waitFor": "#calendar-detail .calendar-detail-line"
+        },
+        {
+          "click": "#calendar-detail [aria-label=\"Edit session\"]",
+          "waitFor": "#calendar-editor-body form"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-calendar-cancel",
+      "title": "Bookings / Session cancellation",
+      "path": "/bookings/{bookings}/?view=calendar&date=2026-11-14&location={location}",
+      "role": "staff",
+      "state": "Session cancellation",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "#booking-calendar .ec-event.event-partial",
+          "waitFor": "#calendar-detail .calendar-detail-line"
+        },
+        {
+          "click": "#calendar-session-menu button",
+          "waitFor": "#calendar-editor-body .cancellation-options label"
+        },
+        {
+          "click": "[name=resolution][value=without_refund]"
+        },
+        {
+          "click": "[data-staff-notification] label strong",
+          "waitFor": "[data-notification-fields] select"
+        },
+        {
+          "click": "[data-notification-preview-toggle]",
+          "waitFor": "[data-notification-preview] iframe[srcdoc]:not([srcdoc=\"\"])"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-studio-prep",
       "title": "Bookings / Studio prep",
       "path": "/bookings/{bookings}/preparation/",

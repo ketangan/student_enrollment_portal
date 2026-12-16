@@ -34,6 +34,8 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
     output = Path(os.environ["PONTORA_VISUAL_OUTPUT"])
     label = os.environ["PONTORA_VISUAL_LABEL"]
     screens = selected_screens("bookings")
+    empty_studio = [s for s in screens if s.get("fixtureState") == ["empty_studio"]]
+    screens = [s for s in screens if s not in empty_studio]
     output.mkdir(parents=True, exist_ok=True)
 
     settings.DEBUG = True
@@ -93,3 +95,15 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
             capture_screens(screens=group, live_server=live_server, browser_endpoint=browser_endpoint,
                             placeholders=placeholders, output=output, label=label, now=FIXED_NOW,
                             prepare=lambda s: [("sessionid", sessions[s["signedIn"]])] if s.get("signedIn") else [])
+
+        # Use exactly the shell fixture's empty studio for paired dashboard comparisons.
+        if empty_studio:
+            import shell_fixture
+            call_command("flush", interactive=False, verbosity=0)
+            settings.BASE_DIR = config_base_dir(tmp_path / "empty", shell_fixture.CONFIGS, shell_fixture.BOOKING_DEMOS)
+            settings.BOOKINGS_LESSON_BOOKING_PREVIEW = True
+            empty = shell_fixture.seed()
+            cookie = session_for(empty.pop("users")["bookings_owner"])
+            capture_screens(screens=empty_studio, live_server=live_server, browser_endpoint=browser_endpoint,
+                            placeholders=empty, output=output, label=label, now=FIXED_NOW,
+                            prepare=lambda screen: [("sessionid", cookie)])
