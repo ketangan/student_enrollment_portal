@@ -1,5 +1,5 @@
-{% load email_content %}<div class="form-field email-body-field" data-email-editor>
-{{ body_field.label_tag }}
+{% load email_content %}<div class="{% if not booking_settings %}form-field {% endif %}email-body-field" data-email-editor>
+{% if booking_settings %}<label class="pt-label" for="{{ body_field.id_for_label }}">{{ body_field.label }}</label>{% else %}{{ body_field.label_tag }}{% endif %}
 <div class="email-toolbar" hidden role="toolbar" aria-label="Message formatting">
 <button {% if booking_settings %}class="pt-icon-btn" {% endif %}type="button" data-command="bold" aria-label="Bold" title="Bold"><i data-lucide="bold" aria-hidden="true"></i></button>
 <button {% if booking_settings %}class="pt-icon-btn" {% endif %}type="button" data-command="italic" aria-label="Italic" title="Italic"><i data-lucide="italic" aria-hidden="true"></i></button>

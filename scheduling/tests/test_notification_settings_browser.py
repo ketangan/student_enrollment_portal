@@ -20,6 +20,31 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
     pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser stage')]
 
 
+def test_phone_booking_template_card_fits_empty_and_populated(stock, live_server, browser_page):
+    page = browser_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    sign_in(page, live_server, stock.user)
+    page.goto(live_server.url + url(stock, 'email_settings'))
+    region = page.locator('[role="region"][aria-label="Booking email templates"]')
+    expect(region.get_by_text('No booking email templates yet.')).to_be_visible()
+    assert region.evaluate('el => el.scrollWidth <= el.clientWidth')
+    db_call(lambda: SchoolEmailTemplate.objects.create(school=stock.school, purpose='bookings',
+        name='Party prep checklist', subject='Party', body='Party details'))
+    page.reload()
+    edit = region.get_by_role('link', name='Edit Party prep checklist')
+    expect(edit).to_be_visible()
+    assert region.evaluate('el => el.scrollLeft === 0 && el.scrollWidth <= el.clientWidth')
+    for locator in (edit, region.get_by_role('columnheader', name='Included button')):
+        box, card = locator.bounding_box(), region.bounding_box()
+        assert card['x'] <= box['x'] < box['x'] + box['width'] <= min(390, card['x'] + card['width'])
+    edit.tap()
+    page.wait_for_load_state('load')
+    label = page.locator('[data-email-editor] label')
+    expect(label).to_have_text('Message')
+    expect(label).to_have_css('text-transform', 'none')
+    expect(label).to_have_attribute('for', 'email-rich-message')
+
+
 def snapshot(page, name):
     output = Path(os.environ.get('PONTORA_BROWSER_OUTPUT', 'test-results/browser'))
     output.mkdir(parents=True, exist_ok=True)

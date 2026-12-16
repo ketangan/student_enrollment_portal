@@ -17,6 +17,12 @@
 - 533 targeted tests passed with --maxfail=1000, plus 16 visual-tool checks.
   Preview, local test delivery and event rendering verified. Physical iPad and Android
   Chrome, full regression and deployment remain pending. Separate Ops audit work excluded.
+- PR #24 review: phone template table fits within the card, and booking editors use a
+  sentence-case Message label. Superseding clean capture label: `comm-reviewed`.
+  Known deviation: notification switches require Save notifications, with unsaved
+  changes indicated. Leave Edit session labels and button alignment to slice E
+  (dashboard/calendar). Track empty states in scrolling tables, including Incoming
+  deliveries, as a separate shared table follow-up.
 
 ### December 15 · Booking staff Setup (awaiting owner screenshot approval)
 

@@ -48,7 +48,7 @@
 <section class="{% if booking_settings %}pt-card pt-card--flush{% else %}settings-section email-settings-section{% endif %}" aria-labelledby="email-templates-heading">
   <div class="{% if booking_settings %}pt-card__header pt-row{% else %}section-heading{% endif %}"><h2 {% if booking_settings %}class="pt-title-2" {% endif %}id="email-templates-heading">Booking email templates</h2><a class="{% if booking_settings %}pt-btn pt-btn--primary{% else %}button primary{% endif %}" href="{% url 'scheduling:email_template_new' school_slug=profile.school.slug %}"><i data-lucide="plus" aria-hidden="true"></i>Add template</a></div>
   <div class="{% if booking_settings %}pt-table-scroll{% else %}table-wrap{% endif %}" role="region" aria-label="Booking email templates" tabindex="0">
-    <table{% if booking_settings %} class="pt-table"{% endif %}><thead><tr><th>Name</th><th class="email-template-scope">Available for</th><th class="email-template-subject">Subject</th><th>Included button</th><th class="email-template-status">Status</th><th><span class="{% if booking_settings %}pt-sr-only{% else %}sr-only{% endif %}">Edit</span></th></tr></thead><tbody>
+    <table{% if booking_settings %} class="pt-table pt-table--fit"{% endif %}><thead><tr><th>Name</th><th class="email-template-scope">Available for</th><th class="email-template-subject">Subject</th><th>Included button</th><th class="email-template-status">Status</th><th><span class="{% if booking_settings %}pt-sr-only{% else %}sr-only{% endif %}">Edit</span></th></tr></thead><tbody>
       {% for template in email_templates %}
       <tr>
         <td><strong>{{ template.name }}</strong>{% if template.booking_event %}<small class="email-trigger muted">Automatic</small>{% endif %}

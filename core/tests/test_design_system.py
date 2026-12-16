@@ -167,7 +167,7 @@ def render(source, **context):
 
 def test_asset_tags_link_the_design_system():
     assert render("{% pontora_tokens %}") == '<link rel="stylesheet" href="/static/pontora/tokens.css">'
-    assert render("{% pontora_components %}") == '<link rel="stylesheet" href="/static/pontora/components.css?v=20261215-words">'
+    assert render("{% pontora_components %}") == '<link rel="stylesheet" href="/static/pontora/components.css?v=20261216-fit">'
 
 
 def test_brand_tag_emits_validated_style_only_when_configured():
