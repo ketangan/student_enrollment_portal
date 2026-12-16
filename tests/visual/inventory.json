@@ -1331,6 +1331,242 @@
       ]
     },
     {
+      "id": "bk-money-unpaid",
+      "title": "Bookings / Cancel unpaid reservation",
+      "path": "/bookings/{bookings}/reservations/{unpaid}/cancel/",
+      "role": "staff",
+      "state": "Cancel unpaid reservation",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-unavailable",
+      "title": "Bookings / Cancel imported reservation with unavailable amounts",
+      "path": "/bookings/{bookings}/reservations/{unpaid}/cancel/",
+      "role": "staff",
+      "state": "Cancel imported reservation with unavailable amounts",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "unavailable"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-unknown",
+      "title": "Bookings / Terminal response lost",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/",
+      "role": "staff",
+      "state": "Terminal response lost",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "unknown"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-cash",
+      "title": "Bookings / Cash payment history",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/",
+      "role": "staff",
+      "state": "Cash payment history",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "actions": [
+        {
+          "click": "#payment-corrections > summary"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-correct",
+      "title": "Bookings / Correct staff payment",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/?edit_payment={cash_id}",
+      "role": "staff",
+      "state": "Correct staff payment",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-void",
+      "title": "Bookings / Confirm void",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/?edit_payment={cash_id}",
+      "role": "staff",
+      "state": "Confirm void",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "actions": [
+        {
+          "click": "#payment-corrections details > summary"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-collect",
+      "title": "Bookings / Select terminal and amount",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/",
+      "role": "staff",
+      "state": "Select terminal and amount",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "actions": [
+        {
+          "click": "[data-payment-dialog=\"terminal-collection-dialog\"]"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-refund",
+      "title": "Bookings / Partial booking refund",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/",
+      "role": "staff",
+      "state": "Partial booking refund",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "actions": [
+        {
+          "click": "[data-payment-dialog=\"booking-refund-dialog\"]"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-cancel",
+      "title": "Bookings / Cancellation with refundable payment",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/cancel/",
+      "role": "staff",
+      "state": "Cancellation with refundable payment",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-approve",
+      "title": "Bookings / Approve excess refund",
+      "path": "/bookings/{bookings}/reservations/{reservation_prepared}/refund/",
+      "role": "staff",
+      "state": "Approve excess refund",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "money"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-pending",
+      "title": "Bookings / Terminal awaiting payment",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/",
+      "role": "staff",
+      "state": "Terminal awaiting payment",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "pending"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-money-refund-pending",
+      "title": "Bookings / Refund in progress",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/",
+      "role": "staff",
+      "state": "Refund in progress",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": [
+        "refunding"
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-reservation-record-payment",
       "title": "Bookings / Record payment dialog",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",

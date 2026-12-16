@@ -51,12 +51,24 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
         # calls inside Playwright's event loop.
         sessions = {name: session_for(users[name]) for name in {s["signedIn"] for s in screens if s.get("signedIn")}}
         # Capture the original inquiries before reviewing one or switching the intake policy.
-        states = ([], ["incoming"], ["reviewed"], ["packages"], ["branding"])
+        payment_states = (["money"], ["unavailable"], ["pending"], ["unknown"], ["refunding"])
+        states = ([], ["incoming"], ["reviewed"], ["packages"], ["branding"], *payment_states)
         assert all(s.get("fixtureState", []) in states for s in screens), "Unknown bookings fixture state"
         for state in states:
             group = [s for s in screens if s.get("fixtureState", []) == state]
+            if state == ["money"] and any(s.get("fixtureState") in payment_states for s in screens):
+                from bookings_fixture import prepare_payments
+                settings.BASE_DIR = tmp_path / "base"
+                prepare_payments(placeholders, users["bookings_owner"])
             if not group:
                 continue
+            if state == ["unavailable"]:
+                from core.payments.models import PaymentOrder
+                PaymentOrder.objects.filter(pk=placeholders["unpaid_order"]).update(
+                    review_only=True, import_source="wix", import_reference="fixture-import")
+            if state in (["pending"], ["unknown"], ["refunding"]):
+                from bookings_fixture import payment_in_progress
+                payment_in_progress(placeholders, users["bookings_owner"], state[0])
             if state == ["reviewed"]:
                 review_party(users["bookings_owner"], placeholders["party_pending"], placeholders["room"])
             if state == ["packages"]:
