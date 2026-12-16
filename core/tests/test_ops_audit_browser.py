@@ -60,7 +60,11 @@ def test_operator_audit_level_and_details(live_server, browser_page, width, heig
     assert_fits(page)
     assert_accessible(page, "#audit-table")
     page.get_by_role("link", name="Errors", exact=True).click()
-    page.get_by_role("button", name="Details for Request failed").click()
+    # The disclosure listener is deferred; visible markup alone isn't ready for clicks.
+    page.wait_for_url(live_server.url + reverse("ops_errors"), wait_until="load")
+    details = page.get_by_role("button", name="Details for Request failed")
+    details.click()
+    expect(details).to_have_attribute("aria-expanded", "true")
     expect(page.get_by_text("Latest reference")).to_be_visible()
     assert_fits(page)
     assert_accessible(page)
