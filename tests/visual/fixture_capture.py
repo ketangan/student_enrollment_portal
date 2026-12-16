@@ -9,6 +9,7 @@ import fcntl
 import functools
 import json
 import os
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
@@ -119,6 +120,9 @@ def run_actions(page, actions, expected_invalid=None):
             page.locator("[data-inline-editor]").first.wait_for()
             if page.url != before:
                 raise ValueError(f"Inline editor navigated away from {before}")
+        elif action.get("customNotice") is True:
+            page.locator("[data-staff-notification] select[name=notification_template]").select_option("custom")
+            page.locator("[data-customer-note] textarea").wait_for()
         elif "clearRequired" in action:
             field = page.locator(action["clearRequired"])
             if expected_invalid is None or not field.evaluate("""el =>
@@ -152,7 +156,17 @@ def run_actions(page, actions, expected_invalid=None):
                 button.click()
         else:
             raise ValueError(f"Unknown capture action: {action}")
-    page.wait_for_load_state("networkidle")
+    # A sandboxed srcdoc preview may not signal networkidle after insertion.
+    # Wait for the actual rendered email instead, not just its empty frame.
+    preview = page.locator("iframe[srcdoc]:visible")
+    if any("data-notification-preview" in step.get("waitFor", "") or
+           "data-message-target" in step.get("waitFor", "") for step in actions) and preview.count():
+        for frame in preview.all():
+            body = frame.content_frame.locator("body")
+            body.filter(has_text=re.compile(r"\S")).wait_for()
+            body.evaluate("el => el.ownerDocument.fonts.ready.then(() => true)")
+    else:
+        page.wait_for_load_state("networkidle")
 
 
 def load_script(page, path):

@@ -51,11 +51,16 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
         # calls inside Playwright's event loop.
         sessions = {name: session_for(users[name]) for name in {s["signedIn"] for s in screens if s.get("signedIn")}}
         # Keep the empty delivery history and populated delivery dialogs independent.
-        for incoming in (False, True):
-            group = [s for s in screens if ("incoming" in s.get("fixtureState", [])) == incoming]
+        states = ([], ["incoming"], ["branding"])
+        assert all(s.get("fixtureState", []) in states for s in screens), "Unknown bookings fixture state"
+        for state in states:
+            group = [s for s in screens if s.get("fixtureState", []) == state]
             if not group:
                 continue
-            if incoming:
+            if state == ["branding"]:
+                from bookings_fixture import prepare_communications
+                prepare_communications(placeholders)
+            if state == ["incoming"]:
                 from scheduling.models import IncomingDelivery
                 placeholders["delivery"] = IncomingDelivery.objects.create(
                     level_id=placeholders["stock"], quantity=10, received=2,
