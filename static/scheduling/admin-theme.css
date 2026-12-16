@@ -109,9 +109,6 @@
 /* Keep offscreen accessible labels inside the table's scroll boundary. */
 .booking-admin .dash-table-scroll { position: relative; }
 .booking-admin table { font-size: 13px; min-width: 560px; table-layout: auto; }
-.booking-admin .inventory-table { min-width: 800px; }
-.booking-admin .inventory-table th:first-child { width: 24%; }
-.booking-admin .inventory-table th:nth-child(2), .booking-admin .inventory-table th:last-child { width: 20%; }
 .booking-admin thead { background: var(--dash-card); }
 .booking-admin thead th { height: 28px; padding: 0 10px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0; color: var(--dash-muted); vertical-align: middle; }
 .booking-admin tbody :is(th, td) { padding: 11px 10px; font-size: 13px; vertical-align: middle; border-color: var(--booking-row-border); color: var(--dash-muted); }
@@ -454,8 +451,6 @@
 .booking-admin .square-settings input, .booking-admin .square-settings select, .booking-admin .square-settings button { min-height: 44px; }
 .booking-admin .stock-entry-form { margin-bottom: 28px; }
 .booking-admin .stock-entry-form > button { margin-top: 16px; }
-.booking-admin .stock-deliveries { min-width: 720px; }
-.booking-admin .stock-deliveries th, .booking-admin .stock-deliveries td { white-space: nowrap; }
 .booking-admin .reservation-workspace { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:28px; align-items:start; }
 .reservation-workspace-main { min-width:0; }
 .booking-admin [data-reservation-panel][hidden] { display:none; }

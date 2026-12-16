@@ -3,14 +3,14 @@
 {% block title %}Parties{% endblock %}
 {% block content %}
 <div class="pt-stack">
-{% if can_edit_setup %}<div class="pt-row"><a class="pt-btn pt-btn--primary" href="{% url 'scheduling:party_package_new' school_slug=business.slug %}{% if selected_location %}?location={{ selected_location.pk }}{% endif %}">{% pt_icon "plus" "sm" %} Add package</a></div>{% endif %}
+{% if can_edit_setup %}<div class="pt-btn-group pt-btn-group--end"><a class="pt-btn pt-btn--primary" href="{% url 'scheduling:party_package_new' school_slug=business.slug %}{% if selected_location %}?location={{ selected_location.pk }}{% endif %}">{% pt_icon "plus" "sm" %} Add package</a></div>{% endif %}
 {% if editing_pk %}<form method="post" id="package-edit" hidden novalidate>{% csrf_token %}<input type="hidden" name="package_id" value="{{ editing_pk }}">{% for field in package_form.hidden_fields %}{{ field }}{% endfor %}{% for field in preserved_package_fields %}{{ field.as_hidden }}{% endfor %}</form>{% endif %}
 {% for field in preserved_package_fields %}{% if field.errors %}<p>{{ field.label }}: {{ field.errors }}</p>{% endif %}{% endfor %}
 {% for location in locations %}
 <section class="pt-card pt-col">
-<h3 class="pt-title-2">{{ location.name }}</h3>
+<h2 class="pt-title-2">{{ location.name }}</h2>
 {% for offering in location.offerings.all %}
-<h4 class="pt-title-3">{{ offering.name }}</h4>
+<h3 class="pt-title-3">{{ offering.name }}</h3>
 {% if not offering.is_published or not offering.accepts_party_requests %}<p class="pt-small">Packages are hidden from customers: {% if not offering.is_published %}this workshop is unpublished{% else %}party requests are disabled for this workshop{% endif %}.{% if can_edit_setup %} <a href="{% url 'scheduling:workshop_edit' school_slug=business.slug pk=offering.pk %}?return_to=parties">Edit workshop settings</a>{% endif %}</p>{% endif %}
 {% if editing_pk and not rules_view and package_form.instance.offering_id == offering.pk %}
   <section id="package-{{ editing_pk }}" class="editing-package pt-col" aria-label="Edit package">
@@ -29,11 +29,13 @@
     </div>
   </section>
 {% endif %}
+{% if not editing_pk or rules_view or package_form.instance.offering_id != offering.pk or offering.party_packages.all|length > 1 %}
 <div class="pt-table-scroll" tabindex="0" role="region" aria-label="{{ offering.name }} packages"><table class="pt-table"><thead><tr><th>Party</th><th>Participants</th><th>Duration (min)</th><th>Price (USD)</th><th>Deposit (USD)</th><th>Published</th>{% if can_edit_setup %}<th>Actions</th>{% endif %}</tr></thead><tbody>
 {% for package in offering.party_packages.all %}
-{% if editing_pk != package.pk or rules_view %}<tr id="package-{{ package.pk }}"><th>{{ package.name }}</th><td>{{ package.participant_limit }}</td><td>{{ package.duration_minutes|default_if_none:'Not set' }}{% if package.duration_minutes %} min{% endif %}</td><td>{% if package.total != None %}${{ package.total }}{% else %}Not set{% endif %}</td><td>${{ package.deposit }}</td><td>{% if package.is_published %}Published{% else %}Draft{% endif %}</td>{% if can_edit_setup %}<td class="is-actions"><a class="pt-btn pt-btn--secondary pt-btn--sm pt-icon-btn pt-icon-btn--outlined" href="?location={{ location.pk }}&amp;edit={{ package.pk }}#package-{{ package.pk }}" aria-label="Edit {{ package.name }}" title="Edit {{ package.name }}">{% pt_icon "pencil" "sm" %}</a><a class="pt-btn pt-btn--secondary pt-btn--sm" href="?location={{ location.pk }}&amp;section=rules&amp;edit={{ package.pk }}" aria-label="Booking rules for {{ package.name }}">Booking rules</a></td>{% endif %}</tr>{% endif %}
+{% if editing_pk != package.pk or rules_view %}<tr id="package-{{ package.pk }}"><th>{{ package.name }}</th><td>{{ package.participant_limit }}</td><td>{{ package.duration_minutes|default_if_none:'Not set' }}{% if package.duration_minutes %} min{% endif %}</td><td>{% if package.total != None %}${{ package.total }}{% else %}Not set{% endif %}</td><td>${{ package.deposit }}</td><td>{% if package.is_published %}Published{% else %}Draft{% endif %}</td>{% if can_edit_setup %}<td class="is-actions"><a class="pt-btn pt-btn--secondary pt-btn--sm" href="?location={{ location.pk }}&amp;edit={{ package.pk }}#package-{{ package.pk }}" aria-label="Edit {{ package.name }}" title="Edit {{ package.name }}">Edit</a><a class="pt-btn pt-btn--secondary pt-btn--sm" href="?location={{ location.pk }}&amp;section=rules&amp;edit={{ package.pk }}" aria-label="Booking rules for {{ package.name }}">Booking rules</a></td>{% endif %}</tr>{% endif %}
 {% empty %}<tr><td colspan="7">No packages configured.</td></tr>{% endfor %}
 </tbody></table></div>
+{% endif %}
 {% empty %}<p class="pt-small">Add a workshop at this location before adding packages.</p>{% endfor %}
 </section>{% empty %}<p>No locations found.</p>{% endfor %}
 {% if rules_view and editing_pk %}

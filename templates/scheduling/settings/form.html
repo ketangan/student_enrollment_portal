@@ -11,18 +11,18 @@
 <form method="post" class="pt-col stock-entry-form">{% csrf_token %}<input type="hidden" name="action" value="add">
 {{ stock_entry_form.non_field_errors }}{% for field in stock_entry_form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
 <div class="pt-fields">{% for field in stock_entry_form.visible_fields %}{% include 'ui/forms/field.html' with field=field|pontora_field only %}{% endfor %}</div>
-<button class="pt-btn pt-btn--primary" type="submit">Save</button></form>
+<div class="pt-btn-group pt-btn-group--end"><button class="pt-btn pt-btn--primary" type="submit">Save</button></div></form>
 <h3 class="pt-title-3">Deliveries</h3>
 <div class="pt-table-wrap" role="region" aria-label="Expected deliveries" tabindex="0"><table class="pt-table stock-deliveries">
-<thead><tr><th>Available at studio</th><th>Expected ({{ level.material.unit }})</th><th>Received ({{ level.material.unit }})</th><th>Status</th><th>Actions</th></tr></thead>
+<thead><tr><th>Available</th><th>Expected<br>({{ level.material.unit }})</th><th>Received<br>({{ level.material.unit }})</th><th>Status</th><th>Actions</th></tr></thead>
 <tbody>{% for delivery in deliveries %}<tr><td>{{ delivery.arrives_on|date:'M j, Y' }}</td><td>{{ delivery.quantity|material_amount }}</td><td>{{ delivery.received|material_amount }}</td>
 <td>{% if delivery.canceled %}Canceled{% elif not delivery.remaining %}Received{% elif delivery.overdue %}Overdue{% elif delivery.received %}Part received{% else %}Expected{% endif %}</td>
-<td><div class="pt-row">{% if not delivery.canceled and delivery.remaining %}
+<td class="is-actions">{% if not delivery.canceled and delivery.remaining %}
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="receive"><input type="hidden" name="delivery_id" value="{{ delivery.pk }}"><input type="hidden" name="amount" value="{{ delivery.remaining|stringformat:'s' }}">{% for field in delivery.receipt_form.hidden_fields %}{{ field }}{% endfor %}<button class="pt-btn pt-btn--secondary pt-btn--sm" type="submit">Mark received</button></form>
-<a class="pt-btn pt-btn--tertiary pt-btn--sm" href="?delivery_action=receive&amp;delivery_id={{ delivery.pk }}">Partial receipt</a>
-<a class="pt-icon-btn" href="?delivery_action=edit&amp;delivery_id={{ delivery.pk }}" aria-label="Edit delivery {{ delivery.pk }}" title="Edit delivery">{% pt_icon "pencil" "sm" %}</a>
-<a class="pt-icon-btn" href="?delivery_action=cancel&amp;delivery_id={{ delivery.pk }}" aria-label="Cancel remaining delivery {{ delivery.pk }}" title="Cancel remaining delivery">{% pt_icon "x" "sm" %}</a>
-{% endif %}</div></td></tr>{% empty %}<tr><td colspan="5">No expected deliveries.</td></tr>{% endfor %}</tbody></table></div>
+<a class="pt-btn pt-btn--secondary pt-btn--sm" href="?delivery_action=receive&amp;delivery_id={{ delivery.pk }}">Partial receipt</a>
+<a class="pt-btn pt-btn--secondary pt-btn--sm" href="?delivery_action=edit&amp;delivery_id={{ delivery.pk }}" aria-label="Edit delivery {{ delivery.pk }}" title="Edit delivery">Edit</a>
+<a class="pt-btn pt-btn--secondary pt-btn--sm" href="?delivery_action=cancel&amp;delivery_id={{ delivery.pk }}" aria-label="Cancel remaining delivery {{ delivery.pk }}" title="Cancel remaining delivery">Cancel</a>
+{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No expected deliveries.</td></tr>{% endfor %}</tbody></table></div>
 {% if deliveries.has_other_pages %}<nav class="pagination" aria-label="Delivery pages">{% if deliveries.has_previous %}<a class="pt-link" href="?deliveries_page={{ deliveries.previous_page_number }}#incoming-deliveries">Previous</a>{% endif %}<span>{{ deliveries.number }} / {{ deliveries.paginator.num_pages }}</span>{% if deliveries.has_next %}<a class="pt-link" href="?deliveries_page={{ deliveries.next_page_number }}#incoming-deliveries">Next</a>{% endif %}</nav>{% endif %}
 </section>
 {% endif %}
@@ -33,12 +33,12 @@
 {% if form.design_fields %}
 {% include 'scheduling/settings/design_fields.html' %}
 {% else %}{% for field in form.visible_fields %}{% include 'ui/forms/field.html' with field=field|pontora_field only %}{% endfor %}{% endif %}
-<div class="pt-form-actions">{% if level %}<button class="pt-btn pt-btn--secondary" type="button" data-close-setup-dialog>Cancel</button><button class="pt-btn pt-btn--primary">Save changes</button>{% else %}<button class="pt-btn pt-btn--primary">Save changes</button><a class="pt-btn pt-btn--secondary" href="{% if catalog_return_url %}{{ catalog_return_url }}{% elif catalog %}{% url 'scheduling:inventory_catalog' school_slug=business.slug catalog_pk=catalog.pk %}{% else %}{% url 'scheduling:settings' school_slug=business.slug %}{% endif %}">Cancel</a>{% endif %}</div></form>
+<div class="pt-form-actions">{% if level %}<button class="pt-btn pt-btn--secondary" type="button" data-close-setup-dialog>Cancel</button><button class="pt-btn pt-btn--primary">Save changes</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{% if catalog_return_url %}{{ catalog_return_url }}{% elif catalog %}{% url 'scheduling:inventory_catalog' school_slug=business.slug catalog_pk=catalog.pk %}{% else %}{% url 'scheduling:settings' school_slug=business.slug %}{% endif %}">Cancel</a><button class="pt-btn pt-btn--primary">Save changes</button>{% endif %}</div></form>
 {% if level %}  </div>
 </dialog>{% endif %}{% endif %}
 {% if level %}<h2 class="inventory-heading">Stock activity</h2><div class="pt-table-wrap" role="region" aria-label="Stock activity" tabindex="0"><table class="pt-table"><thead><tr><th>When</th><th>Change</th><th>Reason</th><th>By</th></tr></thead><tbody>{% for entry in history %}<tr><td>{{ entry.created_at|date:'M j, Y g:i A' }}</td><td>{% if entry.delta > 0 %}+{% endif %}{{ entry.delta|material_amount }} {{ level.material.unit }}</td><td>{{ entry.reason }}</td><td>{{ entry.actor.username|default:'System' }}</td></tr>{% empty %}<tr><td colspan="4">No adjustments yet.</td></tr>{% endfor %}</tbody></table></div>
 <h2 class="inventory-heading">Reserved for workshops</h2><div class="pt-table-wrap" role="region" aria-label="Reserved for workshops" tabindex="0"><table class="pt-table"><thead><tr><th>Reservation</th><th>Workshop</th><th>Materials held</th></tr></thead><tbody>{% for row in usage %}<tr><td><a class="pt-btn pt-btn--tertiary pt-btn--sm" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=row.reservation.public_id %}">{{ row.reservation.snapshot.name }}</a></td><td>{{ row.reservation.snapshot.workshop|default:row.reservation.snapshot.name }}</td><td>{{ row.quantity|material_amount }} {{ level.material.unit }}</td></tr>{% empty %}<tr><td colspan="3">No outstanding reservations.</td></tr>{% endfor %}</tbody></table></div>
-<details class="catalog-options"><summary>Used in {{ recipes|length }} recipe{{ recipes|length|pluralize }}</summary>{% for row in recipes %}<p><a href="{% url 'scheduling:catalog_recipe' school_slug=business.slug catalog_pk=row.variant.catalog_id pk=row.variant.pk %}">{{ row.variant.name }}</a> &middot; {{ row.quantity|material_amount }} {{ level.material.unit }} per participant</p>{% endfor %}</details>{% endif %}
+<details class="catalog-options"><summary>Used in {{ recipes|length }} recipe{{ recipes|length|pluralize }}</summary>{% for row in recipes %}<p><a class="pt-btn pt-btn--tertiary pt-btn--sm" href="{% url 'scheduling:catalog_recipe' school_slug=business.slug catalog_pk=row.variant.catalog_id pk=row.variant.pk %}">{{ row.variant.name }}</a> &middot; {{ row.quantity|material_amount }} {{ level.material.unit }} per participant</p>{% endfor %}</details>{% endif %}
 {% if delivery_form and delivery_action != "add" %}
 <dialog class="pt-dialog" data-setup-dialog data-return-url="{{ request.path }}#incoming-deliveries" aria-labelledby="delivery-title">
   <div class="pt-dialog__header"><h3 class="pt-title-2" id="delivery-title">{{ delivery_title }}</h3><button type="button" class="pt-icon-btn" data-close-setup-dialog aria-label="Close delivery" title="Close">{% pt_icon "x" "sm" %}</button></div>

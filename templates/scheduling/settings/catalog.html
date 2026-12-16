@@ -5,7 +5,7 @@
 <div class="pt-stack">
 <a class="pt-back" href="{% url 'scheduling:catalogs' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %} Catalog</a>
 <div class="pt-section-header"><h2 class="pt-title-2">{{ catalog.name }}</h2>{% if can_edit_setup %}<div class="pt-row"><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:inventory_catalog_edit' school_slug=business.slug catalog_pk=catalog.pk %}">Rename</a><a class="pt-btn pt-btn--primary" href="{% url 'scheduling:catalog_design_new' school_slug=business.slug catalog_pk=catalog.pk %}">{% pt_icon "plus" "sm" %} Add design</a></div>{% endif %}</div>
-<form method="get" class="pt-filters"><label class="pt-field"><span class="pt-label">Search designs</span><input class="pt-input" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Design name"></label><button class="pt-btn pt-btn--primary">Search</button>{% if query %}<a class="pt-link" href="?">Clear</a>{% endif %}</form>
+<form method="get" class="pt-filters"><label class="pt-field"><span class="pt-label">Search designs</span><input class="pt-input" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Design name"></label><button class="pt-btn pt-btn--primary">Search</button>{% if query %}<a class="pt-btn pt-btn--secondary" href="?">Clear</a>{% endif %}</form>
 <div class="design-catalog">
 {% for design in designs %}
 <section class="pt-card pt-card--flush">
@@ -14,7 +14,7 @@
 {% if design.option.image_url %}<img class="design-catalog-photo" src="{{ design.option.image_url }}" alt="{{ design.option.label }}">{% elif design.preview %}<span class="design-catalog-photo" role="img" aria-label="{{ design.option.label }}" style="--photo: url('{{ design.reference_image }}'); --photo-x: {{ design.preview.x }}; --photo-y: {{ design.preview.y }}"></span>{% else %}<span class="design-catalog-placeholder"><i data-lucide="shapes" aria-hidden="true"></i></span>{% endif %}
 <div><h3 class="pt-title-3">{{ design.option.label }}</h3><span class="pt-badge{% if design.option.is_active %} pt-badge--success{% endif %}">{% if design.option.is_active %}Visible{% else %}Hidden{% endif %}</span></div>
 </div>
-{% if can_edit_setup %}<a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'scheduling:catalog_design_edit' school_slug=business.slug catalog_pk=catalog.pk pk=design.option.pk %}">{% pt_icon "pencil" "sm" %} Edit design</a>{% endif %}
+{% if can_edit_setup %}<a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% url 'scheduling:catalog_design_edit' school_slug=business.slug catalog_pk=catalog.pk pk=design.option.pk %}">Edit design</a>{% endif %}
 </header>
 <details {% if forloop.first %}open{% endif %}>
 <summary class="pt-card__body"> Color recipes<span class="pt-sr-only"> for {{ design.option.label }}</span></summary>

@@ -577,9 +577,11 @@ def test_shared_entry_and_admin_preview(client, package, booking_member):
 def test_inline_editor_alignment_labels_and_duration(client, package, booking_member):
     client.force_login(booking_member.user)
     response = client.get(route("party_setup", package.offering), {"edit": package.pk})
-    assert b'90 min' in client.get(route("party_setup", package.offering)).content
+    listing = client.get(route("party_setup", package.offering)).content
+    assert b'90 min' in listing and b'Price (USD)' in listing
     assert response.context["package_form"]["duration_minutes"].value() == 90
-    assert b'Price (USD)' in response.content and b'Non-participating guests' not in response.content
+    assert b'Price (USD)' not in response.content  # No table header without data rows.
+    assert b'Package price (USD)' in response.content and b'Non-participating guests' not in response.content
     assert b'Party settings' not in response.content
     assert b'Customers and staff book published packages' not in response.content
     assert b'Enter 0 to collect full payment' not in response.content

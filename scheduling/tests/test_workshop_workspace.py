@@ -50,8 +50,8 @@ def test_materials_catalog_required_and_removed_controls_not_postable(stock):
     form = page.context["form"]
     assert find(page.content, "h1", text_is="Edit workshop")
     assert not find(page.content, "h1", text_is="Setup")
-    assert b'<legend>Workshop details</legend>' in page.content
-    assert b'<legend>Booking payments</legend>' in page.content
+    assert find(page.content, "legend", text_is="Workshop details")
+    assert find(page.content, "legend", text_is="Booking payments")
     assert find(page.content, "select", name="inventory_catalog", required=True)
     assert b'data-booking-deposit' in page.content
     assert form.fields["inventory_catalog"].required

@@ -28,7 +28,7 @@
     <tr id="room-{{ room.pk }}" class="room-editing"><td colspan="3">
       {% include 'scheduling/room_inline_form.html' %}
     </td></tr>
-    {% else %}<tr><td>{{ room.name }}</td><td>{{ room.capacity }} people</td><td>{% if can_edit_setup and not inline_form %}<a class="{% if simplified_school %}settings-text-action{% else %}pt-btn pt-btn--tertiary pt-btn--sm{% endif %}" href="?edit_room={{ room.pk }}" aria-label="Edit {{ room.name }}">Edit</a>{% endif %}</td></tr>{% endif %}
+    {% else %}<tr><td>{{ room.name }}</td><td>{{ room.capacity }} people</td><td>{% if can_edit_setup and not inline_form %}<a class="{% if simplified_school %}settings-text-action{% else %}pt-btn pt-btn--secondary pt-btn--sm{% endif %}" href="?edit_room={{ room.pk }}" aria-label="Edit {{ room.name }}">Edit</a>{% endif %}</td></tr>{% endif %}
     {% empty %}{% if new_room_location != location.pk %}<tr><td colspan="3" class="pt-small">No rooms added.</td></tr>{% endif %}{% endfor %}
     {% if new_room_location == location.pk %}<tr class="room-editing" id="new-room"><td colspan="3">{% include 'scheduling/room_inline_form.html' %}</td></tr>{% endif %}</tbody>
   </table></div>

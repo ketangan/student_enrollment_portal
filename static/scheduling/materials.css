@@ -60,4 +60,4 @@ span.design-catalog-photo {background-image:var(--photo,none);background-size:50
 .inventory-table td.stock-reserved {background:transparent}
 .stock-threshold {display:block;margin-top:6px;color:var(--pt-ink-muted);font-size:12px;white-space:nowrap}
 @media(max-width:680px) {.design-main-fields{grid-template-columns:1fr;gap:16px}.design-color-head,.design-color-option{grid-template-columns:minmax(110px, .8fr) minmax(0,1fr);gap:12px}.booking-admin .design-color-toggle{gap:8px;min-height:44px}.booking-admin .design-color-photo input{height:44px}.material-metrics{gap:8px}.material-metrics div{padding:14px}.material-metrics strong{font-size:20px}}
-@media(max-width:680px) {.recipe-summary{min-width:680px}.inventory-table{min-width:760px}.design-catalog-photo,.design-catalog-placeholder{width:56px;height:56px}}
+@media(max-width:680px) {.recipe-summary{min-width:680px}.design-catalog-photo,.design-catalog-placeholder{width:56px;height:56px}}
