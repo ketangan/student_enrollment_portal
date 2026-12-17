@@ -55,8 +55,8 @@ class PaymentOrder(models.Model):
     description = models.CharField(max_length=200)
     review_only = models.BooleanField(default=False, editable=False)
     import_notifications_from = models.DateTimeField(null=True, editable=False)
-    import_source = models.CharField(max_length=40, blank=True, default="", editable=False)
-    import_reference = models.CharField(max_length=200, blank=True, default="", editable=False)
+    import_source = models.CharField(max_length=40, blank=True, default="", db_default="", editable=False)
+    import_reference = models.CharField(max_length=200, blank=True, default="", db_default="", editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

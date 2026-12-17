@@ -5,6 +5,39 @@ from django.db.migrations.executor import MigrationExecutor
 
 from core.models import School
 
+
+@pytest.mark.django_db
+@pytest.mark.migration
+@pytest.mark.parametrize("writer", ["payment", "location"])
+def test_rollback_writers_can_insert_on_migrated_schema(writer):
+    from core.payments.models import PaymentOrder
+    from scheduling.models import Location
+
+    # Load 115960a's writer models only. Leave the database at the latest schema.
+    old = MigrationExecutor(connection).loader.project_state([
+        ("core", "0087_remove_admin_preference"),
+        ("payments", "0017_paymentorder_review_only"),
+        ("scheduling", "0079_review_import_pending_materials"),
+    ]).apps
+    school = old.get_model("core", "School").objects.create(slug="rollback-writer")
+    if writer == "location":
+        profile = old.get_model("scheduling", "SchedulingProfile").objects.create(school=school)
+        location = old.get_model("scheduling", "Location").objects.create(profile=profile, name="Studio")
+        assert Location.objects.get(pk=location.pk).enforce_inventory is True
+        return
+
+    # Two ordinary orders must coexist outside the partial import-identity index.
+    for key in ("first", "second"):
+        order = old.get_model("payments", "PaymentOrder").objects.create(
+            school=school, purpose="booking", source_key=key, merchant_reference="offline",
+            total_cents=6500, deposit_cents=0, description="Workshop",
+        )
+        saved = PaymentOrder.objects.get(pk=order.pk)
+        assert saved.import_source == saved.import_reference == ""
+        assert saved.import_notifications_from is None
+        assert not saved.review_only and not saved.import_restricted
+
+
 # Check each feature's rollback at its own schema boundary, then upgrade the
 # preserved records to today's schema. Avoid a second full-history round trip.
 
