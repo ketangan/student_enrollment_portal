@@ -57,6 +57,9 @@ def test_party_statement_uses_saved_tax_and_ledger(stock, booking):
     assert "no-store" in response["Cache-Control"]
     assert response["X-Robots-Tag"] == "noindex, nofollow"
     assert b"Internal payment note" not in response.content
+    assert b"Cash receipt" in response.content and b"Refund" in response.content
+    assert b'aria-labelledby="history-heading"' in response.content
+    assert b'<svg' in response.content and b'vendor/lucide.js' not in response.content
 
 
 @pytest.mark.parametrize("state", ["confirmed", "completed", "canceled", "review"])
@@ -86,6 +89,9 @@ def test_unpaid_zero_and_pending_checkout_cannot_produce_receipt(stock):
     with pytest.raises(ValidationError, match="after a payment"):
         documents.snapshot(item, "receipt")
     assert stock.client.get(page(stock, item, "receipt")).status_code == 404
+    response = stock.client.get(page(stock, item, "statement"))
+    assert response.status_code == 200 and b"not proof of payment" in response.content
+    assert b'Payment history' not in response.content
     statement = documents.snapshot(item, "statement")
     assert statement["history"] == [] and "not proof" in statement["note"]
     item.order.total_cents = 0

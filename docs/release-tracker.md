@@ -1,6 +1,18 @@
 # Release Tracker
 
-### December 16 · Shared calendar and booking session editors (awaiting owner screenshot approval)
+### December 16 · Staff booking documents (awaiting owner screenshot approval)
+
+- Phase 6, final planned staff uplift, `codex/plushie-pt-document` from
+  `9e03619`. Standalone receipt and statement use Pontora controls, typography,
+  card and payment history. PDF and email renderers, amounts, access and
+  customer pages unchanged. Document stylesheet reduced from 45 selectors to 22.
+- `a3123c7` adds paid, unpaid, closed, multi-payment and print coverage alongside
+  the existing receipt. Local evidence: *-doc-before-* and *-doc-after-*,
+  exact comparisons in PR. No school, admin or shell exceptions.
+- 464 targeted tests, 357 JavaScript and 16 visual-tool tests passed.
+  Physical printing, Android Chrome, iPad, full regression and demo review pending.
+
+### December 16 · Shared calendar and booking session editors (merged PR #30, 9e03619)
 
 - Phase 5b, `codex/plushie-pt-calendar` from `4dc847e`. One interactive calendar
   toolbar for bookings and school scheduling. This changes the school scheduling
