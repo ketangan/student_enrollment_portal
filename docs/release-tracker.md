@@ -12,6 +12,9 @@
   Language and Maple share the toolbar. The list fallback is unchanged.
   Verify frame PNGs and outside-card styles per view; no admin or shell exceptions.
 - Repeated 44 timing-sensitive snapshots with identical images and styles.
+  PR #30 review: named strong segment modifier, updated Ops gallery,
+  aligned new session fields and removed two unused danger selectors.
+  Review captures use *-cal-reviewed-* and ops-cal-gallery-*.
   Baselines: bookings at d28478c, school/admin/shell at 9964113 (school frame
   selector narrowed to exclude date pickers). See local *-cal-before-2026-12-16T*,
   *-cal-after-2026-12-16T* and *-cal-final-*; exact comparisons in the PR.

@@ -167,7 +167,7 @@ def render(source, **context):
 
 def test_asset_tags_link_the_design_system():
     assert render("{% pontora_tokens %}") == '<link rel="stylesheet" href="/static/pontora/tokens.css">'
-    assert render("{% pontora_components %}") == '<link rel="stylesheet" href="/static/pontora/components.css?v=20261216-calendar">'
+    assert render("{% pontora_components %}") == '<link rel="stylesheet" href="/static/pontora/components.css?v=20261217-segments">'
 
 
 def test_brand_tag_emits_validated_style_only_when_configured():
@@ -289,6 +289,8 @@ def test_gallery_is_ops_only(client, django_user_model):
     client.force_login(admin)
     page = client.get(url).content.decode()
     assert '<body class="pt-page">' in page and 'aria-invalid="true"' in page
+    assert 'class="pt-segmented pt-segmented--strong"' in page
+    assert 'class="pt-segmented" role="group"' in page
     assert page.count("<dialog") == 2 and "/static/pontora/dialog.js" in page
     assert 'href="/ops/ui-baselines/"' not in page  # hosted: local evidence stays hidden
 

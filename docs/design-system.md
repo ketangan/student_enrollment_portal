@@ -55,6 +55,10 @@ Touch and layout rules built into the components (do not re-implement per page):
   Capture reports still list it at 24px because they measure the visible box.
 - Muted ink (`--pt-ink-muted`) passes contrast only on `surface`. Text on the canvas or
   on `accent-soft` uses `--pt-ink-secondary` (tabs, pagination status, selected list rows).
+- **Segmented controls.** Add `.pt-segmented--strong` to `.pt-segmented` for
+  compact range buttons with a filled selected state. Use `.pt-segment` buttons
+  with `aria-pressed` (one true). Header view switches deliberately keep the
+  default selected style. Data attributes are behavior hooks, not styling hooks.
 - **Touch sizing is by pointer, not width.** Dense controls (`.pt-btn--sm`, `.pt-segment`,
   chips with a remove button) are 36px for a mouse at every width and 44px under
   `(pointer: coarse)`. Page stylesheets follow the same rule: put touch sizes in a

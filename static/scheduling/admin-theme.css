@@ -406,8 +406,6 @@
 .booking-admin .prep-notes, .booking-admin .completion-explanation { margin-top: 24px; }
 .booking-admin .booking-danger { color: #b42318; border-color: #f2b8b3; background: var(--dash-card); display: inline-flex; align-items: center; gap: 8px; }
 .booking-admin .booking-danger:hover { background: #b423180a; }
-.booking-admin .booking-danger-solid { background: #b42318; border-color: #b42318; color: white; }
-.booking-admin .booking-danger-solid:hover { background: #912018; }
 .booking-admin .cancellation-review { max-width: 700px; }
 .booking-admin .cancellation-options { border: 0; padding: 0; margin: 0; }
 .booking-admin .cancellation-options legend { font-weight: 600; margin-bottom: 12px; }

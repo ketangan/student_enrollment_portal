@@ -196,11 +196,13 @@ button.pt-tab { background: none; border-width: 0 0 2px; border-style: solid; bo
 
 .pt-segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--pt-radius-md); background: var(--pt-subtle); }
 .pt-segment { display: inline-flex; align-items: center; gap: var(--pt-space-2); min-height: 38px; padding: 0 var(--pt-space-4); border: 0; border-radius: var(--pt-radius-sm); background: transparent; color: var(--pt-ink-secondary); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-.pt-segment[data-calendar-range] { min-width: var(--pt-control-height); padding-inline: var(--pt-space-2); justify-content: center; font-size: 13px; }
+.pt-segmented--strong .pt-segment { min-width: var(--pt-control-height); padding-inline: var(--pt-space-2); justify-content: center; font-size: 13px; }
+/* Align with the 44px toolbar controls even when compact mouse rules apply.
+   Touch sizing is handled separately by the coarse-pointer rule below. */
 @media (max-width: 1024px) {
-  .pt-segment[data-calendar-range] { height: var(--pt-control-height); }
+  .pt-segmented--strong .pt-segment { height: var(--pt-control-height); }
 }
-.pt-segment[data-calendar-range][aria-pressed="true"] { background: var(--pt-accent); color: var(--pt-on-accent); }
+.pt-segmented--strong .pt-segment[aria-pressed="true"] { background: var(--pt-accent); color: var(--pt-on-accent); }
 .pt-segment:hover { color: var(--pt-ink); }
 .pt-segment[aria-pressed="true"], .pt-segment[aria-current] { background: var(--pt-surface); color: var(--pt-accent); box-shadow: var(--pt-shadow-segment); }
 

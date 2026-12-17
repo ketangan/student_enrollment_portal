@@ -671,7 +671,7 @@
       "title": "Ops / Design-system gallery",
       "path": "/ops/design-system/",
       "role": "operator",
-      "state": "component gallery with form errors; dialogs closed",
+      "state": "component gallery with default and strong segments, form errors; dialogs closed",
       "fixture": "ops"
     },
     {
