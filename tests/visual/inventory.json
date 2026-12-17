@@ -1274,7 +1274,7 @@
         },
         {
           "click": "[data-calendar-new=reservation]",
-          "waitFor": "#calendar-editor-body form"
+          "waitFor": "#calendar-editor-body form [data-price-breakdown] dt"
         }
       ],
       "viewports": [
