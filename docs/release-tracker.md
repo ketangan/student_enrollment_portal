@@ -1,5 +1,13 @@
 # Release Tracker
 
+### December 17 · Rollback writer compatibility (production pending)
+
+- [Promotion gates and SBMC baseline](production-promotion-review-20261217.md).
+  Payments 0020 and scheduling 0082 set PostgreSQL defaults for writes from
+  rollback pin `115960a`. No change to tenant settings or notification defaults.
+- Verify exact merge on demo and in regression, refresh SBMC and backup evidence,
+  and require owner approval. SBMC scheduling remains inactive.
+
 ### December 16 · Staff booking documents (awaiting owner screenshot approval)
 
 - Phase 6, final planned staff uplift, `codex/plushie-pt-document` from
