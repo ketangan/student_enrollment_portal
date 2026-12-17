@@ -88,6 +88,12 @@ def test_booking_dashboard_stats_agenda_toggle_and_checklist(stock, live_server,
             return parseFloat(css.borderTopWidth) > 0 && css.borderTopColor !== 'rgba(0, 0, 0, 0)'
                 && css.borderTopColor !== css.backgroundColor && el.offsetHeight >= min && el.offsetWidth >= min;
         }""", minimum)
+    if page.viewport_size['width'] >= 1024:
+        assert toolbar.evaluate("""bar => {
+            const buttons = bar.querySelectorAll('[data-calendar-action], [data-calendar-range], #calendar-add-session');
+            const centers = [...buttons].map(el => el.getBoundingClientRect().top + el.offsetHeight / 2);
+            return Math.max(...centers) - Math.min(...centers) <= 1;
+        }""")
     for name in ('Day', 'Month', 'Week'):
         choice = toolbar.get_by_role('button', name=name, exact=True)
         choice.click()

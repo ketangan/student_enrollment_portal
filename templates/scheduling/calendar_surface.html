@@ -17,13 +17,13 @@
     {% endif %}
     {% if calendar_ui.offerings %}
     <button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" id="calendar-filter-button" popovertarget="calendar-filters"><i data-lucide="list-filter" aria-hidden="true"></i> {{ calendar_labels.offerings }}</button>
-    <div id="calendar-filters" popover><h3>{{ calendar_labels.offerings }}</h3><div id="calendar-offerings"></div><div class="actions"><button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" data-calendar-filter="all">All</button><button type="button" class="pt-btn pt-btn--secondary pt-btn--sm" data-calendar-filter="none">None</button><button type="button" class="pt-btn pt-btn--primary" popovertarget="calendar-filters" popovertargetaction="hide">Done</button></div></div>
+    <div id="calendar-filters" popover><h3>{{ calendar_labels.offerings }}</h3><div id="calendar-offerings"></div><div class="actions"><button type="button" class="pt-btn pt-btn--secondary" data-calendar-filter="all">All</button><button type="button" class="pt-btn pt-btn--secondary" data-calendar-filter="none">None</button><button type="button" class="pt-btn pt-btn--primary" popovertarget="calendar-filters" popovertargetaction="hide">Done</button></div></div>
     {% endif %}
     {% if calendar_ui.hide_empty %}<label class="calendar-check"><input type="checkbox" id="calendar-hide-empty"> Hide empty sessions</label>{% endif %}
     <div class="pt-segmented" role="group" aria-label="Calendar range"><button type="button" class="pt-segment" data-calendar-range="day">Day</button><button type="button" class="pt-segment" data-calendar-range="week">Week</button><button type="button" class="pt-segment" data-calendar-range="month">Month</button></div>
     {% if calendar_ui.actions %}
     <div class="calendar-create-actions">
-      <button type="button" class="pt-btn pt-btn--primary pt-btn--sm calendar-new-button" id="calendar-add-session" popovertarget="calendar-new-menu"><i data-lucide="plus" aria-hidden="true"></i> {% if calendar_ui.compact %}New session{% else %}New{% endif %} <span class="calendar-new-divider"></span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+      <button type="button" class="pt-btn pt-btn--primary pt-btn--sm calendar-new-button" id="calendar-add-session" popovertarget="calendar-new-menu"><i data-lucide="plus" aria-hidden="true"></i> {% if calendar_ui.compact %}New session{% else %}New{% endif %} <span class="calendar-new-divider"><i data-lucide="chevron-down" aria-hidden="true"></i></span></button>
       <div id="calendar-new-menu" popover class="calendar-new-menu">
         <h3 id="calendar-new-time" hidden></h3>
         {% for action in calendar_ui.actions %}
