@@ -26,6 +26,10 @@ def test_shared_browser_keeps_each_test_context_isolated(browser_page, live_serv
     assert page.context.cookies() == []
     page.context.add_cookies([{'name': 'isolation-check', 'value': str(iteration), 'url': live_server.url}])
     assert page.context.cookies()[0]['value'] == str(iteration)
+    # Give Chromium a rendered frame for the fixture's final screenshot.
+    # An untouched about:blank page may not have a capture surface in headless CI.
+    page.set_content(f'<main>Isolated browser context {iteration}</main>')
+    expect(page.get_by_role('main')).to_be_visible()
 
 
 @pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
