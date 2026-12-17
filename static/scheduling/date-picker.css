@@ -21,11 +21,11 @@
 .booking-calendar .flatpickr-time .flatpickr-time-separator {width:auto;grid-column:2;grid-row:1;height:auto;line-height:38px}
 .booking-calendar .flatpickr-am-pm {display:none}
 .booking-calendar .calendar-periods {display:flex;gap:4px;grid-column:4;grid-row:1;height:38px;line-height:normal}
-.booking-calendar button {font:inherit;cursor:pointer;letter-spacing:0;border:1px solid transparent;background:white;color:var(--pt-ink-secondary);padding:8px;border-radius:6px;box-shadow:none}
+.booking-calendar button:where(:not([class^="pt-"],[class*=" pt-"])) {font:inherit;cursor:pointer;letter-spacing:0;border:1px solid transparent;background:white;color:var(--pt-ink-secondary);padding:8px;border-radius:6px;box-shadow:none}
 .booking-calendar .calendar-periods button {border-color:var(--pt-border-control);padding:8px 6px;flex:1;font-size:13px}
 .booking-calendar .calendar-periods button[aria-pressed=true] {background:var(--pt-accent);border-color:var(--pt-accent);color:white}
-.booking-calendar button:hover {background:var(--pt-info-soft);color:var(--pt-accent-hover)}
-.booking-calendar button:focus-visible {outline:2px solid var(--pt-accent);outline-offset:2px}
+.booking-calendar button:where(:not([class^="pt-"],[class*=" pt-"])):hover {background:var(--pt-info-soft);color:var(--pt-accent-hover)}
+.booking-calendar button:where(:not([class^="pt-"],[class*=" pt-"])):focus-visible {outline:2px solid var(--pt-accent);outline-offset:2px}
 .booking-calendar .calendar-footer {display:flex;position:relative;clear:both;justify-content:space-between;border-top:1px solid var(--pt-border);padding-top:8px;margin-top:4px;line-height:normal}
 .booking-calendar.flatpickr-calendar {max-height:calc(100vh - 16px);overflow-y:auto}
 input.flatpickr-input[readonly] {cursor:pointer}

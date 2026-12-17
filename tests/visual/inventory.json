@@ -671,7 +671,7 @@
       "title": "Ops / Design-system gallery",
       "path": "/ops/design-system/",
       "role": "operator",
-      "state": "component gallery with form errors; dialogs closed",
+      "state": "component gallery with default and strong segments, form errors; dialogs closed",
       "fixture": "ops"
     },
     {
@@ -1274,7 +1274,7 @@
         },
         {
           "click": "[data-calendar-new=reservation]",
-          "waitFor": "#calendar-editor-body form"
+          "waitFor": "#calendar-editor-body form [data-price-breakdown] dt"
         }
       ],
       "viewports": [
@@ -3323,7 +3323,8 @@
       "signedIn": "bookings_owner",
       "actions": [
         {
-          "click": "#booking-calendar .ec-event"
+          "click": "#booking-calendar .ec-event",
+          "waitFor": "#calendar-detail .calendar-detail-line"
         }
       ],
       "viewports": [

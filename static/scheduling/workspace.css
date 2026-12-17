@@ -65,7 +65,7 @@ tbody th { font-weight: 500; }
 .setup-form { max-width: 640px; }
 .form-field { margin-bottom: 24px; }
 .form-field label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 14px; }
-.form-field input, .form-field select, .form-field textarea { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--pt-border-control); border-radius: 4px; background: white; color: var(--pt-ink); font: inherit; }
+.form-field input, .form-field select:where(:not([data-new-session] .pt-select)), .form-field textarea { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--pt-border-control); border-radius: 4px; background: white; color: var(--pt-ink); font: inherit; }
 .form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
 .form-field [disabled] { color: var(--pt-ink-muted); background: var(--pt-subtle); }
 .form-field [aria-invalid=true] { border-color: var(--pt-danger); }

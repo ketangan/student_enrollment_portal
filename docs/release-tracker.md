@@ -1,6 +1,27 @@
 # Release Tracker
 
-### December 16 · Booking dashboard (awaiting owner screenshot approval)
+### December 16 · Shared calendar and booking session editors (awaiting owner screenshot approval)
+
+- Phase 5b, `codex/plushie-pt-calendar` from `4dc847e`. One interactive calendar
+  toolbar for bookings and school scheduling. This changes the school scheduling
+  UI shown to demo/prospect schools. SBMC scheduling stays dark until activated.
+  No workflow, permission, delivery, payment or activation changes.
+- Expected change, owner-approved exception (2026-12-16): calendar card only
+  on sch-schedule, sch-schedule-viewer, sch-schedule-trials,
+  sch-schedule-session-editor, sch-lang-schedule and sch-maple-schedule.
+  Language and Maple share the toolbar. The list fallback is unchanged.
+  Verify frame PNGs and outside-card styles per view; no admin or shell exceptions.
+- Repeated 44 timing-sensitive snapshots with identical images and styles.
+  PR #30 review: named strong segment modifier, updated Ops gallery,
+  aligned new session fields and removed two unused danger selectors.
+  Review captures use *-cal-reviewed-* and ops-cal-gallery-*.
+  Baselines: bookings at d28478c, school/admin/shell at 9964113 (school frame
+  selector narrowed to exclude date pickers). See local *-cal-before-2026-12-16T*,
+  *-cal-after-2026-12-16T* and *-cal-final-*; exact comparisons in the PR.
+  Initial 397 targeted and 16 visual-tool tests passed. Pending physical iPad
+  and Android Chrome, full regression, demo and owner review.
+
+### December 16 · Booking dashboard (merged PR #29, 4dc847e)
 
 - Phase 5a, `codex/plushie-pt-dashboard` from `de8b608`. Dashboard actions,
   activity links, empty states and setup disclosure; no calendar UI edits.
