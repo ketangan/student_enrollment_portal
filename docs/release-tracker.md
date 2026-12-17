@@ -9,6 +9,8 @@
 - `a3123c7` adds paid, unpaid, closed, multi-payment and print coverage alongside
   the existing receipt. Local evidence: *-doc-before-* and *-doc-after-*,
   exact comparisons in PR. No school, admin or shell exceptions.
+- PR #31 review: HTML and print follow the PDF's Date / Transaction / Method /
+  Amount order, with references under Method and flush edges aligned to totals.
 - 464 targeted tests, 357 JavaScript and 16 visual-tool tests passed.
   Physical printing, Android Chrome, iPad, full regression and demo review pending.
 

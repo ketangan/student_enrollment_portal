@@ -44,14 +44,21 @@
   {% if document.history %}
     <section class="document-history">
       <h2 class="pt-title-3" id="history-heading">Payment history</h2>
-      <table class="pt-table pt-table--fit" aria-labelledby="history-heading">
-        <thead><tr><th scope="col">Transaction</th><th scope="col" class="is-num">Amount</th></tr></thead>
+      <table class="pt-table pt-table--flush" aria-labelledby="history-heading">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Transaction</th>
+            <th scope="col">Method</th>
+            <th scope="col" class="is-num">Amount</th>
+          </tr>
+        </thead>
         <tbody>
           {% for row in document.history %}
             <tr>
-              <th scope="row">{{ row.type }} &middot; {{ row.method }}
-                <span class="pt-cell-sub">{{ row.date }}{% if row.reference %}<br>{{ row.reference }}{% endif %}</span>
-              </th>
+              <td>{{ row.date }}</td>
+              <th scope="row">{{ row.type }}</th>
+              <td>{{ row.method }}{% if row.reference %}<span class="pt-cell-sub">{{ row.reference }}</span>{% endif %}</td>
               <td class="is-num">{{ row.amount }}</td>
             </tr>
           {% endfor %}

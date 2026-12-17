@@ -188,13 +188,29 @@ def test_cash_correction_extras_and_downloaded_receipt(intake, live_server, brow
     expect(history).to_contain_text('$40.00')
     expect(history).to_contain_text('$100.00')
     expect(history).not_to_contain_text('$50.00')
-    assert history.evaluate('table => table.scrollWidth <= table.clientWidth')
+    expect(history.get_by_role('columnheader')).to_have_text(['Date', 'Transaction', 'Method', 'Amount'])
+
+    def check_history_alignment():
+        assert history.evaluate("""table => {
+            const totals = document.querySelector('.document-totals').getBoundingClientRect();
+            return [...table.rows].every(row => {
+                const first = row.cells[0], last = row.cells[3];
+                const left = first.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingLeft);
+                const right = last.getBoundingClientRect().right - parseFloat(getComputedStyle(last).paddingRight);
+                return Math.abs(left - totals.left) < 1 && Math.abs(right - totals.right) < 1
+                    && getComputedStyle(last).textAlign === 'right'
+                    && [...row.cells].every(cell => cell.scrollWidth <= cell.clientWidth);
+            });
+        }""")
+
+    check_history_alignment()
     page.evaluate('window.print = () => { window.printRequested = true; }')
     page.get_by_role('button', name='Print', exact=True).click()
     assert page.evaluate('window.printRequested')
     page.emulate_media(media='print')
     expect(page.locator('.document-actions')).to_be_hidden()
     expect(history).to_be_visible()
+    check_history_alignment()
     expect(page.locator('.document-totals')).to_contain_text('$140.00')
     page.emulate_media(media='screen')
     with page.expect_download() as pending:

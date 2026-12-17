@@ -49,6 +49,8 @@ Touch and layout rules built into the components (do not re-implement per page):
 - Under `pointer: coarse`, a `.pt-link` that leads a table cell or a `<dd>` grows to 44px
   using the cell padding. Give every table row an identity link to its detail page (as
   the Ops tables do), so phones never depend on an action column scrolled off-screen.
+- Use `.pt-table--flush` on a `.pt-table` inside padded content to align the
+  outer cells with adjacent totals. It narrows phone gutters and keeps amounts intact.
 - `.pt-table-scroll` and `.pt-table-wrap` are positioned, so they also clip `.pt-sr-only`
   text in cells; an unpositioned scroll wrapper lets that text widen the whole page.
 - `.pt-tick` is 24px visually with a 44px hit area (`::after`, inset from the padding box).

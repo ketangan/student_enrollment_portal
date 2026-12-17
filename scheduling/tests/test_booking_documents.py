@@ -18,6 +18,7 @@ from scheduling.reservation_audit import audit_page
 from scheduling.tests.test_inventory import stock, reserve
 from scheduling.tests.test_guest_lists import booking
 from scheduling.tests.test_reservation_email import data
+from testing.html import find, text
 
 pytestmark = pytest.mark.django_db
 
@@ -59,6 +60,18 @@ def test_party_statement_uses_saved_tax_and_ledger(stock, booking):
     assert b"Internal payment note" not in response.content
     assert b"Cash receipt" in response.content and b"Refund" in response.content
     assert b'aria-labelledby="history-heading"' in response.content
+    history, = find(response.content, "table", aria_labelledby="history-heading")
+    assert [text(cell) for cell in find(history, "th", scope="col")] == [
+        "Date", "Transaction", "Method", "Amount"]
+    rows = find(history, "tr")[1:]
+    assert len(rows) == len(doc["history"])
+    for row, item in zip(rows, doc["history"]):
+        date, method, amount = find(row, "td")
+        assert text(date) == item["date"]
+        assert text(find(row, "th", scope="row")[0]) == item["type"]
+        assert text(method) == f'{item["method"]} {item["reference"]}'.strip()
+        assert [text(ref) for ref in find(method, "span")] == ([item["reference"]] if item["reference"] else [])
+        assert text(amount) == item["amount"]
     assert b'<svg' in response.content and b'vendor/lucide.js' not in response.content
 
 
