@@ -202,7 +202,9 @@ def prepare_payments(placeholders, owner):
     inquiry = PartyRequest.objects.get(public_id=placeholders["party_pending"])
     if inquiry.status != "reviewed":
         review_party(owner, inquiry.public_id, placeholders["room"])
-    unpaid = reservations.create_reservation(owner, SLUG, "party", inquiry.public_id, staff_managed=True)
+    # The unpaid statement displays its reservation UUID.
+    with fixed_identifiers(seed=20261111):
+        unpaid = reservations.create_reservation(owner, SLUG, "party", inquiry.public_id, staff_managed=True)
     placeholders.update(unpaid=unpaid.public_id, unpaid_order=unpaid.order_id)
 
     for key, provider in (("reservation_prepared", "stripe"), ("reservation_party", "square")):

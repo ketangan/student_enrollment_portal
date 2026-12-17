@@ -1791,6 +1791,89 @@
       ]
     },
     {
+      "id": "bk-document-unpaid",
+      "title": "Bookings / Unpaid party statement",
+      "path": "/bookings/{bookings}/reservations/{unpaid}/documents/statement/",
+      "role": "staff",
+      "state": "Unpaid party statement",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "fixtureState": [
+        "money"
+      ]
+    },
+    {
+      "id": "bk-document-closed",
+      "title": "Bookings / Closed workshop statement",
+      "path": "/bookings/{bookings}/reservations/{reservation_closed}/documents/statement/",
+      "role": "staff",
+      "state": "Closed workshop statement",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
+      "id": "bk-document-party",
+      "title": "Bookings / Party receipt with multiple payments",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/documents/receipt/",
+      "role": "staff",
+      "state": "Party receipt with multiple payments",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ],
+      "fixtureState": [
+        "money"
+      ]
+    },
+    {
+      "id": "bk-document-print-receipt",
+      "title": "Bookings / Printed party receipt",
+      "path": "/bookings/{bookings}/reservations/{reservation_party}/documents/receipt/",
+      "role": "staff",
+      "state": "Printed party receipt",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop"
+      ],
+      "fixtureState": [
+        "money"
+      ],
+      "media": "print"
+    },
+    {
+      "id": "bk-document-print-statement",
+      "title": "Bookings / Printed unpaid statement",
+      "path": "/bookings/{bookings}/reservations/{unpaid}/documents/statement/",
+      "role": "staff",
+      "state": "Printed unpaid statement",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": [
+        "desktop"
+      ],
+      "fixtureState": [
+        "money"
+      ],
+      "media": "print"
+    },
+    {
       "id": "bk-reservation-actions",
       "title": "Bookings / Reservation more actions",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",

@@ -1,10 +1,72 @@
 {% load static pontora %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ document.title }} | {{ document.business }}</title>
-{% pontora_tokens %}{% pontora_components %}<link rel="stylesheet" href="{% static 'scheduling/booking-document.css' %}?v=20261211-back"></head>
-<body><nav class="document-actions" aria-label="Document actions"><a href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}" class="pt-back">{% pt_icon "arrow-left" "sm" %}Back to reservation</a><div><button class="pt-btn pt-btn--secondary" type="button" data-document-print><i data-lucide="printer" aria-hidden="true"></i>Print</button><a class="pt-btn pt-btn--primary" href="?format=pdf"><i data-lucide="download" aria-hidden="true"></i>Download PDF</a></div></nav>
-<main class="booking-document"><header><p class="business-name">{{ document.business }}</p><h1>{{ document.title }}</h1><p class="document-reference">Booking reference: {{ document.reference }}<br>Issued {{ document.generated }}</p></header>
-<section class="document-details"><div><h2>Customer</h2><p><strong>{{ document.customer }}</strong><br>{{ document.email }}</p></div><div><h2>{{ document.booking_kind }}</h2><p><strong>{{ document.booking }}</strong><br>{{ document.when }}<br>{{ document.location }}{% if document.address %}<br>{{ document.address }}{% endif %}<br>{{ document.quantity }} participants &middot; {{ document.status }}</p></div></section>
-<dl class="document-totals">{% for line in document.lines %}<div{% if line.strong %} class="total"{% endif %}><dt>{{ line.label }}</dt><dd>{{ line.amount }}</dd></div>{% endfor %}</dl>
-{% if document.tax_note %}<p class="document-note">{{ document.tax_note }}</p>{% endif %}{% if document.note %}<p class="document-note">{{ document.note }}</p>{% endif %}
-{% if document.history %}<section class="document-history"><h2>Payment history</h2><div class="history-scroll"><table><thead><tr><th>Date</th><th>Transaction</th><th>Method</th><th class="amount">Amount</th></tr></thead><tbody>{% for row in document.history %}<tr><td>{{ row.date }}</td><td>{{ row.type }}</td><td>{{ row.method }}{% if row.reference %}<br>{{ row.reference }}{% endif %}</td><td class="amount">{{ row.amount }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
-</main><script src="{% static 'vendor/lucide.js' %}" defer></script><script src="{% static 'scheduling/booking-document.js' %}" defer></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ document.title }} | {{ document.business }}</title>
+  {% pontora_tokens %}{% pontora_components %}
+  <link rel="stylesheet" href="{% static 'scheduling/booking-document.css' %}?v=20261217-document">
+</head>
+<body class="pt-page">
+<nav class="document-actions pt-section-header" aria-label="Document actions">
+  <a href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=item.public_id %}" class="pt-back">{% pt_icon "arrow-left" "sm" %}Back to reservation</a>
+  <div class="pt-row">
+    <button class="pt-btn pt-btn--secondary" type="button" data-document-print>{% pt_icon "printer" "sm" %}Print</button>
+    <a class="pt-btn pt-btn--primary" href="?format=pdf">{% pt_icon "download" "sm" %}Download PDF</a>
+  </div>
+</nav>
+<main class="booking-document pt-card">
+  <header class="pt-col">
+    <div>
+      <p class="pt-note">{{ document.business }}</p>
+      <h1 class="pt-title-1">{{ document.title }}</h1>
+    </div>
+    <p class="pt-note document-reference">Booking reference: {{ document.reference }}<br>Issued {{ document.generated }}</p>
+  </header>
+  <div class="document-details">
+    <section>
+      <h2 class="pt-eyebrow pt-overline">Customer</h2>
+      <p><strong>{{ document.customer }}</strong><br>{{ document.email }}</p>
+    </section>
+    <section>
+      <h2 class="pt-eyebrow pt-overline">{{ document.booking_kind }}</h2>
+      <p><strong>{{ document.booking }}</strong><br>{{ document.when }}<br>{{ document.location }}{% if document.address %}<br>{{ document.address }}{% endif %}<br>
+        {{ document.quantity }} participant{{ document.quantity|pluralize }} &middot; {{ document.status }}</p>
+    </section>
+  </div>
+  <dl class="document-totals pt-num">
+    {% for line in document.lines %}
+      <div{% if line.strong %} class="total"{% endif %}><dt>{{ line.label }}</dt><dd>{{ line.amount }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% if document.tax_note %}<p class="pt-small">{{ document.tax_note }}</p>{% endif %}
+  {% if document.note %}<p class="pt-small">{{ document.note }}</p>{% endif %}
+  {% if document.history %}
+    <section class="document-history">
+      <h2 class="pt-title-3" id="history-heading">Payment history</h2>
+      <table class="pt-table pt-table--flush" aria-labelledby="history-heading">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Transaction</th>
+            <th scope="col">Method</th>
+            <th scope="col" class="is-num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in document.history %}
+            <tr>
+              <td>{{ row.date }}</td>
+              <th scope="row">{{ row.type }}</th>
+              <td>{{ row.method }}{% if row.reference %}<span class="pt-cell-sub">{{ row.reference }}</span>{% endif %}</td>
+              <td class="is-num">{{ row.amount }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% endif %}
+</main>
+<script src="{% static 'scheduling/booking-document.js' %}?v=20261217-print" defer></script>
+</body>
+</html>

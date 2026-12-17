@@ -297,6 +297,9 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-table .is-name, .pt-table--words :is(th, td) { overflow-wrap: normal; word-break: normal; }
 .pt-table .is-name { min-width: calc(12ch + 2 * var(--pt-space-4)); }
 .pt-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pt-table--flush :is(th, td):first-child { padding-inline-start: 0; }
+.pt-table--flush :is(th, td):last-child { padding-inline-end: 0; }
+.pt-table--flush .is-num { white-space: nowrap; }
 .pt-table .is-actions { text-align: right; white-space: nowrap; width: 1%; }
 .pt-table .is-actions.is-inline > form { display: inline-flex; vertical-align: middle; }
 .pt-table .is-actions.is-inline .pt-btn { min-width: max-content; vertical-align: middle; }
@@ -304,6 +307,8 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 .pt-table tfoot th, .pt-table tfoot td { border-top: 1px solid var(--pt-border); border-bottom: 0; font-weight: 600; color: var(--pt-ink); }
 @media (max-width: 560px) {
   .pt-table.pt-table--fit { min-width: 0; }
+  .pt-table--flush :is(th, td) { padding-inline: var(--pt-space-1); }
+  .pt-table--flush tbody { font-size: 13px; }
   .pt-table--fit thead th { white-space: normal; }
   .pt-table--fit td:not(.is-actions) { overflow-wrap: anywhere; }
 }

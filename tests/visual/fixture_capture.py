@@ -268,6 +268,8 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     else:
         context.clock.set_fixed_time(now)
     page = context.new_page()
+    if screen.get("media") == "print":
+        page.emulate_media(media="print")
     if initial_payment:
         page.on("request", lambda request: errors.append(f"Unexpected payment write: {request.method}")
                 if request.method not in {"GET", "HEAD", "OPTIONS"} else None)

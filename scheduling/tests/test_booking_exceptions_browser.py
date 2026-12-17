@@ -155,8 +155,12 @@ def test_two_open_editors_reject_stale_changes_then_allow_fresh_retry(intake, li
         other.close()
 
 
-def test_cash_correction_extras_and_downloaded_receipt(intake, live_server, browser_page):
+@pytest.mark.parametrize('browser_page,width,height', [
+    (False, 1440, 900), (True, 390, 844), (True, 768, 1024), (True, 1024, 768),
+], indirect=['browser_page'])
+def test_cash_correction_extras_and_downloaded_receipt(intake, live_server, browser_page, width, height):
     s, page = intake, browser_page
+    page.set_viewport_size({'width': width, 'height': height})
     item = db_call(lambda: create(s))
     sign_in(page, live_server, s.user)
     page.goto(live_server.url + url(s, 'reservation_detail', public_id=item.public_id))
@@ -180,15 +184,46 @@ def test_cash_correction_extras_and_downloaded_receipt(intake, live_server, brow
     page.goto(live_server.url + receipt)
     expect(page.locator('.document-totals')).to_contain_text('$140.00')
     expect(page.locator('.document-totals')).to_contain_text('Additional purchases')
+    history = page.get_by_role('table', name='Payment history')
+    expect(history).to_contain_text('$40.00')
+    expect(history).to_contain_text('$100.00')
+    expect(history).not_to_contain_text('$50.00')
+    expect(history.get_by_role('columnheader')).to_have_text(['Date', 'Transaction', 'Method', 'Amount'])
+
+    def check_history_alignment():
+        assert history.evaluate("""table => {
+            const totals = document.querySelector('.document-totals').getBoundingClientRect();
+            return [...table.rows].every(row => {
+                const first = row.cells[0], last = row.cells[3];
+                const left = first.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingLeft);
+                const right = last.getBoundingClientRect().right - parseFloat(getComputedStyle(last).paddingRight);
+                return Math.abs(left - totals.left) < 1 && Math.abs(right - totals.right) < 1
+                    && getComputedStyle(last).textAlign === 'right'
+                    && [...row.cells].every(cell => cell.scrollWidth <= cell.clientWidth);
+            });
+        }""")
+
+    check_history_alignment()
+    page.evaluate('window.print = () => { window.printRequested = true; }')
+    page.get_by_role('button', name='Print', exact=True).click()
+    assert page.evaluate('window.printRequested')
+    page.emulate_media(media='print')
+    expect(page.locator('.document-actions')).to_be_hidden()
+    expect(history).to_be_visible()
+    check_history_alignment()
+    expect(page.locator('.document-totals')).to_contain_text('$140.00')
+    page.emulate_media(media='screen')
     with page.expect_download() as pending:
         page.get_by_role('link', name='Download PDF').click()
     download = pending.value
     assert download.failure() is None and download.suggested_filename.endswith('.pdf')
-    saved = Path(os.environ.get('PONTORA_BROWSER_OUTPUT', 'test-results/browser')) / 'cash-corrected-receipt.pdf'
+    saved = Path(os.environ.get('PONTORA_BROWSER_OUTPUT', 'test-results/browser')) / f'cash-corrected-receipt-{width}.pdf'
     saved.parent.mkdir(parents=True, exist_ok=True)
     download.save_as(str(saved))
     assert saved.read_bytes().startswith(b'%PDF')
     assert_fits(page)
+    page.get_by_role('link', name='Back to reservation').click()
+    expect(page.locator('[data-reservation-workspace]')).to_be_visible()
 
 
 @pytest.mark.parametrize('viewport', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
