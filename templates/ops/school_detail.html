@@ -353,7 +353,11 @@
             <td>{% include "ops/_audit_action.html" with entry=log %}</td>
             <td class="pt-diff">
               {% if log.extra.name %}{{ log.extra.name }}{% endif %}
-              {% for field, diff in log.extra.changes.items %}<div>{{ field }}: <del>{{ diff.old|truncatechars:30 }}</del> → <ins>{{ diff.new|truncatechars:30 }}</ins></div>{% endfor %}
+              {% if log.extra.changes %}
+                {% for row in log.change_rows %}
+                  <div>{{ row.field }}: {% if row.paired %}<del>{{ row.before|truncatechars:30 }}</del> → <ins>{{ row.after|truncatechars:30 }}</ins>{% else %}{{ row.value }}{% endif %}</div>
+                {% endfor %}
+              {% endif %}
             </td>
           </tr>
           {% endfor %}

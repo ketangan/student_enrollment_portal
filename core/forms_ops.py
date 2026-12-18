@@ -8,6 +8,7 @@ from django import forms
 from django.contrib.auth.models import User
 
 from core.design_system.forms import PontoraFormRenderer
+from core.forms_school_credentials import SchoolCredentialMixin
 from core.models import OpsIncident, School
 from core.services.billing_stripe import FOUNDER_PRICING_FLAG
 
@@ -57,7 +58,7 @@ class OpsSchoolCreateForm(OpsForm):
         return v
 
 
-class OpsSchoolEditForm(OpsForm):
+class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
     founder_pricing_enabled = forms.BooleanField(
         required=False,
         label="Founder pricing enabled",
@@ -83,17 +84,13 @@ class OpsSchoolEditForm(OpsForm):
             "feature_flags": forms.Textarea(attrs={"rows": 8, "class": "pt-mono"}),
             "trial_end_date": forms.DateInput(attrs={"type": "date"}),
             "stripe_current_period_end": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "app_fee_stripe_secret_key": forms.PasswordInput(render_value=True),
-            "smtp_password": forms.PasswordInput(render_value=True),
         }
         help_texts = {
             "is_demo": "Demo schools show the Demo Access Link card and magic-link generator.",
             "feature_flags": "JSON overrides on top of plan defaults. Leave {} to use plan defaults.",
             "trial_end_date": "Superadmin override for trial end. Clears itself when plan changes off trial.",
             "app_fee_stripe_public_key": "School's own Stripe publishable key (pk_live_… or pk_test_…). Required for application fee collection.",
-            "app_fee_stripe_secret_key": "School's own Stripe secret key (sk_live_… or sk_test_…). Stored encrypted-at-rest. Never share.",
             "smtp_host": "Custom SMTP host (e.g. smtp.gmail.com). Leave blank to use Pontora's default email service.",
-            "smtp_password": "SMTP password or app password. Stored as-is — not hashed.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -149,7 +146,7 @@ class OpsSchoolEditForm(OpsForm):
         validate_deferred_trial_edit(self.instance, values)
         for field, public in (("app_fee_stripe_secret_key", False), ("app_fee_stripe_public_key", True)):
             try:
-                validate_deployment_stripe_key(values.get(field), publishable=public)
+                validate_deployment_stripe_key(values.get(field, getattr(self.instance, field)), publishable=public)
             except forms.ValidationError as exc:
                 self.add_error(field, exc)
         return values

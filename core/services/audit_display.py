@@ -1,5 +1,66 @@
 """Presentation shared by the Ops log and reservation history."""
 
+# Additions to the school form must not automatically become audit payloads.
+SCHOOL_VALUE_FIELDS = frozenset({
+    "display_name", "website_url", "plan", "is_active", "is_demo", "trial_end_date",
+    "founder_pricing_enabled", "stripe_subscription_status", "stripe_cancel_at_period_end",
+    "smtp_host", "smtp_username", "smtp_from_email", "app_fee_stripe_public_key",
+    "stripe_customer_id", "stripe_subscription_id",
+    "stripe_current_period_end", "smtp_port", "smtp_use_tls",
+})
+
+
+def _flag_diff(before, after):
+    changes = {}
+    for key in sorted(before.keys() | after.keys()):
+        old, new = before.get(key), after.get(key)
+        if key in before and key in after and type(old) is type(new) and old == new:
+            continue
+        # Absence means inheritance; an explicit null or other extension is not a boolean.
+        if (key not in before or isinstance(old, bool)) and (key not in after or isinstance(new, bool)):
+            changes[key] = {"old": old, "new": new}
+        else:
+            changes[key] = "Changed"
+    return changes
+
+
+def school_edit_diff(form):
+    """Use the saved overrides, including normalization by the founder pricing control."""
+    changes = {
+        name: {
+            "old": str(form[name].initial),
+            "new": str(form.cleaned_data[name]),
+        } if name in SCHOOL_VALUE_FIELDS else "Changed"
+        for name in form.changed_data if name != "feature_flags"
+    }
+    flags = _flag_diff(form.initial.get("feature_flags") or {}, form.instance.feature_flags)
+    if flags:
+        changes["feature_flags"] = flags
+    return changes
+
+
+def _safe_flag_change(pair):
+    if pair == "Changed":
+        return True
+    return (isinstance(pair, dict) and pair.keys() == {"old", "new"}
+            and all(v is None or isinstance(v, bool) for v in pair.values()))
+
+
+def visible_changes(changes, extra):
+    """Apply the same boundary to pre-existing school edits without rewriting evidence."""
+    if (extra or {}).get("name") != "edit_school":
+        return changes
+    visible = {}
+    for key, value in (changes or {}).items():
+        if key == "feature_flags" and isinstance(value, dict) and value:
+            # Legacy entries contain whole serialized configurations. Never parse or display them.
+            if all(_safe_flag_change(pair) for pair in value.values()):
+                visible.update({f"feature_flags.{name}": pair for name, pair in value.items()})
+                continue
+        visible[key] = value if key in SCHOOL_VALUE_FIELDS else "Changed"
+    return visible
+
+
 LABELS = {
     "materials_recalculated": "Materials recalculated; preparation reset",
     "participant_prepared": "Participant prepared",
@@ -66,7 +127,7 @@ def change_rows(changes, extra):
                 old, new = before["snapshot"].get(key), after["snapshot"].get(key)
                 if old != new:
                     fields[key] = {"from": old, "to": new}
-    for field, value in fields.items():
+    for field, value in visible_changes(fields, extra).items():
         if any(key in field.lower() for key in ("password", "token", "secret", "credential")):
             yield {"field": field, "value": "Redacted"}
             continue

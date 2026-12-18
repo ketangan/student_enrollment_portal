@@ -8,6 +8,7 @@ from django.utils.html import format_html
 
 from core.admin.common import _is_superuser
 from core.models import AdminAuditLog
+from core.services.audit_display import visible_changes
 
 
 def _get_ip(request) -> str | None:
@@ -82,6 +83,7 @@ def log_admin_audit(
 @admin.register(AdminAuditLog)
 class AdminAuditLogAdmin(admin.ModelAdmin):
     actions = None
+    exclude = ("changes", "extra")
     list_filter = ("environment", "action", "model_label", "created_at")
     search_fields = ("object_id", "object_repr", "actor__username", "actor__email", "path")
     list_display = ("created_at", "environment", "action", "model_label", "object_id", "actor", "short_path")
@@ -96,9 +98,19 @@ class AdminAuditLogAdmin(admin.ModelAdmin):
         "path",
         "ip_address",
         "user_agent",
-        "changes",
-        "extra",
+        "display_changes",
+        "display_extra",
     )
+
+    @admin.display(description="Changes")
+    def display_changes(self, obj):
+        return visible_changes(obj.changes, obj.extra)
+
+    @admin.display(description="Extra")
+    def display_extra(self, obj):
+        if obj.extra.get("name") == "edit_school":
+            return {"name": "edit_school", "changes": visible_changes(obj.extra.get("changes"), obj.extra)}
+        return obj.extra
 
     def has_module_permission(self, request):
         return _is_superuser(request.user)

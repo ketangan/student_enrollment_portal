@@ -84,9 +84,10 @@ X_FRAME_OPTIONS = "DENY"
 SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
 
 if IS_PROD and SENTRY_DSN:
-    from core.services.ops_errors import tag_sentry_event
+    from core.services.ops_errors import school_event_scrubber, tag_sentry_event
     sentry_sdk.init(
         before_send=tag_sentry_event,
+        event_scrubber=school_event_scrubber(),
         dsn=SENTRY_DSN,
         integrations=[DjangoIntegration()],
         send_default_pii=False,

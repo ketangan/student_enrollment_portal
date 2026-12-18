@@ -6,11 +6,14 @@ import json
 from django import forms
 from django.contrib import admin
 from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.utils.html import format_html, mark_safe
+from django.views.decorators.debug import sensitive_post_parameters
 
 from core.admin.audit import log_admin_audit
 from core.admin.portal_scope import PortalScopedAdminMixin
 from core.admin.common import _has_school_membership, _is_superuser, _membership_school_id
+from core.forms_school_credentials import SCHOOL_CREDENTIAL_FIELDS, SchoolCredentialMixin
 from core.models import School
 from core.services.feature_flags import default_flags_for_plan, merge_flags
 
@@ -27,7 +30,7 @@ class PrettyJSONWidget(forms.Textarea):
             return super().format_value(value)
 
 
-class SchoolAdminForm(forms.ModelForm):
+class SchoolAdminForm(SchoolCredentialMixin, forms.ModelForm):
     class Meta:
         model = School
         fields = "__all__"
@@ -37,7 +40,8 @@ class SchoolAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["email_brand_color"].required = False
+        if "email_brand_color" in self.fields:
+            self.fields["email_brand_color"].required = False
         from core.forms_email import EmailBrandPresetForm
         preset_fields = EmailBrandPresetForm.Meta.fields[3:]
         # Forms opened before the preset fields existed must not erase branding.
@@ -112,6 +116,7 @@ class SchoolAdminForm(forms.ModelForm):
 
 
 @admin.register(School)
+@method_decorator(sensitive_post_parameters(), name="changeform_view")
 class SchoolAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
     portal_school_lookup = ""
     form = SchoolAdminForm
@@ -139,6 +144,12 @@ class SchoolAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
     )
     list_filter = ("plan", "stripe_subscription_status")
 
+    def get_exclude(self, request, obj=None):
+        # View-only admin displays model values directly, bypassing password widgets.
+        if not self.has_change_permission(request, obj):
+            return (*SCHOOL_CREDENTIAL_FIELDS, "feature_flags")
+        return super().get_exclude(request, obj)
+
     def get_form(self, request, obj=None, **kwargs):
         Form = super().get_form(request, obj, **kwargs)
         # inject flag so the form can hide/show fields
@@ -162,10 +173,15 @@ class SchoolAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         _TRACKED = ("display_name", "plan", "is_active", "website_url")
+        replaced = set(SCHOOL_CREDENTIAL_FIELDS).intersection(form.changed_data)
         old_values: dict = {}
         if change and obj.pk:
-            old_row = School.objects.filter(pk=obj.pk).values(*_TRACKED).first() or {}
-            old_values = dict(old_row)
+            # Django wraps the change form in a transaction. Preserve intervening
+            # replacements when this editor did not supply a new credential.
+            keep = set(SCHOOL_CREDENTIAL_FIELDS) - replaced
+            old_values = School.objects.select_for_update().values(*_TRACKED, *keep).get(pk=obj.pk)
+            for name in keep:
+                setattr(obj, name, old_values.pop(name))
 
         super().save_model(request, obj, form, change)
 
@@ -173,7 +189,7 @@ class SchoolAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
             log_admin_audit(request=request, action="add", obj=obj, changes={})
             return
 
-        changes = {}
+        changes = dict.fromkeys(replaced, "Changed")
         for field in _TRACKED:
             old_val = old_values.get(field)
             new_val = getattr(obj, field, None)
