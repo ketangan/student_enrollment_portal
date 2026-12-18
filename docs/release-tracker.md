@@ -10,12 +10,14 @@
   remain available. Refer shared, protected and instructor-only logins,
   including paused local memberships or inactive instructor links, to
   Pontora support for verified Ops assistance.
-- Owners retain authorized local membership, role, location and removal
-  actions. Owners with full authority can correct local instructors' login
-  details through Team when the instructor has independent Team membership.
-  Instructor contact details remain separate. Demo visual checks pending.
-- Changing another current owner's recovery email requires Pontora support
-  in both teams. Authorized name changes and self-service remain available.
+- Owners retain authorized names, local membership, role, location and removal
+  actions. Instructor contact details remain separate. Demo visual checks pending.
+- **December 18 update:** #35 merged as `98d0391`. Follow-up under review:
+  contact Pontora support for all existing login email corrections, including
+  own-account changes. Independently verify identity and the new address;
+  coordinate replacement sign-in links where needed. Personal password
+  recovery remains available. Escalate suspected prior misuse to the owner.
+  The check for local name edits still depends on management authority.
   This check follows current ownership; role management is unchanged.
 - Focused Claude review approved with follow-ups. Merge conditional on
   green CI. Both 1a and 1b require separate production authorization.

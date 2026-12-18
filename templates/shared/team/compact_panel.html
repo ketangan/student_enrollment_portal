@@ -26,10 +26,10 @@
     {% if member_form.errors and edit_member.pk == m.pk %}{% include 'shared/team/errors.html' %}{% endif %}
     {% if m.can_edit_identity %}
       <section aria-labelledby="team-name-{{ m.pk }}"><h3 class="pt-label" id="team-name-{{ m.pk }}">Name</h3>{% include 'shared/team/name_form.html' %}</section>
-      {% if m.is_other_owner %}
-        <p class="pt-caption">Contact Pontora support to change another owner's email.</p>
-      {% else %}
+      {% if m.can_edit_email %}
         <section aria-labelledby="team-email-{{ m.pk }}"><h3 class="pt-label" id="team-email-{{ m.pk }}">Email</h3>{% include 'shared/team/email_form.html' %}</section>
+      {% else %}
+        <p class="pt-caption">Contact Pontora support to change this account's email.</p>
       {% endif %}
     {% else %}
       <p class="pt-caption">Contact support to change this account's name or email.</p>

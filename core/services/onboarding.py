@@ -123,7 +123,7 @@ def convert_demo_to_customer(
         # 5. Create or update the real admin user
         username = _derive_username(admin_email)
         try:
-            user = User.objects.get(email__iexact=admin_email)
+            user = User.objects.select_for_update().get(email__iexact=admin_email)
             if not user.is_staff:
                 user.is_staff = True
                 user.save(update_fields=["is_staff"])
@@ -341,21 +341,20 @@ def send_welcome_email(school: School, actor: User) -> bool:
     if school.is_demo or school.trial_pending_activation:
         return False  # This email claims the school is live; setup is not launch approval.
 
-    membership = school.admin_memberships.select_related("user").first()
-    if not membership or not membership.user.email:
-        return False
-
-    admin = membership.user
+    # Serialize issuance with email corrections, without holding a lock during delivery.
+    with transaction.atomic():
+        membership = school.admin_memberships.select_related("user").select_for_update(of=("user",)).first()
+        if not membership or not membership.user.email:
+            return False
+        admin = membership.user
+        magic_token = DemoAccessToken.objects.create(
+            school=school,
+            recipient=admin,
+            expires_at=timezone.now() + timedelta(days=7),
+            created_by=actor,
+            purpose=DemoAccessToken.PURPOSE_ONBOARDING,
+        )
     school_name = school.display_name or school.slug
-    now = timezone.now()
-
-    magic_token = DemoAccessToken.objects.create(
-        school=school,
-        recipient=admin,
-        expires_at=now + timedelta(days=7),
-        created_by=actor,
-        purpose=DemoAccessToken.PURPOSE_ONBOARDING,
-    )
 
     login_url = app_url("/login/")
     magic_link = app_reverse("demo_access", kwargs={"token": magic_token.token})

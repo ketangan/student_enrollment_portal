@@ -33,6 +33,7 @@ from django.core.validators import validate_email as _validate_email
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError as _ValidationError
 from .team_forms import TeamEmailForm
+from .services.demo_access import expire_login_links_after_email_change
 from .services.team_identity import locked_team_account, team_with_identity_access
 
 from .models import (
@@ -1455,6 +1456,7 @@ def school_team_update_email_view(request, school_slug: str, membership_id: int)
     if form.is_valid():
         if old_email != user.email:
             user.save(update_fields=["email"])
+            expire_login_links_after_email_change(user)
             log_admin_audit(request=request, action="action", obj=school, changes={},
                 extra={"name": "member_email_updated", "username": user.username,
                        "old": old_email, "new": user.email})

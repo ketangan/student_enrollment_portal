@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from core.services import outreach_clicks
 from core.services.audit_display import school_edit_diff
+from core.services.demo_access import expire_login_links_after_email_change
 from core.services.portal_environment import scope_audit, scope_schools, scope_users, scope_incidents, scope_form_choices
 from core.services.mock_template_sources import (
     MockTemplateSourceError,
@@ -414,10 +415,15 @@ def ops_users_list_view(request):
 
 
 @ops_required
+@transaction.atomic
 def ops_user_detail_view(request, user_id):
     from core.forms_ops import OpsUserEditForm
 
-    target_user = get_object_or_404(scope_users(User.objects.all(), request), pk=user_id)
+    users = scope_users(User.objects.all(), request)
+    if request.method == "POST":
+        # PostgreSQL cannot lock the DISTINCT rows in the portal scope query.
+        users = User.objects.select_for_update().filter(pk__in=users.values("pk"))
+    target_user = get_object_or_404(users, pk=user_id)
 
     if request.method == "POST":
         form = OpsUserEditForm(request.POST, instance=target_user)
@@ -427,6 +433,8 @@ def ops_user_detail_view(request, user_id):
                 for f in form.changed_data
             }
             form.save()
+            if "email" in changed:
+                expire_login_links_after_email_change(target_user)
             _log(request, "change", "auth.user", target_user.pk, str(target_user),
                  {"name": "edit_user", "changes": changed})
             messages.success(request, "User updated.")
