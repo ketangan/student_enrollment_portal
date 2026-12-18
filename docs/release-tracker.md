@@ -1,13 +1,16 @@
 # Release Tracker
 
-### December 17 · School credential safeguards (Phase 1a, local review only)
+### December 17 · School credential safeguards (Phase 1a, demo verified)
 
 - Replacement-only credentials in Ops and Django Admin, filtered audit history
   and restricted error reports. No schema change, historical rewrite or rotation.
 - R1/R2 re-review accepted: school-facing Sentry protection and per-flag boolean
   history. [Synthetic verification](../core/tests/test_ops_school_credentials.py)
   includes Django exception collection with in-memory delivery.
-- PR review, CI and separate owner approval required before release. Exclude from
+- [Phase 1a record](roadmaps/configuration-consolidation.md#phase-1a-review-record):
+  PR #33 merged as `ed87a62`. CI passed before and after merge. Demo web and
+  maintenance revisions verified; read-only smoke checks passed.
+  Production promotion requires separate approval. Exclude from
   the pending production promotion. Hold edits or correct forward rather than
   restoring unsafe logging. Historical investigation requires separate approval.
 

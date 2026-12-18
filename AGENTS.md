@@ -8,6 +8,16 @@ These are the project owner's standing requirements for all work in this reposit
   verification that was not performed. Challenge weak assumptions and explain risks.
 - Critically review your own implementation before presenting it as complete.
 
+## Configuration Architecture
+
+Before implementing or reviewing module access, tenant configuration, provisioning
+or related operational controls, read `docs/architecture/feature-configuration.md`
+and `docs/roadmaps/configuration-consolidation.md`. The target architecture is
+owner-approved; changes require explicit owner approval. The roadmap records
+progress, not authorization to implement or release. In Phases 1-3, run the
+relevant business-profile regressions with each package. Document every temporary
+migration path's purpose, affected workflows and removal condition.
+
 ## School Configuration and Shared Behavior
 
 - School, studio, location, workshop and client-specific values and policies belong
