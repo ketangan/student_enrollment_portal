@@ -12,7 +12,16 @@
   maintenance revisions verified; read-only smoke checks passed.
   Production promotion requires separate approval. Exclude from
   the pending production promotion. Hold edits or correct forward rather than
-  restoring unsafe logging. Historical investigation requires separate approval.
+  restoring unsafe logging.
+
+### Separate security task · Credential remediation (open, deferred)
+
+- [Assessment only](roadmaps/phase-1a-historical-exposure-plan.md): document
+  potential exposure and residual risk. Hosted checks require separate approval.
+  Do not change credentials or historical audit records.
+- Escalate confirmed exposure or evidence of misuse immediately to the owner
+  for a decision. Continue Phase 1b and later consolidation under their normal
+  approvals unless a material security risk requires immediate attention.
 
 ### December 17 · Rollback writer compatibility (production pending)
 

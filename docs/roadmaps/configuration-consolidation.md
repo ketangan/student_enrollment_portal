@@ -56,7 +56,7 @@ Claude's initial R1/R2 requests were corrected. The owner accepted the independe
 
 **1b entry:** After this documentation merges, confirm a clean checkout based on the latest remote main and obtain separate owner authorization. Do not use the private evidence branch or reapply 1a.
 
-**Separate open security task:** the [historical assessment proposal](phase-1a-historical-exposure-plan.md) needs explicit approval. No hosted assessment, rotation or historical rewrite is included. A successful software release does not close this task.
+**Separate security task: credential remediation (open, deferred until further notice).** The [historical assessment](phase-1a-historical-exposure-plan.md) is limited to identifying potential exposure and documenting risk. Hosted checks require separate approval. Do not change existing credentials or historical audit records. Immediately escalate confirmed exposure, evidence of misuse or urgent material risk to the owner for a decision. Neither the assessment nor remediation blocks Phase 1b or later consolidation unless a material security risk requires immediate attention.
 
 **Phase 1b gate:** after the docs PR is merged, fetch main, confirm both merged changes and the documentation links, check CI, active tests and a clean new branch based on that exact revision. Confirm isolated synthetic verification and obtain separate owner authorization. Do not start on the implementation or documentation review branches.
 

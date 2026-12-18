@@ -1,6 +1,8 @@
 # Historical credential check | separate security task
 
-**Proposal only. No hosted query, rotation or historical change is approved.** This is not a release prerequisite or a claim that an incident occurred. Keep results private. The owner and one technical operator can run the check and coordinate with each affected business.
+**Assessment only.** Identify potential exposure and document outstanding risk. Hosted queries require separate owner approval. Keep findings private.
+
+**Escalate immediately to the owner** if exposure is confirmed, there is evidence of misuse, or a material risk needs urgent attention. Do not wait for the full assessment. Report the affected integration, safe references, evidence, uncertainty and decision needed, never credential values. Stop the affected investigation and await direction. Escalation is not permission to remediate.
 
 ## 1. Count first
 
@@ -14,24 +16,15 @@ Request approval for each hosted database separately. Use an existing read-only 
 
 **Zero matches do not rule out exposure.** A rendered Django Admin or Ops form, a failed submission or an error event could expose data without creating an audit diff. Check which releases and roles were in use, and whether the affected routes had errors during that period. Use aggregate Sentry metadata only after approval, not event bodies or stack locals. A local test cannot establish historical ingestion or access. If aggregates are unavailable, record the gap.
 
-If there are plausible matches or other evidence, check who had access, backup retention and relevant copies or alerts. Restrict those copies and require sanitization before reuse of a restore. Do not download backups or open raw events. Escalate if evidence of misuse emerges; otherwise keep a short private record of counts, coverage limits and the owner's decision.
+For plausible matches, note relevant access, retention and backup coverage from approved metadata only. Do not download backups, open raw events or alter retained copies.
 
-## 3. One business at a time
+## 3. Record outstanding risk
 
-For each candidate record the deployment, school reference, type, responsible owner, outstanding work, decision, verification and revocation status. Get separate approval before taking action. First stop any continuing unsafe handling. Rehearse with synthetic data and sandbox integrations. Never paste credentials into tickets or logs.
+Keep a short private record of the deployment, classification, credential type (application-fee Stripe secret, SMTP password or lead intake token), approved counts, evidence gaps, potentially affected workflows and owner decision. Track ambiguous configuration changes separately. Distinguish potential exposure, confirmed exposure and evidence of misuse. Do not test credentials or initiate payments, refunds, messages or webhook calls.
 
-| Type | Owner and proposed checks |
-|---|---|
-| Application-fee Stripe secret | Merchant owner and Pontora. Confirm account and mode. **Reconcile unfinished application attempts first**, including quotes without an intent, uncertain results, existing intents, callbacks and refunds. Preserve prices and idempotency; never reset a quote to retry. Stage a same-account replacement. Verify a sandbox application payment, callback, receipt and refund exactly once and continuity for prior intents. Require merchant confirmation of authorized live payment and refund capability without creating a live charge or refund as part of this check. |
-| SMTP password / app password | Mail owner. Check relay consumers, queued mail and retries. Stage the replacement, verify authentication and delivery to a test sink; do not replay customer messages. |
-| Lead intake token | Integration owner. Inventory senders without copying URLs, buffer requests, coordinate the single-token cutover and verify synthetic intake, deduplication and rejection of the retired token. |
-| Unclassified extension | Identify the responsible integration from its definition. Do not infer that a publishable key, customer reference or username is a secret. |
+## Separate security task: credential remediation
 
-Where overlap is supported, verify the replacement before revoking the old credential. Confirm revocation and recheck continuity. On failure pause the affected activity and correct forward with a fresh replacement, not a suspected compromised value.
-
-## 4. Repair only affected history
-
-After required rotations and confirmed revocations, obtain separate approval for a narrow cleanup. Test on synthetic copies first. Replace only verified sensitive value fields with change markers, preserving the event ID, actor, time, school, action, safe diffs and legitimate boolean history. Hold ambiguous data for review. Do not delete entire events or rewrite immutable evidence. Verify counts and safe-field equality before committing each small batch, abort on mismatch and confirm a repeat makes no changes. Keep display protection active. Address retained copies and Sentry separately only where warranted.
+**Open, deferred until further notice.** Do not rotate, revoke, regenerate or otherwise modify any existing credential. Do not modify historical audit records. Any future intervention requires a separate owner decision. Neither assessment nor remediation blocks Phase 1b or subsequent configuration consolidation unless a material security risk requires immediate attention.
 
 ## Approval boundary
 
