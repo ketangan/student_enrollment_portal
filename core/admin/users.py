@@ -11,6 +11,7 @@ from django.contrib.auth.forms import UserCreationForm
 from core.admin.audit import log_admin_audit
 from core.admin.common import _has_school_membership, _is_superuser, _membership_school_id
 from core.models import School, SchoolAdminMembership
+from core.services.demo_access import expire_login_links_after_email_change
 
 UserModel = get_user_model()
 
@@ -137,13 +138,15 @@ class SchoolScopedUserAdmin(PortalScopedAdminMixin, DjangoUserAdmin):
         _TRACKED = ("username", "first_name", "last_name", "email", "is_active")
         old_values: dict = {}
         if change and obj.pk:
-            old_row = UserModel.objects.filter(pk=obj.pk).values(*_TRACKED).first() or {}
+            old_row = UserModel.objects.select_for_update().filter(pk=obj.pk).values(*_TRACKED).first() or {}
             old_values = dict(old_row)
 
         if not change and not obj.is_staff:
             obj.is_staff = True
 
         super().save_model(request, obj, form, change)
+        if change and old_values.get("email") != obj.email:
+            expire_login_links_after_email_change(obj)
 
         if _is_superuser(request.user):
             school = form.cleaned_data.get("school") if hasattr(form, "cleaned_data") else None

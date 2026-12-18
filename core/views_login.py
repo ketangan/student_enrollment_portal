@@ -1,5 +1,6 @@
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.forms import AuthenticationForm
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -102,6 +103,7 @@ def logout_view(request):
 
 @never_cache
 @require_GET
+@transaction.atomic
 def demo_access_view(request, token):
     """Magic-link handler: validate token, log in as school's demo admin, redirect to dashboard."""
     from core.models import DemoAccessToken, AdminAuditLog
@@ -138,6 +140,10 @@ def demo_access_view(request, token):
             "school": demo_token.school,
         })
 
+    # An email correction can expire the link while we resolve its recipient.
+    user = get_user_model().objects.select_for_update().filter(pk=user.pk, is_active=True).first()
+    if user is None or not DemoAccessToken.objects.filter(pk=demo_token.pk, expires_at__gt=timezone.now()).exists():
+        return render(request, "demo_expired.html", {"reason": "expired", "school": demo_token.school})
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     request.session.pop(DEMO_SESSION_TOKEN_KEY, None)
     request.session.pop(DEMO_SESSION_PAGES_KEY, None)

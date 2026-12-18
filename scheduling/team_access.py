@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
+from core.services.demo_access import expire_login_links_after_email_change
 from core.services.team_identity import locked_team_account
 from core.team_forms import TeamEmailForm
 
@@ -140,6 +141,8 @@ def update_member(user, slug, pk, action, data):
             account.save(update_fields=fields)
             changes = {key: {"from": value, "to": getattr(account, key)} for key, value in before.items()
                        if value != getattr(account, key)}
+            if "email" in changes:
+                expire_login_links_after_email_change(account)
             if changes:
                 audit(user, profile, member, "change", changes)
         return form

@@ -8,8 +8,9 @@ from django.core import mail
 from django.db import connections
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
-from core.models import AdminAuditLog, SchoolAdminMembership
+from core.models import AdminAuditLog, DemoAccessToken, SchoolAdminMembership
 from core.tests.factories import SchoolFactory, UserFactory
 from scheduling.models import LessonTeacher, SchedulingMembership, SchedulingProfile
 from scheduling.team_access import membership_form
@@ -92,9 +93,10 @@ def test_authority_needed_in_both_products(local_team, booking_profile):
         assert_protected(member, post)
         second.role = "owner"
         second.save()
-    assert post("email", email="updated@example.test").status_code == 302
+    assert post("name", first_name="Updated").status_code == 302
+    assert post("email", email="updated@example.test").status_code == 404
     member.user.refresh_from_db()
-    assert member.user.email == "updated@example.test"
+    assert (member.user.first_name, member.user.email) == ("Updated", "original@example.test")
 
 
 @pytest.fixture
@@ -114,16 +116,16 @@ def test_local_instructor_with_independent_team_membership(client, instructor_te
     slug = manager.profile.school.slug
     url = (reverse("school_settings", args=[slug]) + "?tab=team" if isinstance(member, SchoolAdminMembership)
            else reverse("scheduling:access", args=[slug]))
-    assert f'Email for {member.user.username}' in client.get(url).content.decode()
+    assert f'Email for {member.user.username}' not in client.get(url).content.decode()
     assert post("name", first_name="Corrected").status_code == 302
-    assert post("email", email="corrected@example.test").status_code == 302
+    assert post("email", email="corrected@example.test").status_code == 404
     member.user.refresh_from_db()
-    assert (member.user.first_name, member.user.email) == ("Corrected", "corrected@example.test")
+    assert (member.user.first_name, member.user.email) == ("Corrected", "original@example.test")
     instructor.refresh_from_db()
     assert (instructor.name, instructor.email) == ("Teacher", "contact@example.test")
     client.logout()
     assert client.post(reverse("password_reset"), {"email": member.user.email}).status_code == 302
-    assert [message.to for message in mail.outbox] == [["corrected@example.test"]]
+    assert [message.to for message in mail.outbox] == [["original@example.test"]]
 
 
 @pytest.mark.parametrize("active", [True, False])
@@ -191,7 +193,7 @@ def test_co_owner_recovery_requires_support(client, local_team, booking_profile,
     url = (reverse("school_settings", args=[school.slug]) + "?tab=team" if enrollment
            else reverse("scheduling:access", args=[school.slug]))
     control = f'Email for {member.user.username}'
-    assert control in client.get(url).content.decode()
+    assert control not in client.get(url).content.decode()
     if owner_in == "same_team":
         member.role = "owner"
         member.save(update_fields=["role"])
@@ -215,14 +217,58 @@ def test_co_owner_recovery_requires_support(client, local_team, booking_profile,
 
 
 @pytest.mark.parametrize("support", [False, True], ids=["self", "support"])
-def test_owner_recovery_still_available(client, local_team, support):
+def test_only_support_can_correct_owner_email(client, local_team, support):
     _, member, post = local_team
     member.role = "owner"
     member.save(update_fields=["role"])
     client.force_login(UserFactory(is_staff=True, is_superuser=True) if support else member.user)
-    assert post("email", email="updated@example.test").status_code == 302
+    assert post("email", email="updated@example.test").status_code == (302 if support else 404)
     member.user.refresh_from_db()
-    assert member.user.email == "updated@example.test"
+    assert member.user.email == ("updated@example.test" if support else "original@example.test")
+
+
+def test_role_change_preserves_login(local_team):
+    _, member, post = local_team
+    member.user.last_login = timezone.now()
+    member.user.save(update_fields=["last_login"])
+    member.role = "owner"
+    member.save(update_fields=["role"])
+    assert post("role", role="viewer").status_code == 302
+    member.refresh_from_db()
+    assert member.role == "viewer"
+    assert post("email", email="replacement@example.test").status_code == 404
+    assert post("name", first_name="Updated").status_code == 302
+    member.user.refresh_from_db()
+    assert (member.user.first_name, member.user.email) == ("Updated", "original@example.test")
+
+
+@pytest.mark.parametrize("passwordless", [False, True])
+def test_unused_link_requires_verified_support_correction(client, local_team, booking_profile, passwordless):
+    actor, member, post = local_team
+    if passwordless:
+        member.user.set_unusable_password()
+        member.user.save(update_fields=["password"])
+    assert member.user.last_login is None
+    options = dict(school=booking_profile.school, purpose=DemoAccessToken.PURPOSE_ONBOARDING,
+                   destination="enrollment" if isinstance(member, SchoolAdminMembership) else "scheduling",
+                   expires_at=timezone.now() + timezone.timedelta(days=1))
+    link = DemoAccessToken.objects.create(recipient=member.user, **options)
+    other = DemoAccessToken.objects.create(recipient=actor, **options)
+    assert post("email", email="corrected@example.test").status_code == 404
+    member.user.refresh_from_db()
+    assert member.user.email == "original@example.test"
+    client.force_login(UserFactory(is_staff=True, is_superuser=True))
+    assert post("email", email="corrected@example.test").status_code == 302
+    member.user.refresh_from_db()
+    assert member.user.email == "corrected@example.test"
+    link.refresh_from_db()
+    other.refresh_from_db()
+    assert link.is_expired and not other.is_expired
+    client.logout()
+    assert client.get(reverse("demo_access", args=[link.token])).status_code == 200
+    assert "_auth_user_id" not in client.session
+    assert client.get(reverse("demo_access", args=[other.token])).status_code == 302
+    assert client.session["_auth_user_id"] == str(actor.pk)
 
 
 def test_access_rechecked_after_opening_dialog(client, local_team, booking_profile):
@@ -232,7 +278,7 @@ def test_access_rechecked_after_opening_dialog(client, local_team, booking_profi
         url = reverse("school_settings", args=[school.slug]) + "?tab=team"
     else:
         url = reverse("scheduling:access", args=[school.slug])
-    control = f'Email for {member.user.username}'
+    control = f'id="team-name-{member.pk}"'
     assert control in client.get(url).content.decode()
     other = SchoolFactory()
     SchoolAdminMembership.objects.create(school=other, user=member.user, role="viewer")
@@ -266,6 +312,9 @@ def test_admin_model_permissions_cannot_bypass_team_guard(client):
     change = reverse("admin:auth_user_change", args=[target.pk])
     password = reverse("admin:auth_user_password_change", args=[target.pk])
     assert client.post(change, {"email": "replacement@example.test"}).status_code == 403
+    ops = reverse("ops_user_detail", args=[target.pk])
+    response = client.post(ops, {"username": target.username, "email": "replacement@example.test"})
+    assert response.status_code == 302 and response.url.startswith("/login/")
     assert client.get(password).status_code == 403
     assert client.get(reverse("admin:auth_user_add")).status_code == 403
     target.refresh_from_db()

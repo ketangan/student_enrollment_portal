@@ -3902,7 +3902,7 @@
       "title": "School admin / Settings / Team / Manage member dialog",
       "path": "/schools/{enroll}/admin/settings/?tab=team",
       "role": "staff",
-      "state": "manage member dialog open: name, email, role",
+      "state": "manage member dialog open: name, role and support for email changes",
       "fixture": "admin",
       "signedIn": "owner",
       "actions": [
@@ -4435,7 +4435,7 @@
       "title": "School layout / Staff access / Manage member",
       "path": "/bookings/{school}/access/",
       "role": "staff",
-      "state": "single-school member with both teams managed by the same owner",
+      "state": "single-school member with both teams managed by the same owner; email changes require support",
       "fixture": "school",
       "signedIn": "school_owner",
       "actions": [
