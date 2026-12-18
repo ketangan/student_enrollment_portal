@@ -76,7 +76,7 @@ from .services.admin_lead_yaml import (
     get_lead_workflow_transitions,
 )
 from core.admin.audit import log_admin_audit
-from .services.programs import inject_db_program_options, get_program_options, has_enrollment_options
+from .services.programs import inject_db_program_options, get_program_options, has_enrollment_options, place_new_submission
 from .services.validation import validate_submission
 from .services.notifications import (
     send_applicant_confirmation_email,
@@ -91,6 +91,7 @@ from .services.lead_conversion import try_convert_lead
 from scheduling.admission_gates import application_gate
 from scheduling.admissions import record_submission as record_booking_application
 from scheduling.admissions import family_context as booking_family_context
+from .services.admissions_workflow import requires_enrollment_approval
 from .services.capacity import check_waitlist, get_capacity_config, get_waitlist_message
 from .services.integrations import get_export_configs, normalize_csv_value, resolve_export_row
 from .services.ai_summary import generate_ai_summary
@@ -197,9 +198,19 @@ def _find_recent_duplicate_submission(
     return None
 
 
-def _redirect_existing_submission_success(request, school_slug: str, submission: Submission, form_key: str = "default"):
-    request.session["_pontora_last_form_key"] = form_key or "default"
-    request.session["_pontora_submission_public_id"] = submission.public_id
+def _redirect_submission_success(request, school_slug, submission, *, config_raw, form_key="default"):
+    # A resolved placement takes precedence over legacy capacity estimates.
+    on_waitlist = submission.status == "Waitlisted"
+    if not submission.program_id and not requires_enrollment_approval(config_raw):
+        try:
+            on_waitlist = check_waitlist(submission.school, submission.data or {}, config_raw)
+        except Exception:
+            logger.exception("Capacity check failed")
+    request.session[f"apply_receipt:{school_slug}"] = {
+        "form_key": form_key or "default",
+        "public_id": submission.public_id,
+        "waitlisted": on_waitlist,
+    }
     return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
 
 
@@ -548,10 +559,11 @@ def _complete_submission_from_draft(
 
     existing_by_fingerprint = _find_submission_by_fingerprint(school, submit_fingerprint)
     if existing_by_fingerprint:
-        return _redirect_existing_submission_success(
+        return _redirect_submission_success(
             request,
             school_slug,
             existing_by_fingerprint,
+            config_raw=raw_config,
             form_key=draft.last_form_key or submission_form_key,
         )
 
@@ -592,10 +604,11 @@ def _complete_submission_from_draft(
     except IntegrityError:
         existing_by_fingerprint = _find_submission_by_fingerprint(school, submit_fingerprint)
         if existing_by_fingerprint:
-            return _redirect_existing_submission_success(
+            return _redirect_submission_success(
                 request,
                 school_slug,
                 existing_by_fingerprint,
+                config_raw=raw_config,
                 form_key=draft.last_form_key or submission_form_key,
             )
         raise
@@ -603,10 +616,11 @@ def _complete_submission_from_draft(
     request.session.pop(_draft_session_key(school_slug), None)
 
     if duplicate_submission is not None:
-        return _redirect_existing_submission_success(
+        return _redirect_submission_success(
             request,
             school_slug,
             duplicate_submission,
+            config_raw=raw_config,
             form_key=draft.last_form_key or submission_form_key,
         )
 
@@ -649,30 +663,10 @@ def _complete_submission_from_draft(
         except Exception:
             logger.exception("Failed to send applicant confirmation email")
 
-    # Resolve program/session FK + auto-enroll for DB-driven program schools.
-    if school.program_field_key:
-        from core.services.programs import resolve_submission_program_and_session, apply_auto_enrollment
-        program, session = resolve_submission_program_and_session(school, submission.data or {})
-        if program:
-            update_fields = ["program"]
-            submission.program = program
-            if session is not None:
-                submission.session = session
-                update_fields.append("session")
-            submission.save(update_fields=update_fields)
-            apply_auto_enrollment(school, submission, program, session=session, config_raw=raw_config)
-            submission.refresh_from_db(fields=["status"])
-            if submission.status == "Waitlisted":
-                request.session[_WAITLIST_SESSION_KEY] = True
-        else:
-            # No DB program match — fall through to YAML capacity check.
-            _maybe_set_waitlist_flag(request, school, submission.data or {}, raw_config)
-    else:
-        _maybe_set_waitlist_flag(request, school, submission.data or {}, raw_config)
-
-    request.session["_pontora_last_form_key"] = draft.last_form_key or draft.form_key or "default"
-    request.session["_pontora_submission_public_id"] = submission.public_id
-    return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
+    place_new_submission(submission, config_raw=raw_config)
+    return _redirect_submission_success(
+        request, school_slug, submission, config_raw=raw_config, form_key=draft.last_form_key or draft.form_key,
+    )
 
 
 # -----------------------------
@@ -807,10 +801,11 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
                 submit_fingerprint = ""
             existing_by_fingerprint = _find_submission_by_fingerprint(school, submit_fingerprint)
             if existing_by_fingerprint:
-                return _redirect_existing_submission_success(
+                return _redirect_submission_success(
                     request,
                     school_slug,
                     existing_by_fingerprint,
+                    config_raw=raw_config,
                 )
 
             duplicate_submission = None
@@ -865,37 +860,25 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
             except IntegrityError:
                 existing_by_fingerprint = _find_submission_by_fingerprint(school, submit_fingerprint)
                 if existing_by_fingerprint:
-                    return _redirect_existing_submission_success(
+                    return _redirect_submission_success(
                         request,
                         school_slug,
                         existing_by_fingerprint,
+                        config_raw=raw_config,
                     )
                 raise
 
             request.session.pop(_draft_session_key(school_slug), None)
 
             if duplicate_submission is not None:
-                return _redirect_existing_submission_success(
+                return _redirect_submission_success(
                     request,
                     school_slug,
                     duplicate_submission,
+                    config_raw=raw_config,
                 )
 
-            # Resolve program/session FK + apply auto-enrollment for DB-driven program schools.
-            if school.program_field_key:
-                from core.services.programs import resolve_submission_program_and_session, apply_auto_enrollment
-                program, session = resolve_submission_program_and_session(school, cleaned)
-                if program:
-                    update_fields = ["program"]
-                    submission.program = program
-                    if session is not None:
-                        submission.session = session
-                        update_fields.append("session")
-                    submission.save(update_fields=update_fields)
-                    apply_auto_enrollment(school, submission, program, session=session, config_raw=raw_config)
-                    submission.refresh_from_db(fields=["status"])
-                    if submission.status == "Waitlisted":
-                        request.session[_WAITLIST_SESSION_KEY] = True
+            place_new_submission(submission, config_raw=raw_config)
 
             try:
                 draft_lead = active_draft.lead if active_draft else None
@@ -935,10 +918,9 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
                 except Exception:
                     logger.exception("Failed to send applicant confirmation email")
 
-            _maybe_set_waitlist_flag(request, school, submission.data or {}, raw_config)
-            request.session["_pontora_last_form_key"] = form_key
-            request.session["_pontora_submission_public_id"] = submission.public_id
-            return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
+            return _redirect_submission_success(
+                request, school_slug, submission, config_raw=raw_config, form_key=form_key,
+            )
 
         # GET: pre-populate from session draft
         active_draft = _resolve_active_draft(request, school, school_slug)
@@ -1358,18 +1340,6 @@ def apply_payment_bypass_view(request, school_slug: str, draft_token: str):
     )
 
 
-_WAITLIST_SESSION_KEY = "apply_waitlist"
-
-
-def _maybe_set_waitlist_flag(request, school, submission_data: dict, config_raw: dict) -> None:
-    """Set a session flag when the submitted program is now at or over capacity."""
-    try:
-        if check_waitlist(school, submission_data, config_raw):
-            request.session[_WAITLIST_SESSION_KEY] = True
-    except Exception:
-        logger.exception("Capacity check failed — ignoring")
-
-
 @xframe_options_exempt
 def apply_success_view(request, school_slug: str):
     try:
@@ -1392,7 +1362,8 @@ def apply_success_view(request, school_slug: str):
     success_cfg = (getattr(config, "raw", None) or {}).get("success", {}) or {}
 
     # Post-submit redirect: per-form key takes priority over top-level success.redirect_url
-    _last_form_key = request.session.pop("_pontora_last_form_key", "default")
+    receipt = request.session.pop(f"apply_receipt:{school_slug}", {})
+    _last_form_key = receipt.get("form_key", "default")
     _forms_cfg = (getattr(config, "raw", None) or {}).get("forms", {}) or {}
     _redirect_url = ""
     if _last_form_key and _last_form_key != "default" and _last_form_key in _forms_cfg:
@@ -1424,13 +1395,13 @@ def apply_success_view(request, school_slug: str):
     scheduling_label = (scheduling_cfg.get("label") or "").strip() or "Book a time"
 
     # Waitlist flag — set by submit flow when program is at capacity.
-    on_waitlist = request.session.pop(_WAITLIST_SESSION_KEY, False)
-    submission_public_id = request.session.pop("_pontora_submission_public_id", "")
+    on_waitlist = receipt.get("waitlisted", False)
+    submission_public_id = receipt.get("public_id", "")
     waitlist_message = ""
     if on_waitlist:
         raw_config = getattr(config, "raw", None) or {}
         cap_cfg = get_capacity_config(raw_config)
-        waitlist_message = get_waitlist_message(cap_cfg) if cap_cfg else ""
+        waitlist_message = get_waitlist_message(cap_cfg or {})
 
     return render(
         request,

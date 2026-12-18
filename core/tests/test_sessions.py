@@ -246,7 +246,7 @@ def test_session_auto_enroll_enrolls_within_capacity():
     sess = _session(prog, auto_enroll=True, capacity=5)
     sub = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, sub, prog, session=sess)
+    apply_auto_enrollment(school, sub, prog, session=sess, config_raw={})
 
     sub.refresh_from_db()
     assert sub.status == STATUS_ENROLLED
@@ -261,7 +261,7 @@ def test_session_auto_enroll_waitlists_when_full():
     existing = SubmissionFactory(school=school, status=STATUS_ENROLLED, session=sess, program=prog)
     new_sub = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, new_sub, prog, session=sess)
+    apply_auto_enrollment(school, new_sub, prog, session=sess, config_raw={})
 
     new_sub.refresh_from_db()
     assert new_sub.status == STATUS_WAITLISTED
@@ -275,7 +275,7 @@ def test_session_auto_enroll_noop_when_full_no_waitlist():
     SubmissionFactory(school=school, status=STATUS_ENROLLED, session=sess, program=prog)
     new_sub = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, new_sub, prog, session=sess)
+    apply_auto_enrollment(school, new_sub, prog, session=sess, config_raw={})
 
     new_sub.refresh_from_db()
     assert new_sub.status == STATUS_NEW
@@ -288,7 +288,7 @@ def test_session_auto_enroll_off_is_noop():
     sess = _session(prog, auto_enroll=False, capacity=10)
     sub = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, sub, prog, session=sess)
+    apply_auto_enrollment(school, sub, prog, session=sess, config_raw={})
 
     sub.refresh_from_db()
     assert sub.status == STATUS_NEW
@@ -303,7 +303,7 @@ def test_session_capacity_independent_from_program_capacity():
     SubmissionFactory(school=school, status=STATUS_ENROLLED, session=sess, program=prog)
     new_sub = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, new_sub, prog, session=sess)
+    apply_auto_enrollment(school, new_sub, prog, session=sess, config_raw={})
 
     new_sub.refresh_from_db()
     assert new_sub.status == STATUS_WAITLISTED

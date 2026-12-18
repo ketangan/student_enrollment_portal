@@ -242,7 +242,7 @@ def test_capacity_summary_non_empty_when_config_present(client, monkeypatch):
 
 @pytest.mark.django_db
 def test_success_page_shows_waitlist_banner_from_session(client, monkeypatch):
-    """When apply_waitlist session flag is True, success page shows the waitlist message."""
+    """A waitlisted receipt displays the school's own waitlist message."""
     school = SchoolFactory()
 
     mock_config = MagicMock()
@@ -254,7 +254,7 @@ def test_success_page_shows_waitlist_banner_from_session(client, monkeypatch):
     monkeypatch.setattr("core.views_public.load_school_config", lambda slug: mock_config)
 
     session = client.session
-    session["apply_waitlist"] = True
+    session[f"apply_receipt:{school.slug}"] = {"waitlisted": True}
     session.save()
 
     resp = client.get(_success_url(school))

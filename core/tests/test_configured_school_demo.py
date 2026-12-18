@@ -164,7 +164,7 @@ def test_registration_confirmation_links_only_to_enabled_status_portal(client, d
     demo.feature_flags = {**demo.feature_flags, "family_portal_enabled": portal_enabled}
     demo.save(update_fields=["feature_flags"])
     session = client.session
-    session["_pontora_submission_public_id"] = "test-reference"
+    session[f"apply_receipt:{SLUG}"] = {"public_id": "test-reference"}
     session.save()
     response = client.get(reverse("apply_success", kwargs={"school_slug": SLUG}))
     assert response.status_code == 200

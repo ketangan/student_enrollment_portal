@@ -1,10 +1,21 @@
 # Release Tracker
 
-### December 17 · Team identity safeguards (Phase 1b, reviewed, not merged)
+### December 18 · Enrollment approval and placement (Phase 1c, reviewed locally)
+
+- [Scope, evidence and rollback](roadmaps/configuration-consolidation.md#phase-1c-review-record):
+  require the same approval decision for new staff and public applications.
+  Confirmations follow actual program placement and stay within one school.
+  No backfill, new notifications or payment changes. Independent review:
+  approved with follow-ups. 770 targeted tests passed, including independent
+  PostgreSQL transactions and synthetic school confirmations. Unify capacity
+  in Phase 3; preserve SBMC's current family experience. Awaiting PR checks
+  and review; no deployment or release approval.
+
+### December 18 · Team identity safeguards (Phase 1b, merged)
 
 - [Scope and verification](roadmaps/configuration-consolidation.md#phase-1b-review-record):
   shared team identity checks and enrollment owner continuity. No schema,
-  credential, historical data or delivery changes. No deployment or activation.
+  credential, historical data or delivery changes.
 - Routine staff can no longer create or edit global users or manage other
   users' passwords in Django Admin. Personal password changes and recovery
   remain available. Refer shared, protected and instructor-only logins,
@@ -19,8 +30,9 @@
   recovery remains available. Escalate suspected prior misuse to the owner.
   The check for local name edits still depends on management authority.
   This check follows current ownership; role management is unchanged.
-- Focused Claude review approved with follow-ups. Merge conditional on
-  green CI. Both 1a and 1b require separate production authorization.
+- Focused Claude review approved with follow-ups. [PR #35](https://github.com/ketangan/student_enrollment_portal/pull/35)
+  merged as `98d0391` after five green checks. [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50314905938)
+  passed; demo verification pending. Both 1a and 1b require separate production authorization.
   Hold affected edits and use support if blocked.
 
 ### December 17 · School credential safeguards (Phase 1a, demo verified)
