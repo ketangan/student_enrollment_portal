@@ -1,0 +1,139 @@
+# Configuration consolidation | execution record
+
+**Owner-approved [target architecture](../architecture/feature-configuration.md).** Original review: 17 December 2026. This public review copy tracks scope and decisions, not permission to implement or release. The two dated audits are supporting evidence, not competing specifications. Private findings and tenant-specific records are retained outside the public branch.
+
+| Phase | State | Exit evidence |
+|---|---|---|
+| 0 Baseline | Closed | Architecture accepted, corrections reconciled, both audit sets preserved |
+| 1 Safeguards | See [1a record](#phase-1a-review-record); 1b onward not started | Synthetic proofs and independent review for each package |
+| 2 Ops consolidation | Not authorized | Effective-access comparison, approved customer mappings and guarded provisioning |
+| 3 School Admin self-service | Not authorized | One authoritative writer per setting and demonstrated workflow parity |
+| 4 Product validation | Not authorized | Complete synthetic journeys across all four profiles and approved sales scope |
+| 5 Legacy retirement | Not authorized | Verified disuse, support parity, rollback and explicit retirement approval |
+
+## Release order and cutover check
+
+Use a clean branch from the exact remote main revision. Preserve unrelated work. Record the approval, revision, tested scope, gaps, rollback, independent review and owner disposition per package. Do not bundle migration, activation and retirement. Keep [release approvals](../release-tracker.md) separate. The pending production promotion is independent; never promote moving main. Follow [deployment separation](../demo-production-separation.md).
+
+Use the [cutover plan](../workshop-production-enablement.md#ordered-launch-plan-december-14) before any Phase 1 change affecting payments, imports or notifications in a launch window. Verify release lead, timing, revision, account and location routing, callbacks, recovery, imported records, prior obligations and future-only communication handoff. Require evidence against duplicate sales or messages and a rollback preserving service. Hold affected work if timing or evidence is uncertain. Phase 1 uses planning records and isolated synthetic verification only.
+
+## Phase 0. Baseline and architectural readiness
+
+- **0a** Reconcile revisions, plan resolution, profile grants, workflow policy, four business profiles and existing cleanup. Distinguish configured values from runtime evidence.
+- **0b** Trace findings 1-14, enumerate registered administrators, custom actions, commands and legitimate destinations. Map every prior ID to a practical decision group.
+- **0c** Record the approved architecture, add the reading rule and prepare this handoff. Verify inventory coverage, links, phase status and document consistency.
+
+The [evidence index](configuration-phase-0-evidence.md) maps both dated reviews to decision groups. The Phase 0 review reconciled the documentation base, release ordering, cutover continuity, role-specific Ops parity and inventory scope. Source inspection and migration-name comparison were not runtime or production proof. Preserve existing workflows until approved replacements are demonstrated.
+
+## Phase 1. Security and operational safeguards
+
+Separate authorization and independent review per package. Confirm isolation, synthetic fixtures, fake provider clients and captured delivery before starting. Reproduce safely first. Verify supported and denied operations for each relevant business profile. Detailed negative cases stay in the private review record.
+
+| Package | Required outcome |
+|---|---|
+| 1a | Replacement-only credential handling, attributable audit history and safe diagnostics. |
+| 1b | Keep legitimate membership management separate from global identity authority. Cover recovery and multiple memberships in both role systems. |
+| 1c | Confirm consistent approval, placement and waitlist rules including program-dependent workflows. |
+| 1d | Establish the agreed relationship between inquiry capture, visibility and permitted follow-up. |
+| 1e | Make the legacy scheduling master read-only after verifying provisioning continuity. Build the guarded replacement in 2d. Preserve outstanding commitments. |
+| 1f | Coordinate separate application, booking and subscription tests with the [cutover payment checks](../workshop-production-enablement.md#payment-and-activation-checks). |
+| 1g | Verify delivery preferences and safety through retries and restore, without replay. |
+| 1h | Confirm permitted AI purposes, authority and isolation with fake clients only. |
+
+If verification fails, isolate the affected operation and correct forward. Preserve data formats and existing obligations. Do not revert to unsafe processing.
+
+## Phase 1a review record
+
+[PR #33](https://github.com/ketangan/student_enrollment_portal/pull/33) implements write-only replacements in the two school administration editors and scoped diagnostic filtering. Safe changes remain attributable, including per-key boolean override history. Blank credentials preserve saved values. Use existing authorized School Settings removal actions for the application-fee account and SMTP delivery. The view-only staff editor omits raw flags.
+
+Claude's initial R1/R2 requests were corrected. The owner accepted the independent re-review. The original 365 targeted tests used simulated event capture and excluded an unrelated email-branding migration round trip. On reviewed head `84b9286`, **367 passed**: 360 application, six Chromium and the migration test run separately on the isolated migration worker. Two SDK-related deprecation warnings. The new WSGI test verified automatic Django exception collection with synthetic data and memory-only delivery, not hosted ingestion, retention, async paths or every endpoint. The migration test does not verify a live schema or production rollback.
+
+**Merge:** The four Python partitions and the final combined test gate [passed on the unchanged review head](https://github.com/ketangan/student_enrollment_portal/actions/runs/50236267489). With owner authorization, PR #33 was squash-merged to main as `ed87a62` on 18 December 2026 UTC. The merged file tree matches the reviewed head.
+
+**Demo:** All five [post-merge checks](https://github.com/ketangan/student_enrollment_portal/actions/runs/50239571007) passed. Render identified `ed87a62` as the last successfully deployed commit on demo web and maintenance. Health and login returned 200. Signed-out Ops school list, both editors and audit redirected to login. Signed-in Chrome loaded the list and audit heading. Two distinct business profiles each showed both replacement password controls, no preset value attributes and blank-to-retain guidance. No hosted save, credential inspection, error injection, job execution or historical assessment was performed by the reviewer. A deployed worker is not proof of task execution.
+
+**Production:** Not promoted or authorized. Review the pinned candidate, intervening changes, older writers, cutover, backup and recovery checks, combined Ops UI and both service revisions before any separately approved release. If recovery is needed, hold edits and correct forward without restoring unsafe logging.
+
+**1b entry:** After this documentation merges, confirm a clean checkout based on the latest remote main and obtain separate owner authorization. Do not use the private evidence branch or reapply 1a.
+
+**Separate security task: credential remediation (open, deferred until further notice).** The [historical assessment](phase-1a-historical-exposure-plan.md) is limited to identifying potential exposure and documenting risk. Hosted checks require separate approval. Do not change existing credentials or historical audit records. Immediately escalate confirmed exposure, evidence of misuse or urgent material risk to the owner for a decision. Neither the assessment nor remediation blocks Phase 1b or later consolidation unless a material security risk requires immediate attention.
+
+**Phase 1b gate:** after the docs PR is merged, fetch main, confirm both merged changes and the documentation links, check CI, active tests and a clean new branch based on that exact revision. Confirm isolated synthetic verification and obtain separate owner authorization. Do not start on the implementation or documentation review branches.
+
+## Phase 2. Super Admin consolidation
+
+**Entry gate:** complete relevant Phase 1 checks and obtain Phase 2 authorization. Before 2a, establish [operational continuity](configuration-phase-0-evidence.md#operational-continuity). Production inspection requires explicit owner authorization for counts only. Use non-sensitive owner attestations for needed facts, not individual records. Hold if evidence is incomplete.
+
+**Dependencies:** approved role policy, terms and snapshot method. Risks: accidental upgrades, dropped exceptions, auto-sending, loss of access.
+
+- **2a** Read-only Ops explanation first: current plan, overrides, account limits, grants, activation, presentation differences and role restrictions. Show why access differs. Compare against actual readers before adding writers (12-14).
+- **2b** Replace risky raw entitlement entry with validated choices and impact preview; preserve unknown extension data and explicit false. Separate provider, outbound and AI authority. No new commercial switches beyond the approved tree.
+- **2c** Map legacy rights to the four modules incrementally, one approved cohort at a time. Compare before/after including negotiated terms. Leave ambiguous exceptions on the existing path. No synthetic approval from plan defaults.
+- **2d** Build the guarded scheduling profile create/enable/disable writer in Ops. Check roles, commitments and stale edits, log safe changes and preserve inactive defaults. Super Admin enables Scheduling & Booking. Reuse the existing protected grant form (`scheduling/features.py`) in Ops for technical onboarding where needed, not additional commercial entitlements. School Admin configures supported offerings and workflows. Reuse dependency/removal checks, provider/calendar handlers and readiness. Keep grants separate from owner publication and intake. Cover initial ownership, trials and support without arbitrary commands.
+- **2e · Enrollment on/off.** After 1c, 1e and 2a-2c, introduce the Enrollment module decision with current access preserved by default for existing customers. Preview pending applications, drafts, fees and issued links. Off stops new public, embedded, staff and conversion intake at the server; retain students, history and authorized completion or block the transition if unresolved work cannot be served. Restore saved configuration without publishing, replaying messages, making automatic placements or initiating charges. Test both directions, direct requests, cross-tenant denial, concurrent intake, issued-link handling, payment callbacks and old-reader rollback. No new admissions requirement for scheduling-only work.
+
+**Exit/tests:** all plan and override combinations relevant to existing agreements, expired/deferred trials, account grace, mixed non-boolean extensions, dependency refusal, old writer compatibility, no-effect save, stale edit, access preview versus direct endpoint, duplicate provisioning and redacted history. No rights, amount, publication or message delta without explicit approval. **Rollback:** retain original inputs and readers until verified; use approved inverse mappings without overwriting intervening edits. Ops parity before removal. **Review:** Claude compares actual access and exceptions, not just controls; owner signs each migration.
+
+## Phase 3. School Admin self-service
+
+**Dependencies:** stable access explanation, role and source-of-truth decisions. Protect stored choices and old links; avoid a blanket YAML migration.
+
+- **3a** Resolve catalog binding and approvals first. Keep Forms > Programs canonical. Reconcile legacy readers and show only eligible settings without hiding outstanding reviews.
+- **3b** Keep instructors, resources, recurrence and conflicts in current editors. Demonstrate a real operator blocker before moving a structural workflow choice. Define the scheduling-only participant need (11).
+- **3c** Check one pricing or publication decision at a time. Preserve historical fees and tax snapshots. Retain supported booking and inventory policy editors; distinguish stock enforcement from stock history.
+- **3d** Unify operational recipients, templates and event preferences where readers disagree. Test explicit empty vs fallback before adopting a new writer (13). Do not treat templates as triggers.
+
+**Exit/tests:** authorized owner can complete the approved everyday task without Ops or redeploy, lower roles cannot elevate, public/staff readers agree on intended values, unchanged clients and old links still work. Test enrollment-only, booking-only and mixed workflows, scope, invalid input, concurrent capacity and existing records. **Rollback:** preserve old fields, snapshot provenance and reversible per-setting transition; never replay messages, republish or silently undo customer edits. **Review:** Claude checks reuse and asks whether the option can instead be standardized. Owner approves any altered behavior.
+
+## Phase 4. Product validation and sales demos
+
+Comprehensive end-to-end verification, not the first test of compatibility. Use Enrollment Request Demo as the isolated configuration test bed after confirming its local binding and permission. Snapshot, exercise one change, restore and compare. No customer experiments. Verify each profile through persisted outcomes:
+
+- Preschool: inquiry, approval, waitlist, issued draft and permitted follow-up.
+- Music: embedded form, instructor availability, trial, simulated payment, calendar and one receipt.
+- Activity studio: recurring group roster, last place, individual edit and attendance without requiring admissions access.
+- Workshops: multiple locations, restricted staff, party, materials, deposit, guest links and refunds.
+
+Only after evidence, review and separate authorization, create a stable, independent sales demo. Publish actual limitations; do not simulate unsupported behavior.
+
+## Phase 5. Legacy retirement and commercial cleanup
+
+Verify every temporary path's removal condition, old callers, saved links, background jobs, callbacks and recovery access. Replace demo-specific routing only after proving isolation and equivalent behavior. Confirm existing staff deep links and legitimate workflows have permission-correct alternatives before retiring routine Django Admin functionality. Retire each proven unused path individually with an approved recovery route. No history deletion.
+
+## Incremental regression and compatibility
+
+For **every package in Phases 1-3**, identify affected business profiles before editing, run the relevant cross-module regressions in that package and record results, gaps and why any profile is unaffected. Use isolated synthetic equivalents of the Phase 4 profiles. Shared access or identity changes require all affected combinations, not just the requesting tenant. Phase 4 repeats and integrates these checks end to end.
+
+| Phase | Minimum relevant checks alongside each change |
+|---|---|
+| 1 | For 1a, exercise synthetic school edits and safe audit history across enrollment-only, scheduling-only and mixed use. For other packages cover preschool approvals, music trial handoff, activity-studio rosters or multi-location workshop commitments as affected. Include negative roles, tenant separation and fake external effects. |
+| 2 | Compare before/after effective rights, existing exceptions, onboarding and disable/restore for affected profiles. Check Enrollment independence from scheduling and internal servicing during public intake pause. |
+| 3 | Exercise the actual settings writer and downstream staff, public and job readers for each affected profile. Check unchanged defaults and shared component callers, including booking without enrollment. |
+
+**Temporary path rule:** before introducing any migration fallback, adapter, dual reader/writer or other temporary compatibility path, record in the package its **purpose**, **affected workflows** and **testable removal condition**. Cover old and new behavior and rollback. Do not accept an undocumented path or remove it without evidence the condition is satisfied.
+
+## Verification protocol for future changes
+
+These are **planned**, not executed tests. Extend current suites; names identify starting points, not assertions of coverage. C = `core/tests/`, S = `scheduling/tests/`.
+
+| Boundary | Existing test anchors |
+|---|---|
+| Privilege, identity and isolation | C/test_admin_scoping.py, C/test_deployment_isolation.py, C/test_ops_audit_browser.py, S/test_team_email.py, S/test_access.py, tests/e2e/school_admin_isolation.spec.ts |
+| Access, onboarding, trials and pricing | C/services/test_feature_flags.py, C/test_provision_configured_school.py, C/test_customer_trial_activation.py, C/test_school_pricing.py, C/test_billing.py, tests/e2e/feature_flags.spec.ts |
+| Leads, approval and forms | C/test_lead_admin.py, C/test_lead_reports.py, C/test_programs.py, C/test_export_csv.py, C/test_school_admin_forms_browser.py, tests/e2e/student_apply.spec.ts |
+| Calendar, recurrence and rosters | S/test_shared_calendar.py, S/test_session_editor.py, S/test_recurring_session_editor.py, S/test_group_session_editor.py, S/test_reservations.py, S/test_inventory_control.py |
+| Checkout and servicing | C/test_application_payment_protections.py, S/test_open_trial_booking.py, S/test_trial_checkout.py, S/test_trial_journey_browser.py, S/test_booking_refunds.py, S/test_wix_review_import.py |
+| Messages, AI and support | C/test_notification_recipients.py, C/test_ops_errors.py, S/test_notification_preferences.py, S/test_financial_notifications.py, S/test_notification_journeys.py. Add missing redaction and no-transmission assertions with fakes. |
+| Ops parity and UI | C/test_no_django_admin_exposure.py, C/test_ops_phase1.py, C/test_ops_phase2.py, S/test_payment_account_admin.py, C/test_design_system.py, tests/visual/inventory.json |
+
+1. Confirm base, approvals, revision, existing work and test isolation. No overlapping database runs. Stop if environment, credentials, listeners or worker isolation are uncertain. Use synthetic records, captured mail, local fake providers and stub AI only.
+2. For each setting record explicit false, missing/default and allowed override. Capture pre-state of permissions, counts, obligations, notifications, agreed prices and scoped history. Exercise owner, restricted staff, second tenant, logged-out, embedded and token access. Check reads, writes, jobs and restoration independently.
+3. Compare visible access with direct endpoints, exports and actual outcome. Repeat across relevant client-shaped fixtures including legacy catalog and negotiated terms. Test retries, concurrent writes and unchanged unrelated tenants. Require zero unintended external effects.
+4. For later UI changes maintain the existing visual inventory and design checks. Desktop and phone across affected profiles; workshop tablet portrait and landscape too. Check keyboard, touch, dialogs, shared callers and end-to-end state. Distinguish emulation, unavailable devices and unverified screens. No auto-approved baselines.
+5. Record targeted results and gaps. Full regression only on explicit request following AGENTS.md; no old result represents a changed tree. Release, migration and live activation each require their own permission.
+
+## Decisions and independent handoff
+
+See the [remaining owner decisions](../architecture/feature-configuration.md#owner-decisions-still-needed) before migration, sales or retirement. Revisit the three blank-preserving credential controls together in Phase 3, not during the review of 1a.
+
+The approved direction does not authorize later work, production access, activation, retirement or deployment.
