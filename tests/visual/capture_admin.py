@@ -4,7 +4,7 @@ Opt-in: run through `node scripts/visual_compare.cjs --fixture admin --label <na
 Covers the enrollment admin of a school with a working pipeline (dashboard, submissions,
 leads, programs, email templates, reports, broadcasts, settings) for the fictional Cedar
 Music School, plus plan gating on Birch Art Studio (tests/visual/admin_fixture.py). Each
-screen signs in as its own user ("signedIn").
+staff screen signs in as its own user ("signedIn"); enrollment confirmations are anonymous.
 
 Determinism: fixed seed and identifiers, Django and browser clocks frozen at FIXED_NOW,
 fixture-owned configs in a temporary BASE_DIR, no outside hosts.
@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from django.core.management import call_command
 from django.db import connection
+from django.test import Client
 
 from admin_fixture import BOOKING_DEMOS, CONFIGS, CEDAR, FIXED_NOW, broadcast_draft, seed
 from fixture_capture import (capture_screens, config_base_dir, frozen_clock, regression_lock,  # noqa: F401 (fixture)
@@ -48,9 +49,27 @@ def test_capture_admin(regression_lock, live_server, settings, browser_endpoint,
         # calls inside Playwright's event loop.
         sessions = {key(s): session_for(users[s["signedIn"]], extra=session_state(s))
                     for s in screens if s.get("signedIn")}
-        capture_screens(screens=screens, live_server=live_server, browser_endpoint=browser_endpoint,
+        # The success page consumes the anonymous notice once, so give each
+        # viewport its own synthetic session.
+        captures = []
+        for screen in screens:
+            if screen.get("fixtureState") != ["waitlisted"]:
+                captures.append(screen)
+                continue
+            for viewport in screen["viewports"]:
+                session = Client().session
+                session[f"apply_receipt:{CEDAR}"] = {"waitlisted": True}
+                session.save()
+                captures.append({**screen, "viewports": [viewport], "notice_session": session.session_key})
+
+        def cookies(screen):
+            if screen.get("signedIn"):
+                return [("sessionid", sessions[key(screen)])]
+            return [("sessionid", screen["notice_session"])] if "notice_session" in screen else []
+
+        capture_screens(screens=captures, live_server=live_server, browser_endpoint=browser_endpoint,
                         placeholders=placeholders, output=output, label=label, now=FIXED_NOW,
-                        prepare=lambda screen: [("sessionid", sessions[key(screen)])] if screen.get("signedIn") else [])
+                        prepare=cookies)
 
 
 def key(screen):

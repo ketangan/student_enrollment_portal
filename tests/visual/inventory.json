@@ -3633,6 +3633,25 @@
       ]
     },
     {
+      "id": "enrollment-received",
+      "title": "Enrollment / Application received",
+      "path": "/schools/{enroll}/apply/success/",
+      "role": "public",
+      "state": "application received without a waitlist notice",
+      "fixture": "admin",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "enrollment-waitlist",
+      "title": "Enrollment / Waitlist confirmation",
+      "path": "/schools/{enroll}/apply/success/",
+      "role": "public",
+      "state": "database placement with no custom capacity message",
+      "fixture": "admin",
+      "fixtureState": ["waitlisted"],
+      "viewports": ["desktop", "phone"]
+    },
+    {
       "id": "adm-submissions",
       "title": "School admin / Submissions",
       "path": "/schools/{enroll}/admin/submissions/",

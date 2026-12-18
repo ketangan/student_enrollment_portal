@@ -43,6 +43,8 @@ from core.models import (
     LEAD_STATUS_TRIAL_COMPLETED,
     LEAD_STATUS_ENROLLED,
 )
+from core.services.admissions_workflow import requires_enrollment_approval
+from core.services.capacity import get_capacity_summary
 from core.tests.factories import (
     LeadFactory,
     SchoolAdminMembershipFactory,
@@ -772,6 +774,35 @@ def test_enrollment_missing_required_field_rerenders(client):
 
     assert resp.status_code == 200  # re-render with errors
     assert Submission.objects.filter(school=school).count() == before
+
+
+@pytest.mark.django_db
+def test_manual_placement_at_yaml_capacity_has_no_family_waitlist_notice(client):
+    """Pin the current SBMC result pending the Phase 3 capacity decision."""
+    school = _sbmc_school()
+    _sbmc_programs(school)
+    raw = _load_yaml()
+    assert not requires_enrollment_approval(raw)
+    limits = raw["capacity"]["programs"]
+    assert "program:piano" not in limits
+    school.programs.update(auto_enroll=False, waitlist_enabled=True)
+    program = school.programs.get(code="piano")
+    for _ in range(limits["piano"]):
+        Submission.objects.create(school=school, program=program, status="Enrolled",
+                                  data={"instrument": "program:piano"})
+    # Count actual seats, independently of the legacy badge's field lookup.
+    assert program.submissions.filter(status="Enrolled").count() == limits["piano"] > 0
+    assert get_capacity_summary(school, raw)["piano"]["max"] == limits["piano"]
+
+    response = client.post(_apply_url(school), _enrollment_post_data(instrument="program:piano"))
+    assert response.status_code == 302
+    result = client.get(response.url)
+    assert result.status_code == 200
+    created = Submission.objects.get(school=school, public_id=result.context["submission_public_id"])
+    assert created.data["instrument"] == "program:piano"
+    assert created.program == program and created.status == "New"
+    assert not result.context["on_waitlist"]
+    assert raw["capacity"]["waitlist_message"] not in result.content.decode()
 
 
 @pytest.mark.django_db
@@ -2131,7 +2162,7 @@ def test_recent_duplicate_submission_no_draft_token_reuses_existing(client):
     second = client.post(_apply_url(school), data=post_data)
     assert second.status_code == 302
     assert Submission.objects.filter(school=school).count() == before + 1
-    assert client.session["_pontora_submission_public_id"] == existing.public_id
+    assert client.session[f"apply_receipt:{school.slug}"]["public_id"] == existing.public_id
 
 
 @pytest.mark.django_db

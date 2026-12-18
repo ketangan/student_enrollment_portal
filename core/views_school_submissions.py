@@ -78,6 +78,7 @@ from .services.notifications import (
     _resolve_from_email,
 )
 from .services.lead_conversion import try_convert_lead
+from .services.programs import place_new_submission
 from .services.integrations import get_export_configs, normalize_csv_value, resolve_export_row
 from .services.ai_summary import generate_ai_summary
 from .services.capacity import get_capacity_summary, get_program_field_key, get_program_value
@@ -1128,19 +1129,7 @@ def school_submission_create_view(request, school_slug: str):
             extra={"name": "submission_created", "form_key": form_key},
         )
 
-    # Resolve program + session FKs and apply auto-enrollment (mirrors public form behaviour)
-    if school.program_field_key:
-        from core.services.programs import resolve_submission_program_and_session, apply_auto_enrollment
-        program, session = resolve_submission_program_and_session(school, cleaned, strict=False)
-        if program:
-            update_fields = ["program"]
-            submission.program = program
-            if session is not None:
-                submission.session = session
-                update_fields.append("session")
-            submission.save(update_fields=update_fields)
-            apply_auto_enrollment(school, submission, program, session=session)
-            submission.refresh_from_db(fields=["status"])
+    place_new_submission(submission, config_raw=getattr(config, "raw", None))
 
     messages.success(request, "Submission created successfully.")
     return redirect(reverse(

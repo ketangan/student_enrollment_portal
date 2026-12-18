@@ -15,6 +15,8 @@ import re
 
 from django.db import transaction
 
+from .admissions_workflow import requires_enrollment_approval
+
 
 # ---------------------------------------------------------------------------
 # Code auto-generation helpers
@@ -252,10 +254,10 @@ def resolve_submission_program_and_session(school, data: dict, strict: bool = Tr
         filters = {"pk": session_pk, "program__school": school, "is_deleted": False}
         if strict:
             filters["is_active"] = True
+            filters["program__is_active"] = True
+            filters["program__is_deleted"] = False
             if school.unified_program_catalog:
                 filters["program__public_forms_enabled"] = True
-                filters["program__is_active"] = True
-                filters["program__is_deleted"] = False
         try:
             session = SchoolSession.objects.select_related("program").get(**filters)
             return session.program, session
@@ -290,7 +292,21 @@ def resolve_submission_program(school, data: dict):
 # Auto-enrollment
 # ---------------------------------------------------------------------------
 
-def apply_auto_enrollment(school, submission, program, session=None, *, config_raw=None) -> None:
+def place_new_submission(submission, *, config_raw):
+    """Resolve new intake consistently. Historical edits do not run placement."""
+    school = submission.school
+    if not school.program_field_key or config_raw is None:
+        return
+    program, session = resolve_submission_program_and_session(school, submission.data or {})
+    if program is None:
+        return
+    submission.program = program
+    submission.session = session
+    submission.save(update_fields=["program", "session"])
+    apply_auto_enrollment(school, submission, program, session=session, config_raw=config_raw)
+
+
+def apply_auto_enrollment(school, submission, program, session=None, *, config_raw) -> None:
     """
     Concurrency-safe auto-enrollment logic.
 
@@ -303,40 +319,38 @@ def apply_auto_enrollment(school, submission, program, session=None, *, config_r
       auto_enroll=True,  full, waitlist_enabled=False  → STATUS_NEW (no audit)
       auto_enroll=False, any                           → no-op
     """
+    from core.models import SchoolProgram, SchoolSession, Submission
     from core.views_school_common import STATUS_ENROLLED, STATUS_NEW, STATUS_WAITLISTED
 
     # Admissions-review schools must not enroll before their approval/payment steps.
-    if ((config_raw or {}).get("admin") or {}).get("require_enrollment_approval") is True:
+    if config_raw is None or requires_enrollment_approval(config_raw):
         return
 
-    if session is not None:
-        auto_enroll = session.auto_enroll
-    else:
-        auto_enroll = program.auto_enroll if program else False
-
-    if not auto_enroll:
+    if not program or program.school_id != school.pk or submission.school_id != school.pk:
         return
 
     with transaction.atomic():
+        # Check eligibility and capacity on the same locked version of the option.
+        locked_session = None
         if session is not None:
-            from core.models import SchoolSession
-            locked_session = SchoolSession.objects.select_for_update().get(pk=session.pk)
-            capacity = locked_session.capacity
-            waitlist_enabled = locked_session.waitlist_enabled
-            enrolled_count_before = locked_session.submissions.filter(status=STATUS_ENROLLED).count()
-            label_code = locked_session.code or str(locked_session.pk)
-            label_name = locked_session.name
-            from core.models import SchoolProgram
-            locked_program = SchoolProgram.objects.select_for_update().get(pk=program.pk)
-        else:
-            from core.models import SchoolProgram
-            locked_program = SchoolProgram.objects.select_for_update().get(pk=program.pk)
-            locked_session = None
-            capacity = locked_program.capacity
-            waitlist_enabled = locked_program.waitlist_enabled
-            enrolled_count_before = locked_program.submissions.filter(status=STATUS_ENROLLED).count()
-            label_code = locked_program.code
-            label_name = locked_program.name
+            locked_session = SchoolSession.objects.select_for_update().filter(
+                pk=session.pk, program=program, is_active=True, is_deleted=False,
+            ).first()
+            if not locked_session:
+                return
+        locked_program = SchoolProgram.objects.select_for_update().filter(
+            pk=program.pk, school=school, is_active=True, is_deleted=False,
+        ).first()
+        if not locked_program or (school.unified_program_catalog and not locked_program.public_forms_enabled):
+            return
+        option = locked_session or locked_program
+        if not option.auto_enroll:
+            return
+        if not locked_session and locked_program.sessions.filter(is_deleted=False).exists():
+            return  # A bare program code cannot bypass session capacity.
+        capacity = option.capacity
+        waitlist_enabled = option.waitlist_enabled
+        enrolled_count_before = option.submissions.filter(status=STATUS_ENROLLED).count()
 
         slots_available = capacity is None or enrolled_count_before < capacity
 
@@ -349,9 +363,12 @@ def apply_auto_enrollment(school, submission, program, session=None, *, config_r
         else:
             return
 
-        old_status = submission.status
+        # A stale retry must not overwrite a review decision or repeat its audit.
+        pending = Submission.objects.filter(pk=submission.pk, school=school, status=STATUS_NEW)
+        if not pending.update(status=new_status):
+            submission.refresh_from_db(fields=["status"])
+            return
         submission.status = new_status
-        submission.save(update_fields=["status"])
 
         enrolled_count_after = enrolled_count_before + (1 if new_status == STATUS_ENROLLED else 0)
 
@@ -369,13 +386,13 @@ def apply_auto_enrollment(school, submission, program, session=None, *, config_r
                 "school_slug": getattr(school, "slug", None),
                 "program_code": locked_program.code,
                 "program_name": locked_program.name,
-                "session_code": label_code if locked_session else None,
-                "session_name": label_name if locked_session else None,
+                "session_code": (option.code or str(option.pk)) if locked_session else None,
+                "session_name": option.name if locked_session else None,
                 "enrolled_count_before": enrolled_count_before,
                 "enrolled_count_after": enrolled_count_after,
                 "capacity": capacity,
                 "waitlist_enabled": waitlist_enabled,
-                "old_status": old_status,
+                "old_status": STATUS_NEW,
                 "new_status": new_status,
             },
         )

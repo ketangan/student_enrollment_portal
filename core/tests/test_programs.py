@@ -165,7 +165,7 @@ def test_auto_enroll_on_submission_when_slots_available():
     program = _make_program(school, code="ballet", auto_enroll=True, capacity=10)
     submission = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, submission, program)
+    apply_auto_enrollment(school, submission, program, config_raw={})
     submission.refresh_from_db()
     assert submission.status == STATUS_ENROLLED
 
@@ -186,7 +186,7 @@ def test_auto_waitlist_on_submission_when_at_capacity_and_waitlist_enabled():
 
     # New submission should be waitlisted
     new_sub = SubmissionFactory(school=school, status=STATUS_NEW)
-    apply_auto_enrollment(school, new_sub, program)
+    apply_auto_enrollment(school, new_sub, program, config_raw={})
     new_sub.refresh_from_db()
     assert new_sub.status == STATUS_WAITLISTED
 
@@ -201,7 +201,7 @@ def test_auto_enroll_status_new_when_auto_enroll_off():
     program = _make_program(school, code="ballet", auto_enroll=False)
     submission = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, submission, program)
+    apply_auto_enrollment(school, submission, program, config_raw={})
     submission.refresh_from_db()
     assert submission.status == STATUS_NEW
 
@@ -223,7 +223,7 @@ def test_auto_waitlist_does_not_trigger_when_auto_enroll_false():
     existing.save(update_fields=["program"])
 
     new_sub = SubmissionFactory(school=school, status=STATUS_NEW)
-    apply_auto_enrollment(school, new_sub, program)
+    apply_auto_enrollment(school, new_sub, program, config_raw={})
     new_sub.refresh_from_db()
     # Should remain New — auto_enroll is False
     assert new_sub.status == STATUS_NEW
@@ -686,7 +686,7 @@ def test_auto_enrolled_audit_event_has_full_context():
     program = _make_program(school, code="ballet", auto_enroll=True, capacity=10)
     submission = SubmissionFactory(school=school, status=STATUS_NEW)
 
-    apply_auto_enrollment(school, submission, program)
+    apply_auto_enrollment(school, submission, program, config_raw={})
     submission.refresh_from_db()
     assert submission.status == STATUS_ENROLLED
 
@@ -724,7 +724,7 @@ def test_auto_waitlisted_audit_event_has_full_context():
     existing.save(update_fields=["program"])
 
     new_sub = SubmissionFactory(school=school, status=STATUS_NEW)
-    apply_auto_enrollment(school, new_sub, program)
+    apply_auto_enrollment(school, new_sub, program, config_raw={})
     new_sub.refresh_from_db()
     assert new_sub.status == STATUS_WAITLISTED
 
@@ -761,7 +761,7 @@ def test_auto_enroll_skipped_does_not_create_audit_log():
     existing.save(update_fields=["program"])
 
     new_sub = SubmissionFactory(school=school, status=STATUS_NEW)
-    apply_auto_enrollment(school, new_sub, program)
+    apply_auto_enrollment(school, new_sub, program, config_raw={})
     new_sub.refresh_from_db()
     # Status should stay New — no waitlist, no auto-enroll possible
     assert new_sub.status == STATUS_NEW
