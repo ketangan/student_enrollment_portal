@@ -245,8 +245,19 @@ test("every admin fixture screen names seeded data and cannot sign out or post e
     "template", "broadcast"]);
   const people = new Set(["owner", "editor", "viewer", "trial_owner", "overdue_owner"]);
   const admin = inventory.screens.filter((s) => s.fixture === "admin");
+  const receipts = new Map([["enrollment-received", []], ["enrollment-waitlist", ["waitlisted"]]]);
   assert.ok(admin.length);
   for (const screen of admin) {
+    if (receipts.has(screen.id)) {
+      assert.equal(screen.path, "/schools/{enroll}/apply/success/", screen.id);
+      assert.equal(screen.role, "public", screen.id);
+      assert.equal(screen.signedIn, undefined, screen.id);
+      assert.deepEqual(screen.actions ?? [], [], screen.id);
+      assert.deepEqual(screen.fixtureState ?? [], receipts.get(screen.id), screen.id);
+      assert.deepEqual(viewportsFor(screen, inventory), ["desktop", "phone"], screen.id);
+      receipts.delete(screen.id);
+      continue;
+    }
     assert.match(screen.path, /^\/schools\/\{\w+\}\/admin\//, screen.id);
     for (const [, name] of screen.path.matchAll(/\{(\w+)\}/g))
       assert.ok(placeholders.has(name), `${screen.id}: unknown placeholder ${name}`);
@@ -259,6 +270,7 @@ test("every admin fixture screen names seeded data and cannot sign out or post e
     }
     for (const state of screen.fixtureState || []) assert.ok(["broadcast-draft"].includes(state), screen.id);
   }
+  assert.equal(receipts.size, 0, "both public receipt screens must be covered");
 });
 test("every school fixture screen names seeded data and only opens UI, never navigates or posts", () => {
   // Kept in step with tests/visual/school_fixture.py seed() (which extends the shell seed).
