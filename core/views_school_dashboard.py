@@ -33,6 +33,7 @@ from django.core.validators import validate_email as _validate_email
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError as _ValidationError
 from .team_forms import TeamEmailForm
+from .services.team_identity import locked_team_account, team_with_identity_access
 
 from .models import (
     AdminAuditLog,
@@ -924,6 +925,8 @@ def school_settings_view(request, school_slug: str):
     custom_tokens = list(SchoolCustomToken.objects.filter(school=school))
 
     ctx = _school_admin_base_context(request, school, "settings")
+    if ctx.get("is_owner"):
+        ctx["team_members"] = team_with_identity_access(school.admin_memberships.all(), request.user, school)
     if school.features.student_tags_enabled:
         tag_query = request.GET.get("tag_q", "").strip()[:64]
         if tag_error and tag_form.cleaned_data.get("name"):
@@ -1334,43 +1337,54 @@ def school_team_add_view(request, school_slug: str):
     return redirect(settings_url)
 
 
+def _locked_team_member(request, school_slug, membership_id):
+    # Serialize delegated team changes, including two different owners stepping down.
+    school = _get_accessible_school_for_admin(request, school_slug)
+    school = School.objects.select_for_update().get(pk=school.pk)
+    require_school_role(request, school, "owner")
+    member = get_object_or_404(
+        _Membership.objects.select_for_update(), id=membership_id, school=school, is_active=True,
+    )
+    return school, member
+
+
+def _last_team_owner(member):
+    return member.role == "owner" and not _Membership.objects.filter(
+        school_id=member.school_id, role="owner", is_active=True,
+        user__is_active=True, user__is_staff=True,
+    ).exclude(pk=member.pk).exists()
+
+
 @login_required
 @require_http_methods(["POST"])
+@transaction.atomic
 def school_team_role_view(request, school_slug: str, membership_id: int):
     """POST /schools/<slug>/admin/team/<id>/role/ — change a member's role."""
-    school = _get_accessible_school_for_admin(request, school_slug)
-    require_school_role(request, school, "owner")
+    school, membership = _locked_team_member(request, school_slug, membership_id)
     settings_url = _settings_url(school_slug, "team")
 
-    membership = get_object_or_404(_Membership, id=membership_id, school=school, is_active=True)
     new_role = request.POST.get("role", "").strip()
 
     if new_role not in _Membership.Role.values:
         messages.error(request, "Invalid role.")
         return redirect(settings_url)
 
-    # Prevent demoting the last owner.
-    if membership.role == "owner" and new_role != "owner":
-        owner_count = _Membership.objects.filter(
-            school=school, role="owner", is_active=True
-        ).count()
-        if owner_count <= 1:
-            messages.error(request, "Cannot demote the last owner. Promote another member first.")
-            return redirect(settings_url)
+    if new_role != "owner" and _last_team_owner(membership):
+        messages.error(request, "Cannot demote the last owner. Promote another member first.")
+        return redirect(settings_url)
 
     old_role = membership.role
     membership.role = new_role
-    with transaction.atomic():
-        membership.save(update_fields=["role"])
-        log_admin_audit(
-            request=request, action="action", obj=school, changes={},
-            extra={
-                "name": "role_changed",
-                "email": membership.user.email,
-                "old_role": old_role,
-                "new_role": new_role,
-            },
-        )
+    membership.save(update_fields=["role"])
+    log_admin_audit(
+        request=request, action="action", obj=school, changes={},
+        extra={
+            "name": "role_changed",
+            "email": membership.user.email,
+            "old_role": old_role,
+            "new_role": new_role,
+        },
+    )
     messages.success(
         request,
         f"{membership.user.get_full_name() or membership.user.email} role changed to {new_role}.",
@@ -1380,85 +1394,71 @@ def school_team_role_view(request, school_slug: str, membership_id: int):
 
 @login_required
 @require_http_methods(["POST"])
+@transaction.atomic
 def school_team_remove_view(request, school_slug: str, membership_id: int):
     """POST /schools/<slug>/admin/team/<id>/remove/ — deactivate a team member."""
-    school = _get_accessible_school_for_admin(request, school_slug)
-    require_school_role(request, school, "owner")
+    school, membership = _locked_team_member(request, school_slug, membership_id)
     settings_url = _settings_url(school_slug, "team")
 
-    membership = get_object_or_404(_Membership, id=membership_id, school=school, is_active=True)
-
-    # Prevent removing the last owner.
-    if membership.role == "owner":
-        owner_count = _Membership.objects.filter(
-            school=school, role="owner", is_active=True
-        ).count()
-        if owner_count <= 1:
-            messages.error(request, "Cannot remove the last owner.")
-            return redirect(settings_url)
+    if _last_team_owner(membership):
+        messages.error(request, "Cannot remove the last owner.")
+        return redirect(settings_url)
 
     username = membership.user.username
-    with transaction.atomic():
-        membership.is_active = False
-        membership.save(update_fields=["is_active"])
-        log_admin_audit(
-            request=request, action="action", obj=school, changes={},
-            extra={"name": "member_removed", "username": username},
-        )
+    membership.is_active = False
+    membership.save(update_fields=["is_active"])
+    log_admin_audit(
+        request=request, action="action", obj=school, changes={},
+        extra={"name": "member_removed", "username": username},
+    )
     messages.success(request, f"{membership.user.get_full_name() or username} has been removed from the team.")
     return redirect(settings_url)
 
 
 @login_required
 @require_http_methods(["POST"])
+@transaction.atomic
 def school_team_update_name_view(request, school_slug: str, membership_id: int):
     """POST /schools/<slug>/admin/team/<id>/name/ — owner edits a member's display name."""
-    school = _get_accessible_school_for_admin(request, school_slug)
-    require_school_role(request, school, "owner")
+    school, membership = _locked_team_member(request, school_slug, membership_id)
     settings_url = _settings_url(school_slug, "team")
 
-    membership = get_object_or_404(_Membership, id=membership_id, school=school, is_active=True)
     first_name = request.POST.get("first_name", "").strip()
-    last_name  = request.POST.get("last_name", "").strip()
+    last_name = request.POST.get("last_name", "").strip()
 
-    user = membership.user
+    user = locked_team_account(request.user, school, membership)
     old_first, old_last = user.first_name, user.last_name
     user.first_name = first_name
-    user.last_name  = last_name
-    with transaction.atomic():
-        user.save(update_fields=["first_name", "last_name"])
-        log_admin_audit(
-            request=request, action="action", obj=school, changes={},
-            extra={
-                "name": "member_name_updated",
-                "username": user.username,
-                "old": f"{old_first} {old_last}".strip(),
-                "new": f"{first_name} {last_name}".strip(),
-            },
-        )
+    user.last_name = last_name
+    user.save(update_fields=["first_name", "last_name"])
+    log_admin_audit(
+        request=request, action="action", obj=school, changes={},
+        extra={
+            "name": "member_name_updated",
+            "username": user.username,
+            "old": f"{old_first} {old_last}".strip(),
+            "new": f"{first_name} {last_name}".strip(),
+        },
+    )
     messages.success(request, f"Name updated for {user.username}.")
     return redirect(settings_url)
 
 
 @login_required
 @require_http_methods(["POST"])
+@transaction.atomic
 def school_team_update_email_view(request, school_slug: str, membership_id: int):
-    school = _get_accessible_school_for_admin(request, school_slug)
-    require_school_role(request, school, "owner")
-    membership = get_object_or_404(_Membership, id=membership_id, school=school, is_active=True)
-    with transaction.atomic():
-        user = type(membership.user).objects.select_for_update().get(pk=membership.user_id)
-        if user.is_superuser and not request.user.is_superuser:
-            raise Http404
-        old_email = user.email
-        form = TeamEmailForm(request.POST, instance=user)
-        if form.is_valid():
-            form.save()
-            if old_email != user.email:
-                log_admin_audit(request=request, action="action", obj=school, changes={},
-                    extra={"name": "member_email_updated", "username": user.username,
-                           "old": old_email, "new": user.email})
-            messages.success(request, f"Email updated for {user.username}.")
-        else:
-            messages.error(request, "Enter a valid email address.")
+    school, membership = _locked_team_member(request, school_slug, membership_id)
+    user = locked_team_account(request.user, school, membership)
+    old_email = user.email
+    form = TeamEmailForm(request.POST, instance=user)
+    if form.is_valid():
+        if old_email != user.email:
+            user.save(update_fields=["email"])
+            log_admin_audit(request=request, action="action", obj=school, changes={},
+                extra={"name": "member_email_updated", "username": user.username,
+                       "old": old_email, "new": user.email})
+        messages.success(request, f"Email updated for {user.username}.")
+    else:
+        messages.error(request, "Enter a valid email address.")
     return redirect(_settings_url(school_slug, "team"))

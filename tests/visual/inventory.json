@@ -3317,6 +3317,26 @@
       ]
     },
     {
+      "id": "bk-access-protected",
+      "title": "Bookings / Team access / Managed login",
+      "path": "/bookings/{bookings}/access/",
+      "role": "staff",
+      "state": "staff login without enrollment; local role and locations only",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[aria-label=\"Manage stitch.scheduler\"]"
+        }
+      ],
+      "viewports": [
+        "desktop",
+        "phone",
+        "tablet-portrait",
+        "tablet-landscape"
+      ]
+    },
+    {
       "id": "bk-access-add",
       "title": "Bookings / Team access / Add member dialog",
       "path": "/bookings/{bookings}/access/",
@@ -4389,6 +4409,24 @@
       "state": "owner and viewer members",
       "fixture": "school",
       "signedIn": "school_owner",
+      "viewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "sch-staff-access-member",
+      "title": "School layout / Staff access / Manage member",
+      "path": "/bookings/{school}/access/",
+      "role": "staff",
+      "state": "single-school member with both teams managed by the same owner",
+      "fixture": "school",
+      "signedIn": "school_owner",
+      "actions": [
+        {
+          "click": "[aria-label=\"Manage harbor.viewer\"]"
+        }
+      ],
       "viewports": [
         "desktop",
         "phone"

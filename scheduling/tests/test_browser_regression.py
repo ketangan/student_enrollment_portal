@@ -21,6 +21,44 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
               pytest.mark.skipif(os.environ.get('PONTORA_BROWSER_QA') != '1', reason='Browser release stage')]
 
 
+@pytest.mark.parametrize('width,height,browser_page', [
+    (1440, 900, False), (768, 1024, True), (1024, 768, True), (390, 844, True)
+], indirect=['browser_page'])
+def test_shared_login_team_dialog(booking_member, live_server, browser_page, width, height):
+    from core.tests.factories import SchoolAdminMembershipFactory, UserFactory
+    from scheduling.models import SchedulingMembership
+
+    def seed():
+        user = UserFactory(username="shared.reception")
+        SchoolAdminMembershipFactory(user=user)
+        return SchedulingMembership.objects.create(user=user, profile=booking_member.profile, role="viewer")
+
+    target = db_call(seed)
+    page = browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    sign_in(page, live_server, booking_member.user)
+    slug = db_call(lambda: booking_member.profile.school.slug)
+    page.goto(live_server.url + reverse('scheduling:access', args=[slug]))
+    manage = page.get_by_role('button', name='Manage shared.reception')
+    if width == 1440:
+        manage.click()
+    else:
+        manage.tap()
+    dialog = page.locator('dialog.team-dialog[open]')
+    expect(dialog).to_contain_text('Contact support')
+    expect(dialog.locator('input[name=email], input[name=first_name]')).to_have_count(0)
+    expect(dialog.locator('input[name=location_access]').first).to_be_attached()
+    assert_accessible(page, 'dialog.team-dialog[open]')
+    assert_fits(page)
+    page.keyboard.press('Escape')
+    expect(manage).to_be_focused()
+    manage.press('Enter')
+    dialog.get_by_role('combobox', name='Role').select_option('scheduler')
+    with page.expect_navigation():
+        dialog.get_by_role('button', name='Save role').click()
+    assert db_call(lambda: SchedulingMembership.objects.get(pk=target.pk).role) == 'scheduler'
+
+
 @pytest.mark.parametrize('width,height', [(1440,900), (768,1024), (1024,768), (390,844)])
 def test_shared_session_time_layout(stock, live_server, browser_page, width, height):
     page = browser_page

@@ -202,7 +202,7 @@
   {# ── Team (owners only) ── #}
   {% if is_owner %}
   <div class="settings-panel" data-tab="team"{% if active_tab != 'team' %} hidden{% endif %}>
-    {% include "school_admin/team_panel.html" with members=school.admin_memberships.all %}
+    {% include "school_admin/team_panel.html" with members=team_members %}
   </div>
   {% endif %}
 

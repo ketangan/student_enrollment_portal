@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from dateutil.rrule import WEEKLY, rrule
 from dateutil.tz import datetime_ambiguous, datetime_exists
+from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -124,6 +125,12 @@ def save_lesson_setup(user, slug, kind, data, pk=None):
     form = setup_form(profile, kind, data, pk)
     previous_login = form.instance.login_user_id if kind == "teachers" else None
     if form.is_valid():
+        if kind == "teachers" and form.instance.login_user_id not in (None, previous_login):
+            # Serialize a new affiliation with both team editors, even across schools.
+            get_object_or_404(
+                get_user_model().objects.select_for_update().only("pk"),
+                pk=form.instance.login_user_id, username=form.cleaned_data["login_username"], is_active=True,
+            )
         try:
             form.instance.full_clean()
             if kind == "closures":

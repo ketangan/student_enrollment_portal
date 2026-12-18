@@ -203,6 +203,7 @@ def feature_settings(request, school_slug):
 @login_required
 @require_http_methods(["GET", "POST"])
 def access_list(request, school_slug):
+    from core.services.team_identity import team_with_identity_access
     from .team_access import add_member, membership_form, update_member
     profile, role = require_access(request.user, school_slug, "access.view")
     context = _context(request, profile, role, "access")
@@ -233,7 +234,8 @@ def access_list(request, school_slug):
         context.update(edit_member=member, member_form=form)
     elif request.method == "POST":
         return HttpResponseBadRequest("Choose a team member.")
-    context["memberships"] = list(profile.memberships.select_related("user", "created_by", "profile").prefetch_related("locations").order_by("user__username"))
+    members = team_with_identity_access(profile.memberships.all(), request.user, profile.school)
+    context["memberships"] = list(members.select_related("profile").prefetch_related("locations").order_by("user__username"))
     for member in context["memberships"]:
         member.access_form = membership_form(member)
     context["team_locations"] = list(profile.locations.order_by("name", "pk"))

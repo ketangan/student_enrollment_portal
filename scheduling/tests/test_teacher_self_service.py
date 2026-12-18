@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, close_old_connections, transaction
+from django.db import IntegrityError, OperationalError, close_old_connections, connections, transaction
 from django.http import Http404
 from django.test import Client, RequestFactory
 from django.urls import reverse
@@ -58,7 +58,7 @@ def route(m, name, **kwargs):
     return reverse("scheduling:teacher_" + name, kwargs={"school_slug": m["slug"], **kwargs})
 
 
-def test_teacher_binding_requires_owner_and_verification_without_granting_membership(teacher_context):
+def test_teacher_binding_requires_owner_and_verification_without_granting_membership(teacher_context, client):
     m = teacher_context
     account = get_user_model().objects.create_user(username="new-teacher")
     data = {"name": "Another teacher", "services": [m["service"].pk], "buffer_minutes": 0,
@@ -70,11 +70,62 @@ def test_teacher_binding_requires_owner_and_verification_without_granting_member
     assert not SchedulingMembership.objects.filter(user=account).exists()
     assert not SchoolAdminMembership.objects.filter(user=account).exists()
     assert AdminAuditLog.objects.filter(changes__login_user__to=account.pk).exists()
+    # A verified link is not a grant to change the login, even with a forged member ID.
+    from core.services.team_identity import _editable_accounts
+    assert not _editable_accounts(m["user"], m["profile"].school).filter(pk=account.pk).exists()
+    client.force_login(m["user"])
+    other = School.objects.create(slug="separate", display_name="Other")
+    remote = SchedulingMembership.objects.create(profile=SchedulingProfile.objects.create(school=other),
+                                                 user=account)
+    response = client.post(reverse("scheduling:access", args=[m["slug"]]), {
+        "member": remote.pk, "team_action": "email", "email": "redirect@example.test"})
+    assert response.status_code == 404
+    account.refresh_from_db()
+    assert account.email == ""
     for role in ("viewer", "scheduler"):
         m["member"].role = role
         m["member"].save()
         with pytest.raises(Http404):
             lessons.save_lesson_setup(m["user"], m["slug"], "teachers", data)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_pending_instructor_link_serializes_recovery_edit(teacher_context, client):
+    from threading import Event
+    from core.tests.factories import SchoolAdminMembershipFactory
+
+    m = teacher_context
+    owner = SchoolAdminMembershipFactory()
+    member = SchoolAdminMembershipFactory(school=owner.school, role="editor")
+    client.force_login(owner.user)
+    url = reverse("school_team_update_email", args=[owner.school.slug, member.pk])
+    original = member.user.email
+    contested = Event()
+
+    def edit():
+        try:
+            # Prove contention on the login, not just on either school's profile.
+            with pytest.raises(OperationalError) as blocked, transaction.atomic():
+                get_user_model().objects.select_for_update(nowait=True).get(pk=member.user_id)
+            assert blocked.value.__cause__.pgcode == "55P03"  # PostgreSQL lock_not_available
+            contested.set()
+            return client.post(url, {"email": "redirect@example.test"}).status_code
+        finally:
+            contested.set()
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            form = lessons.save_lesson_setup(m["user"], m["slug"], "teachers", {
+                "name": "New instructor", "services": [m["service"].pk], "buffer_minutes": 0,
+                "travel_minutes": 30, "is_active": "on", "login_username": member.user.username,
+                "login_verified": "on"})
+            assert form.is_valid(), form.errors
+            pending = pool.submit(edit)
+            assert contested.wait(timeout=10)
+        assert pending.result(timeout=10) == 404
+    member.user.refresh_from_db()
+    assert member.user.email == original
 
 
 def test_teacher_binding_duplicate_and_inactive_accounts_rejected(teacher_context):
