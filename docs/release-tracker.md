@@ -1,17 +1,22 @@
 # Release Tracker
 
-### December 18 · Enrollment approval and placement (Phase 1c, reviewed locally)
+### December 18 · Enrollment approval and placement (Phase 1c, demo verified)
 
 - [Scope, evidence and rollback](roadmaps/configuration-consolidation.md#phase-1c-review-record):
   require the same approval decision for new staff and public applications.
   Confirmations follow actual program placement and stay within one school.
-  No backfill, new notifications or payment changes. Independent review:
-  approved with follow-ups. 770 targeted tests passed, including independent
+  No backfill, new notifications or payment changes. Independent review
+  approved. 770 targeted tests passed, including independent
   PostgreSQL transactions and synthetic school confirmations. Unify capacity
-  in Phase 3; preserve SBMC's current family experience. Awaiting PR checks
-  and review; no deployment or release approval.
+  in Phase 3; preserve SBMC's current family experience.
+- [#36](https://github.com/ketangan/student_enrollment_portal/pull/36) merged
+  as `17d3634` after [fresh CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50355574092).
+  [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50359389713)
+  passed all five checks. Demo web and maintenance confirmed at that SHA.
+  Synthetic staff and family journeys passed on the deployed service.
+  Excluded from the security promotion. No production approval.
 
-### December 18 · Team identity safeguards (Phase 1b, merged)
+### December 18 · Team identity safeguards (Phase 1b, demo verified)
 
 - [Scope and verification](roadmaps/configuration-consolidation.md#phase-1b-review-record):
   shared team identity checks and enrollment owner continuity. No schema,
@@ -23,17 +28,18 @@
   Pontora support for verified Ops assistance.
 - Owners retain authorized names, local membership, role, location and removal
   actions. Instructor contact details remain separate. Demo visual checks pending.
-- **December 18 update:** #35 merged as `98d0391`. Follow-up under review:
-  contact Pontora support for all existing login email corrections, including
-  own-account changes. Independently verify identity and the new address;
-  coordinate replacement sign-in links where needed. Personal password
-  recovery remains available. Escalate suspected prior misuse to the owner.
-  The check for local name edits still depends on management authority.
-  This check follows current ownership; role management is unchanged.
-- Focused Claude review approved with follow-ups. [PR #35](https://github.com/ketangan/student_enrollment_portal/pull/35)
-  merged as `98d0391` after five green checks. [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50314905938)
-  passed; demo verification pending. Both 1a and 1b require separate production authorization.
-  Hold affected edits and use support if blocked.
+- **Support only, including self and typos:** [verify independently](demo-production-separation.md#login-email-corrections)
+  via a known phone number or another verified owner, never the disputed
+  mailbox. Confirm the intended account and address. Escalate disputed
+  ownership to the product owner. Correct only in Ops. If misuse is suspected,
+  escalate and also reset the password with authorization to end existing
+  sessions. Never reuse a sign-in link; issue new access via an approved channel.
+- [#35](https://github.com/ketangan/student_enrollment_portal/pull/35) merged
+  as `98d0391`; [#37](https://github.com/ketangan/student_enrollment_portal/pull/37)
+  merged as `31c6351`. All five checks passed before and after each merge.
+  Verified #37 alone on demo before refreshing #36. Security-only production
+  candidate: `31c6351e7f9e4e9ec581189c9a5c75ca835b1630` for web and maintenance,
+  not latest main. Requires separate owner approval naming this SHA and window.
 
 ### December 17 · School credential safeguards (Phase 1a, demo verified)
 
