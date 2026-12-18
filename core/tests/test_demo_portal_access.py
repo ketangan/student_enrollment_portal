@@ -1,4 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
+from time import monotonic, sleep
 from types import SimpleNamespace
 
 import pytest
@@ -8,7 +10,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import RequestFactory
+from django.db import connection, connections, transaction
+from django.test import Client, RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
@@ -31,6 +34,70 @@ def portals(settings):
     profile = SchedulingProfile.objects.create(school=demo, enabled=True)
     membership = SchedulingMembership.objects.create(profile=profile, user=owner, role="owner")
     return SimpleNamespace(demo=demo, live=live, owner=owner, operator=operator, profile=profile, membership=membership)
+
+
+@pytest.mark.parametrize("route", ["ops_user_detail", "admin:auth_user_change"])
+def test_support_email_change_expires_previous_access(client, portals, route):
+    client.force_login(portals.operator)
+    user = portals.owner
+    user.email = "original@example.test"
+    user.save(update_fields=["email"])
+    link = generate_demo_link(portals.demo, portals.operator)
+    other = DemoAccessToken.objects.create(school=portals.demo, destination="scheduling",
+                                          recipient=get_user_model().objects.create_user("other"),
+                                          expires_at=link.expires_at)
+    legacy = DemoAccessToken.objects.create(school=portals.demo, destination="scheduling",
+                                           expires_at=link.expires_at)
+    url = reverse(route, args=[user.pk])
+    data = {"username": user.username, "email": user.email, "is_active": "on", "first_name": "Test"}
+    assert client.post(url, data, HTTP_HOST="demo.example.com").status_code == 302
+    link.refresh_from_db()
+    assert not link.is_expired
+    data["email"] = "corrected@example.test"
+    assert client.post(url, data, HTTP_HOST="demo.example.com").status_code == 302
+    user.refresh_from_db()
+    assert user.email == data["email"]
+    link.refresh_from_db()
+    legacy.refresh_from_db()
+    assert link.is_expired and legacy.is_expired
+    other.refresh_from_db()
+    assert not other.is_expired
+
+
+@pytest.mark.django_db(transaction=True)
+def test_support_correction_serializes_with_link_login(client, portals):
+    client.force_login(portals.operator)
+    link = generate_demo_link(portals.demo, portals.operator)
+    user = portals.owner
+
+    def sign_in():
+        try:
+            visitor = Client()
+            visitor.get(reverse("demo_access", args=[link.token]), HTTP_HOST="demo.example.com")
+            return visitor.session.get("_auth_user_id")
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            response = client.post(reverse("ops_user_detail", args=[user.pk]), {
+                "username": user.username, "is_active": "on", "email": "corrected@example.test",
+            }, HTTP_HOST="demo.example.com")
+            assert response.status_code == 302
+            # The other transaction still sees the old link; prove it actually waits.
+            pending = pool.submit(sign_in)
+            deadline = monotonic() + 10
+            with connection.cursor() as cursor:
+                while not pending.done() and monotonic() < deadline:
+                    cursor.execute("SELECT pg_stat_clear_snapshot()")
+                    cursor.execute("SELECT EXISTS (SELECT FROM pg_stat_activity "
+                                   "WHERE datname = current_database() AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))")
+                    if cursor.fetchone()[0]:
+                        break
+                    sleep(0.02)
+                else:
+                    pytest.fail("Concurrent sign-in did not wait for the correction")
+        assert pending.result(timeout=10) is None
 
 
 def test_operator_creates_scheduling_magic_link_without_enrollment_access(client, portals):

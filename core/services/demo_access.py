@@ -1,9 +1,23 @@
 """Existing magic links, scoped to an active account and its intended workspace."""
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from core.models import DemoAccessToken, SchoolAdminMembership
 from scheduling.models import SchedulingMembership
+
+
+def expire_login_links_after_email_change(user):
+    """Called in the account edit transaction. Keep link history, not access."""
+    now = timezone.now()
+    # Older links have no fixed recipient and can sign in a member by school.
+    legacy = Q(recipient__isnull=True) & (
+        Q(destination="enrollment", school_id__in=SchoolAdminMembership.objects.filter(
+            user=user).values("school_id"))
+        | Q(destination="scheduling", school_id__in=SchedulingMembership.objects.filter(
+            user=user).values("profile__school_id"))
+    )
+    DemoAccessToken.objects.filter(Q(recipient=user) | legacy, expires_at__gt=now).update(expires_at=now)
 
 
 def eligible_members(school, destination):

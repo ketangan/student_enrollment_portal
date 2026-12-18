@@ -7,6 +7,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 from core.models import AdminAuditLog, SchoolAdminMembership
+from core.tests.factories import UserFactory
 from scheduling.models import SchedulingMembership
 from scheduling.team_access import membership_form
 from .test_location_access import two_locations, manager
@@ -73,6 +74,7 @@ def test_shared_email_allowed_and_reset_works(client, team, settings):
 
 
 def test_edit_email_is_audited_and_preserves_password(client, team, settings):
+    client.force_login(UserFactory(is_staff=True, is_superuser=True))
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     target = team["target"]
     target.email = "old@example.com"
@@ -96,6 +98,7 @@ def test_edit_email_is_audited_and_preserves_password(client, team, settings):
 
 @pytest.mark.parametrize("email", ["", "bad-email"])
 def test_invalid_edit_preserves_email(client, team, email):
+    client.force_login(UserFactory(is_staff=True, is_superuser=True))
     old_email = team["target"].email
     count = AdminAuditLog.objects.count()
     client.post(team["edit"], {**team["edit_data"], "email": email})
@@ -119,7 +122,7 @@ def test_inactive_member_cannot_be_edited(client, team):
 
 
 def test_other_school_owner_cannot_edit_email(client, team):
-    from core.tests.factories import SchoolFactory, UserFactory
+    from core.tests.factories import SchoolFactory
     from scheduling.models import SchedulingProfile
     other = SchoolFactory()
     user = UserFactory(is_staff=True)
@@ -138,7 +141,6 @@ def test_email_edit_requires_csrf(team):
 
 
 def test_superadmin_can_set_email(client, team):
-    from core.tests.factories import UserFactory
     client.force_login(UserFactory(is_staff=True, is_superuser=True))
     assert client.post(team["edit"], {**team["edit_data"], "email": "school@example.com"}).status_code == 302
     team["target"].refresh_from_db()

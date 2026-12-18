@@ -90,7 +90,7 @@ def test_teacher_binding_requires_owner_and_verification_without_granting_member
 
 
 @pytest.mark.django_db(transaction=True)
-def test_pending_instructor_link_serializes_recovery_edit(teacher_context, client):
+def test_pending_instructor_link_serializes_name_edit(teacher_context, client):
     from threading import Event
     from core.tests.factories import SchoolAdminMembershipFactory
 
@@ -98,8 +98,8 @@ def test_pending_instructor_link_serializes_recovery_edit(teacher_context, clien
     owner = SchoolAdminMembershipFactory()
     member = SchoolAdminMembershipFactory(school=owner.school, role="editor")
     client.force_login(owner.user)
-    url = reverse("school_team_update_email", args=[owner.school.slug, member.pk])
-    original = member.user.email
+    url = reverse("school_team_update_name", args=[owner.school.slug, member.pk])
+    original = member.user.first_name
     contested = Event()
 
     def edit():
@@ -109,7 +109,7 @@ def test_pending_instructor_link_serializes_recovery_edit(teacher_context, clien
                 get_user_model().objects.select_for_update(nowait=True).get(pk=member.user_id)
             assert blocked.value.__cause__.pgcode == "55P03"  # PostgreSQL lock_not_available
             contested.set()
-            return client.post(url, {"email": "redirect@example.test"}).status_code
+            return client.post(url, {"first_name": "Changed"}).status_code
         finally:
             contested.set()
             connections.close_all()
@@ -125,7 +125,7 @@ def test_pending_instructor_link_serializes_recovery_edit(teacher_context, clien
             assert contested.wait(timeout=10)
         assert pending.result(timeout=10) == 404
     member.user.refresh_from_db()
-    assert member.user.email == original
+    assert member.user.first_name == original
 
 
 def test_teacher_binding_duplicate_and_inactive_accounts_rejected(teacher_context):
