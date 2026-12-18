@@ -118,6 +118,24 @@ requires passing checks; failed or missing checks do not trigger deployment.
 Deploying a specific demo commit can turn automatic deployment off, so recheck
 the demo web and maintenance settings after emergency rollbacks.
 
+## Login email corrections
+
+Pontora support handles every login email change, including the user's own
+address and invitation typos. Removing and re-adding a membership does not
+correct the login. Do not create a second account as a workaround.
+
+1. Verify the requester through an existing independent channel (known phone
+   number or another verified owner), never the disputed mailbox. Confirm the
+   exact account, all affected workspaces and the intended address. Stop and
+   escalate disputed ownership to the product owner.
+2. After verification, correct the address only in Ops > Users. Check the
+   recorded change without copying sensitive information into support notes.
+3. An email change invalidates previous reset and sign-in links, not active
+   sessions. If misuse is suspected, escalate immediately and also perform an
+   authorized Ops password reset to end existing sessions on their next request.
+4. Never reuse an original sign-in link. Issue fresh access only through an
+   approved channel and confirm the intended user can sign in.
+
 ## Customer Go-Live Process
 
 Use **Super admin > Schools > the customer > Go-live checklist** as the
