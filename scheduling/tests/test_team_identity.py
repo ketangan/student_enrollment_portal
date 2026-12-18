@@ -87,7 +87,7 @@ def test_authority_needed_in_both_products(local_team, booking_profile):
     else:
         member.user.is_staff = True
         member.user.save()
-        SchoolAdminMembership.objects.create(user=member.user, school=booking_profile.school)
+        SchoolAdminMembership.objects.create(user=member.user, school=booking_profile.school, role="editor")
         second = SchoolAdminMembership.objects.create(user=actor, school=booking_profile.school, role="viewer")
         assert_protected(member, post)
         second.role = "owner"
@@ -181,6 +181,48 @@ def test_protected_identity(instructor_team, protection):
         target.is_active = False
     target.save()
     assert_protected(member, post)
+
+
+@pytest.mark.parametrize("owner_in", ["same_team", "other_team"])
+def test_co_owner_recovery_requires_support(client, local_team, booking_profile, owner_in):
+    actor, member, post = local_team
+    school = booking_profile.school
+    enrollment = isinstance(member, SchoolAdminMembership)
+    url = (reverse("school_settings", args=[school.slug]) + "?tab=team" if enrollment
+           else reverse("scheduling:access", args=[school.slug]))
+    control = f'Email for {member.user.username}'
+    assert control in client.get(url).content.decode()
+    if owner_in == "same_team":
+        member.role = "owner"
+        member.save(update_fields=["role"])
+    elif enrollment:
+        for user in (actor, member.user):
+            SchedulingMembership.objects.create(profile=booking_profile, user=user, role="owner")
+    else:
+        for user in (actor, member.user):
+            user.is_staff = True
+            user.save(update_fields=["is_staff"])
+            SchoolAdminMembership.objects.create(school=school, user=user, role="owner")
+
+    before = AdminAuditLog.objects.count()
+    assert post("email", email="replacement@example.test").status_code == 404
+    assert AdminAuditLog.objects.count() == before
+    html = client.get(url).content.decode()
+    assert control not in html and "Contact Pontora support" in html
+    assert post("name", first_name="Updated").status_code == 302
+    member.user.refresh_from_db()
+    assert (member.user.first_name, member.user.email) == ("Updated", "original@example.test")
+
+
+@pytest.mark.parametrize("support", [False, True], ids=["self", "support"])
+def test_owner_recovery_still_available(client, local_team, support):
+    _, member, post = local_team
+    member.role = "owner"
+    member.save(update_fields=["role"])
+    client.force_login(UserFactory(is_staff=True, is_superuser=True) if support else member.user)
+    assert post("email", email="updated@example.test").status_code == 302
+    member.user.refresh_from_db()
+    assert member.user.email == "updated@example.test"
 
 
 def test_access_rechecked_after_opening_dialog(client, local_team, booking_profile):

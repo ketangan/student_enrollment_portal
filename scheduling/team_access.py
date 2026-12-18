@@ -131,7 +131,7 @@ def update_member(user, slug, pk, action, data):
     profile, _ = require_access(user, slug, "access.view")
     member = get_object_or_404(profile.memberships.select_related("user", "profile"), pk=pk, is_active=True)
     if action in ("name", "email"):
-        account = locked_team_account(user, profile.school, member)
+        account = locked_team_account(user, profile.school, member, action=action)
         fields = ["email"] if action == "email" else ["first_name", "last_name"]
         form_class = TeamEmailForm if action == "email" else forms.modelform_factory(get_user_model(), fields=fields)
         before = {key: getattr(account, key) for key in fields}

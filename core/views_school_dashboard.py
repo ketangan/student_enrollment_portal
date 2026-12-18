@@ -1426,7 +1426,7 @@ def school_team_update_name_view(request, school_slug: str, membership_id: int):
     first_name = request.POST.get("first_name", "").strip()
     last_name = request.POST.get("last_name", "").strip()
 
-    user = locked_team_account(request.user, school, membership)
+    user = locked_team_account(request.user, school, membership, action="name")
     old_first, old_last = user.first_name, user.last_name
     user.first_name = first_name
     user.last_name = last_name
@@ -1449,7 +1449,7 @@ def school_team_update_name_view(request, school_slug: str, membership_id: int):
 @transaction.atomic
 def school_team_update_email_view(request, school_slug: str, membership_id: int):
     school, membership = _locked_team_member(request, school_slug, membership_id)
-    user = locked_team_account(request.user, school, membership)
+    user = locked_team_account(request.user, school, membership, action="email")
     old_email = user.email
     form = TeamEmailForm(request.POST, instance=user)
     if form.is_valid():

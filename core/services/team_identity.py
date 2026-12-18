@@ -1,6 +1,6 @@
 """Shared login policy for the two team editors, not for local role changes."""
 from django.contrib.auth import get_user_model
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Value
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
@@ -47,14 +47,31 @@ def _editable_accounts(actor, school):
             .exclude(user_permissions__isnull=False))
 
 
+def _other_owner(actor, user_id):
+    # A login has one recovery address even if the two teams assign different roles.
+    if actor.is_superuser:
+        return Value(False)
+    return (
+        Exists(SchoolAdminMembership.objects.filter(user_id=user_id, role="owner").exclude(user=actor))
+        | Exists(SchedulingMembership.objects.filter(user_id=user_id, role="owner").exclude(user=actor))
+    )
+
+
 def team_with_identity_access(members, actor, school):
     editable = _editable_accounts(actor, school).filter(pk=OuterRef("user_id"))
-    return members.select_related("user", "created_by").annotate(can_edit_identity=Exists(editable))
+    return members.select_related("user", "created_by").annotate(
+        can_edit_identity=Exists(editable), is_other_owner=_other_owner(actor, OuterRef("user_id")),
+    )
 
 
-def locked_team_account(actor, school, member):
+def locked_team_account(actor, school, member, *, action):
     """Call inside the membership transaction. Never trust rendered permissions."""
     account = get_object_or_404(get_user_model().objects.select_for_update(), pk=member.user_id)
-    if not _editable_accounts(actor, school).filter(pk=account.pk).exists():
+    allowed = _editable_accounts(actor, school).filter(pk=account.pk)
+    if action == "email":
+        allowed = allowed.exclude(_other_owner(actor, OuterRef("pk")))
+    elif action != "name":
+        raise Http404
+    if not allowed.exists():
         raise Http404
     return account

@@ -3337,6 +3337,22 @@
       ]
     },
     {
+      "id": "bk-access-co-owner",
+      "title": "Bookings / Team access / Co-owner",
+      "path": "/bookings/{bookings}/access/",
+      "role": "staff",
+      "state": "co-owner name editable, recovery email requires support",
+      "fixture": "bookings",
+      "fixtureState": ["co_owner"],
+      "signedIn": "bookings_owner",
+      "actions": [
+        {
+          "click": "[aria-label=\"Manage stitch.scheduler\"]"
+        }
+      ],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
       "id": "bk-access-add",
       "title": "Bookings / Team access / Add member dialog",
       "path": "/bookings/{bookings}/access/",

@@ -14,8 +14,11 @@
   actions. Owners with full authority can correct local instructors' login
   details through Team when the instructor has independent Team membership.
   Instructor contact details remain separate. Demo visual checks pending.
-- Focused Claude review approved with follow-ups. Keep out of pending
-  production promotion. Merge and release require separate approval.
+- Changing another current owner's recovery email requires Pontora support
+  in both teams. Authorized name changes and self-service remain available.
+  This check follows current ownership; role management is unchanged.
+- Focused Claude review approved with follow-ups. Merge conditional on
+  green CI. Both 1a and 1b require separate production authorization.
   Hold affected edits and use support if blocked.
 
 ### December 17 · School credential safeguards (Phase 1a, demo verified)
