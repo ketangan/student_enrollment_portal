@@ -1,5 +1,26 @@
 # Release Tracker
 
+### December 17 · Team identity safeguards (Phase 1b, reviewed, not merged)
+
+- [Scope and verification](roadmaps/configuration-consolidation.md#phase-1b-review-record):
+  shared team identity checks and enrollment owner continuity. No schema,
+  credential, historical data or delivery changes. No deployment or activation.
+- Routine staff can no longer create or edit global users or manage other
+  users' passwords in Django Admin. Personal password changes and recovery
+  remain available. Refer shared, protected and instructor-only logins,
+  including paused local memberships or inactive instructor links, to
+  Pontora support for verified Ops assistance.
+- Owners retain authorized local membership, role, location and removal
+  actions. Owners with full authority can correct local instructors' login
+  details through Team when the instructor has independent Team membership.
+  Instructor contact details remain separate. Demo visual checks pending.
+- Changing another current owner's recovery email requires Pontora support
+  in both teams. Authorized name changes and self-service remain available.
+  This check follows current ownership; role management is unchanged.
+- Focused Claude review approved with follow-ups. Merge conditional on
+  green CI. Both 1a and 1b require separate production authorization.
+  Hold affected edits and use support if blocked.
+
 ### December 17 · School credential safeguards (Phase 1a, demo verified)
 
 - Replacement-only credentials in Ops and Django Admin, filtered audit history

@@ -18,6 +18,8 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(params=["enrollment", "booking"])
 def team(request, client, two_locations, booking_member, manager):
     school = booking_member.profile.school
+    booking_member.role = "scheduler"
+    booking_member.save(update_fields=["role"])
     client.force_login(manager)
     if request.param == "booking":
         url = path(booking_member, "access")

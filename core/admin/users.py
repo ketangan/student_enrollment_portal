@@ -168,6 +168,13 @@ class SchoolScopedUserAdmin(PortalScopedAdminMixin, DjangoUserAdmin):
         if changes:
             log_admin_audit(request=request, action="change", obj=obj, changes=changes)
 
+    # A scoped list does not grant authority over the underlying login.
+    def has_add_permission(self, request):
+        return _is_superuser(request.user)
+
+    def has_change_permission(self, request, obj=None):
+        return _is_superuser(request.user)
+
     def has_delete_permission(self, request, obj=None):
         return _is_superuser(request.user)
 

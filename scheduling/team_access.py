@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
-from django.http import Http404
+from core.services.team_identity import locked_team_account
 from core.team_forms import TeamEmailForm
 
 from .access import require_access
@@ -131,15 +131,13 @@ def update_member(user, slug, pk, action, data):
     profile, _ = require_access(user, slug, "access.view")
     member = get_object_or_404(profile.memberships.select_related("user", "profile"), pk=pk, is_active=True)
     if action in ("name", "email"):
-        account = get_user_model().objects.select_for_update().get(pk=member.user_id)
-        if action == "email" and account.is_superuser and not user.is_superuser:
-            raise Http404
+        account = locked_team_account(user, profile.school, member, action=action)
         fields = ["email"] if action == "email" else ["first_name", "last_name"]
         form_class = TeamEmailForm if action == "email" else forms.modelform_factory(get_user_model(), fields=fields)
         before = {key: getattr(account, key) for key in fields}
         form = form_class(data, instance=account)
         if form.is_valid():
-            form.save()
+            account.save(update_fields=fields)
             changes = {key: {"from": value, "to": getattr(account, key)} for key, value in before.items()
                        if value != getattr(account, key)}
             if changes:

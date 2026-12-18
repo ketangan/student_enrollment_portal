@@ -54,7 +54,8 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
         sessions = {name: session_for(users[name]) for name in {s["signedIn"] for s in screens if s.get("signedIn")}}
         # Capture the original inquiries before reviewing one or switching the intake policy.
         payment_states = (["money"], ["unavailable"], ["pending"], ["unknown"], ["refunding"])
-        states = ([], ["incoming"], ["reviewed"], ["packages"], ["branding"], *payment_states, ["prep_note"])
+        states = ([], ["incoming"], ["reviewed"], ["packages"], ["branding"], *payment_states,
+                  ["prep_note"], ["co_owner"])
         assert all(s.get("fixtureState", []) in states for s in screens), "Unknown bookings fixture state"
         for state in states:
             group = [s for s in screens if s.get("fixtureState", []) == state]
@@ -64,6 +65,12 @@ def test_capture_bookings(regression_lock, live_server, settings, browser_endpoi
                 prepare_payments(placeholders, users["bookings_owner"])
             if not group:
                 continue
+            if state == ["co_owner"]:
+                from scheduling.models import SchedulingMembership
+                peer = users["bookings_scheduler"]
+                peer.is_staff = False
+                peer.save(update_fields=["is_staff"])
+                SchedulingMembership.objects.filter(user=peer).update(role="owner")
             if state == ["prep_note"]:
                 from scheduling.models import Reservation
                 Reservation.objects.filter(public_id=placeholders["reservation_paid"]).update(
