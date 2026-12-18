@@ -334,3 +334,10 @@ def test_public_kidworks_application_stays_new_despite_program_auto_enroll(clien
     submission = Submission.objects.get(school=school)
     assert submission.status == "New"
     assert submission.program.code == "garden"
+    receipt = client.get(response.url)
+    assert receipt.status_code == 200
+    assert receipt.context["submission_public_id"] == submission.public_id
+    assert not receipt.context["on_waitlist"]
+    assert b"Application Received!" in receipt.content
+    assert b"Submitting this application does not confirm enrollment." in receipt.content
+    assert load_school_config(SLUG).raw["capacity"]["waitlist_message"] not in receipt.content.decode()

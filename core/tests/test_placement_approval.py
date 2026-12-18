@@ -4,7 +4,7 @@ from threading import Barrier
 
 import pytest
 from django.core import mail
-from django.db import connections
+from django.db import connection, connections, transaction
 from django.urls import reverse
 
 from core.models import AdminAuditLog, Lead, SchoolProgram, SchoolSession, Submission
@@ -177,6 +177,7 @@ def test_placement_rechecks_decision(intake, case):
 
 @pytest.mark.parametrize("case", ["program", "session", "same_submission"])
 def test_concurrent_last_seat(transactional_db, case):
+    assert connection.vendor == "postgresql"
     school = SchoolFactory(program_field_key="course")
     program = SchoolProgram.objects.create(school=school, name="Music", code="music", capacity=1,
                                            auto_enroll=case != "session", waitlist_enabled=True)
@@ -192,15 +193,22 @@ def test_concurrent_last_seat(transactional_db, case):
 
     def place(pk):
         try:
-            # Each connection reads its own pending copy before any worker can place it.
-            row = Submission.objects.select_related("school", "program", "session").get(pk=pk)
-            ready.wait()
-            apply_auto_enrollment(row.school, row, row.program, session=row.session, config_raw={})
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_backend_pid(), txid_current()")
+                    identity = cursor.fetchone()
+                # Every worker reads its pending copy before any worker can place it.
+                row = Submission.objects.select_related("school", "program", "session").get(pk=pk)
+                ready.wait()
+                apply_auto_enrollment(row.school, row, row.program, session=row.session, config_raw={})
+                return identity
         finally:
             connections.close_all()
 
     with ThreadPoolExecutor(max_workers=len(attempts)) as pool:
-        list(pool.map(place, attempts))
+        workers = list(pool.map(place, attempts))
+    assert len({pid for pid, _ in workers}) == len(attempts)
+    assert len({txid for _, txid in workers}) == len(attempts)
 
     rows = Submission.objects.filter(pk__in=ids)
     winner = rows.get(status="Enrolled")

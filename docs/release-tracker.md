@@ -6,9 +6,10 @@
   require the same approval decision for new staff and public applications.
   Confirmations follow actual program placement and stay within one school.
   No backfill, new notifications or payment changes. Independent review:
-  approved with follow-ups. 770 targeted tests passed. Capacity policy
-  remains a Phase 3 owner decision; preserve SBMC's current family experience.
-  Not pushed, deployed or approved for release.
+  approved with follow-ups. 770 targeted tests passed, including independent
+  PostgreSQL transactions and synthetic school confirmations. Unify capacity
+  in Phase 3; preserve SBMC's current family experience. Awaiting PR checks
+  and review; no deployment or release approval.
 
 ### December 18 · Team identity safeguards (Phase 1b, merged)
 

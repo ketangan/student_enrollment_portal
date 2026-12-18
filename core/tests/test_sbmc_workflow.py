@@ -802,6 +802,7 @@ def test_manual_placement_at_yaml_capacity_has_no_family_waitlist_notice(client)
     assert created.data["instrument"] == "program:piano"
     assert created.program == program and created.status == "New"
     assert not result.context["on_waitlist"]
+    assert b"Registration Received!" in result.content
     assert raw["capacity"]["waitlist_message"] not in result.content.decode()
 
 
