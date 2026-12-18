@@ -15,10 +15,12 @@ from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
 from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from core.services import outreach_clicks
+from core.services.audit_display import school_edit_diff
 from core.services.portal_environment import scope_audit, scope_schools, scope_users, scope_incidents, scope_form_choices
 from core.services.mock_template_sources import (
     MockTemplateSourceError,
@@ -195,6 +197,7 @@ def ops_schools_list_view(request):
 
 
 @ops_required
+@sensitive_post_parameters()
 def ops_school_create_view(request):
     from core.forms_ops import OpsSchoolCreateForm
 
@@ -224,6 +227,7 @@ def ops_school_create_view(request):
 # ── School detail + edit ──────────────────────────────────────────────────────
 
 @ops_required
+@sensitive_post_parameters()
 def ops_school_detail_view(request, slug):
     from core.forms_ops import OpsSchoolEditForm
     from core.views_school_pricing import school_pricing_context
@@ -243,17 +247,17 @@ def ops_school_detail_view(request, slug):
         return subscription_pricing
 
     if request.method == "POST" and request.POST.get("action") not in {"validate", "publish", "save_booking_provider", "save_booking_calendar"}:
-        form = OpsSchoolEditForm(request.POST, instance=school)
-        if form.is_valid():
-            changed = {
-                f: {"old": str(form.initial.get(f, "")), "new": str(form.cleaned_data[f])}
-                for f in form.changed_data
-            }
-            form.save()
-            _log(request, "change", "core.school", school.pk, str(school),
-                 {"name": "edit_school", "changes": changed})
-            messages.success(request, "School updated.")
-            return redirect("ops_school_detail", slug=school.slug)
+        with transaction.atomic():
+            # A blank replacement must retain the latest saved value, even across edits.
+            school = get_object_or_404(School.objects.select_for_update(), pk=school.pk)
+            form = OpsSchoolEditForm(request.POST, instance=school)
+            if form.is_valid():
+                form.save()
+                changed = school_edit_diff(form)
+                _log(request, "change", "core.school", school.pk, str(school),
+                     {"name": "edit_school", "changes": changed})
+                messages.success(request, "School updated.")
+                return redirect("ops_school_detail", slug=school.slug)
     else:
         form = OpsSchoolEditForm(instance=school)
 
@@ -988,7 +992,10 @@ def ops_audit_log_view(request):
             Q(object_repr__icontains=search_q)
             | Q(actor_username__icontains=search_q)
             | Q(changes__action__icontains=search_q)
-            | Q(extra__icontains=search_q)
+            | Q(extra__name__icontains=search_q)
+            # Do not match hidden values in historical school edits.
+            | (Q(extra__icontains=search_q) &
+               (Q(extra__name__isnull=True) | ~Q(model_label="core.school", extra__name="edit_school")))
             | Q(path__icontains=search_q)
         )
 

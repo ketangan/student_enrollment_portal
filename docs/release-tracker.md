@@ -1,5 +1,16 @@
 # Release Tracker
 
+### December 17 · School credential safeguards (Phase 1a, local review only)
+
+- Replacement-only credentials in Ops and Django Admin, filtered audit history
+  and restricted error reports. No schema change, historical rewrite or rotation.
+- R1/R2 re-review accepted: school-facing Sentry protection and per-flag boolean
+  history. [Synthetic verification](../core/tests/test_ops_school_credentials.py)
+  includes Django exception collection with in-memory delivery.
+- PR review, CI and separate owner approval required before release. Exclude from
+  the pending production promotion. Hold edits or correct forward rather than
+  restoring unsafe logging. Historical investigation requires separate approval.
+
 ### December 17 · Rollback writer compatibility (production pending)
 
 - [Promotion gates and SBMC baseline](production-promotion-review-20261217.md).

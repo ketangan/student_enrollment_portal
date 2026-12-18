@@ -32,7 +32,46 @@ def _reference(record, exc_info):
     return reference
 
 
+# Add every new credential-handling endpoint here and regression-test its failure
+# path: key scrubbing alone cannot protect exception messages or aliased locals.
+_SCHOOL_CREDENTIAL_VIEWS = {
+    "ops_school_create", "ops_school_detail", "ops_audit_log",
+    "admin:core_school_add", "admin:core_school_change", "admin:core_adminauditlog_change",
+    "school_settings", "school_smtp_test", "school_email_template_create",
+    "school_email_template_edit", "scheduling:email_settings",
+}
+
+
+def school_event_scrubber():
+    from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
+
+    from core.forms_school_credentials import SCHOOL_CREDENTIAL_FIELDS
+
+    return EventScrubber(denylist=DEFAULT_DENYLIST + list(SCHOOL_CREDENTIAL_FIELDS), recursive=True)
+
+
+def _school_error_metadata(event, view):
+    # POST filtering alone cannot protect secrets copied into stack locals or breadcrumbs.
+    safe = {key: event[key] for key in ("event_id", "timestamp", "level", "release", "environment", "platform")
+            if key in event}
+    safe["transaction"] = view
+    safe["message"] = "School administration error"
+    exceptions = []
+    for exc in (event.get("exception") or {}).get("values", []):
+        frames = (exc.get("stacktrace") or {}).get("frames", [])
+        locations = [{key: frame[key] for key in ("filename", "function", "lineno", "in_app") if key in frame}
+                     for frame in frames]
+        exceptions.append({"type": exc.get("type"), "stacktrace": {"frames": locations}})
+    if exceptions:
+        safe["exception"] = {"values": exceptions}
+    return safe
+
+
 def tag_sentry_event(event, hint):
+    request = getattr(hint.get("log_record"), "request", None) or current_request.get()
+    view = getattr(getattr(request, "resolver_match", None), "view_name", None)
+    if view in _SCHOOL_CREDENTIAL_VIEWS:
+        event = _school_error_metadata(event, view)
     # Django can send an exception to Sentry before it emits the request log.
     event.setdefault("tags", {})["pontora_reference"] = _reference(hint.get("log_record"), hint.get("exc_info"))
     return event

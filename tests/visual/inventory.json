@@ -363,7 +363,7 @@
       "title": "Ops / Customer school",
       "path": "/ops/schools/{customer}/",
       "role": "operator",
-      "state": "production customer: subscription, booking settings, members, checklist, audit; audit level selector",
+      "state": "production customer: subscription, booking settings, members, checklist, audit; audit level selector; blank Stripe secret and SMTP password replacements",
       "fixture": "ops"
     },
     {
@@ -384,7 +384,7 @@
       "title": "Ops / Demo school",
       "path": "/ops/schools/{demo}/",
       "role": "operator",
-      "state": "demo with active demo link, recipient and visited pages; audit level selector",
+      "state": "demo with active demo link, recipient and visited pages; audit level selector; blank Stripe secret and SMTP password replacements",
       "fixture": "ops"
     },
     {
