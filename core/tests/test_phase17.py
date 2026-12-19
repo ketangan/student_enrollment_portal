@@ -271,6 +271,7 @@ def test_checkout_reactivates_locked_school():
     with patch("core.services.billing_stripe._get_stripe") as mock_gs:
         mock_stripe = MagicMock()
         mock_sub = {
+            "id": "sub_new456", "customer": "cus_new123",
             "status": "active",
             "items": {"data": [{"price": {"id": "price_pro_monthly"}}]},
         }

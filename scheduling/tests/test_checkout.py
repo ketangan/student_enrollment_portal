@@ -220,7 +220,8 @@ def test_existing_subscription_and_school_fee_calls_keep_their_own_keys(inventor
     sdk.checkout.Session.create.return_value.url = "https://checkout.stripe.com/platform"
     sdk.billing_portal.Session.create.return_value.url = "https://billing.stripe.com/platform"
     sdk.Subscription.retrieve.return_value = stripe.Subscription.construct_from({
-        "id":"sub_platform", "status":"active", "items":{"data":[{"price":{"id":"price_pro"}}]}}, "sk_test_platform")
+        "id":"sub_platform", "customer":"cus_platform", "status":"active",
+        "items":{"data":[{"price":{"id":"price_pro"}}]}}, "sk_test_platform")
     monkeypatch.setattr(gateway,"_get_stripe",lambda:sdk)
     assert gateway.create_checkout_session(school=school,price_id="price_pro",success_url="http://localhost/ok",cancel_url="http://localhost/no",customer_email="owner@example.invalid")
     assert sdk.checkout.Session.create.call_args.kwargs["api_key"]=="sk_test_platform"

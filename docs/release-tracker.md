@@ -1,5 +1,18 @@
 # Release Tracker
 
+### December 19 · Payment continuity (Phase 1f)
+
+- [Verification and open decisions](roadmaps/configuration-consolidation.md#phase-1f-review-record).
+  Local verification and independent review complete. Require green PR and main CI
+  and verify both demo services. No migration, live payments or production approval.
+  Demo session-based trials show the current fee before booking; existing holds retain their quote.
+  Subscription cancellation and replacement handling is shared, not demo-specific.
+- Before release, check the [workshop payment handoff](workshop-production-enablement.md#payment-and-activation-checks).
+  Monitor failed first and replacement checkout deliveries: someone may have paid but still lack access.
+  Verify account, mode and provider status before any authorized recovery. Do not charge again.
+  Hold on discrepancies; prefer a forward fix. Reverting code would restore stale-event risk,
+  not undo payments. Never roll back ledger data or replay deliveries in bulk.
+
 ### December 18 · Scheduling master safeguard (Phase 1e, demo verified)
 
 - [Scope, temporary activation freeze, release gate and rollback](roadmaps/configuration-consolidation.md#phase-1e-review-record).
@@ -39,9 +52,33 @@
   Check page readiness before that interaction in a separate test change; keep
   the visibility assertion. Do not treat a retry as a fix.
 
-### December 18 · School email (Phase 1g, draft)
+### December 19 · School email (Phase 1g, demo only)
 
-- [Draft #41](https://github.com/ketangan/student_enrollment_portal/pull/41): owner approved one
+- [PR #41](https://github.com/ketangan/student_enrollment_portal/pull/41) merged at 07:58 UTC.
+  All five checks passed on [20613d0](https://github.com/ketangan/student_enrollment_portal/actions/runs/50460217478)
+  and [main 768b20d](https://github.com/ketangan/student_enrollment_portal/actions/runs/50462579428), identical trees.
+  CI exposed stale test assumptions about opt-ins, explicit staff choices and pre-upgrade school defaults.
+  Test-only corrections: 113 isolation/booking checks, 166 placement/scheduling checks and two PostgreSQL
+  migration checks passed locally (overlapping selections). Synthetic transition rehearsal and related tests:
+  52 passed, two browser cases deferred to CI.
+- Owner-approved demo transition: held public writes and the worker. Verified no pending booking notices,
+  active holds or broadcasts. Matched five previews, applied the approved settings atomically and independently
+  checked the saved switches and preferences. No retired school selected. Retained Leads access without
+  enabling unsolicited inquiry mail. Resuming the paused worker triggered its new build; verified both
+  services live on the merge before reopening demo at approximately 08:46 UTC.
+- Public demo workshop journey in desktop Chrome: one synthetic reservation and one verified sandbox
+  payment, confirmed and paid in full. The first scheduled cycle completed at 08:51 UTC. One automatic
+  confirmation matched the purchaser, one provider-accepted attempt, zero pending and no other workshop
+  sends since the switch. Verified inbox receipt against recipient, delivery window, studio, date, time
+  and demo links; no exact Message-ID match. Still one matching inbox message after the next successful
+  worker cycle at 08:55 UTC. No manual resend. Party coverage was synthetic locally,
+  not a second hosted send.
+- Production remains separate and **not authorized**. Repeat the environment-specific checks below before
+  any promotion. Never apply demo preferences to production.
+
+**Earlier review and pre-release constraints (superseded for this demo transition only):**
+
+- Owner approved one
   School Email Delivery control in Ops > Schools. Confirm pause/resume for the selected school;
   do not change it through JSON, customer terms or repeated provisioning. Preserve existing overrides.
   School settings show the status without granting control.
@@ -49,13 +86,13 @@
   Ops after independent review. Its trial stream was already active; no automatic intake confirmations
   or staff destinations were enabled. Verified the saved override, masked change summary and staff view.
   Not a general pre-migration procedure: the old editor cannot record a resume cutoff.
-- **Workshop demo remains on hold by owner decision.** Preserve Leads access and the current email
+- **Initial workshop demo hold (resolved above).** Preserve Leads access and the current email
   override. Resolve default inquiry replies before enabling email or merging; verify existing booking
   confirmations continue without a gap. No production change or permission to change other settings.
 - All five CI checks passed on `86b95fe`. Six synthetic Enrollment Request Demo browser checks and eight
   local intake cases passed with captured mail. Independent review reported 24 offline checks passing.
   No hosted submissions, payments, delivery tests or customer-record checks.
-- **Hold before merge (automatic demo deployment).** [Scope and evidence](roadmaps/configuration-consolidation.md#phase-1g-review-record).
+- **Initial merge gate (satisfied for demo only).** [Scope and evidence](roadmaps/configuration-consolidation.md#phase-1g-review-record).
   Obtain owner confirmation of effective email, event and delivery settings for each demo and production school.
   Identify active receipts, trials, reminders and broadcasts that would stop, and agree how to meet existing
   obligations. Obtain explicit approval for each transition and re-review before release. Seed settings are
@@ -89,11 +126,11 @@ Before an authorized transition:
 
 - `6803ef79f6da`: 257 targeted checks passed, four deselected. The [booking-only transition](../scheduling/tests/test_demo_confirmations.py) rehearses explicit resume with intake preferences off: one receipt per fresh workshop and party, no catch-up or generic inquiry email. The first run used a loopback URL in hosted mode and was correctly rejected; only the synthetic HTTPS fixture changed. No live sends or hosted edits.
 
-### December 18 · AI safeguards (Phase 1h, draft)
+### December 19 · AI safeguards (Phase 1h, demo only)
 
 - **Release gate:** 1h must be complete before `ANTHROPIC_API_KEY` is set in any environment with real data.
 - [Owner decision and local checks](roadmaps/configuration-consolidation.md#phase-1-security-and-operational-safeguards):
-  include both commits with 1g, not 1f. Trial summaries require an explicit override.
+  Both commits shipped to demo with 1g, not 1f. Trial summaries require an explicit override.
   Existing summaries, paid plan defaults and billing copy are unchanged.
   No activation, migration or real provider validation. Keep the key unset through review and any rollback.
 

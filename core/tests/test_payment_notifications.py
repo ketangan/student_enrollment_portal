@@ -21,6 +21,7 @@ from core.services.billing_stripe import handle_subscription_deleted, handle_sub
 from core.services.parent_payment_events import notify_application_payment
 from core.services.payment_notifications import deliver_payment_notice, queue_payment_notice
 from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory, UserFactory
+from core.tests.test_application_payment_protections import application, paid_intent
 
 pytestmark = pytest.mark.django_db
 
@@ -488,6 +489,61 @@ def test_parent_signed_webhook_works_without_browser_return(school, client, sett
     assert response.status_code == 400
 
 
+def test_signed_invoice_recovery_and_application_completion_are_independent(
+        application, settings, client, monkeypatch):
+    from core.models import Submission
+
+    school, draft = application
+    school.stripe_customer_id, school.stripe_subscription_id = "cus_school", "sub_school"
+    school.save()
+    settings.STRIPE_MODE = "live"
+    settings.STRIPE_SECRET_KEY = "synthetic-platform"
+    platform_key, school_key = "synthetic-platform-hook", "synthetic-school-hook"
+    settings.STRIPE_WEBHOOK_SECRET = platform_key
+    settings.APP_FEE_WEBHOOK_SECRETS = {school.slug: school_key}
+    settings.PAYMENT_ALERT_RECIPIENTS = ["operator@example.invalid"]
+    billing = reverse("stripe_webhook")
+    fees = reverse("application_payment_webhook", args=[school.slug])
+
+    def post(url, event, secret):
+        payload = json.dumps({"object": "event", **event}).encode()
+        return client.post(url, payload, content_type="application/json",
+                           HTTP_STRIPE_SIGNATURE=signature(payload, secret)).status_code
+
+    draft.payment_quote = {"amount_cents": 5000}
+    draft.payment_intent_id = "pi_owned"
+    draft.save()
+    intent = paid_intent(school, draft, livemode=False)
+    paid = {"type": "payment_intent.succeeded", "id": "evt_school", "livemode": False,
+            "data": {"object": vars(intent)}}
+    invoice = invoice_event(when=timezone.now() - timedelta(days=8))
+    settled = invoice_event("invoice.paid")
+    current = invoice["data"]["object"]
+    monkeypatch.setattr("core.services.billing_stripe.retrieve_billing_invoice", lambda invoice_id: current)
+    monkeypatch.setattr("core.services.billing_stripe.retrieve_application_fee_intent", lambda **kw: intent)
+    assert post(billing, invoice, school_key) == 400
+    assert post(fees, paid, platform_key) == 400
+    assert not BillingInvoice.objects.exists() and not Submission.objects.exists()
+
+    assert post(billing, invoice, platform_key) == 200
+    school.refresh_from_db()
+    assert school.is_payment_access_expired
+    assert client.get(reverse("apply_payment", args=[school.slug, draft.token])).status_code == 403
+    for _ in range(2):
+        assert post(fees, paid, school_key) == 200
+    school.refresh_from_db()
+    assert school.is_payment_access_expired
+    assert Submission.objects.get(school=school).payment_intent_id == "pi_owned"
+
+    current = settled["data"]["object"]
+    for event in (settled, settled, invoice):
+        assert post(billing, event, platform_key) == 200
+    school.refresh_from_db()
+    assert not school.is_payment_overdue
+    assert BillingInvoice.objects.get(school=school).status == "paid"
+    assert Submission.objects.count() == 1
+
+
 def test_platform_invoice_webhook_dispatch(school, provider, client):
     import stripe
     payload = invoice_event()
@@ -621,6 +677,186 @@ def test_healthy_paid_custom_plan_can_update_card(school, owner, client):
         assert client.post(reverse("school_billing_portal", args=[school.slug])).url.startswith("https://billing.stripe.com")
 
 
+@pytest.mark.parametrize("first", ["update", "delete", "concurrent"])
+@pytest.mark.django_db(transaction=True)
+def test_final_subscription_state_is_order_independent(school, first):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from django.db import close_old_connections
+
+    event = {"id": school.stripe_subscription_id, "status": "active", "cancel_at_period_end": True}
+    deleted = {"id": school.stripe_subscription_id, "status": "canceled"}
+    if first == "concurrent":
+        barrier = Barrier(2)
+
+        def deliver(handler, payload):
+            close_old_connections()
+            try:
+                barrier.wait(timeout=10)
+                handler(payload)
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            update = pool.submit(deliver, handle_subscription_updated, event)
+            delete = pool.submit(deliver, handle_subscription_deleted, deleted)
+            update.result()
+            delete.result()
+    elif first == "delete":
+        handle_subscription_deleted(deleted)
+        handle_subscription_updated(event)
+    else:
+        handle_subscription_updated(event)
+        handle_subscription_deleted(deleted)
+    school.refresh_from_db()
+    assert not school.is_active and school.stripe_subscription_status == "canceled"
+    assert not school.stripe_cancel_at_period_end and school.plan == "starter"
+
+
+@pytest.mark.parametrize("scenario", ["line_items", "lookup_failed", "update_first", "early_update_then_retry"])
+def test_replacement_checkout_can_activate_after_cancellation(school, settings, client, scenario):
+    from core.services.billing_stripe import handle_checkout_completed
+
+    settings.STRIPE_PRICE_STARTER_MONTHLY = "price_starter"
+    handle_subscription_deleted({"id": "sub_school"})
+    handle_checkout_completed({"metadata": {"school_slug": school.slug}, "customer": "cus_school",
+        "subscription": "sub_school", "line_items": {"data": [{"price": {"id": "price_starter"}}]}})
+    school.refresh_from_db()
+    assert not school.is_active and school.stripe_subscription_status == "canceled"
+    replacement = {"id": "sub_new", "customer": "cus_new", "status": "active",
+                   "metadata": {"school_slug": school.slug, "school_id": str(school.pk)}}
+    checkout = {"metadata": {"school_slug": school.slug}, "customer": "cus_new", "subscription": "sub_new"}
+    if scenario in ("update_first", "early_update_then_retry"):
+        handle_subscription_updated(replacement)
+        school.refresh_from_db()
+        assert not school.is_active and school.stripe_subscription_id == "sub_school"
+    if scenario == "line_items":
+        checkout["line_items"] = {"data": [{"price": {"id": "price_starter"}}]}
+    settings.STRIPE_SECRET_KEY = "synthetic-platform"
+    settings.STRIPE_WEBHOOK_SECRET = "synthetic-platform-hook"
+    payload = json.dumps({"object": "event", "id": "evt_replacement", "type": "checkout.session.completed",
+                          "data": {"object": checkout}}).encode()
+
+    def deliver():
+        return client.post(reverse("stripe_webhook"), payload, content_type="application/json",
+                           HTTP_STRIPE_SIGNATURE=signature(payload, settings.STRIPE_WEBHOOK_SECRET)).status_code
+
+    with patch("stripe.Subscription.retrieve") as lookup:
+        if scenario in ("lookup_failed", "early_update_then_retry"):
+            client.raise_request_exception = False
+            lookup.side_effect = RuntimeError("Unavailable")
+            assert deliver() == 500
+            school.refresh_from_db()
+            assert school.stripe_subscription_id == "sub_school"
+            assert not school.is_active and school.stripe_subscription_status == "canceled"
+            lookup.side_effect = None
+        lookup.return_value = replacement
+        assert deliver() == 200
+        assert lookup.call_args.args == ("sub_new",)
+    # No further subscription update is needed to finish a successful checkout.
+    handle_subscription_deleted({"id": "sub_school"})
+    school.refresh_from_db()
+    assert school.stripe_subscription_id == "sub_new"
+    assert school.stripe_customer_id == "cus_new"
+    assert school.is_active and school.stripe_subscription_status == "active"
+
+
+@pytest.mark.parametrize("bad", [
+    {"id": "sub_other"}, {"customer": "cus_other"}, {"customer": None}, {"status": ""},
+    {"metadata": {}}, {"metadata": {"school_slug": "other-school"}},
+    {"metadata": {"school_id": "-1"}},
+])
+def test_replacement_must_belong_to_checkout_and_school(school, provider, bad):
+    from core.services.billing_stripe import handle_checkout_completed
+
+    handle_subscription_deleted({"id": "sub_school"})
+    sub = {"id": "sub_new", "status": "active", "customer": "cus_new",
+           "metadata": {"school_slug": school.slug}}
+    if "school_id" in bad.get("metadata", {}):
+        bad = {"metadata": {**sub["metadata"], **bad["metadata"]}}
+    provider.Subscription.retrieve.return_value = {**sub, **bad}
+    with pytest.raises(ValueError, match="verify checkout subscription"):
+        handle_checkout_completed({"metadata": {"school_slug": school.slug}, "customer": "cus_new",
+            "subscription": "sub_new", "line_items": {"data": [{"price": {"id": "price_starter"}}]}})
+    school.refresh_from_db()
+    assert school.stripe_subscription_id == "sub_school" and school.stripe_customer_id == "cus_school"
+    assert not school.is_active and school.stripe_subscription_status == "canceled"
+
+
+def test_first_checkout_transient_failure_retries_without_partial_binding(settings, client):
+    school = SchoolFactory(plan="trial", is_active=False)
+    settings.STRIPE_PRICE_STARTER_MONTHLY = "price_starter"
+    settings.STRIPE_SECRET_KEY = "synthetic-platform"
+    settings.STRIPE_WEBHOOK_SECRET = "synthetic-platform-hook"
+    checkout = {"metadata": {"school_slug": school.slug}, "customer": "cus_first", "subscription": "sub_first"}
+    payload = json.dumps({"object": "event", "id": "evt_first", "type": "checkout.session.completed",
+                          "data": {"object": checkout}}).encode()
+    sub = {"id": "sub_first", "customer": "cus_first", "status": "active",
+           "items": {"data": [{"price": {"id": "price_starter"}}]}}
+    client.raise_request_exception = False
+    with patch("stripe.Subscription.retrieve", side_effect=[RuntimeError("Unavailable"), sub, sub]):
+        for expected in (500, 200, 200):
+            response = client.post(reverse("stripe_webhook"), payload, content_type="application/json",
+                                   HTTP_STRIPE_SIGNATURE=signature(payload, settings.STRIPE_WEBHOOK_SECRET))
+            assert response.status_code == expected
+            school.refresh_from_db()
+            if expected == 500:
+                assert not school.stripe_subscription_id and not school.stripe_customer_id
+                assert not school.is_active and school.plan == "trial"
+            else:
+                assert school.stripe_subscription_id == "sub_first" and school.stripe_customer_id == "cus_first"
+                assert school.is_active and school.plan == "starter"
+
+
+@pytest.mark.parametrize("inline", [True, False])
+def test_duplicate_checkout_preserves_pending_cancellation(school, provider, inline):
+    from core.services.billing_stripe import handle_checkout_completed
+
+    end = int((timezone.now() + timedelta(days=5)).timestamp())
+    sub = {"id": "sub_school", "customer": "cus_school", "status": "active", "cancel_at": end,
+           "cancel_at_period_end": True, "items": {"data": [{"current_period_end": end}]}}
+    handle_subscription_updated(sub)
+    provider.Subscription.retrieve.return_value = sub
+    checkout = {"metadata": {"school_slug": school.slug}, "customer": "cus_school", "subscription": "sub_school"}
+    if inline:
+        checkout["line_items"] = {"data": [{"price": {"id": "price_starter"}}]}
+    handle_checkout_completed(checkout)
+    provider.Subscription.retrieve.assert_called_once()
+    school.refresh_from_db()
+    assert school.is_active and school.stripe_cancel_at_period_end
+    assert school.stripe_current_period_end == school.stripe_cancel_at
+    assert school.stripe_cancel_at.timestamp() == end
+
+
+def test_duplicate_inline_checkout_cannot_change_customer(school, provider):
+    from core.services.billing_stripe import handle_checkout_completed
+
+    provider.Subscription.retrieve.return_value = {"id": "sub_school", "customer": "cus_school", "status": "active"}
+    with pytest.raises(ValueError, match="verify checkout subscription"):
+        handle_checkout_completed({"metadata": {"school_slug": school.slug}, "customer": "cus_other",
+            "subscription": "sub_school", "line_items": {"data": [{"price": {"id": "price_starter"}}]}})
+    provider.Subscription.retrieve.assert_called_once()
+    school.refresh_from_db()
+    assert school.stripe_customer_id == "cus_school" and school.stripe_subscription_id == "sub_school"
+    assert school.is_active and school.plan == "starter"
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_late_checkout_for_already_canceled_subscription(school, provider, same):
+    from core.services.billing_stripe import handle_checkout_completed
+
+    if not same:
+        handle_subscription_deleted({"id": "sub_school"})
+    sub_id = "sub_school" if same else "sub_old"
+    provider.Subscription.retrieve.return_value = {"id": sub_id, "status": "canceled",
+        "customer": "cus_school", "metadata": {"school_slug": school.slug}}
+    handle_checkout_completed({"metadata": {"school_slug": school.slug}, "customer": "cus_school",
+        "subscription": sub_id})
+    school.refresh_from_db()
+    assert not school.is_active and school.stripe_subscription_status == "canceled"
+    assert school.stripe_subscription_id == "sub_school"
+
+
 def test_old_subscription_update_cannot_change_replacement(school):
     handle_subscription_updated({"id": "sub_old", "status": "canceled", "metadata": {"school_slug": school.slug}})
     school.refresh_from_db()
@@ -634,6 +870,8 @@ def test_checkout_rebind_recomputes_grace(school, provider):
     apply(provider, invoice_event("invoice.paid"))
     school.stripe_subscription_status = "canceled"
     school.save(update_fields=["stripe_subscription_status"])
+    provider.Subscription.retrieve.return_value = {"id": "sub_replacement", "status": "active",
+        "customer": "cus_school", "metadata": {"school_slug": school.slug}}
     handle_checkout_completed({"metadata": {"school_slug": school.slug}, "customer": "cus_school",
         "subscription": "sub_replacement", "line_items": {"data": [{"price": {"id": "unknown"}}]}})
     school.refresh_from_db()

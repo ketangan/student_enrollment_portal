@@ -160,6 +160,7 @@ class TestHandleCheckoutCompleted:
         with patch("core.services.billing_stripe._get_stripe") as mock_stripe:
             # Mock subscription retrieval
             mock_sub = {
+                "id": "sub_xyz", "customer": "cus_abc",
                 "items": {"data": [{"price": {"id": "price_starter"}}]},
                 "status": "active",
             }
@@ -189,6 +190,7 @@ class TestHandleCheckoutCompleted:
 
         with patch("core.services.billing_stripe._get_stripe") as mock_stripe:
             mock_stripe.return_value.Subscription.retrieve.return_value = FakeStripeResource({
+                "id": "sub_live", "customer": "cus_live",
                 "items": {"data": [{"price": {"id": "price_starter_live"}}]},
                 "status": "active",
             })
@@ -217,11 +219,12 @@ class TestHandleCheckoutCompleted:
         }
         with patch("core.services.billing_stripe._get_stripe") as mock_stripe:
             mock_stripe.return_value.Subscription.retrieve.side_effect = RuntimeError("stripe lookup failed")
-            handle_checkout_completed(session_data)
+            with pytest.raises(RuntimeError, match="stripe lookup failed"):
+                handle_checkout_completed(session_data)
 
         school.refresh_from_db()
-        assert school.stripe_customer_id == "cus_partial"
-        assert school.stripe_subscription_id == "sub_partial"
+        assert not school.stripe_customer_id
+        assert not school.stripe_subscription_id
         assert school.plan == "trial"
         assert school.stripe_subscription_status == ""
         assert school.is_active is False
@@ -241,6 +244,7 @@ class TestHandleCheckoutCompleted:
         }
         with patch("core.services.billing_stripe._get_stripe") as mock_stripe:
             mock_sub = {
+                "id": "sub_reactivate", "customer": "cus_reactivate",
                 "items": {"data": [{"price": {"id": "price_starter"}}]},
                 "status": "active",
             }
@@ -386,6 +390,9 @@ class TestCreateCheckoutSession:
 
         assert url == "https://checkout.stripe.com/session_stale"
         kwargs = mock_stripe.checkout.Session.create.call_args[1]
+        assert kwargs["metadata"] == kwargs["subscription_data"]["metadata"] == {
+            "school_slug": school.slug, "school_id": str(school.pk),
+        }
         assert "customer" not in kwargs
         assert kwargs["customer_email"] == "owner@example.com"
 
@@ -839,6 +846,7 @@ class TestStripeWebhook:
 
         with patch("core.services.billing_stripe._get_stripe") as mock_stripe:
             mock_sub = {
+                "id": "sub_wh", "customer": "cus_wh",
                 "items": {"data": []},
                 "status": "active",
             }
@@ -1019,6 +1027,7 @@ class TestStripeWebhook:
         with patch("core.views_billing.construct_webhook_event", return_value=event), \
              patch("core.services.billing_stripe._get_stripe") as mock_stripe:
             mock_sub = {
+                "id": "sub_a", "customer": "cus_a",
                 "items": {"data": [{"price": {"id": "price_starter"}}]},
                 "status": "active",
             }
@@ -1394,8 +1403,9 @@ def _checkout_session_data(slug, customer="cus_test", sub="sub_test"):
     }
 
 
-def _mock_sub_with_price(price_id="price_s_m"):
+def _mock_sub_with_price(price_id="price_s_m", customer="cus_test", sub="sub_test"):
     return {
+        "id": sub, "customer": customer,
         "items": {"data": [{"price": {"id": price_id}}]},
         "status": "active",
     }
@@ -1442,7 +1452,7 @@ class TestExpiredTrialUpgradeFlow:
         data = _checkout_session_data(school.slug, "cus_idem", "sub_idem")
 
         with patch("core.services.billing_stripe._get_stripe") as m:
-            m.return_value.Subscription.retrieve.return_value = _mock_sub_with_price()
+            m.return_value.Subscription.retrieve.return_value = _mock_sub_with_price(customer="cus_idem", sub="sub_idem")
             with override_settings(**_STARTER_OVERRIDE):
                 handle_checkout_completed(data)
                 handle_checkout_completed(data)  # duplicate delivery
@@ -1478,6 +1488,7 @@ class TestExpiredTrialUpgradeFlow:
 
         with patch("core.services.billing_stripe._get_stripe") as m:
             m.return_value.Subscription.retrieve.return_value = {
+                "id": "sub_test", "customer": "cus_test",
                 "items": {"data": [{"price": {"id": "price_completely_unknown"}}]},
                 "status": "active",
             }
@@ -1514,7 +1525,7 @@ class TestExpiredTrialUpgradeFlow:
 
         # Simulate checkout webhook upgrading the school
         with patch("core.services.billing_stripe._get_stripe") as m:
-            m.return_value.Subscription.retrieve.return_value = _mock_sub_with_price()
+            m.return_value.Subscription.retrieve.return_value = _mock_sub_with_price(customer="cus_apply", sub="sub_apply")
             with override_settings(**_STARTER_OVERRIDE):
                 handle_checkout_completed(_checkout_session_data(_DEMO_SLUG, "cus_apply", "sub_apply"))
 
@@ -1545,7 +1556,7 @@ class TestExpiredTrialUpgradeFlow:
 
         # Simulate checkout webhook upgrading the school
         with patch("core.services.billing_stripe._get_stripe") as m:
-            m.return_value.Subscription.retrieve.return_value = _mock_sub_with_price()
+            m.return_value.Subscription.retrieve.return_value = _mock_sub_with_price(customer="cus_lead", sub="sub_lead")
             with override_settings(**_STARTER_OVERRIDE):
                 handle_checkout_completed(_checkout_session_data(_DEMO_SLUG, "cus_lead", "sub_lead"))
 
