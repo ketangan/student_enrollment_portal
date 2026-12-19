@@ -6,6 +6,7 @@ from django.contrib.auth.models import Permission
 from django.test import RequestFactory
 from django.urls import reverse
 
+from core.models import School
 from scheduling.models import SchedulingMembership, SchedulingProfile
 
 pytestmark = pytest.mark.django_db
@@ -19,8 +20,9 @@ def test_model_permissions_are_operator_only(booking_user, model, is_superuser, 
     request = RequestFactory().get("/admin/")
     request.user = booking_user
     model_admin = admin.site._registry[model]
-    for method in ["has_module_permission", "has_view_permission", "has_add_permission", "has_change_permission", "has_delete_permission"]:
+    for method in ["has_module_permission", "has_view_permission", "has_add_permission", "has_change_permission"]:
         assert getattr(model_admin, method)(request) is allowed
+    assert model_admin.has_delete_permission(request) is (allowed and model is SchedulingMembership)
 
 
 @pytest.mark.parametrize("model_name", ["schedulingprofile", "schedulingmembership"])
@@ -34,23 +36,29 @@ def test_staff_with_django_permissions_cannot_provision(client, booking_member, 
     assert client.post(reverse(f"admin:scheduling_{model_name}_add"), {}).status_code == 403
 
 
-@pytest.mark.parametrize("trial_fee_cents", [3000, 4500])
-def test_operator_can_enable_and_grant_access_with_audit(client, booking_profile, booking_user, trial_fee_cents):
+@pytest.mark.parametrize("enabled", [True, False])
+def test_operator_can_edit_fee_and_membership_but_not_access(client, booking_profile, booking_user, enabled):
     operator = get_user_model().objects.create_superuser("operator", "op@example.test", "secret")
-    booking_profile.enabled = False
-    booking_profile.trial_fee_cents = trial_fee_cents
-    booking_profile.save()
+    school = booking_profile.school
+    other = School.objects.create(slug="other-studio", display_name="Other Studio")
+    booking_profile.enabled = enabled
+    booking_profile.save(update_fields=["enabled"])
     client.force_login(operator)
     url = reverse("admin:scheduling_schedulingprofile_change", args=[booking_profile.pk])
     page = client.get(url)
     assert page.status_code == 200
-    assert page.context["adminform"].form["trial_fee_cents"].value() == trial_fee_cents
-    response = client.post(url, {"school": booking_profile.school_id, "enabled": "on",
-        "trial_fee_cents": trial_fee_cents, "_save": "Save"})
+    form = page.context["adminform"].form
+    assert "enabled" not in form.fields and "school" not in form.fields
+    assert form["trial_fee_cents"].value() == 3000
+    data = {"school": other.pk, "trial_fee_cents": 4500, "_save": "Save"}
+    if not enabled:
+        data["enabled"] = "on"
+    response = client.post(url, data)
     assert response.status_code == 302, response.context["adminform"].form.errors
     booking_profile.refresh_from_db()
-    assert booking_profile.enabled is True
-    assert booking_profile.trial_fee_cents == trial_fee_cents
+    assert booking_profile.enabled is enabled
+    assert booking_profile.school_id == school.pk
+    assert booking_profile.trial_fee_cents == 4500
     response = client.post(reverse("admin:scheduling_schedulingmembership_add"), {
         "profile": booking_profile.pk, "user": booking_user.pk,
         "role": "owner", "is_active": "on", "_save": "Save",
@@ -60,6 +68,33 @@ def test_operator_can_enable_and_grant_access_with_audit(client, booking_profile
     assert membership.role == "owner" and membership.is_active
     assert LogEntry.objects.filter(user=operator, content_type__app_label="scheduling").count() == 2
     assert not booking_user.is_staff
+
+
+def test_new_profiles_start_disabled_and_cannot_be_deleted(admin_client, booking_profile):
+    school = School.objects.create(slug="new-studio", display_name="New Studio")
+    url = reverse("admin:scheduling_schedulingprofile_add")
+    assert "enabled" not in admin_client.get(url).context["adminform"].form.fields
+    assert admin_client.post(url, {"school": school.pk, "enabled": "on", "trial_fee_cents": 3000}).status_code == 302
+    assert not SchedulingProfile.objects.get(school=school).enabled
+    delete = reverse("admin:scheduling_schedulingprofile_delete", args=[booking_profile.pk])
+    assert admin_client.post(delete, {"post": "yes"}).status_code == 403
+    admin_client.post(reverse("admin:scheduling_schedulingprofile_changelist"),
+                      {"action": "delete_selected", "_selected_action": booking_profile.pk, "post": "yes"})
+    booking_profile.refresh_from_db()
+    assert booking_profile.enabled
+
+
+def test_stale_admin_save_never_rewrites_access(booking_profile):
+    model_admin = admin.site._registry[SchedulingProfile]
+    request = RequestFactory().post("/")
+    request.user = get_user_model().objects.create_superuser("operator", "op@example.test", "secret")
+    form = model_admin.get_form(request, booking_profile)({"trial_fee_cents": 4500}, instance=booking_profile)
+    assert form.is_valid(), form.errors
+    SchedulingProfile.objects.filter(pk=booking_profile.pk).update(enabled=False)
+    model_admin.save_model(request, booking_profile, form, change=True)
+    booking_profile.refresh_from_db()
+    assert not booking_profile.enabled
+    assert booking_profile.trial_fee_cents == 4500
 
 
 @pytest.mark.parametrize("trial_fee_cents", ["", 49, 100001])

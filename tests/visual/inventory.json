@@ -25,6 +25,22 @@
   },
   "screens": [
     {
+      "id": "scheduling-profile-add",
+      "title": "Scheduling profile / create inactive",
+      "path": "/{admin}/scheduling/schedulingprofile/add/",
+      "role": "operator",
+      "state": "Superuser creating a disabled profile for a synthetic school",
+      "pending": "Requires isolated operator fixtures. No hosted profile creation for visual comparison."
+    },
+    {
+      "id": "scheduling-profile-status",
+      "title": "Scheduling profile / access status",
+      "path": "/{admin}/scheduling/schedulingprofile/{profile}/change/",
+      "role": "operator",
+      "state": "Superuser inspecting an existing synthetic scheduling profile, enabled or disabled",
+      "pending": "Requires an isolated matching operator fixture. Local desktop, phone and tablet coverage in test_profile_access_browser.py; no live admin captures."
+    },
+    {
       "id": "enrollment",
       "title": "Public enrollment",
       "path": "/schools/{sbmc}/apply/",
