@@ -113,6 +113,92 @@ def reviewed(client, school, **changes):
     return {**data, "action": "confirm", "approval": page.context["form"].approval}
 
 
+@pytest.mark.parametrize("pending", [True, False])
+def test_prepare_workspace_preserves_access(client, admin_client, mailoutbox, pending):
+    from core.management.commands.compare_school_access import compare
+    from core.views_ops import _school_admin_url
+    from scheduling.message_models import BookingMessage
+    from scheduling.navigation import school_entry
+    from scheduling.trial_notifications import eligible_profile
+
+    school = SchoolFactory(trial_requires_activation=pending, feature_flags={"external": "sentinel"})
+    member = SchoolAdminMembershipFactory(school=school)
+    client.force_login(member.user)
+    url = access_url(school)
+
+    def snapshot():
+        school.refresh_from_db()
+        rights = compare(school, {"leads": True, "scheduling": False, "inventory": False})
+        assert not school_entry(member.user, school)
+        for route in ("scheduling:workspace", "scheduling:public_schedule", "scheduling:settings"):
+            assert client.get(reverse(route, args=[school.slug])).status_code == 404
+        assert client.get(reverse("school_dashboard", args=[school.slug])).status_code == 200
+        return (_school_admin_url(school, True), school.trial_started_at, school.trial_pending_activation,
+                school.automatic_email_preferences, school.allows_email(), rights["current"], rights["review"])
+
+    before = snapshot()
+    data = reviewed(admin_client, school, prepare_scheduling="prepare")
+    assert client.post(url, data).status_code == 302
+    assert not SchedulingProfile.objects.filter(school=school).exists()
+    for _ in range(2):
+        assert admin_client.post(url, data).status_code == 302
+    profile = SchedulingProfile.objects.get(school=school)
+    assert not (profile.enabled or profile.capabilities or profile.lessons_enabled or profile.calendar_enabled
+                or profile.native_reservations_enabled or profile.memberships.exists() or eligible_profile(profile))
+    assert snapshot() == before
+    assert school.feature_flags == {"external": "sentinel", "inventory_enabled": False}
+    assert not BookingMessage.objects.exists() and not mailoutbox
+    audit = AdminAuditLog.objects.get(model_label="core.school", object_id=str(school.pk), action="change")
+    assert audit.extra["changes"]["scheduling_profile"] == {"old": "absent", "new": "inactive"}
+    assert "sentinel" not in str(audit.extra)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_workspace_confirmations_create_one_inactive_profile(superuser):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from django.db import close_old_connections, connection
+    from django.test import Client
+
+    if connection.vendor != "postgresql":
+        pytest.skip("Requires PostgreSQL row locks")
+    school = SchoolFactory()
+    clients = [Client(), Client()]
+    for client in clients:
+        client.force_login(superuser)
+    data = reviewed(clients[0], school, prepare_scheduling="prepare")
+    gate = Barrier(2)
+
+    def confirm(client):
+        close_old_connections()
+        try:
+            gate.wait(timeout=10)
+            return client.post(access_url(school), data).status_code
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        assert list(workers.map(confirm, clients)) == [302, 302]
+    assert not SchedulingProfile.objects.get(school=school).enabled
+    assert AdminAuditLog.objects.filter(model_label="core.school", object_id=str(school.pk), action="change").count() == 1
+
+
+def test_prepare_refuses_mixed_or_stale_grants(admin_client):
+    school = SchoolFactory(plan="starter")
+    url = access_url(school)
+    data = proposal(admin_client, school, prepare_scheduling="prepare")
+    for extra in ({"enabled": "on"}, {"capabilities": "lessons"}, {"plan": "growth"},
+                  {"reports_enabled": "on"}, {"inventory_enabled": "on"}):
+        assert admin_client.post(url, {**data, **extra}).context["form"].errors
+    change = reviewed(admin_client, school, prepare_scheduling="prepare")
+    profile = SchedulingProfile.objects.create(school=school, enabled=True, capabilities=["lessons"])
+    assert admin_client.post(url, change).status_code == 302
+    profile.refresh_from_db()
+    school.refresh_from_db()
+    assert profile.enabled and profile.capabilities == ["lessons"]
+    assert not school.feature_flags and not AdminAuditLog.objects.exists()
+
+
 @pytest.mark.parametrize("plan", ff.ALL_PLANS)
 def test_preview_save_and_retry(client, superuser, plan, mailoutbox):
     client.force_login(superuser)

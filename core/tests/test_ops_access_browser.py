@@ -13,6 +13,34 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
               pytest.mark.skipif(os.environ.get("PONTORA_BROWSER_QA") != "1", reason="Browser stage")]
 
 
+@pytest.mark.parametrize("width,height", [(1280, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_prepare_workspace(admin_user, live_server, quiet_browser_page, width, height):
+    school = db_call(lambda: SchoolFactory(slug="new-studio", display_name="New Studio", plan="pro"))
+    page = quiet_browser_page
+    page.set_viewport_size({"width": width, "height": height})
+    sign_in(page, live_server, admin_user)
+    target = live_server.url + reverse("ops_school_access", args=[school.slug])
+    page.goto(target)
+    expect(page.get_by_text("No scheduling profile.", exact=False)).to_be_visible()
+    page.get_by_role("link", name="Edit access").tap()
+    page.locator("#id_reason").select_option("review")
+    page.locator("#id_prepare_scheduling").select_option("prepare")
+    page.get_by_role("button", name="Review changes").tap()
+    expect(page.get_by_text("Create an inactive workspace.", exact=False)).to_be_visible()
+    assert_fits(page)
+    assert_accessible(page)
+    page.screenshot(path=f"test-results/browser/prepare-review-{width}.png", full_page=True)
+    with page.expect_navigation():
+        page.get_by_role("button", name="Confirm changes").tap()
+    expect(page.locator('dt:text-is("Workspace") + dd')).to_contain_text("Off.")
+    expect(page.locator('dt:text-is("Inventory") + dd')).to_contain_text("Off.")
+    expect(page.locator('dt:text-is("Grants") + dd')).to_contain_text("None")
+    assert_fits(page)
+    assert_accessible(page)
+    page.screenshot(path=f"test-results/browser/prepare-saved-{width}.png", full_page=True)
+    assert page.goto(live_server.url + reverse("scheduling:public_schedule", args=[school.slug])).status == 404
+
+
 @pytest.mark.parametrize("width,height,browser_page,workshop", [
     (1280, 900, False, False), (390, 844, True, False), (1280, 900, False, True),
     (390, 844, True, True), (768, 1024, True, True), (1024, 768, True, True),

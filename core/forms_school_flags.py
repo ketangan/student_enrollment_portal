@@ -12,7 +12,7 @@ from core.models import AdminAuditLog
 from core.services import feature_flags as ff
 from core.services.audit_display import flag_diff
 from core.services.ops_access import feature_rows
-from scheduling.school_navigation import INVENTORY_FLAG
+from scheduling.school_navigation import INVENTORY_FLAG, school_policy
 
 
 def validate_access_fields(form, values):
@@ -57,6 +57,12 @@ class SchoolAccessForm(forms.Form):
             (schedule["profile"].pk, schedule["profile"].enabled, schedule.get("inventory")) if schedule else None,
         )
         super().__init__(data=data, initial={"plan": school.plan})
+        if schedule is None and school.is_active and school.feature_flags.get(INVENTORY_FLAG, False) is False:
+            self.fields["prepare_scheduling"] = forms.ChoiceField(
+                label="Scheduling & Booking", initial="keep",
+                choices=[("keep", "No workspace"), ("prepare", "Prepare inactive workspace")],
+                help_text="Preparation does not give staff access or open public bookings.",
+            )
         if schedule and not schedule.get("invalid") and not schedule["inventory_invalid"]:
             choices = [("on", "On"), ("off", "Off")]
             initial = "on" if schedule["inventory"] else "off"
@@ -126,8 +132,15 @@ class SchoolAccessForm(forms.Form):
         if (flags.get("leads_conversion_enabled") is True and not effective["leads_enabled"]
                 and (school.features.leads_enabled or school.feature_flags.get("leads_conversion_enabled") is not True)):
             raise forms.ValidationError("Lead conversion tracking requires Leads Pipeline. Remove its On override first.")
-        self.flags = flags
         self.changes = {}
+        if data.get("prepare_scheduling") == "prepare":
+            if plan != school.plan or flag_diff(school.feature_flags, flags):
+                raise forms.ValidationError("Prepare scheduling separately from plan or access changes.")
+            school_policy(school)
+            # Never inherit the legacy inventory default on a newly provisioned workspace.
+            flags[INVENTORY_FLAG] = False
+            self.changes["scheduling_profile"] = {"old": "absent", "new": "inactive"}
+        self.flags = flags
         if school.plan != plan:
             self.changes["plan"] = {"old": school.plan, "new": plan}
         overrides = flag_diff(school.feature_flags, flags)

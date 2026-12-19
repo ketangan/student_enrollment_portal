@@ -1,6 +1,16 @@
 # Release Tracker
 
+### Phase 2d inactive scheduling setup
+
+Local step based on Package B `7d6063b`, not activation. Ops > Schools > School access > Edit access: select a reason and Scheduling & Booking > Prepare inactive workspace, then review and confirm separately from plan or access changes. Only for active schools without a profile or a conflicting Inventory setting. No schema migration. No staff assignment, new grant, public booking, trial start, payment or email change.
+
+- [Tests](../core/tests/test_ops_access.py): 290 targeted passes including PostgreSQL concurrent confirmation (one profile and one audit), stale approvals, access, migration, school isolation, location restrictions and design checks. Independent review found no blocker for inactive setup. If authorized synthetic instructor seeding is needed, run it before preparation: the review command skips existing profiles.
+- [Chromium](../core/tests/test_ops_access_browser.py): 61 passed and four new cases failed during fixture setup. Corrected setup order; all ten Ops cases passed on rerun including the four at 1280x900, 390x844, 768x1024 and 1024x768. Local fictional Ops comparison with Package A: two matching pairs, four changed (Inventory summary text and new Inventory selector shifting the form, desktop and phone). New setup review and saved states captured separately. No automatic approval. Hosted and physical-device comparisons pending; no full regression.
+- Hold activation until initial authority, protected grants, explicit Inventory review, readiness, safe pause and restoration are covered. If backing out, leave prepared workspaces inactive; do not delete them or undo other school settings.
+
 ### Package B Inventory
+
+Comparison and pause checks in `7d6063b`: 169 targeted passes, then 14 focused passes after extending the hold to bookings under payment review. Independent review found no blocking issue. This did not approve or apply any school mapping.
 
 Local only, based on Package A `b730bed`. No hosted reads or writes for this change, schema migration, or customer mappings. In Ops, review and confirm Inventory under School access. Off closes staff catalog and stock access while retaining reservation history. On restores access subject to existing permissions; neither action changes per-location stock enforcement.
 

@@ -270,9 +270,16 @@ def ops_school_access(request, slug):
             elif not constant_time_compare(request.POST.get("approval", ""), form.approval):
                 form.add_error(None, "The proposal changed. Review changes again before saving.")
             else:
-                school.plan = form.cleaned_data["plan"]
                 school.feature_flags = form.flags
-                school.save(update_fields=["plan", "feature_flags", "trial_started_at"])
+                if "scheduling_profile" in form.changes:
+                    _, created = SchedulingProfile.objects.get_or_create(school=school)
+                    if not created:
+                        messages.error(request, "A scheduling workspace already exists. Review School access again.")
+                        return redirect("ops_school_access", slug=slug)
+                    school.save(update_fields=["feature_flags"])
+                else:
+                    school.plan = form.cleaned_data["plan"]
+                    school.save(update_fields=["plan", "feature_flags", "trial_started_at"])
                 _log(request, "change", "core.school", school.pk, str(school), {
                     "name": "edit_school", "reason": form.cleaned_data["reason"], "changes": form.changes,
                 })

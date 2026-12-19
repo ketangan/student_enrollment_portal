@@ -430,6 +430,14 @@
       "fixture": "ops"
     },
     {
+      "id": "ops-scheduling-prepare",
+      "title": "Ops / Prepare inactive scheduling workspace",
+      "role": "operator",
+      "state": "Review first-time provisioning, confirm and verify inactive workspace with Inventory off",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_prepare_workspace only. Do not provision workspaces for hosted comparisons."
+    },
+    {
       "id": "ops-school-access-preview",
       "title": "Ops / Confirm access",
       "role": "operator",
