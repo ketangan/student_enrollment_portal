@@ -437,6 +437,20 @@
       "pending": "Synthetic browser captures in test_access_review; no access edits on hosted schools."
     },
     {
+      "id": "ops-school-access-trial-error",
+      "title": "Ops / Expired trial rejected",
+      "role": "operator",
+      "state": "return to an expired trial",
+      "pending": "Synthetic test_workshop_plan_review captures only; no live school edits."
+    },
+    {
+      "id": "ops-school-access-subscription",
+      "title": "Ops / Subscription plan review",
+      "role": "operator",
+      "state": "linked subscription warning before plan confirmation",
+      "pending": "Synthetic test_workshop_plan_review captures only; no live school edits."
+    },
+    {
       "id": "ops-school-access-demo",
       "title": "Ops / Demo access",
       "path": "/ops/schools/{demo}/access/",

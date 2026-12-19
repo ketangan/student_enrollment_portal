@@ -1,7 +1,9 @@
 """Only the scoped Ops preview may change an existing school's access."""
 import json
+from copy import copy
 
 from django import forms
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from core.design_system.forms import PontoraFormRenderer
@@ -49,7 +51,7 @@ class SchoolAccessForm(forms.Form):
             actor.pk, school.pk, last_edit, school.slug, school.is_demo, school.is_active, school.plan,
             school.trial_requires_activation, school.trial_started_at, school.trial_end_date,
             school.trial_duration_days, school.is_trial_expired, school.payment_grace_ends_at,
-            school.is_payment_access_expired, school.feature_flags,
+            school.is_payment_access_expired, school.feature_flags, school.stripe_subscription_id,
         )
         super().__init__(data=data, initial={"plan": school.plan})
         self.rows = list(feature_rows(school.plan, school.feature_flags))
@@ -73,6 +75,15 @@ class SchoolAccessForm(forms.Form):
         school = self.school
         validate_deferred_trial_edit(school, data)
         plan = data["plan"]
+        if plan == ff.PLAN_TRIAL and not school.is_trial_plan and not school.is_demo:
+            # Project School.save's automatic start without changing the current account.
+            trial = copy(school)
+            trial.plan = plan
+            trial.trial_started_at = trial.trial_started_at or timezone.now()
+            if trial.is_trial_expired:
+                raise forms.ValidationError(
+                    "The trial would already be expired. Review the trial end date before switching plans."
+                )
         self.plan_label = dict(ff.PLAN_CHOICES)[plan]
         flags = school.feature_flags.copy()
         for row in self.rows:

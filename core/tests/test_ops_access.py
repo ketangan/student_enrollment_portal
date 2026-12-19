@@ -150,6 +150,45 @@ def test_plan_upgrade_is_reviewed_without_activating_ai_or_other_services(client
     assert changes["feature_flags"]["ai_summary_enabled"] == {"old": None, "new": False}
 
 
+@pytest.mark.parametrize("started", [True, False])
+def test_return_to_expired_trial_is_blocked(client, superuser, started):
+    client.force_login(superuser)
+    school = SchoolFactory(
+        plan="pro", trial_started_at=timezone.now() - timedelta(days=400) if started else None,
+        trial_end_date=None if started else timezone.now().date() - timedelta(days=2),
+    )
+    data = proposal(client, school, plan="trial")
+    for action in ("preview", "confirm"):
+        page = client.post(access_url(school), {**data, "action": action})
+        assert b"trial would already be expired" in page.content
+        assert not page.context["preview"]
+    school.refresh_from_db()
+    assert school.plan == "pro" and not AdminAuditLog.objects.exists()
+
+
+def test_trial_expiring_between_preview_and_confirmation(client, superuser, monkeypatch):
+    client.force_login(superuser)
+    now = timezone.now()
+    school = SchoolFactory(plan="pro", trial_started_at=now, trial_duration_days=1)
+    data = reviewed(client, school, plan="trial")
+    monkeypatch.setattr(timezone, "now", lambda: now + timedelta(days=2))
+    assert b"trial would already be expired" in client.post(access_url(school), data).content
+    school.refresh_from_db()
+    assert school.plan == "pro" and not AdminAuditLog.objects.exists()
+
+
+def test_subscription_change_invalidates_plan_review(client, superuser):
+    client.force_login(superuser)
+    school = SchoolFactory(plan="pro")
+    data = reviewed(client, school, plan="starter")
+    School.objects.filter(pk=school.pk).update(stripe_subscription_id="synthetic-binding")
+    assert client.post(access_url(school), data).status_code == 302
+    school.refresh_from_db()
+    assert school.plan == "pro" and not AdminAuditLog.objects.exists()
+    page = client.post(access_url(school), proposal(client, school, plan="starter"))
+    assert b"linked Stripe subscription" in page.content and b"synthetic-binding" not in page.content
+
+
 def test_protected_inputs_and_deferred_trial(client, superuser):
     client.force_login(superuser)
     school = SchoolFactory(trial_requires_activation=True)

@@ -8,8 +8,9 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from core.models import School
+from core.tests.factories import SchoolAdminMembershipFactory
 from scheduling.models import Location, Offering, SchedulingMembership, SchedulingProfile, Session, WorkshopRequest
-from testing.browser import assert_fits, db_call, sign_in
+from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
               pytest.mark.skipif(os.environ.get("PONTORA_BROWSER_QA") != "1", reason="Browser stage")]
@@ -154,3 +155,52 @@ def test_other_profile_keeps_access(booking_member, live_server, quiet_browser_p
             if status == 200:
                 assert_fits(page)
     assert db_call(lambda: SchedulingProfile.objects.get(school__slug=other_slug).enabled)
+
+
+@pytest.mark.parametrize("width,height", SIZES)
+def test_workshop_plan_review(booking_member, admin_user, live_server, quiet_browser_page, width, height):
+    page = quiet_browser_page
+    page.set_viewport_size({"width": width, "height": height})
+    profile = booking_member.profile
+    school = profile.school
+
+    def setup():
+        school.plan = "pro"
+        school.trial_started_at = timezone.now() - timedelta(days=400)
+        school.stripe_subscription_id = "synthetic-binding"
+        school.feature_flags = {"reports_enabled": False}
+        school.save()
+        SchoolAdminMembershipFactory(school=school, user=booking_member.user)
+
+    db_call(setup)
+    reports = live_server.url + reverse("school_reports", args=[school.slug])
+    workspace = live_server.url + reverse("scheduling:workspace", args=[school.slug])
+    sign_in(page, live_server, booking_member.user)
+    assert page.goto(workspace).status == 200
+    assert page.goto(reports).status == 403
+    sign_in(page, live_server, admin_user)
+    page.goto(live_server.url + reverse("ops_school_access", args=[school.slug]) + "?edit=1")
+    page.locator("#id_reason").select_option("review")
+    page.locator("#id_plan").select_option("trial")
+    review = page.get_by_role("button", name="Review changes")
+    review.click()
+    expect(page.get_by_text("The trial would already be expired.", exact=False)).to_be_visible()
+    assert_fits(page)
+    assert_accessible(page)
+    page.screenshot(path=f"test-results/browser/expired-plan-{width}.png", full_page=True)
+    page.locator("#id_plan").select_option("starter")
+    page.locator("#id_reports_enabled").select_option("inherit")
+    review.click()
+    expect(page.get_by_text("Pro to Starter", exact=True)).to_be_visible()
+    expect(page.get_by_text("linked Stripe subscription", exact=False)).to_be_visible()
+    expect(page.locator('dt:text-is("Reports & Analytics") + dd')).to_contain_text("Off to On")
+    assert_fits(page)
+    assert_accessible(page)
+    page.screenshot(path=f"test-results/browser/subscription-review-{width}.png", full_page=True)
+    with page.expect_navigation():
+        page.get_by_role("button", name="Confirm changes").click()
+    db_call(school.refresh_from_db)
+    assert school.plan == "starter" and school.stripe_subscription_id == "synthetic-binding"
+    sign_in(page, live_server, booking_member.user)
+    assert page.goto(reports).status == 200
+    assert page.goto(workspace).status == 200

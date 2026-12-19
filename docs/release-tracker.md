@@ -4,9 +4,10 @@
 
 19 December 2026 · Phase 2a/2b, based on `46759d6`. Ops now explains access and previews validated plan and exception changes before confirmation. No automatic conversion to the three commercial controls, scheduling activation, outbound delivery or provider setup. No migration or hosted settings changes.
 
-- Local synthetic checks: 727 targeted passes; two browser-only skips covered by the separate 27-pass Chromium run. One unrelated historical trial migration test excluded. No full regression. Covered inquiry access off/on, restoration, stale edits, permissions and representative enrollment, music and workshop configurations.
+- [PR #44](https://github.com/ketangan/student_enrollment_portal/pull/44) review follow-up: reject already expired returns to Trial and warn about linked subscriptions. Verified a workshop plan change against actual staff report and workspace access before and after confirmation.
+- Local synthetic checks: 731 targeted passes; two browser-only skips covered by the separate 31-pass Chromium selection. One unrelated historical trial migration test excluded. No full local regression. Covered inquiry access off/on, restoration, stale edits, permissions and representative enrollment, music and workshop configurations.
 - Desktop and phone: all 14 existing comparison pairs differed (raw field removal, required plan, layout shifts and a create-error button matching the hover color). Six new captures have no earlier counterpart. Review preview captured separately. No automatic approvals. Tablet portrait and landscape were emulated for workshop; physical devices unverified.
-- Independent review complete locally. CI, hosted comparison and release authorization pending. Before release, recheck access parity on the reviewed revision. For rollback, retain existing school records and overrides; reverting code does not reverse confirmed access edits. Review those individually against the audit trail.
+- Captured new trial error and subscription warning states at desktop, phone and both tablet sizes locally. Independent re-review found no remaining blocker. CI, hosted comparison and release authorization pending. Before release, recheck access parity on the reviewed revision. For rollback, retain existing school records and overrides; reverting code does not reverse confirmed access edits. Review those individually against the audit trail.
 
 ### December 19 · Application intake and Phase 1 promotion
 

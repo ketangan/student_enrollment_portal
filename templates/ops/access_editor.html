@@ -20,6 +20,9 @@
     {% if form.changes.plan and form.cleaned_data.plan == 'trial' and not school.is_demo %}
       <p>Trial access uses the existing trial dates or starts now if no start is recorded.</p>
     {% endif %}
+    {% if form.changes.plan and school.stripe_subscription_id %}
+      {% include "ui/alert.html" with variant="warning" message="This school has a linked Stripe subscription. A future subscription update may replace this plan. Check the billing agreement before confirming." only %}
+    {% endif %}
     <p class="pt-caption">Existing records, scheduling grants, email delivery and subscription prices stay unchanged. Account restrictions and team permissions still apply.</p>
   {% else %}
     <h2 class="pt-title-2">Plan and exceptions</h2>
