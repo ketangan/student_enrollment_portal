@@ -275,6 +275,8 @@ def test_demo_cannot_collect_on_production_domain(attempt, client, settings):
 
 
 def test_provider_switch_keeps_original_checkout_and_refund(attempt, booking_member, inventory, monkeypatch, settings):
+    from scheduling.features import workspace_hold
+
     settings.PAYMENTS_STRIPE_TEST_SECRET_KEY = "sk_test_unused"
     stripe_account = PaymentAccount.objects.create(school=attempt.order.school, reference="acct_original", enabled=True)
     actor = get_user_model().objects.create_superuser("square-operator", "", "test")
@@ -289,6 +291,7 @@ def test_provider_switch_keeps_original_checkout_and_refund(attempt, booking_mem
     cancel_reservation(booking_member.user, profile.school.slug, item.public_id)
     refund = approve_refund(booking_member.user, profile.school.slug, item.public_id, attempt.public_id,
         key=uuid.uuid4(), amount_cents=2500, reason="Canceled")
+    assert "pending refunds" in workspace_hold(profile, {})
     result = {"id": "sq_refund_1", "payment_id": attempt.provider_intent, "location_id": "LTEST",
         "reason": square.refund_reason(refund), "amount_money": {"amount": 2500, "currency": "USD"}, "status": "COMPLETED"}
     monkeypatch.setattr(square, "request", Mock(return_value={"refund": result}))
@@ -297,6 +300,8 @@ def test_provider_switch_keeps_original_checkout_and_refund(attempt, booking_mem
     assert refunds.process(refund, force=True)
     refund.refresh_from_db()
     assert refund.state == "succeeded" and refund.entry.channel == "square"
+    assert "pending refunds" not in workspace_hold(profile, {})
+    assert "payment history" in workspace_hold(profile, {})
     assert not stripe_call.called
     assert School.objects.filter(pk=attempt.order.school_id).values().get() == before
 

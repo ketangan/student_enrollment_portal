@@ -5,11 +5,13 @@ from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.forms.models import model_to_dict
 from django.http import Http404
+from django.utils import timezone
 
-from .access import require_access
+from .access import ROLE_PERMISSIONS, require_access
 from .capabilities import CAPABILITIES, validate_capabilities, validate_removal
 from .editing import protect_edit
-from .models import SchedulingMembership, SchedulingProfile
+from .models import (BookingMessage, LessonSeries, Location, Offering, Reservation, Room,
+                     SchedulingMembership, SchedulingProfile, TrialIntake)
 from .school_navigation import INVENTORY_FLAG
 from .setup import _audit
 
@@ -21,43 +23,83 @@ WORKFLOW_SWITCHES = (
 )
 
 
-def workspace_hold(profile, navigation):
-    """Only a bare workspace can change state without a servicing decision."""
-    school = profile.school
-    if not school.is_active or school.is_access_expired or school.trial_pending_activation:
-        return "Resolve account or trial restrictions before changing scheduling access."
-    if navigation["simplified"] and navigation["public_page_enabled"]:
-        return "Changing access would also change the public school page. Review publication first."
-    if (profile.capabilities or profile.notification_preferences
-            or any(getattr(profile, switch) for switch in WORKFLOW_SWITCHES)):
-        return "This workspace has configured workflows. Keep access unchanged and review intake separately."
-    # Fail closed for new kinds of linked data too. Check all roots in one query;
-    # locations include their offerings, sessions and requests.
+def _servicing_hold(profile):
+    """Explain the hold without reading customer data or contacting a provider."""
+    from core.payments.models import PaymentAttempt, PaymentOrder, Refund
+
+    orders = PaymentOrder.objects.filter(school_id=profile.school_id, purpose__in=("booking", "lesson_booking"))
+    checks = {
+        "reservations and receipt links": Reservation.objects.filter(profile=profile),
+        "lessons and rosters": LessonSeries.objects.filter(profile=profile),
+        "trial links": TrialIntake.objects.filter(lead__school_id=profile.school_id, expires_at__gt=timezone.now()),
+        "bookings with payment history or balances": orders,
+        "unfinished checkouts": orders.filter(attempts__state__in=PaymentAttempt.ACTIVE),
+        "pending refunds": orders.filter(attempts__refunds__state__in=Refund.ACTIVE),
+        "booking messages": BookingMessage.objects.filter(profile=profile),
+    }
+    # Locations, rooms and team assignments are retained setup. Any other
+    # linked data (including new kinds) requires a servicing review.
     linked = Q()
-    for relation in SchedulingProfile._meta.related_objects:
-        if relation.related_model is not SchedulingMembership:
-            linked |= Q(Exists(relation.related_model._base_manager.filter(
-                **{relation.field.name: OuterRef("pk")})))
-    if SchedulingProfile.objects.filter(linked, pk=profile.pk).exists():
-        return "Saved scheduling records require a servicing review. No access change is available."
-    if school.feature_flags.get(INVENTORY_FLAG) is not False:
-        return "This setup step is only available for empty workspaces with Inventory explicitly off."
+    for model, key in ((SchedulingProfile, "pk"), (Location, "profile_id")):
+        for relation in model._meta.related_objects:
+            if relation.related_model in (SchedulingMembership, Location, Room):
+                continue
+            if relation.related_model in (Reservation, LessonSeries, BookingMessage) and model is SchedulingProfile:
+                continue
+            lookup = f"{relation.field.name}__{key}"
+            linked |= Q(Exists(relation.related_model._base_manager.filter(**{lookup: OuterRef("pk")})))
+    checks["other saved scheduling records"] = SchedulingProfile.objects.filter(linked, pk=profile.pk)
+    results = SchedulingProfile.objects.filter(pk=profile.pk).values_list(
+        *(Exists(query) for query in checks.values())).get()
+    reasons = [label for label, found in zip(checks, results) if found]
+    if reasons:
+        return "Keep access unchanged for servicing review: " + ", ".join(reasons) + "."
     return ""
 
 
-def workspace_owners(profile, requested):
-    """Restore only a single existing owner, or nominate one local owner for first setup."""
-    members = profile.memberships.select_related("user").order_by("pk")
+def workspace_hold(profile, navigation):
+    """Block transitions which could interrupt servicing or restart intake."""
+    school = profile.school
+    if not school.is_active or school.is_access_expired or school.trial_pending_activation:
+        return "Resolve account or trial restrictions before changing scheduling access."
+    hold = _servicing_hold(profile)
+    if hold:
+        return hold
+    if navigation["simplified"] and navigation["public_page_enabled"]:
+        return "Changing access would also change the public school page. Review publication first."
+    if (set(profile.capabilities) - {"lessons"} or profile.notification_preferences
+            or any(getattr(profile, switch) for switch in WORKFLOW_SWITCHES)):
+        return "This workspace has configured workflows. Keep access unchanged and review intake separately."
+    if school.feature_flags.get(INVENTORY_FLAG) is not False:
+        return "This setup step requires Inventory explicitly off. Review existing access separately."
+    return ""
+
+
+def workspace_team(profile, requested):
+    """Return saved roles and scopes in stable order, including paused accounts."""
+    members = profile.memberships.select_related("user").prefetch_related("locations").order_by("user_id")
     if requested not in (None, "keep"):
         members = members.select_for_update()
-    team = list(members[:2])
-    if team:
-        member = team[0]
-        if (len(team) == 1 and member.is_active and member.all_locations
-                and member.role == SchedulingMembership.Role.OWNER
-                and member.user.is_active and not member.user.is_superuser):
-            return [member]
-        return []
+    return list(members)
+
+
+def valid_workspace_team(team, locations):
+    owner = False
+    for member in team:
+        if not member.is_active or not member.user.is_active:
+            continue
+        if member.role not in ROLE_PERMISSIONS or member.user.is_superuser:
+            return False
+        if not member.all_locations:
+            if not member.locations.all() or any(loc.pk not in locations for loc in member.locations.all()):
+                return False
+        elif member.role == SchedulingMembership.Role.OWNER:
+            owner = True
+    return owner
+
+
+def first_owners(profile, requested):
+    """Never infer a new scheduling role for a team that already exists."""
     if profile.enabled:
         return []
     from core.models import SchoolAdminMembership
@@ -98,6 +140,12 @@ class FeatureForm(forms.ModelForm):
         selected = self.cleaned_data["capabilities"]
         validate_capabilities(selected)
         validate_removal(self.instance, selected)
+        added = set(selected) - set(self.instance.capabilities)
+        if ("lessons" in added and self.instance.lessons_enabled
+                or "reservations" in added and self.instance.native_reservations_enabled
+                or added - {"lessons", "integrations"} and Offering.objects.filter(
+                    location__profile=self.instance, is_published=True).exists()):
+            raise forms.ValidationError("Review existing publication and intake settings before enabling this workflow.")
         return [key for key in CAPABILITIES if key in selected]
 
 
@@ -108,6 +156,9 @@ def operator_profile(user, slug):
 
 
 def feature_form(profile, data=None):
+    school = profile.school
+    if not school.is_active or school.is_access_expired or school.trial_pending_activation:
+        raise Http404("Page not found")
     return protect_edit(FeatureForm(data, instance=profile), profile)
 
 

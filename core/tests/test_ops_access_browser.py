@@ -43,17 +43,26 @@ def test_prepare_workspace(admin_user, live_server, quiet_browser_page, width, h
     manager = db_call(lambda: SchoolAdminMembershipFactory(
         school=school, user=UserFactory(username="studio-manager")).user)
     workspace = live_server.url + reverse("scheduling:workspace", args=[school.slug])
-    grants = live_server.url + reverse("scheduling:features", args=[school.slug])
+    grants = live_server.url + reverse("ops_school_workflows", args=[school.slug])
+
+    def add_scoped_member():
+        profile = SchedulingProfile.objects.get(school=school)
+        member = profile.memberships.create(user=UserFactory(username="studio-viewer"), all_locations=False)
+        member.locations.add(profile.locations.create(name="North"))
+
     for state in ("first", "off", "restore"):
         active = state != "off"
-        action = str(manager.pk) if active else "off"
+        action = str(manager.pk) if state == "first" else ("on" if active else "off")
         sign_in(page, live_server, admin_user)
         page.goto(target + "?edit=1")
         page.locator("#id_reason").select_option("review")
         page.locator("#id_workspace").select_option(action)
         assert_fits(page)
         page.get_by_role("button", name="Review changes").tap()
-        expect(page.locator('dt:text-is("Scheduling owner") + dd')).to_contain_text("studio-manager")
+        label = "Scheduling owner" if state == "first" else "Scheduling team"
+        expect(page.locator(f'dt:text-is("{label}") + dd')).to_contain_text("studio-manager")
+        if state != "first":
+            expect(page.get_by_text("studio-viewer", exact=False)).to_contain_text("North")
         assert_fits(page)
         assert_accessible(page)
         expect(page.get_by_text("Inventory stays off.", exact=False)).to_be_visible()
@@ -66,17 +75,47 @@ def test_prepare_workspace(admin_user, live_server, quiet_browser_page, width, h
         expect(page.locator('dt:text-is("Workspace") + dd')).to_contain_text("Enabled" if active else "Off")
         link = page.get_by_role("link", name="Manage available features")
         if active:
-            expect(link).to_have_attribute("href", reverse("scheduling:features", args=[school.slug]))
+            expect(link).to_have_attribute("href", reverse("ops_school_workflows", args=[school.slug]))
             assert_fits(page)
             assert_accessible(page)
             link.tap()
             expect(page.get_by_role("button", name="Save available features")).to_be_visible()
+            assert_fits(page)
+            assert_accessible(page)
+            if state == "first":
+                db_call(add_scoped_member)
+            else:
+                page.screenshot(path=f"test-results/browser/grants-{width}.png", full_page=True)
+                page.get_by_text("Lessons", exact=True).tap()
+                page.get_by_role("button", name="Save available features").tap()
+                expect(page.locator('dt:text-is("Grants") + dd')).to_contain_text("Lessons")
+                expect(page.locator('dt:text-is("Lessons") + dd')).to_contain_text("Off")
         else:
             expect(link).to_have_count(0)
         sign_in(page, live_server, manager)
         assert page.goto(workspace).status == (200 if active else 404)
         assert page.goto(grants).status == 404
         assert page.goto(live_server.url + reverse("scheduling:public_schedule", args=[school.slug])).status == 404
+
+
+@pytest.mark.parametrize("width,height", [(1280, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_invalid_workflow_grant(admin_user, live_server, browser_page, width, height, mailoutbox):
+    profile = db_call(lambda: SchedulingProfile.objects.create(school=SchoolFactory(plan="pro"), enabled=True))
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": height})
+    sign_in(page, live_server, admin_user)
+    url = live_server.url + reverse("ops_school_workflows", args=[profile.school.slug])
+    assert page.goto(url).status == 200
+    page.get_by_text("Group lessons", exact=True).tap()
+    with page.expect_response(lambda r: r.url == url and r.request.method == "POST") as response:
+        page.get_by_role("button", name="Save available features").tap()
+    assert response.value.status == 400
+    expect(page.get_by_text("Group lessons requires", exact=False)).to_be_visible()
+    expect(page.get_by_role("checkbox", name="Group lessons")).to_be_checked()
+    assert_fits(page)
+    assert_accessible(page)
+    db_call(profile.refresh_from_db)
+    assert not profile.capabilities and not mailoutbox
 
 
 @pytest.mark.parametrize("width,height,browser_page,workshop", [

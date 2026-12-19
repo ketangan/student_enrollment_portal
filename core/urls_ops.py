@@ -4,6 +4,7 @@ from core import views_visual_baselines
 from core import views_design_system
 from core.views_trial import trial_activation_view
 from core.views_school_pricing import school_pricing_settings
+from scheduling.views import feature_settings
 
 urlpatterns = [
     path("design-system/", views_design_system.gallery, name="ops_design_system"),
@@ -16,6 +17,7 @@ urlpatterns = [
     path("schools/new/", views_ops.ops_school_create_view, name="ops_school_create"),
     path("schools/<slug:slug>/", views_ops.ops_school_detail_view, name="ops_school_detail"),
     path("schools/<slug:slug>/access/", views_ops.ops_school_access, name="ops_school_access"),
+    path("schools/<slug:slug>/access/workflows/", feature_settings, name="ops_school_workflows"),
     path("schools/<slug:slug>/email-delivery/", views_ops.ops_school_email_delivery, name="ops_school_email_delivery"),
     path("schools/<slug:slug>/pricing/", school_pricing_settings, name="ops_school_pricing"),
     path("schools/<slug:slug>/trial/start/", trial_activation_view, name="ops_trial_start"),

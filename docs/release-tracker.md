@@ -1,5 +1,13 @@
 # Release Tracker
 
+### Phase 2d team access and workflows
+
+Local only, extends the empty-workspace checks below. Ops > Schools > School access now previews the saved team including restricted and inactive members. Requires an active all-location manager; rechecks assignments, grants, account and commitments on confirmation. Locations and rooms are retained. Manage available features uses the existing protected writer in Ops. Old bookmarks redirect; accept authorized in-flight forms through the same writer until links migrate and tokens expire. No new entitlement, migration or provider action.
+
+- **Limits:** Off is for uncommitted workspaces, not a stop button for operating schools. Reservation or booking payment history blocks both directions, even after settlement. Pending refunds, checkout attempts, lessons, unexpired trial links, messages, other linked activity, publication or configured workflow risks also hold the change. Keep existing service available. Never delete data or switch off Inventory to force a transition.
+- **Checks:** 583 targeted passes including migration compatibility, access, trial checkout and refund tests; 22 browser passes in Chromium desktop, phone and both tablet orientations. Claude found no blocker in team and workflow changes; the old bookmark redirect was added afterward. Six local access comparisons against the prior activation reference: four unchanged, two editor differences (hold explanation, one additional phone line). No automatic approval. New grant and error states captured separately.
+- **Release:** no full regression, hosted comparison or physical device check. Keep hosted activation on hold pending approval, CI, mapping, demo and cutover review. A code rollback does not revoke saved authority. Review each change separately, preserve commitments and escalate blocked reversals.
+
 ### Phase 2d empty workspace access
 
 Local only, based on `3e5a672`. No migration or hosted changes. After preparation, Ops > School access > Edit access > Scheduling & Booking. Review and confirm separately from plan and Inventory. For first activation choose an eligible local school owner; confirm the username and all-location authority. No new login, workflow grant, price, trial start, public booking or email. For a previously assigned team, require a single active all-location scheduling owner. Off retains that membership; restore uses the same account. The link on the active workspace opens the existing superuser grant form.

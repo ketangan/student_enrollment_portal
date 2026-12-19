@@ -14,10 +14,19 @@
       {% if form.changes.scheduling_enabled %}
         <dt>Scheduling &amp; Booking</dt>
         <dd>{% if form.changes.scheduling_enabled.new %}Off to On{% else %}On to Off{% endif %}</dd>
-        <dt>Scheduling owner</dt>
-        <dd>{{ form.workspace_owner.username }} · All locations.
-          {% if form.initial_owner %}Create the first scheduling membership.{% elif form.changes.scheduling_enabled.new %}Restore existing access.{% else %}Keep the membership but block workspace access.{% endif %}
-          Inventory stays off. No public bookings or notifications will start.</dd>
+        {% if form.initial_owner %}
+          <dt>Scheduling owner</dt>
+          <dd>{{ form.workspace_owner.username }} · All locations. Create the first scheduling membership.</dd>
+        {% else %}
+          <dt>Scheduling team</dt>
+          <dd>{% if form.changes.scheduling_enabled.new %}Restore existing access.{% else %}Block workspace access without removing staff.{% endif %}
+            {% for member in form.team %}
+              <div>{{ member.user.username }} · {{ member.get_role_display }} · {% if not member.is_active or not member.user.is_active %}Inactive{% elif member.all_locations %}All locations{% else %}{{ member.locations.all|join:", " }}{% endif %}</div>
+            {% endfor %}
+          </dd>
+        {% endif %}
+        <dt>Impact</dt>
+        <dd>Inventory stays off. No public bookings or notifications will start.</dd>
       {% endif %}
       {% if form.inventory_change %}
         <dt>Inventory</dt>

@@ -105,7 +105,8 @@ def test_scheduling_pause_cannot_close_a_confirmed_workshop(stock, admin_client)
     data = proposal(admin_client, s.school, workspace="off")
     response = admin_client.post(access_url(s.school), data)
     assert response.context["form"].errors
-    assert b"configured workflows" in response.content
+    assert b"reservations and receipt links" in response.content
+    assert b"payment history or balances" in response.content
     s.profile.refresh_from_db()
     booking.refresh_from_db()
     assert s.profile.enabled and booking.state == booking.State.CONFIRMED

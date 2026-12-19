@@ -12,8 +12,7 @@ from core.models import AdminAuditLog
 from core.services import feature_flags as ff
 from core.services.audit_display import flag_diff
 from core.services.ops_access import feature_rows
-from scheduling.features import workspace_hold, workspace_owners
-from scheduling.models import SchedulingMembership
+from scheduling.features import first_owners, valid_workspace_team, workspace_hold, workspace_team
 from scheduling.school_navigation import INVENTORY_FLAG, school_policy
 
 
@@ -91,15 +90,19 @@ class SchoolAccessForm(forms.Form):
         self.workspace_hold = workspace_hold(profile, self.schedule["navigation"])
         if self.workspace_hold:
             return
-        owners = workspace_owners(profile, requested)
-        if not owners:
-            self.workspace_hold = "Review team access first. Setup needs one eligible owner with all locations."
-            return
-        self.owners = {str(member.user_id): member for member in owners}
+        self.team = workspace_team(profile, requested)
+        self.locations = dict(profile.locations.order_by("pk").values_list("pk", "name"))
         choices = [("keep", "Keep on" if profile.enabled else "Keep off")]
-        if profile.enabled:
-            choices.append(("off", "Turn off"))
+        if self.team:
+            if not valid_workspace_team(self.team, self.locations):
+                self.workspace_hold = "Check location assignments and keep an active owner with all locations."
+                return
+            choices.append(("off", "Turn off") if profile.enabled else ("on", "Restore team access"))
         else:
+            self.owners = {str(member.user_id): member for member in first_owners(profile, requested)}
+            if not self.owners:
+                self.workspace_hold = "Review team access first. Setup needs an eligible owner with all locations."
+                return
             choices.extend((key, f"Turn on for {member.user.username}") for key, member in self.owners.items())
         self.fields["workspace"] = forms.ChoiceField(
             label="Scheduling & Booking", initial="keep", choices=choices,
@@ -155,17 +158,23 @@ class SchoolAccessForm(forms.Form):
                 and (school.features.leads_enabled or school.feature_flags.get("leads_conversion_enabled") is not True)):
             raise forms.ValidationError("Lead conversion tracking requires Leads Pipeline. Remove its On override first.")
         self.changes = {}
-        owner_state = None
+        workspace_state = None
         if data.get("workspace", "keep") != "keep":
             if plan != school.plan or flag_diff(school.feature_flags, flags):
                 raise forms.ValidationError("Change scheduling separately from plan or access changes.")
-            member = next(iter(self.owners.values())) if data["workspace"] == "off" else self.owners[data["workspace"]]
-            self.workspace_owner = member.user
-            self.initial_owner = not isinstance(member, SchedulingMembership)
-            owner_state = (self.initial_owner, member.pk, member.user_id, member.user.username, member.user.email)
+            profile = self.schedule["profile"]
+            self.initial_owner = not self.team
+            team_state = [(m.pk, m.user_id, m.user.username, m.user.email, m.role, m.is_active,
+                           m.user.is_active, m.all_locations, sorted(loc.pk for loc in m.locations.all()))
+                          for m in self.team]
+            workspace_state = (profile.capabilities, profile.payment_provider, self.schedule["navigation"],
+                               self.locations, team_state)
             self.changes["scheduling_enabled"] = {"old": self.schedule["profile"].enabled,
                                                   "new": data["workspace"] != "off"}
             if self.initial_owner:
+                member = self.owners[data["workspace"]]
+                self.workspace_owner = member.user
+                team_state.append((member.pk, member.user_id, member.user.username, member.user.email))
                 self.changes["initial_scheduling_owner_id"] = {"old": None, "new": member.user_id}
         if data.get("prepare_scheduling") == "prepare":
             if plan != school.plan or flag_diff(school.feature_flags, flags):
@@ -182,5 +191,5 @@ class SchoolAccessForm(forms.Form):
             self.changes["feature_flags"] = overrides
         self.impact = [dict(new, previous=old) for old, new in zip(self.rows, feature_rows(plan, flags))
                        if old != new]
-        self.approval = review_key(self.revision, data, self.impact, owner_state)
+        self.approval = review_key(self.revision, data, self.impact, workspace_state)
         return data

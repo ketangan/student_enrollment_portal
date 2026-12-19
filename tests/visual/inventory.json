@@ -433,9 +433,17 @@
       "id": "ops-scheduling-prepare",
       "title": "Ops / Scheduling workspace access",
       "role": "operator",
-      "state": "Prepare with Inventory off, nominate an owner, review access, pause, restore and verify protected grants",
+      "state": "Prepare with Inventory off, nominate an owner, pause and restore a location-scoped team",
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
       "pending": "Synthetic test_prepare_workspace only. Do not provision workspaces for hosted comparisons."
+    },
+    {
+      "id": "ops-scheduling-workflows",
+      "title": "Ops / Available scheduling features",
+      "role": "operator",
+      "state": "Review technical grants, dependency errors and save without activating intake",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_prepare_workspace and test_invalid_workflow_grant only. No grant changes on hosted schools."
     },
     {
       "id": "ops-school-access-preview",

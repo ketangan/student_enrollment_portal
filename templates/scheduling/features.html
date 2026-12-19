@@ -1,13 +1,22 @@
-{% extends 'scheduling/base.html' %}{% load pontora %}
-{% block title %}Available features{% endblock %}
+{% extends "ops/base.html" %}
+{% load pontora %}
+{% block page_title %}Available features{% endblock %}
 {% block content %}
-<a class="pt-back" href="{% url 'scheduling:workspace' school_slug=business.slug %}">{% pt_icon "arrow-left" "sm" %}Back to workspace</a>
-<h2>Available features</h2>
-<form method="post" class="setup-form feature-form">{% csrf_token %}
-{{ form.non_field_errors }}{{ form.edit_revision }}{{ form.edit_revision.errors }}
-<fieldset class="choice-field"><legend>{{ form.capabilities.label }}</legend>{{ form.capabilities.errors }}{{ form.capabilities }}</fieldset>
-<p class="pt-small">Private parties require Workshops. Reservations require Workshops. Camps require Workshops and Reservations.</p>
-<p class="pt-small">Existing records must remain accessible. To stop new bookings, pause intake within the feature instead.</p>
-<div class="actions"><button class="pt-btn pt-btn--primary" type="submit">Save available features</button><a href="{% url 'scheduling:features' school_slug=business.slug %}">Reload saved settings</a></div>
+<a class="pt-back" href="{% url 'ops_school_access' school.slug %}">{% pt_icon "arrow-left" "sm" %}School access</a>
+<div class="pt-page-header"><h1 class="pt-title-1">Available features</h1></div>
+<form method="post" class="pt-card pt-col">
+  {% csrf_token %}{{ form.edit_revision }}
+  {% for errors in form.errors.values %}{% include "ui/alert.html" with variant="danger" message=errors|join:" " only %}{% endfor %}
+  <fieldset class="pt-fieldset">
+    <legend class="pt-title-2">{{ school.display_name|default:school.slug }}</legend>
+    {% for choice in form.capabilities %}
+      <label class="pt-check">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <p class="pt-caption">To stop new bookings, pause intake within the workflow. Keep existing records accessible.</p>
+  <div class="pt-form-actions">
+    <button class="pt-btn pt-btn--primary" type="submit">Save available features</button>
+    <a class="pt-link" href="{% url 'ops_school_workflows' school.slug %}">Reload saved settings</a>
+  </div>
 </form>
 {% endblock %}

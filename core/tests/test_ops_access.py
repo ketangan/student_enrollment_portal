@@ -247,6 +247,71 @@ def test_workspace_confirmation_waits_for_new_affiliation(prepared, admin_client
     assert not profile.enabled and not profile.memberships.exists()
 
 
+def test_restore_only_reviewed_roles_and_locations(prepared, admin_client, mailoutbox):
+    from django.http import Http404
+    from scheduling.access import require_location_access, staff_locations
+
+    profile, owner = prepared
+    school = profile.school
+    url = access_url(school)
+    first = profile.locations.create(name="North")
+    second = profile.locations.create(name="South")
+    room = first.rooms.create(name="Studio", capacity=10)
+    profile.memberships.create(user=owner.user, role="owner")
+    staff = profile.memberships.create(user=UserFactory(), role="scheduler", all_locations=False)
+    paused = profile.memberships.create(user=UserFactory(), role="viewer", is_active=False)
+    staff.locations.add(first)
+    other = SchedulingProfile.objects.create(school=SchoolFactory())
+    for change in ("role", "scope", "foreign"):
+        data = reviewed(admin_client, school, workspace="on")
+        if change == "role":
+            staff.role = "viewer"
+            staff.save()
+        else:
+            staff.locations.add(second if change == "scope" else other.locations.create(name="Elsewhere"))
+        assert admin_client.post(url, data).status_code == 200
+        profile.refresh_from_db()
+        assert not profile.enabled
+        staff.locations.set([first])
+    for action in ("on", "off", "on"):
+        data = reviewed(admin_client, school, workspace=action)
+        assert admin_client.post(url, data).status_code == 302
+        profile.refresh_from_db()
+        assert profile.enabled == (action == "on")
+        assert profile.memberships.count() == 3 and first.rooms.get() == room
+        with pytest.raises(Http404):
+            require_location_access(paused.user, school.slug)
+        with pytest.raises(Http404):
+            require_location_access(staff.user, school.slug, "sessions.edit")
+        if profile.enabled:
+            scoped, role = require_location_access(staff.user, school.slug)
+            assert role == "viewer" and list(staff_locations(scoped)) == [first]
+        else:
+            with pytest.raises(Http404):
+                require_location_access(staff.user, school.slug)
+    other.refresh_from_db()
+    assert not mailoutbox and not other.enabled and not other.memberships.exists()
+
+
+@pytest.mark.parametrize("route", ["ops_school_workflows", "scheduling:features"])
+def test_grants_do_not_restore_intake_or_bypass_account_hold(prepared, admin_client, client, route):
+    profile, owner = prepared
+    school = profile.school
+    profile.enabled = profile.lessons_enabled = True
+    profile.save()
+    profile.memberships.create(user=owner.user, role="owner")
+    url = reverse(route, args=[school.slug])
+    token = admin_client.get(url, follow=True).context["form"]["edit_revision"].value()
+    data = {"capabilities": ["lessons"], "edit_revision": token}
+    client.force_login(owner.user)
+    assert client.post(url, data).status_code == 404
+    assert admin_client.post(url, data).status_code == 400
+    School.objects.filter(pk=school.pk).update(is_active=False)
+    assert admin_client.get(url).status_code == admin_client.post(url, data).status_code == 404
+    profile.refresh_from_db()
+    assert profile.capabilities == []
+
+
 def test_workspace_round_trip(prepared, admin_client, client, mailoutbox):
     from scheduling.message_models import BookingMessage
 
@@ -255,7 +320,7 @@ def test_workspace_round_trip(prepared, admin_client, client, mailoutbox):
     other = SchoolAdminMembershipFactory(school=school)
     url = access_url(school)
     workspace = reverse("scheduling:workspace", args=[school.slug])
-    grants = reverse("scheduling:features", args=[school.slug])
+    grants = reverse("ops_school_workflows", args=[school.slug])
     first = reviewed(admin_client, school, workspace=str(owner.user_id))
     client.force_login(owner.user)
     assert client.post(url, first).status_code == 302
@@ -263,7 +328,7 @@ def test_workspace_round_trip(prepared, admin_client, client, mailoutbox):
     assert not profile.memberships.exists()
     for step in ("first", "off", "restore"):
         active = step != "off"
-        action = str(owner.user_id) if active else "off"
+        action = "on" if active else "off"
         data = first if step == "first" else reviewed(admin_client, school, workspace=action)
         assert admin_client.post(url, data).status_code == 302
         profile.refresh_from_db()
@@ -369,14 +434,15 @@ def test_cannot_mix_or_cross_workspace_approvals(prepared, admin_client):
 
 
 def test_pause_rechecks_saved_records(prepared, admin_client):
-    from scheduling.models import Location
+    from scheduling.models import LessonClosure, Location
 
     profile, owner = prepared
     profile.enabled = True
     profile.save()
     profile.memberships.create(user=owner.user, role="owner")
     data = reviewed(admin_client, profile.school, workspace="off")
-    Location.objects.create(profile=profile, name="Booked studio")
+    studio = Location.objects.create(profile=profile, name="Booked studio")
+    LessonClosure.objects.create(location=studio, first_date=timezone.localdate(), last_date=timezone.localdate())
     response = admin_client.post(access_url(profile.school), data)
     assert b"servicing review" in response.content
     profile.refresh_from_db()

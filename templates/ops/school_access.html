@@ -38,7 +38,7 @@
           {% else %}
             <dt>Grants</dt><dd>{{ schedule.grants|join:", "|default:"None" }}</dd>
             {% if schedule.profile.enabled and not school.is_access_expired and school.is_active and not school.trial_pending_activation %}
-              <dt>Workflow setup</dt><dd><a class="pt-link" href="{% url 'scheduling:features' school.slug %}">Manage available features</a></dd>
+              <dt>Workflow setup</dt><dd><a class="pt-link" href="{% url 'ops_school_workflows' school.slug %}">Manage available features</a></dd>
             {% endif %}
             <dt>Navigation</dt><dd>{{ schedule.navigation.layout|capfirst }}{% if schedule.navigation.simplified %} (simplified){% endif %}{% if schedule.hidden %}. Outside navigation: {{ schedule.hidden|join:", " }}{% endif %}</dd>
             <dt>Lessons</dt><dd>{{ schedule.lessons|yesno:"On,Off" }}</dd>
