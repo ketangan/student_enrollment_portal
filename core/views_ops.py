@@ -22,7 +22,9 @@ from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklis
 from core.services import outreach_clicks
 from core.services.audit_display import school_edit_diff
 from core.services.demo_access import expire_login_links_after_email_change
-from core.services.portal_environment import scope_audit, scope_schools, scope_users, scope_incidents, scope_form_choices
+from core.services.portal_environment import (
+    school_environment, scope_audit, scope_schools, scope_users, scope_incidents, scope_form_choices,
+)
 from core.services.mock_template_sources import (
     MockTemplateSourceError,
     fetch_mock_template_source,
@@ -1259,55 +1261,51 @@ def ops_diagnostics_view(request):
     form_input = ""
     extra_instructions = ""
     selected_school_id = ""
-
-    schools = scope_schools(School.objects.all(), request).order_by("display_name", "slug")
-    recent_incidents = scope_incidents(OpsIncident.objects.all(), request).select_related(
-        "affected_school", "affected_user"
-    ).order_by("-occurred_at")[:8]
+    recent_incidents = []
+    schools = scope_schools(School.objects.all(), request).only("pk", "display_name", "slug").order_by(
+        "display_name", "slug"
+    )
 
     if request.method == "POST":
         form_input = request.POST.get("input_text", "").strip()
         extra_instructions = request.POST.get("extra_instructions", "").strip()
-        selected_school_id = request.POST.get("affected_school", "").strip()
+        selections = request.POST.getlist("affected_school")
+        selected_school_id = selections[0] if len(selections) == 1 else ""
+        # Accept only one exact choice from the same scoped list as the dropdown.
+        school = None
+        if selected_school_id:
+            school = next((s for s in schools if str(s.pk) == selected_school_id), None)
 
-        if not form_input:
+        if len(selections) > 1 or (selected_school_id and school is None):
+            error = "Choose one available school or leave the school blank."
+        elif not form_input:
             error = "Paste something to analyze first."
         elif not django_settings.ANTHROPIC_API_KEY:
             error = "ANTHROPIC_API_KEY is not configured."
         else:
-            # Build incident history context
-            incident_lines = []
-            for inc in recent_incidents:
-                line = f"- [{inc.severity.upper()}] {inc.title} ({inc.occurred_at.strftime('%Y-%m-%d')})"
-                if inc.root_cause:
-                    line += f": {inc.root_cause[:120]}"
-                incident_lines.append(line)
-            incident_ctx = "\n".join(incident_lines) if incident_lines else "No prior incidents recorded."
-
-            # Build audit log context if a school is specified
-            audit_ctx = ""
-            if selected_school_id:
-                school = schools.filter(pk=selected_school_id).first()
-                if school:
-                    recent_logs = scope_audit(AdminAuditLog.objects, request).filter(
-                        Q(model_label="core.school", object_id=str(school.pk)) |
-                        Q(actor__school_memberships__school=school)
-                    ).select_related("actor").order_by("-created_at").distinct()[:15]
-                    if recent_logs:
-                        log_lines = []
-                        for lg in recent_logs:
-                            actor = lg.actor_label
-                            log_lines.append(
-                                f"{lg.created_at.strftime('%Y-%m-%d %H:%M')} | {actor} | {lg.human_summary}"
-                            )
-                        audit_ctx = "\n".join(log_lines)
-
-            user_prompt = f"RECENT INCIDENTS FOR PATTERN MATCHING:\n{incident_ctx}\n\n"
-            if audit_ctx:
-                user_prompt += f"RECENT AUDIT LOG (school context):\n{audit_ctx}\n\n"
-            user_prompt += f"LOG / EMAIL / ERROR TO ANALYZE:\n{form_input}"
-            if extra_instructions:
-                user_prompt += f"\n\nADDITIONAL INSTRUCTIONS FROM OPERATOR:\n{extra_instructions}"
+            user_prompt = form_input
+            if school is not None:
+                recent_incidents = scope_incidents(OpsIncident.objects.all(), request).filter(
+                    affected_school=school
+                ).order_by("-occurred_at", "-pk")[:8]
+                recent_logs = scope_audit(AdminAuditLog.objects, request).filter(
+                    environment=school_environment(school), model_label="core.school", object_id=str(school.pk)
+                ).order_by("-created_at", "-pk")[:15]
+                lines = ["RECENT INCIDENTS FOR PATTERN MATCHING:"]
+                for inc in recent_incidents:
+                    line = f"- [{inc.severity.upper()}] {inc.title} ({inc.occurred_at:%Y-%m-%d})"
+                    if inc.root_cause:
+                        line += f": {inc.root_cause[:120]}"
+                    lines.append(line)
+                if not recent_incidents:
+                    lines.append("No prior incidents recorded.")
+                if recent_logs:
+                    lines.append("\nRECENT AUDIT LOG (school context):")
+                    lines.extend(f"{log.created_at:%Y-%m-%d %H:%M} | {log.human_summary}" for log in recent_logs)
+                lines.append(f"\nLOG / EMAIL / ERROR TO ANALYZE:\n{form_input}")
+                if extra_instructions:
+                    lines.append(f"\nADDITIONAL INSTRUCTIONS FROM OPERATOR:\n{extra_instructions}")
+                user_prompt = "\n".join(lines)
 
             try:
                 import anthropic
@@ -1319,8 +1317,8 @@ def ops_diagnostics_view(request):
                     messages=[{"role": "user", "content": user_prompt}],
                 )
                 result = next((b.text for b in msg.content if hasattr(b, "text")), "")
-            except Exception as exc:
-                error = f"Claude API error: {exc}"
+            except Exception:
+                error = "Analysis is unavailable. Please try again later."
 
     # Render API availability
     render_api_key = getattr(django_settings, "RENDER_API_KEY", "") or ""

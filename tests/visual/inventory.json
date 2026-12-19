@@ -682,7 +682,7 @@
       "title": "Ops / Diagnostics",
       "path": "/ops/diagnostics/",
       "role": "operator",
-      "state": "blank analysis form with recent incidents; Render logs unavailable",
+      "state": "blank analysis form without school context or incident history; Render logs unavailable",
       "fixture": "ops"
     },
     {
@@ -690,7 +690,7 @@
       "title": "Ops / Diagnostics error",
       "path": "/ops/diagnostics/",
       "role": "operator",
-      "state": "empty submission error; no provider call",
+      "state": "empty submission error; no provider call. Selected and refused scopes and generic provider error use local synthetic tests only",
       "fixture": "ops",
       "actions": [
         {

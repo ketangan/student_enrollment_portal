@@ -33,6 +33,14 @@
   Check page readiness before that interaction in a separate test change; keep
   the visibility assertion. Do not treat a retry as a fix.
 
+### December 18 · AI safeguards (Phase 1h, local only)
+
+- **Release gate:** 1h must be complete before `ANTHROPIC_API_KEY` is set in any environment with real data.
+- [Owner decision and local checks](roadmaps/configuration-consolidation.md#phase-1-security-and-operational-safeguards):
+  include both commits with 1g, not 1f. Trial summaries require an explicit override.
+  Existing summaries, paid plan defaults and billing copy are unchanged.
+  No activation, migration or real provider validation. Keep the key unset through review and any rollback.
+
 ### December 18 · Enrollment approval and placement (Phase 1c, demo verified)
 
 - [Scope, evidence and rollback](roadmaps/configuration-consolidation.md#phase-1c-review-record):

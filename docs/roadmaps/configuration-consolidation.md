@@ -38,7 +38,13 @@ Separate authorization and independent review per package. Confirm isolation, sy
 | 1e | Make the legacy scheduling master read-only after verifying provisioning continuity. Build the guarded replacement in 2d. Preserve outstanding commitments. |
 | 1f | Coordinate separate application, booking and subscription tests with the [cutover payment checks](../workshop-production-enablement.md#payment-and-activation-checks). |
 | 1g | Verify delivery preferences and safety through retries and restore, without replay. |
-| 1h | Confirm permitted AI purposes, authority and isolation with fake clients only. |
+| 1h | Confirm permitted AI purposes, authority and isolation with fake clients only. Ship with 1g, not 1f. |
+
+**Owner decision (2026-12-18):** Include 1h in the 1g PR as two separate commits: trial summary defaults and Ops diagnostics scoping. Keep 1f independent. The owner reports no AI use by schools and no provider key in demo or production. This is not approval to enable AI.
+
+**Release gate:** 1h must be complete before `ANTHROPIC_API_KEY` is set in any environment with real data.
+
+**Local 1h verification:** 456 targeted tests plus two Chromium cases passed for the trial default. The combined check passed 294 tests, including overlapping coverage, school and operator permissions, and synthetic desktop and phone journeys. Provider tests use fakes. Independent review, CI and hosted comparison remain pending. [Release record](../release-tracker.md#december-18--ai-safeguards-phase-1h-local-only).
 
 If verification fails, isolate the affected operation and correct forward. Preserve data formats and existing obligations. Do not revert to unsafe processing.
 

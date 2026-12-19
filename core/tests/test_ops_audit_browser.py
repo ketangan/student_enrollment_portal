@@ -1,12 +1,14 @@
 """Operator audit settings, attribution and drill-down on desktop and touch."""
 import os
+from unittest.mock import Mock, patch
 
 import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
+from django.utils import timezone
 from playwright.sync_api import expect
 
-from core.models import AdminAuditLog, OpsError, School
+from core.models import AdminAuditLog, OpsError, OpsIncident, School
 from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
@@ -23,6 +25,40 @@ def seed(demo):
                             school=school, reference=uuid.uuid4(), summary="Request failed",
                             source="django.request.log_response", severity="Error")
     return operator, school
+
+
+@pytest.mark.parametrize("width,browser_page", [(1440, False), (390, True)], indirect=["browser_page"])
+def test_diagnostics_school_selection(live_server, browser_page, width, settings):
+    settings.ANTHROPIC_API_KEY = "synthetic"
+    operator, school = db_call(lambda: seed(True))
+    db_call(lambda: OpsIncident.objects.create(affected_school=school, title="School incident",
+                                              occurred_at=timezone.now()))
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 900})
+    sign_in(page, live_server, operator)
+    page.goto(live_server.url + reverse("ops_diagnostics"))
+    submit = page.get_by_role("button", name="Analyze with Claude")
+    with patch("anthropic.Anthropic") as fake:
+        create = fake.return_value.messages.create
+        create.return_value.content = [Mock(text="Synthetic diagnosis")]
+        submit.click()
+        expect(page.get_by_text("Paste something to analyze first.")).to_be_visible()
+        fake.assert_not_called()
+        page.locator("#input-text").fill("Example log")
+        submit.click()
+        expect(page.locator("#analysis-output")).to_have_text("Synthetic diagnosis")
+        expect(page.get_by_text("School incident")).to_have_count(0)
+        assert create.call_args.kwargs["messages"][0]["content"] == "Example log"
+        page.locator("#affected-school").select_option(str(school.pk))
+        create.side_effect = RuntimeError("Internal detail")
+        submit.click()
+        expect(page.get_by_text("Analysis is unavailable. Please try again later.")).to_be_visible()
+        expect(page.get_by_text("School incident")).to_be_visible()
+        expect(page.locator("#affected-school")).to_have_value(str(school.pk))
+        expect(page.locator("body")).not_to_contain_text("Internal detail")
+        assert "School incident" in create.call_args.kwargs["messages"][0]["content"]
+        assert create.call_count == 2
+        assert_fits(page)
 
 
 @pytest.mark.parametrize("width,height,demo,browser_page", [
