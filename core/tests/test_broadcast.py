@@ -173,6 +173,19 @@ class TestComposePreviewFlow:
     def _preview_url(self, school):
         return reverse("school_broadcast_preview", kwargs={"school_slug": school.slug})
 
+    def test_school_stop_preserves_composer_without_sending(self, client, superuser, school_with_flag, lead_a, mailoutbox):
+        school = school_with_flag
+        client.force_login(superuser)
+        client.post(self._compose_url(school), {
+            "subject": "Update", "body": "New dates", "include_leads": "on",
+        })
+        school.feature_flags = {**school.feature_flags, "email_notifications_enabled": False}
+        school.save(update_fields=["feature_flags"])
+        response = client.post(self._preview_url(school))
+        assert response.url == self._preview_url(school)
+        assert not mailoutbox and not BroadcastMessage.objects.filter(school=school).exists()
+        assert client.session["broadcast_draft"]["subject"] == "Update"
+
     def test_compose_post_missing_subject_shows_error(self, client, superuser, school_with_flag, lead_a):
         client.force_login(superuser)
         resp = client.post(self._compose_url(school_with_flag), {

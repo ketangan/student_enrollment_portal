@@ -39,6 +39,31 @@ def transport(monkeypatch, result=1):
     return connection
 
 
+@pytest.mark.parametrize("stop_before_payment", [True, False])
+def test_trial_email_stop_does_not_undo_booking_or_replay_on_restore(trial, settings, monkeypatch, stop_before_payment):
+    profile = trial.m['profile']
+    school = profile.school
+    flags = school.feature_flags
+    def stop():
+        school.feature_flags = {**flags, 'email_notifications_enabled': False}
+        school.save(update_fields=['feature_flags'])
+    if stop_before_payment:
+        stop()
+    booking, attempt = confirm(trial, settings)
+    connection = transport(monkeypatch)
+    if not stop_before_payment:
+        stop()
+    assert notices.process(profile.pk) == 0
+    school.feature_flags = flags
+    school.save(update_fields=['feature_flags'])
+    payment.settle_snapshot(attempt, snapshot(attempt))
+    notices.process(profile.pk)
+    booking.refresh_from_db()
+    assert booking.booked_occurrence.state == 'scheduled'
+    assert booking.notices.get().delivery.state == 'suppressed'
+    connection.send_messages.assert_not_called()
+
+
 def test_verified_payment_queues_branded_receipt_and_sends_once(trial, settings, monkeypatch):
     booking, attempt = confirm(trial, settings)
     message = booking.notices.get().delivery

@@ -13,7 +13,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from core.services.notifications import get_school_email_connection
+from core.services.notifications import delivery_allowed, get_school_email_connection
 from .access import require_access
 from .lessons import audit, digest
 from .message_models import BookingMessage, BookingMessageAttempt
@@ -35,7 +35,7 @@ def require_preview():
 
 @transaction.atomic
 def capture(profile, *, event_key, group_key, recipient, subject, body, document_snapshot=None, email_layout=None):
-    profile = SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
+    profile = SchedulingProfile.objects.select_for_update().select_related("school").get(pk=profile.pk)
     payload = dict(group_key=group_key, recipient=recipient, subject=subject, body=body)
     if document_snapshot:
         payload["document_snapshot"] = document_snapshot
@@ -50,6 +50,9 @@ def capture(profile, *, event_key, group_key, recipient, subject, body, document
     message = BookingMessage(profile=profile, event_key=event_key, **payload, payload_digest=fingerprint,
         is_html=bool(email_layout),
         state="queued" if profile.message_preview_enabled and preview_enabled() else "draft")
+    if not profile.school.allows_email():
+        message.state = "suppressed"
+        message.result_code = "school_email_disabled"
     message.full_clean()
     message.save()
     # Never recall an in-flight or accepted message. Preserve ordering until it is resolved.
@@ -81,6 +84,8 @@ def change_message(user, slug, public_id, action):
     if action == 'resend' and message.state != 'failed':
         raise ValidationError('Only failed messages can be resent. Refresh the email details.')
     if action in {"queue", "resend"} and message.can_queue:
+        if not profile.school.allows_email(message.created_at):
+            raise ValidationError("This message is no longer eligible for delivery.")
         if message.reservation_id:
             from .party_notifications import deliverable, delivery_allowed
             if not deliverable(message) or not (delivery_allowed(message)
@@ -190,6 +195,8 @@ def recipient_allowed(message):
     if message.reservation_id:
         from .party_notifications import deliverable
         return deliverable(message)
+    if not delivery_allowed(message.profile.school, event_at=message.created_at):
+        return False
     from .visit_access import can_deliver
     if not can_deliver(message):
         return False

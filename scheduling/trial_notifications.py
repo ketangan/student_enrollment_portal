@@ -17,7 +17,7 @@ from .school_navigation import workflow_policy
 
 def enabled(profile):
     return (deployment_environment() == 'demo' and not settings.DEBUG
-        and profile.school.is_demo and profile.school.is_active
+        and profile.school.is_demo and profile.school.is_active and profile.school.allows_email()
         and profile.enabled and profile.lessons_enabled
         and workflow_policy(profile.school)['demo_trial_emails'])
 
@@ -60,6 +60,7 @@ def deliverable(message):
     booking = notice.booking
     expected = 'scheduled' if notice.event_key == 'confirmed' else 'review'
     return (enabled(booking.series.profile) and message.profile_id == booking.series.profile_id
+        and booking.series.profile.school.allows_email(notice.created_at)
         and notice.recipient == message.recipient == booking.contact_email
         and booking.booking_state == expected
         and (expected == 'review' or booking.booked_occurrence.starts_at > timezone.now()))

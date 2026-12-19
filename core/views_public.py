@@ -460,6 +460,8 @@ def _save_draft(*, school, form_key, cleaned, config_raw, last_form_key="", draf
 
 def _maybe_send_resume_email(draft, school, *, request=None):
     """Send resume link email, throttled to once per cooldown window."""
+    if not school.allows_email():
+        return False
     if draft.last_email_sent_at:
         cooldown = timedelta(minutes=_DRAFT_RESEND_COOLDOWN_MINUTES)
         if timezone.now() - draft.last_email_sent_at < cooldown:
@@ -469,6 +471,19 @@ def _maybe_send_resume_email(draft, school, *, request=None):
         draft.last_email_sent_at = timezone.now()
         draft.save(update_fields=["last_email_sent_at"])
     return sent
+
+
+def _draft_saved_message(request, draft, school):
+    if not school.allows_email():
+        messages.info(request, "Draft saved. You can continue in this browser.")
+    elif not draft.email:
+        messages.info(request, "Draft saved. Fill in your email to receive a resume link.")
+    elif _maybe_send_resume_email(draft, school, request=request):
+        messages.success(request, "We've emailed you a link to continue your application.")
+    elif draft.last_email_sent_at:
+        messages.info(request, "Draft saved. Check your email for your previous resume link.")
+    else:
+        messages.info(request, "Draft saved. You can continue in this browser.")
 
 
 def _get_next_step_after(config, last_form_key: str) -> str | None:
@@ -732,14 +747,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
                     config_raw=raw_config, draft=active_draft,
                 )
                 request.session[_draft_session_key(school_slug)] = draft.pk
-                if draft.email:
-                    sent = _maybe_send_resume_email(draft, school, request=request)
-                    if sent:
-                        messages.success(request, "We've emailed you a link to continue your application.")
-                    else:
-                        messages.success(request, "Draft saved. We recently sent you a resume link.")
-                else:
-                    messages.info(request, "Draft saved. Fill in your email to receive a resume link.")
+                _draft_saved_message(request, draft, school)
                 from scheduling.admissions import direct_enrollment
                 resume_query = "?resume=1" if getattr(request, "booking_admission", None) and direct_enrollment(school) else ""
                 return redirect(request.path + resume_query)
@@ -971,14 +979,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
                 config_raw=raw_config, last_form_key=form_key, draft=active_draft,
             )
             request.session[_draft_session_key(school_slug)] = draft.pk
-            if draft.email:
-                sent = _maybe_send_resume_email(draft, school, request=request)
-                if sent:
-                    messages.success(request, "We've emailed you a link to continue your application.")
-                else:
-                    messages.success(request, "Draft saved. We recently sent you a resume link.")
-            else:
-                messages.info(request, "Draft saved. Fill in your email to receive a resume link.")
+            _draft_saved_message(request, draft, school)
             return redirect(request.path)
 
         cleaned, errors = validate_submission(form_cfg, request.POST, request.FILES)
@@ -1503,7 +1504,7 @@ def school_trial_page_view(request, school_slug):
 
 # ---------------------------------------------------------------------------
 
-def _send_lead_notifications_async(school, lead, raw, lead_cfg, school_display_name):
+def _send_lead_notifications_async(school, lead, raw, lead_cfg, school_display_name, event_at=None):
     """Send lead admin + confirmation emails in a background thread.
 
     Called via daemon thread so the response returns immediately after the DB
@@ -1516,14 +1517,15 @@ def _send_lead_notifications_async(school, lead, raw, lead_cfg, school_display_n
         # Respect both the original decision and any change before delivery.
         notify_staff = school.features.leads_enabled
         school = School.objects.get(pk=school.pk)
-        if not school.features.email_notifications_enabled:
+        if not school.allows_email(event_at):
             return
         if notify_staff and school.features.leads_enabled:
             try:
-                send_lead_admin_notification(school=school, lead=lead, config_raw=raw, lead_cfg=lead_cfg)
+                send_lead_admin_notification(school=school, lead=lead, config_raw=raw, lead_cfg=lead_cfg, event_at=event_at)
             except Exception:
                 logger.exception("Lead admin notification failed, lead=%s", lead.pk)
-        send_lead_confirmation(lead=lead, school_name=school_display_name, config_raw=raw, school=school, lead_cfg=lead_cfg)
+        send_lead_confirmation(lead=lead, school_name=school_display_name, config_raw=raw, school=school,
+                               lead_cfg=lead_cfg, event_at=event_at)
     except Exception:
         logger.exception("Inquiry delivery failed, lead=%s", lead.pk)
     finally:
@@ -1750,9 +1752,10 @@ def school_lead_form_view(request, school_slug, form_key=None):
             if school.features.email_notifications_enabled:
                 # The worker reads the school on a separate connection. Never
                 # start delivery for data that is uncommitted or rolled back.
+                event_at = timezone.now()
                 transaction.on_commit(lambda: threading.Thread(
                     target=_send_lead_notifications_async,
-                    args=(school, lead, raw, lead_cfg, config.display_name),
+                    args=(school, lead, raw, lead_cfg, config.display_name, event_at),
                     daemon=True,
                 ).start())
 
@@ -2295,6 +2298,8 @@ def _schedule_playdate(request, school, submission, config):
 
 def _notify_schedule_change(school, school_slug: str, submission):
     """Send email to school's submission notification address about the schedule change request."""
+    if not school.allows_email():
+        return
     from core.services.notifications import send_admin_message
 
     try:

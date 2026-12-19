@@ -17,6 +17,14 @@ class OpsForm(forms.ModelForm):
     default_renderer = PontoraFormRenderer
 
 
+def _validate_school_flags(flags):
+    if not isinstance(flags, dict):
+        raise forms.ValidationError("Must be a JSON object.")
+    if "email_notifications_enabled" in flags and type(flags["email_notifications_enabled"]) is not bool:
+        raise forms.ValidationError("Email Notifications must be true or false.")
+    return flags
+
+
 class OpsSchoolCreateForm(OpsForm):
     class Meta:
         model = School
@@ -53,9 +61,7 @@ class OpsSchoolCreateForm(OpsForm):
                 v = json.loads(v)
             except (ValueError, TypeError):
                 raise forms.ValidationError("Invalid JSON.")
-        if not isinstance(v, dict):
-            raise forms.ValidationError("Must be a JSON object.")
-        return v
+        return _validate_school_flags(v)
 
 
 class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
@@ -135,9 +141,7 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
                 v = json.loads(v)
             except (ValueError, TypeError):
                 raise forms.ValidationError("Invalid JSON.")
-        if not isinstance(v, dict):
-            raise forms.ValidationError("Must be a JSON object.")
-        return v
+        return _validate_school_flags(v)
 
     def clean(self):
         from core.forms_trial import validate_deferred_trial_edit

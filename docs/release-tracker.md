@@ -1,13 +1,19 @@
 # Release Tracker
 
-### December 18 · Scheduling master safeguard (Phase 1e, local only)
+### December 18 · Scheduling master safeguard (Phase 1e, demo verified)
 
 - [Scope, temporary activation freeze, release gate and rollback](roadmaps/configuration-consolidation.md#phase-1e-review-record).
-  This is a separate local change, not part of #39. Keep legacy activation
-  read-only until the guarded Ops replacement. Confirm no activation or
-  cutover depends on that editor before release. No hosted toggles or data changes.
+  [#40](https://github.com/ketangan/student_enrollment_portal/pull/40) merged as `45bff7e`
+  with the reviewed tree; all five checks passed on [PR](https://github.com/ketangan/student_enrollment_portal/actions/runs/50435162921)
+  and [main](https://github.com/ketangan/student_enrollment_portal/actions/runs/50437554770).
+  Keep legacy activation read-only until the guarded Ops replacement.
+  Confirm no activation or cutover depends on that editor before promotion.
 - [Browser matrix and remaining gaps](roadmaps/phase-1-browser-matrix.md).
-  Local targeted verification passed; no PR, demo or production sign-off.
+  Demo maintenance `dep-dcivrdvlk1mc73b0k8lg` and web `dep-dcivrdnlk1mc73b0k7q0`
+  live on `45bff7e` at 03:45:33 and 03:46:56 UTC, December 19, respectively.
+  Read-only Enrollment Request Demo smoke: public inquiry and dashboard loaded, Leads visible,
+  Schedule absent. No profile for that school; the add form showed disabled status without
+  an editable switch. Existing-profile edit tested locally only. No production approval.
 
 ### December 18 · Inquiry access (Phase 1d, demo verified)
 
@@ -33,7 +39,23 @@
   Check page readiness before that interaction in a separate test change; keep
   the visibility assertion. Do not treat a retry as a fix.
 
-### December 18 · AI safeguards (Phase 1h, local only)
+### December 18 · School email (Phase 1g, draft)
+
+- **Hold before merge (automatic demo deployment).** [Scope and evidence](roadmaps/configuration-consolidation.md#phase-1g-review-record).
+  Obtain owner confirmation of effective email, event and delivery settings for each demo and production school.
+  Identify active receipts, trials, reminders and broadcasts that would stop, and agree how to meet existing
+  obligations. Obtain explicit approval for each transition and re-review before release. Seed settings are
+  not hosted evidence. Do not blindly enable a school: doing so could also start enrollment mail.
+- Keep 1f separate. Recheck shared flows on the actual release base and follow the
+  [cutover checks](workshop-production-enablement.md#ordered-launch-plan-december-14).
+  Apply additive core 0090 and scheduling 0083 before new code. Hold delivery and preference edits
+  through mixed-version web and maintenance; verify both revisions before resuming.
+  Check synthetic off, restore, fresh event, retry and duplicate suppression with captured delivery.
+- Prefer a forward correction. Before any approved rollback, block outbound delivery independently
+  (including school SMTP), pause workers and reconcile in-flight messages. Leave additive fields in place.
+  Older code does not enforce the new cutoffs. Do not resume until pending delivery has been reviewed.
+
+### December 18 · AI safeguards (Phase 1h, draft)
 
 - **Release gate:** 1h must be complete before `ANTHROPIC_API_KEY` is set in any environment with real data.
 - [Owner decision and local checks](roadmaps/configuration-consolidation.md#phase-1-security-and-operational-safeguards):

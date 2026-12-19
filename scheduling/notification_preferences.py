@@ -1,4 +1,6 @@
 """Per-event booking preferences, with unchanged defaults for older workspaces."""
+from datetime import datetime
+
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -44,10 +46,24 @@ def enabled(profile, event, *, templates=None):
         booking_event=event, is_active=False).exists()
 
 
+def event_allowed(profile, event, occurred_at):
+    """A delayed worker must not treat an old event as new after a preference change."""
+    if not occurred_at or not profile.school.allows_email(occurred_at) or not enabled(profile, event):
+        return False
+    if not isinstance(profile.notification_event_since, dict):
+        return False
+    if event not in profile.notification_event_since:
+        return True
+    try:
+        return occurred_at > datetime.fromisoformat(profile.notification_event_since[event])
+    except (TypeError, ValueError):
+        return False
+
+
 def staff_available(profile, kind):
     from .capabilities import has_capability
     flag = 'party_notifications_enabled' if kind == 'party' else 'workshop_notifications_enabled'
-    return profile.enabled and has_capability(profile, 'parties' if kind == 'party' else 'workshops') and (
+    return profile.school.allows_email() and profile.enabled and has_capability(profile, 'parties' if kind == 'party' else 'workshops') and (
         bool(profile.notification_preferences) or getattr(profile, flag))
 
 
@@ -78,10 +94,19 @@ def save(user, profile, values):
     templates = list(SchoolEmailTemplate.objects.filter(school=current.school, purpose='bookings'))
     before = {event: enabled(current, event, templates=templates) for event in (*AUTOMATIC, *STAFF)}
     fields = ['notification_preferences']
-    for event, kind in [('payment_received', 'payment'), ('refund_completed', 'refund')]:
-        if values[event] and not before[event]:
-            setattr(current, kind + '_confirmations_since', timezone.now())
-            fields.append(kind + '_confirmations_since')
+    from .financial_notifications import PREFIX
+    now = timezone.now()
+    for event in AUTOMATIC:
+        if not values[event] or before[event]:
+            continue
+        if event in PREFIX:
+            # Financial workers filter directly on these existing timestamp columns.
+            field = PREFIX[event] + '_confirmations_since'
+            setattr(current, field, now)
+            fields.append(field)
+        else:
+            current.notification_event_since[event] = now.isoformat()
+    fields.append('notification_event_since')
     current.notification_preferences = values
     # Keep compatibility columns as summaries, not a second editable preference.
     for flag in {row[0] for row in AUTOMATIC.values()}:

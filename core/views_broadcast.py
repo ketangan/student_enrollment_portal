@@ -26,7 +26,7 @@ from core.models import (
 )
 from core.admin.audit import log_admin_audit
 from core.forms_tags import BroadcastTagFilterForm
-from core.services.notifications import send_admin_message, _render_template, admin_message_bodies
+from core.services.notifications import delivery_allowed, send_admin_message, _render_template, admin_message_bodies
 from core.services.school_permissions import require_school_role
 from core.views_school_common import _get_accessible_school_for_admin, _school_admin_base_context
 from core.views_school_email_templates import _TOKENS as _AUTO_TOKENS
@@ -380,16 +380,21 @@ def _validated_tag_filter(school, include_leads, include_submissions, filters):
     return {"tags": sorted(tag.pk for tag in tags), "tag_match": "any", "tag_labels": [tag.name for tag in tags]}
 
 
+def _needs_leads(draft, source=None):
+    if source == BroadcastRecipient.SOURCE_LEAD:
+        return True
+    filters = draft.get("submissions_filter") or {}
+    return bool(draft.get("include_leads") or (draft.get("had_lead_access", True) and (
+        filters.get("extra_emails") or filters.get("excluded_emails") or filters.get("resend_id"))))
+
+
 def _school_draft(request, school):
     draft = request.session.get("broadcast_draft") or {}
     if draft.get("school_id") != school.pk:
         return {}
-    if not school.features.leads_enabled:
-        filters = draft.get("submissions_filter") or {}
-        if draft.get("include_leads") or (draft.get("had_lead_access", True) and (
-                filters.get("extra_emails") or filters.get("excluded_emails") or filters.get("resend_id"))):
-            request.session.pop("broadcast_draft", None)
-            return {}
+    if not school.features.leads_enabled and _needs_leads(draft):
+        request.session.pop("broadcast_draft", None)
+        return {}
     return draft
 
 
@@ -604,6 +609,10 @@ def school_broadcast_preview_view(request, school_slug):
 
 def _do_send(request, school, draft, school_slug, recipients, skipped):
 
+    if not school.allows_email():
+        messages.error(request, "Email is disabled for this school. Nothing was sent.")
+        return redirect("school_broadcast_preview", school_slug=school_slug)
+
     if not recipients:
         messages.error(request, "No recipients matched. Nothing was sent.")
         return redirect("school_broadcast_preview", school_slug=school_slug)
@@ -615,8 +624,14 @@ def _do_send(request, school, draft, school_slug, recipients, skipped):
     failed_count = 0
     recipient_rows = []
 
+    started = timezone.now()
     for r in recipients:
-        ok = _deliver_broadcast_recipient(school, draft, r["email"], r.get("merge_data") or {})
+        needs_leads = _needs_leads(draft, r["source"])
+        if not delivery_allowed(school, event_at=started, broadcast=True, leads=needs_leads):
+            recipient_rows.append({**r, "status": BroadcastRecipient.STATUS_SKIPPED})
+            skipped += 1
+            continue
+        ok = _deliver_broadcast_recipient(school, draft, r["email"], r.get("merge_data") or {}, started, needs_leads)
         status = BroadcastRecipient.STATUS_SENT if ok else BroadcastRecipient.STATUS_FAILED
         if ok:
             sent_count += 1
@@ -677,8 +692,11 @@ def _do_send(request, school, draft, school_slug, recipients, skipped):
     return redirect(reverse("school_broadcast", kwargs={"school_slug": school_slug}) + "?tab=sent")
 
 
-def _deliver_broadcast_recipient(school, draft, email, merge):
+def _deliver_broadcast_recipient(school, draft, email, merge, started, needs_leads):
     return send_admin_message(
+        leads=needs_leads,
+        broadcast=True,
+        event_at=started,
         to_email=email,
         subject=_render_template(draft["subject"], merge),
         message=_render_template(draft["body"], merge),
@@ -726,9 +744,15 @@ def _do_protected_send(request, school, draft, school_slug, recipients, skipped)
         # SMTP cannot guarantee exactly-once delivery across a connection loss.
         # Persist uncertainty before attempting delivery and never retry it automatically.
         for recipient in bm.recipients.order_by("pk"):
+            needs_leads = _needs_leads(draft, recipient.source)
+            if not delivery_allowed(school, event_at=bm.sent_at, broadcast=True, leads=needs_leads):
+                bm.delivery_state = "review"
+                bm.save(update_fields=["delivery_state"])
+                break
             BroadcastRecipient.objects.filter(pk=recipient.pk).update(status=BroadcastRecipient.STATUS_UNCONFIRMED)
             try:
-                ok = _deliver_broadcast_recipient(school, draft, recipient.email, recipient.merge_data)
+                ok = _deliver_broadcast_recipient(
+                    school, draft, recipient.email, recipient.merge_data, bm.sent_at, needs_leads)
             except Exception:
                 logger.exception("Broadcast delivery interrupted: message=%s recipient=%s", bm.pk, recipient.pk)
                 ok = False

@@ -395,7 +395,7 @@ def test_contents_include_guide_and_location_and_skip_completed_selection_prompt
     assert not BookingMessage.objects.exists()
 
 
-@pytest.mark.parametrize("reason", ["canceled", "disabled", "local_backend", "not_accepted"])
+@pytest.mark.parametrize("reason", ["canceled", "disabled", "local_backend", "not_accepted", "stop_during_attachment"])
 def test_live_worker_rechecks_claim_and_transport(stock, booking, settings, monkeypatch, reason):
     capture(booking)
     booking.order.environment = "live"
@@ -412,6 +412,11 @@ def test_live_worker_rechecks_claim_and_transport(stock, booking, settings, monk
             settings.BOOKINGS_PARTY_EMAIL_ENABLED = False
         return message
     monkeypatch.setattr(messaging, "claim", changed_claim)
+    if reason == "stop_during_attachment":
+        def stop(*args):
+            stock.school.feature_flags = {**stock.school.feature_flags, "email_notifications_enabled": False}
+            stock.school.save(update_fields=["feature_flags"])
+        monkeypatch.setattr(notices, "attach_guide", stop)
     if reason == "local_backend":
         from django.core.mail.backends.locmem import EmailBackend
         monkeypatch.setattr(notices, "get_school_email_connection", lambda *args: EmailBackend())
@@ -422,7 +427,7 @@ def test_live_worker_rechecks_claim_and_transport(stock, booking, settings, monk
                 return 0
         monkeypatch.setattr(notices, "get_school_email_connection", lambda *args: Transport())
     assert notices.process(stock.profile.pk) == 1
-    expected = "suppressed" if reason in ("canceled", "disabled") else "uncertain" if reason == "local_backend" else "retry"
+    expected = "suppressed" if reason in ("canceled", "disabled", "stop_during_attachment") else "uncertain" if reason == "local_backend" else "retry"
     assert BookingMessage.objects.get().state == expected
     with pytest.raises(ValueError, match="Limit"):
         notices.process(stock.profile.pk, 0)

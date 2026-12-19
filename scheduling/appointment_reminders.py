@@ -55,16 +55,17 @@ def refresh_selection_prompt(message):
 
 def eligible(item):
     profile = item.profile
-    from .notification_preferences import enabled
-    if not (profile.enabled and enabled(profile, EVENTS[0] if item.party_request_id else EVENTS[1])
-            and item.state == "confirmed" and item.starts_at > timezone.now()):
+    from .notification_preferences import event_allowed
+    if not (profile.enabled and item.state == "confirmed" and item.starts_at > timezone.now()):
         return False
     capability = "parties" if item.party_request_id else "workshops"
     if not (item.party_request_id or item.workshop_request_id) or not has_capability(profile, capability):
         return False
     due = item.starts_at - timedelta(hours=24)
     # Short-notice bookings already receive a confirmation; do not send both together.
-    return item.created_at < due <= timezone.now() and import_notifications.allowed(item, event_at=due)
+    event = EVENTS[0] if item.party_request_id else EVENTS[1]
+    return (item.created_at < due <= timezone.now() and event_allowed(profile, event, due)
+            and import_notifications.allowed(item, event_at=due))
 
 
 def delivery_allowed(item):

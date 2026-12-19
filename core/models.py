@@ -143,6 +143,7 @@ class School(models.Model):
         db_index=True,
     )
     feature_flags = models.JSONField(default=dict, blank=True)
+    email_notifications_since = models.DateTimeField(null=True, editable=False)
 
     # Optional branding fields (can be empty; Phase 5 default applies)
     logo_url = models.CharField(max_length=500, blank=True, default="")
@@ -300,13 +301,31 @@ class School(models.Model):
         """Show the trial countdown/expired banner only in the final N days (see TRIAL_BANNER_THRESHOLD_DAYS)."""
         return bool(self.trial_ends_at and self.trial_days_left <= TRIAL_BANNER_THRESHOLD_DAYS)
 
+    def allows_email(self, event_at=None):
+        return self.features.email_notifications_enabled and (
+            event_at is None or self.email_notifications_since is None or event_at > self.email_notifications_since)
+
     def save(self, *args, **kwargs):
         # Auto-start the trial clock the first time a school is saved as plan="trial".
         # Never overrides an explicitly set trial_started_at.
         if (self.plan == ff.PLAN_TRIAL and self.trial_started_at is None
                 and not self.is_demo and not self.trial_requires_activation):
             self.trial_started_at = timezone.now()
-        super().save(*args, **kwargs)
+        fields = kwargs.get("update_fields")
+        self.__dict__.pop("_features_cache", None)
+        if self._state.adding or (fields is not None and not {"feature_flags", "plan"}.intersection(fields)):
+            return super().save(*args, **kwargs)
+        # Serialize Ops, Admin and provisioning writes. Never rewind the cutoff on a stale full save.
+        with transaction.atomic():
+            prior = School.objects.select_for_update().only("plan", "feature_flags", "email_notifications_since").get(pk=self.pk)
+            plan = self.plan if fields is None or "plan" in fields else prior.plan
+            flags = self.feature_flags if fields is None or "feature_flags" in fields else prior.feature_flags
+            self.email_notifications_since = prior.email_notifications_since
+            if not prior.allows_email() and ff.merge_flags(plan=plan, overrides=flags)["email_notifications_enabled"]:
+                self.email_notifications_since = timezone.now()
+                if fields is not None:
+                    kwargs["update_fields"] = {*fields, "email_notifications_since"}
+            super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "School"

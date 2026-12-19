@@ -51,6 +51,26 @@ def messages():
     return BookingMessage.objects.filter(notice_kind__in=notices.EVENTS)
 
 
+def test_school_restore_skips_historical_money_but_allows_new_receipt(active, terminal, booking_member, monkeypatch, mailoutbox):
+    school = active.profile.school
+    flags = school.feature_flags
+    pay(active, terminal, booking_member, monkeypatch, "40")
+    school.feature_flags = {**flags, "email_notifications_enabled": False}
+    school.save(update_fields=["feature_flags"])
+    earlier = pay(active, terminal, booking_member, monkeypatch, "20")
+    notices.capture_due(active.profile)
+    assert not messages().exists()
+    school.feature_flags = flags
+    school.save(update_fields=["feature_flags"])
+    notices.capture_due(active.profile)
+    assert not messages().exists()
+    pay(active, terminal, booking_member, monkeypatch, "10")
+    notices.capture_due(active.profile)
+    assert messaging.process_batch(active.profile_id) == 1
+    assert "Payment received: USD 10.00" in mailoutbox[0].body
+    assert earlier.entry.amount_cents == 2000
+
+
 def test_initial_payment_excluded_additional_payment_once(active, terminal, booking_member, monkeypatch, mailoutbox):
     pay(active, terminal, booking_member, monkeypatch, "40")
     notices.capture_due(active.profile)

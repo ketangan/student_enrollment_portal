@@ -48,6 +48,13 @@
       "state": "unsubmitted form"
     },
     {
+      "id": "enrollment-draft-email-stop",
+      "title": "Enrollment draft / Email delivery off and restored",
+      "role": "public",
+      "state": "Save draft while school email is off, then explicitly request a new link after restoration",
+      "pending": "Requires isolated Ops changes and a draft POST. Use test_inquiry_access_browser.py with captured mail on desktop and phone; never change hosted flags for comparison."
+    },
+    {
       "id": "trial-form",
       "title": "Public trial inquiry",
       "path": "/schools/{sbmc}/lead/",

@@ -11,11 +11,13 @@ from core.admin.audit import log_admin_audit
 from core.forms_email import EmailBrandForm, SchoolEmailSettingsForm
 from core.models import School
 from core.services.email_branding import brand_preview
-from core.services.notifications import get_school_email_connection
+from core.services.notifications import delivery_allowed, get_school_email_connection
 
 
 def test_delivery(request, school):
     """Validate unsaved credentials without changing the school's delivery settings."""
+    if not delivery_allowed(school):
+        return JsonResponse({'success': False, 'message': 'Email is disabled for this school.'})
     form = SchoolEmailSettingsForm(request.POST, instance=school)
     if not form.is_valid():
         return JsonResponse({'success': False, 'message': ' '.join(
@@ -73,6 +75,8 @@ def update_branding(request, school):
 
 
 def send_template_test(request, school, form, preview, *, audit_object=None):
+    if not delivery_allowed(school):
+        return JsonResponse({'error': 'Email is disabled for this school.'}, status=400)
     valid = form.is_valid()
     try:
         recipient = forms.EmailField(max_length=254).clean(request.POST.get('test_recipient', ''))

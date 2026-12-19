@@ -77,6 +77,18 @@ def test_scheduling_sets_status_and_preserves_application(client, submission, no
     assert b"(Pacific)" not in response.content
 
 
+def test_email_stop_keeps_playdate_without_staff_mail(client, school, submission, mailoutbox, monkeypatch):
+    school.feature_flags = {**school.feature_flags, "email_notifications_enabled": False}
+    school.save(update_fields=["feature_flags"])
+    send = Mock()
+    monkeypatch.setattr("core.services.notifications.send_admin_message", send)
+    assert schedule(client, submission).status_code == 302
+    submission.refresh_from_db()
+    assert submission.status == "Playdate Scheduled"
+    send.assert_not_called()
+    assert not mailoutbox
+
+
 def test_duplicate_post_is_idempotent(client, submission, notify):
     schedule(client, submission)
     schedule(client, submission)

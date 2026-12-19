@@ -309,6 +309,25 @@ def test_stale_session_draft_id_does_not_break_get(client):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.django_db
+def test_school_email_stop_keeps_draft_and_allows_fresh_request_on_restore(client, mailoutbox):
+    school = _make_school(SINGLE_SLUG)
+    school.feature_flags = {"email_notifications_enabled": False}
+    school.save(update_fields=["feature_flags"])
+    url = reverse("apply", kwargs={"school_slug": SINGLE_SLUG})
+    data = {**_SINGLE_FORM_DATA, "_action": "save_draft"}
+    response = client.post(url, data=data, follow=True)
+    assert b"You can continue in this browser" in response.content
+    assert DraftSubmission.objects.get(school=school).last_email_sent_at is None
+    assert not mailoutbox
+    school.feature_flags = {}
+    school.save(update_fields=["feature_flags"])
+    client.get(url)
+    assert not mailoutbox
+    client.post(url, data=data)
+    assert len(mailoutbox) == 1
+
+
+@pytest.mark.django_db
 def test_resume_email_sent_on_first_save(client, settings):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.DEFAULT_FROM_EMAIL = "noreply@test.com"

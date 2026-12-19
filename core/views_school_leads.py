@@ -1634,6 +1634,7 @@ def school_lead_send_message_view(request, school_slug: str, lead_id: int):
 
     sent = send_admin_message(
         to_email=lead_email,
+        leads=True,
         subject=subject,
         message=message,
         school_name=school.display_name,
@@ -1707,7 +1708,7 @@ def school_lead_resend_resume_link_view(request, school_slug: str, lead_id: int)
                 extra={"name": "start_enrollment", "draft_id": draft.pk},
             )
 
-    sent = send_resume_link_email(draft=draft, school=school, request=request)
+    sent = send_resume_link_email(draft=draft, school=school, request=request, leads=True)
     if sent:
         messages.success(request, f"Resume link sent to {draft.email}.")
         log_admin_audit(

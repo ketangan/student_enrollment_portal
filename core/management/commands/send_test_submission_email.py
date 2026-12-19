@@ -1,6 +1,6 @@
 import logging
 from django.core.management.base import BaseCommand, CommandError
-from core.models import generate_public_id
+from core.models import School, generate_public_id
 from core.services.config_loader import load_school_config
 from core.services.notifications import get_submission_email_config, send_submission_notification_email
 
@@ -24,6 +24,9 @@ class Command(BaseCommand):
         submission_id = opts["submission_id"]
         application_id = (opts.get("application_id") or opts.get("public_id") or "").strip() or generate_public_id()
 
+        school = School.objects.filter(slug=school_slug).first()
+        if not school or not school.allows_email():
+            raise CommandError("School email is unavailable.")
         cfg_obj = load_school_config(school_slug)
         if not cfg_obj:
             raise CommandError(f"School config not found for slug={school_slug}")
@@ -46,6 +49,7 @@ class Command(BaseCommand):
 
         try:
             ok = send_submission_notification_email(
+                school=school,
                 request=None,
                 config_raw=config_raw,
                 school_name=getattr(cfg_obj, "display_name", school_slug),
@@ -62,4 +66,3 @@ class Command(BaseCommand):
             raise CommandError("Email was skipped (missing config?)")
 
         self.stdout.write(self.style.SUCCESS("Test email sent (or handed to SMTP successfully)."))
-        

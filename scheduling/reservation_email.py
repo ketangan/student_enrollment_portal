@@ -33,7 +33,7 @@ MANUAL_KINDS = ("manual", "manual_payment", "manual_guests", "manual_guide", "ma
 
 def demo_delivery_enabled(profile):
     from .experience_demo.config import available, hosted_demo
-    return hosted_demo(profile.school.slug) and available(profile)
+    return profile.school.allows_email() and hosted_demo(profile.school.slug) and available(profile)
 
 
 def demo_confirmation_allowed(item):
@@ -247,9 +247,13 @@ def send(user, slug, public_id, data):
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
     profile, _ = require_location_access(user, slug, "sessions.edit", capability="reservations")
     item = get_staff_reservation(profile, public_id, exclude_visits=True)
-    School.objects.select_for_update().get(pk=profile.school_id)
+    school = School.objects.select_for_update().get(pk=profile.school_id)
     item.order = PaymentOrder.objects.select_for_update(of=("self",)).select_related("account").get(pk=item.order_id)
     form = ComposeForm(data, item=item)
+    if not school.allows_email():
+        form.is_valid()
+        form.add_error(None, "Email is disabled for this school.")
+        return form, None
     if not import_notifications.allowed(item):
         form.is_valid()
         form.add_error(None, "Emails are disabled for imported bookings.")

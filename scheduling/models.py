@@ -37,6 +37,7 @@ class SchedulingProfile(models.Model):
     payment_confirmations_since = models.DateTimeField(null=True, editable=False)
     refund_confirmations_since = models.DateTimeField(null=True, editable=False)
     notification_preferences = models.JSONField(default=dict, blank=True, validators=[validate_preferences])
+    notification_event_since = models.JSONField(default=dict, db_default={}, blank=True, editable=False)
     # Compatibility columns only; School owns branding after migration 0063.
     branded_booking_email = models.BooleanField(default=False)
     email_brand_name = models.CharField(max_length=120, blank=True)

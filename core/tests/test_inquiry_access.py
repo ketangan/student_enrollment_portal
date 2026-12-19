@@ -107,6 +107,23 @@ def test_delivery_rechecks_access(at_capture, at_delivery, confirm, staff):
     assert recipients == (["office@example.invalid"] if staff else []) + ([lead.email] if confirm else [])
 
 
+def test_captured_inquiry_cannot_replay_after_email_restore(mailoutbox):
+    from django.utils import timezone
+    school = SchoolFactory(plan="pro", leads_notify_to_emails="staff@example.invalid")
+    lead = LeadFactory(school=school, email="family@example.invalid")
+    original = School.objects.get(pk=school.pk)
+    captured = timezone.now()
+    school.feature_flags = {"email_notifications_enabled": False}
+    school.save(update_fields=["feature_flags"])
+    school.feature_flags = {}
+    school.save(update_fields=["feature_flags"])
+    original.save()
+    _send_lead_notifications_async(original, lead, {}, {"confirmation_enabled": True}, "Test", captured)
+    assert not mailoutbox
+    _send_lead_notifications_async(original, lead, {}, {"confirmation_enabled": True}, "Test", timezone.now())
+    assert len(mailoutbox) == 2
+
+
 def test_rolled_back_inquiry_never_starts_delivery(client, django_capture_on_commit_callbacks):
     school = SchoolFactory(slug="enrollment-request-demo", plan="pro")
     with patch("core.views_public.threading.Thread") as thread:

@@ -192,8 +192,14 @@ def test_branded_preview_test_and_actual_delivery_match_without_template_rewrite
     html = preview.json()['html']
     for expected in ['#193d8f', '#fdf5e7', '#f8a327', 'Manrope,Arial,sans-serif', 'Playfair']:
         assert expected in html
-    assert client.post(url, {**data, 'action':'send_test', 'test_recipient':'review@example.invalid'}).status_code == 200
     note = '<p>Test email with sample details. Website and contact links use the destinations saved in your template.</p>'
+    assert client.post(url, {**data, 'action':'send_test', 'test_recipient':'review@example.invalid'}).status_code == 400
+    assert not send_admin_message(to_email='review@example.invalid', subject='Hello', message=data['body'],
+        school_name=school.display_name, school=school, is_html=True)
+    assert not mailoutbox
+    school.feature_flags = {**school.feature_flags, 'email_notifications_enabled': True}
+    school.save(update_fields=['feature_flags'])
+    assert client.post(url, {**data, 'action':'send_test', 'test_recipient':'review@example.invalid'}).status_code == 200
     assert mailoutbox[0].alternatives[0].content == html.replace('</body>', note + '</body>')
     assert send_admin_message(to_email='review@example.invalid', subject='Hello', message=data['body'],
         school_name=school.display_name, school=school, is_html=True)
