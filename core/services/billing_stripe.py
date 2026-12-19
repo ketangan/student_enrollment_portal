@@ -375,7 +375,7 @@ def retrieve_billing_subscription(subscription_id):
     stripe = _get_stripe()
     if stripe is None:
         raise RuntimeError("Stripe billing is not configured")
-    return _stripe_object_to_dict(stripe.Subscription.retrieve(subscription_id, api_key=settings.STRIPE_SECRET_KEY))
+    return _stripe_object_to_dict(stripe.Subscription.retrieve(subscription_id, api_key=settings.STRIPE_SECRET_KEY.strip()))
 
 
 def construct_application_fee_event(school, payload, signature):
@@ -388,6 +388,22 @@ def construct_application_fee_event(school, payload, signature):
         return _stripe_object_to_dict(stripe.Webhook.construct_event(payload, signature, secret))
     except (ValueError, stripe.SignatureVerificationError) as exc:
         raise ValidationError("Payment webhook signature is invalid") from exc
+
+
+def _sync_subscription_dates(school, subscription):
+    def as_datetime(value):
+        if not value:
+            return None
+        try:
+            return datetime.fromtimestamp(int(value), tz=timezone.utc)
+        except (TypeError, ValueError, OSError, OverflowError):
+            return None
+
+    items = subscription.get("items", {}).get("data", [])
+    period_end = items[0].get("current_period_end") if items else None
+    school.stripe_cancel_at = as_datetime(subscription.get("cancel_at"))
+    school.stripe_cancel_at_period_end = bool(subscription.get("cancel_at_period_end"))
+    school.stripe_current_period_end = as_datetime(period_end or subscription.get("current_period_end"))
 
 
 @transaction.atomic
@@ -421,47 +437,57 @@ def handle_checkout_completed(session_data: dict) -> None:
         reconcile_checkout(school, session_data)
         return
 
-    if (subscription_id and school.stripe_subscription_id
-            and subscription_id != school.stripe_subscription_id
-            and (school.has_active_stripe_subscription or school.is_payment_overdue)):
+    if not subscription_id or not customer_id:
+        return
+    same_subscription = subscription_id == school.stripe_subscription_id
+    replacing = bool(school.stripe_subscription_id and not same_subscription)
+    if replacing and (school.has_active_stripe_subscription or school.is_payment_overdue):
         logger.warning("Ignoring checkout for a different subscription on school %s", school.slug)
         return
 
-    school.stripe_customer_id = customer_id or school.stripe_customer_id
-    school.stripe_subscription_id = subscription_id or school.stripe_subscription_id
-
     subscription_status = school.stripe_subscription_status
+    if same_subscription and subscription_status == "canceled":
+        return
+    if metadata.get("school_id") not in (None, str(school.pk)):
+        raise ValueError("Could not verify checkout school")
 
-    # Determine plan from line items
+    # Only the first inline checkout can skip retrieval. For an existing
+    # binding, verify current ownership and status even on duplicate delivery.
     line_items = session_data.get("line_items", {}).get("data", [])
+    if school.stripe_subscription_id or not line_items:
+        sub = retrieve_billing_subscription(subscription_id)
+        owner = sub.get("metadata") or {}
+        if (
+            not sub.get("status")
+            or sub.get("id") != subscription_id
+            or sub.get("customer") != customer_id
+            or owner.get("school_id") not in (None, str(school.pk))
+            or owner.get("school_slug") not in (None, school.slug)
+            or (replacing and not owner.get("school_slug"))
+        ):
+            raise ValueError("Could not verify checkout subscription")
+        subscription_status = sub["status"]
+        if subscription_status == "canceled":
+            if same_subscription:
+                handle_subscription_deleted(sub)
+            return
+        _sync_subscription_dates(school, sub)
+        line_items = sub.get("items", {}).get("data", []) or line_items
+    else:
+        _sync_subscription_dates(school, {})
+
+    school.stripe_customer_id = customer_id
+    school.stripe_subscription_id = subscription_id
+
     if line_items:
         price_id = line_items[0].get("price", {}).get("id", "")
         plan = price_to_plan(price_id)
         if plan:
             school.plan = plan
 
-    # If no line_items in webhook (common), try to fetch from subscription
-    if not line_items and subscription_id:
-        try:
-            stripe = _get_stripe()
-            if stripe:
-                sub = _stripe_object_to_dict(stripe.Subscription.retrieve(subscription_id, api_key=settings.STRIPE_SECRET_KEY.strip()))
-                if sub and sub.get("items", {}).get("data"):
-                    price_id = sub["items"]["data"][0].get("price", {}).get("id", "")
-                    plan = price_to_plan(price_id)
-                    if plan:
-                        school.plan = plan
-                subscription_status = sub.get("status") or subscription_status
-        except Exception:
-            logger.exception("Failed to fetch subscription %s", subscription_id)
-
     school.stripe_subscription_status = subscription_status
     if subscription_status in ("active", "trialing", "past_due", "unpaid") and school.plan != ff.PLAN_TRIAL:
         school.is_active = True  # Reactivate only after checkout maps to a paid/internal plan.
-    school.stripe_cancel_at = None
-    school.stripe_cancel_at_period_end = False
-    school.stripe_current_period_end = None
-
     school.save(
         update_fields=[
             "stripe_customer_id",
@@ -512,6 +538,10 @@ def handle_subscription_updated(subscription_data: dict) -> None:
         )
         return
 
+    # A final cancellation is terminal for this ID. A new checkout binds a new ID.
+    if school.stripe_subscription_id == sub_id and school.stripe_subscription_status == "canceled":
+        return
+
     from core.models import SchoolBillingCheckout
     from core.services.school_pricing import apply_subscription, uses_school_pricing
     negotiated = bool((subscription_data.get("metadata") or {}).get("billing_checkout")) or SchoolBillingCheckout.objects.filter(
@@ -535,28 +565,7 @@ def handle_subscription_updated(subscription_data: dict) -> None:
         if plan:
             school.plan = plan
 
-    # Cancellation scheduling
-    cancel_at = subscription_data.get("cancel_at")
-    cancel_at_period_end = subscription_data.get("cancel_at_period_end", False)
-    current_period_end = None
-    try:
-        current_period_end = (
-            items[0].get("current_period_end") if items and items[0].get("current_period_end") else subscription_data.get("current_period_end")
-        )
-    except Exception:
-        current_period_end = subscription_data.get("current_period_end")
-
-    def _to_dt(value):
-        if not value:
-            return None
-        try:
-            return datetime.fromtimestamp(int(value), tz=timezone.utc)
-        except Exception:
-            return None
-
-    school.stripe_cancel_at = _to_dt(cancel_at)
-    school.stripe_cancel_at_period_end = bool(cancel_at_period_end)
-    school.stripe_current_period_end = _to_dt(current_period_end)
+    _sync_subscription_dates(school, subscription_data)
 
     # Sync is_active based on subscription status
     if status in ("active", "trialing"):
@@ -582,6 +591,7 @@ def handle_subscription_updated(subscription_data: dict) -> None:
     )
 
 
+@transaction.atomic
 def handle_subscription_deleted(subscription_data: dict) -> None:
     """Handle customer.subscription.deleted — lock school, keep plan."""
     from core.models import School
@@ -591,7 +601,7 @@ def handle_subscription_deleted(subscription_data: dict) -> None:
     if not sub_id:
         return
 
-    school = School.objects.filter(stripe_subscription_id=sub_id).first()
+    school = School.objects.select_for_update().filter(stripe_subscription_id=sub_id).first()
     if not school:
         logger.warning(
             "Stripe webhook customer.subscription.deleted: no school found for subscription %s",

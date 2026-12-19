@@ -1521,10 +1521,29 @@ def school_lead_form_view(request, school_slug, form_key=None):
         raise Http404
 
     school = _get_or_create_school_from_config(school_slug, config, merge_branding(config.branding))
-    config = apply_overrides(config, school.config_overrides)
     if not school.is_active:
         raise Http404
 
+    # Resolve the declared fee slot from the same source as session checkout.
+    # External redirects and legacy offers retain their own configured copy.
+    overrides = school.config_overrides or {}
+    trial_booking_available = False
+    form = get_lead_form_config(config.raw, form_key)
+    if form and form.get('booking_instrument_field') and not school.is_trial_expired:
+        from scheduling.appointments import booking_profile
+        from scheduling.booking_documents import money
+        from scheduling.school_navigation import workflow_policy
+        try:
+            profile = booking_profile(school.slug)
+        except Http404:
+            pass
+        else:
+            trial_booking_available = True
+            # booking_profile has already enforced the environment and access gates.
+            policy = workflow_policy(profile.school)
+            if policy['open_trial_booking'] and policy['demo_trial_checkout']:
+                overrides = {**overrides, 'trial_lesson_fee': money(profile.trial_fee_cents)}
+    config = apply_overrides(config, overrides)
     branding = merge_branding(config.branding)
     if not school.features.custom_branding_enabled:
         branding["custom_css"] = None
@@ -1545,16 +1564,9 @@ def school_lead_form_view(request, school_slug, form_key=None):
     # Only explicitly configured forms remain available, not the generic fallback.
     if not school.features.leads_enabled and form_key is None and not raw.get("leads"):
         raise Http404
-    trial_booking_available = False
-    if lead_cfg.get('booking_instrument_field'):
-        from scheduling.appointments import booking_profile
-        try:
-            booking_profile(school.slug)
-        except Http404:
-            if not (lead_cfg.get('redirect_url') or lead_cfg.get('redirect_url_map')):
-                lead_cfg['cta_text'] = 'Send My Request'
-        else:
-            trial_booking_available = True
+    if (lead_cfg.get('booking_instrument_field') and not trial_booking_available
+            and not (lead_cfg.get('redirect_url') or lead_cfg.get('redirect_url_map'))):
+        lead_cfg['cta_text'] = 'Send My Request'
     if school.program_field_key:
         db_opts = get_program_options(school)
         if db_opts or school.unified_program_catalog:

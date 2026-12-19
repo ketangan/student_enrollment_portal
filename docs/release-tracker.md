@@ -1,5 +1,18 @@
 # Release Tracker
 
+### December 19 · Payment continuity (Phase 1f)
+
+- [PR #42](https://github.com/ketangan/student_enrollment_portal/pull/42) · [Verification and open decisions](roadmaps/configuration-consolidation.md#phase-1f-review-record).
+  Local verification and independent review complete. Require green PR and main CI
+  and verify both demo services. No migration, live payments or production approval.
+  Demo session-based trials show the current fee before booking; existing holds retain their quote.
+  Subscription cancellation and replacement handling is shared, not demo-specific.
+- Before release, check the [workshop payment handoff](workshop-production-enablement.md#payment-and-activation-checks).
+  Monitor failed first and replacement checkout deliveries: someone may have paid but still lack access.
+  Verify account, mode and provider status before any authorized recovery. Do not charge again.
+  Hold on discrepancies; prefer a forward fix. Reverting code would restore stale-event risk,
+  not undo payments. Never roll back ledger data or replay deliveries in bulk.
+
 ### December 18 · Scheduling master safeguard (Phase 1e, demo verified)
 
 - [Scope, temporary activation freeze, release gate and rollback](roadmaps/configuration-consolidation.md#phase-1e-review-record).
@@ -39,9 +52,33 @@
   Check page readiness before that interaction in a separate test change; keep
   the visibility assertion. Do not treat a retry as a fix.
 
-### December 18 · School email (Phase 1g, draft)
+### December 19 · School email (Phase 1g, demo only)
 
-- [Draft #41](https://github.com/ketangan/student_enrollment_portal/pull/41): owner approved one
+- [PR #41](https://github.com/ketangan/student_enrollment_portal/pull/41) merged at 07:58 UTC.
+  All five checks passed on [20613d0](https://github.com/ketangan/student_enrollment_portal/actions/runs/50460217478)
+  and [main 768b20d](https://github.com/ketangan/student_enrollment_portal/actions/runs/50462579428), identical trees.
+  CI exposed stale test assumptions about opt-ins, explicit staff choices and pre-upgrade school defaults.
+  Test-only corrections: 113 isolation/booking checks, 166 placement/scheduling checks and two PostgreSQL
+  migration checks passed locally (overlapping selections). Synthetic transition rehearsal and related tests:
+  52 passed, two browser cases deferred to CI.
+- Owner-approved demo transition: held public writes and the worker. Verified no pending booking notices,
+  active holds or broadcasts. Matched five previews, applied the approved settings atomically and independently
+  checked the saved switches and preferences. No retired school selected. Retained Leads access without
+  enabling unsolicited inquiry mail. Resuming the paused worker triggered its new build; verified both
+  services live on the merge before reopening demo at approximately 08:46 UTC.
+- Public demo workshop journey in desktop Chrome: one synthetic reservation and one verified sandbox
+  payment, confirmed and paid in full. The first scheduled cycle completed at 08:51 UTC. One automatic
+  confirmation matched the purchaser, one provider-accepted attempt, zero pending and no other workshop
+  sends since the switch. Verified inbox receipt against recipient, delivery window, studio, date, time
+  and demo links; no exact Message-ID match. Still one matching inbox message after the next successful
+  worker cycle at 08:55 UTC. No manual resend. Party coverage was synthetic locally,
+  not a second hosted send.
+- Production remains separate and **not authorized**. Repeat the environment-specific checks below before
+  any promotion. Never apply demo preferences to production.
+
+**Earlier review and pre-release constraints (superseded for this demo transition only):**
+
+- Owner approved one
   School Email Delivery control in Ops > Schools. Confirm pause/resume for the selected school;
   do not change it through JSON, customer terms or repeated provisioning. Preserve existing overrides.
   School settings show the status without granting control.
@@ -49,13 +86,13 @@
   Ops after independent review. Its trial stream was already active; no automatic intake confirmations
   or staff destinations were enabled. Verified the saved override, masked change summary and staff view.
   Not a general pre-migration procedure: the old editor cannot record a resume cutoff.
-- **Workshop demo remains on hold by owner decision.** Preserve Leads access and the current email
+- **Initial workshop demo hold (resolved above).** Preserve Leads access and the current email
   override. Resolve default inquiry replies before enabling email or merging; verify existing booking
   confirmations continue without a gap. No production change or permission to change other settings.
 - All five CI checks passed on `86b95fe`. Six synthetic Enrollment Request Demo browser checks and eight
   local intake cases passed with captured mail. Independent review reported 24 offline checks passing.
   No hosted submissions, payments, delivery tests or customer-record checks.
-- **Hold before merge (automatic demo deployment).** [Scope and evidence](roadmaps/configuration-consolidation.md#phase-1g-review-record).
+- **Initial merge gate (satisfied for demo only).** [Scope and evidence](roadmaps/configuration-consolidation.md#phase-1g-review-record).
   Obtain owner confirmation of effective email, event and delivery settings for each demo and production school.
   Identify active receipts, trials, reminders and broadcasts that would stop, and agree how to meet existing
   obligations. Obtain explicit approval for each transition and re-review before release. Seed settings are
@@ -69,7 +106,7 @@
   (including school SMTP), pause workers and reconcile in-flight messages. Leave additive fields in place.
   Older code does not enforce the new cutoffs. Do not resume until pending delivery has been reviewed.
 
-**Preference follow-up, not on demo.** The read-only settings review found that an existing demo booking stream would be blocked by the school pause. Preserve Leads access. No switch change, merge or activation is approved by the review. Keep tenant-specific values outside the public record.
+**Initial preference review (resolved on demo only).** A paused school had an active booking stream. The approved demo transition preserved booking confirmations and Leads access. Review production separately. Keep tenant-specific values outside the public record.
 
 Before an authorized transition:
 
@@ -89,13 +126,41 @@ Before an authorized transition:
 
 - `6803ef79f6da`: 257 targeted checks passed, four deselected. The [booking-only transition](../scheduling/tests/test_demo_confirmations.py) rehearses explicit resume with intake preferences off: one receipt per fresh workshop and party, no catch-up or generic inquiry email. The first run used a loopback URL in hosted mode and was correctly rejected; only the synthetic HTTPS fixture changed. No live sends or hosted edits.
 
-### December 18 · AI safeguards (Phase 1h, draft)
+### December 19 · AI safeguards (Phase 1h, demo only)
 
 - **Release gate:** 1h must be complete before `ANTHROPIC_API_KEY` is set in any environment with real data.
 - [Owner decision and local checks](roadmaps/configuration-consolidation.md#phase-1-security-and-operational-safeguards):
-  include both commits with 1g, not 1f. Trial summaries require an explicit override.
+  Both commits shipped to demo with 1g, not 1f. Trial summaries require an explicit override.
   Existing summaries, paid plan defaults and billing copy are unchanged.
   No activation, migration or real provider validation. Keep the key unset through review and any rollback.
+
+### December 18, 2026: Production security release
+
+- Owner authorized only `31c6351e7f9e4e9ec581189c9a5c75ca835b1630`
+  (1a and corrected 1b; [five checks passed](https://github.com/ketangan/student_enrollment_portal/actions/runs/50350115809)).
+  Both services started at `d1fc16e`; no migrations in the interval. Owner
+  confirmed no workshop cutover. Times below are Pacific (UTC-8).
+- **Release error:** Manual Build ran on production maintenance
+  while its source was main. It built `fc7e367` including unapproved 1c
+  (`dep-dcisphek1f9s73djbirg`, live 16:16:51 to 16:19:06). Reported to owner.
+  Web stayed on the old revision until the approved release. No maintenance
+  run is recorded between the successful 16:15 and 16:20 runs. This is not
+  a record-level audit or proof of zero effects. The configured build only
+  installs dependencies. Independent code review found imports of changed
+  modules, but no call to the changed placement logic from booking maintenance.
+- **Corrected and verified live:** maintenance `dep-dcisqljl550s73ctqk4g`
+  at 16:19:06 from `codex/release-31c6351`; web `dep-dcisr0jncjis73a2ngh0`
+  at 16:20:49 by exact commit. Both at the authorized SHA, automatic
+  deployments off. GitHub confirmed the exact branch tip but no branch
+  protection. [Preserve the maintenance branch](demo-production-separation.md#production-revision-check).
+  No rollback to the previous security posture without owner approval.
+- Health, login form, enrollment and inquiry entry returned 200. Anonymous
+  booking entry, Team, calendar, workshop and Ops requests redirected to login.
+  **Not verified in production:** sign-in completion, masked Ops history,
+  authorized Team permissions or calendar/workshop contents. No customer
+  records opened, live payments tested or test mail sent. Render showed
+  30/30 successful maintenance runs including 16:20 and no HTTP 5xx in
+  available aggregate samples 16:05-16:23 (low traffic).
 
 ### December 18 · Enrollment approval and placement (Phase 1c, demo verified)
 
@@ -111,7 +176,8 @@ Before an authorized transition:
   [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50359389713)
   passed all five checks. Demo web and maintenance confirmed at that SHA.
   Synthetic staff and family journeys passed on the deployed service.
-  Excluded from the security promotion. No production approval.
+  Not approved for production. Absent from both final builds; see the
+  brief maintenance exception in the security release record above.
 
 ### December 18 · Team identity safeguards (Phase 1b, demo verified)
 
@@ -124,7 +190,35 @@ Before an authorized transition:
   including paused local memberships or inactive instructor links, to
   Pontora support for verified Ops assistance.
 - Owners retain authorized names, local membership, role, location and removal
-  actions. Instructor contact details remain separate. Demo visual checks pending.
+  actions. Instructor contact details remain separate.
+- Dec 18 hosted Team comparison: demo `17d3634` vs retained `c23353d`.
+  Four synthetic owners signed in and out. All 12 dialogs opened and closed,
+  showed the support guidance and expected name permissions, omitted the
+  login email input and fit without horizontal overflow. Verified fixture
+  cleanup. Chromium 143 emulation: desktop 1280x900, phone 390x844; workshop
+  also 768x1024 and 1024x768. Physical devices not tested.
+- **Differences, not approved:** 9/12 hosted control comparisons matched,
+  0/12 JPEG crops were pixel-identical. Both mixed-school captures used the
+  default booking shell rather than the reference school layout. Local
+  reproduction identified Close minimum height and Apply width differences.
+  Workshop co-owner phone showed a different Save role hover state.
+  Exact-profile local replay with demo assets matched 12/12 control lists,
+  10/12 images on the first named-member run. Enrollment desktop edge and
+  phone last-name border differed. A separate local diagnostic targeting the
+  same member matched both images on opening. Moving the pointer changed the
+  phone border without focus; this does not establish the cause of all prior
+  differences. Replace the unstable first-row selector with a named fixture
+  in a separate test change.
+  Existing references retained. Repeat mixed-school verification in the
+  equivalent school layout. Neither the hosted differences nor the two
+  remaining Enrollment replay differences are accepted baselines.
+- Independent review found no code blocker. Support procedure clarified
+  locally after review: a reply starts a request, not identity verification;
+  never share a password. Reviewer accepted the revised wording. Three local
+  checks passed on `c23353d` (identical tree to `31c6351`): two sign-in link
+  expiry cases and a synthetic recovery rehearsal covering old reset tokens,
+  session continuity, authorized reset, corrected destination and sign-in.
+  Delivery mocked; not independently rerun or verified in production.
 - **Support only, including self and typos:** [verify independently](demo-production-separation.md#login-email-corrections)
   via a known phone number or another verified owner, never the disputed
   mailbox. Confirm the intended account and address. Escalate disputed
@@ -136,7 +230,9 @@ Before an authorized transition:
   merged as `31c6351`. All five checks passed before and after each merge.
   Verified #37 alone on demo before refreshing #36. Security-only production
   candidate: `31c6351e7f9e4e9ec581189c9a5c75ca835b1630` for web and maintenance,
-  not latest main. Requires separate owner approval naming this SHA and window.
+  not latest main. [Support procedure merged](https://github.com/ketangan/student_enrollment_portal/pull/38)
+  as `fc7e367` after all five checks passed. Main CI passed and both demo
+  services reached that revision before the production release above.
 
 ### December 17 · School credential safeguards (Phase 1a, demo verified)
 
@@ -148,8 +244,7 @@ Before an authorized transition:
 - [Phase 1a record](roadmaps/configuration-consolidation.md#phase-1a-review-record):
   PR #33 merged as `ed87a62`. CI passed before and after merge. Demo web and
   maintenance revisions verified; read-only smoke checks passed.
-  Production promotion requires separate approval. Exclude from
-  the pending production promotion. Hold edits or correct forward rather than
+  Promoted with corrected 1b on Dec 18. Hold edits or correct forward rather than
   restoring unsafe logging.
 
 ### Separate security task · Credential remediation (open, deferred)

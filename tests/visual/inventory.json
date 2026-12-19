@@ -59,7 +59,7 @@
       "title": "Public trial inquiry",
       "path": "/schools/{sbmc}/lead/",
       "role": "public",
-      "state": "unsubmitted form"
+      "state": "unsubmitted form; session checkout shows the current profile fee, external handoff keeps configured copy"
     },
     {
       "id": "dashboard",
@@ -188,7 +188,7 @@
       "title": "Customer trial booking",
       "path": "/bookings/{sbmc}/trials/",
       "role": "public",
-      "state": "trial entry; activated catalog groups matching instructor/program/duration choices across legacy references; scheduling off retains configured external handoff",
+      "state": "trial entry; activated catalog groups matching instructor/program/duration choices across legacy references; check quoted fee through receipt in synthetic trial journey; scheduling off retains configured external handoff",
       "requiresScheduling": true,
       "dataDependent": true
     },

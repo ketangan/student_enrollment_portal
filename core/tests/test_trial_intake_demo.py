@@ -160,6 +160,25 @@ def test_no_external_destination_still_supports_inquiry_only(demo, client, monke
     assert response.status_code == 200 and response.context['success'] is True
 
 
+@pytest.mark.parametrize('embed', [False, True])
+def test_trial_fee_follows_active_checkout_without_overwriting_external_copy(demo, client, embed):
+    from scheduling.models import SchedulingProfile
+
+    demo.config_overrides = {**demo.config_overrides, 'trial_lesson_fee': '$19'}
+    demo.save(update_fields=['config_overrides'])
+    profile = SchedulingProfile.objects.get(school=demo)
+    url = reverse('school_lead_form', args=[SLUG]) + ('?embed=1' if embed else '')
+    for enabled, cents, expected in [(True, 4250, '$42.50'), (False, 4250, '$19'), (True, 3500, '$35.00')]:
+        profile.enabled, profile.trial_fee_cents = enabled, cents
+        profile.save(update_fields=['enabled', 'trial_fee_cents'])
+        assert f'({expected})' in client.get(url).context['form_description']
+    demo.refresh_from_db()
+    assert demo.config_overrides['trial_lesson_fee'] == '$19'
+    demo.unified_program_catalog = False
+    demo.save(update_fields=['unified_program_catalog'])
+    assert '($19)' in client.get(url).context['form_description']
+
+
 def test_inquiry_teacher_time_flow_reuses_contact_and_scopes_instrument(demo, client):
     url = reverse('school_lead_form', args=[SLUG])
     assert client.get(url).context['cta_text'] == 'Continue to Scheduling →'

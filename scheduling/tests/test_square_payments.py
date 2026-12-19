@@ -172,6 +172,42 @@ def test_timeout_blocks_resubmission_and_recovers_without_new_charge(attempt, mo
     assert attempt.state == "paid" and LedgerEntry.objects.count() == 1
 
 
+@pytest.mark.parametrize("stop", ["native_reservations_enabled", "enabled"])
+def test_inflight_deposit_survives_pause_and_restore(attempt, monkeypatch, client, settings, booking_member, stop):
+    from scheduling.checkout import payment_token
+    from .test_reservations import path
+
+    item = attempt.order.reservation
+    profile = item.profile
+    monkeypatch.setattr(square, "request", Mock(side_effect=ValidationError("Timeout")))
+    with pytest.raises(ValidationError):
+        submit(attempt, "cnon:timeout")
+    setattr(profile, stop, False)
+    profile.save(update_fields=[stop])
+    monkeypatch.setattr(square, "request", Mock(return_value={"payment": payment_for(attempt)}))
+    for _ in range(2):
+        assert post_event(client, settings, attempt, event_id="delayed_deposit").status_code == 200
+    item.refresh_from_db()
+    assert item.state == "confirmed"
+    assert item.order.entries.get().amount_cents == attempt.amount_cents
+    balance = path(booking_member, "customer_payment", token=payment_token(item))
+    detail = path(booking_member, "reservation_detail", public_id=item.public_id)
+    client.force_login(booking_member.user)
+    paused = stop == "native_reservations_enabled"
+    assert (b"Pay remaining balance:" in client.get(balance).content) == paused
+    page = client.get(detail)
+    assert page.status_code == (200 if paused else 404)
+    if paused:
+        assert page.context["refund_form"] is not None
+
+    setattr(profile, stop, True)
+    profile.save(update_fields=[stop])
+    assert b"Pay remaining balance:" in client.get(balance).content
+    assert client.get(detail).context["refund_form"] is not None
+    assert item.order.entries.count() == PaymentAttempt.objects.count() == 1
+    assert not Refund.objects.exists()
+
+
 def test_unknown_absence_never_releases_inventory(attempt, monkeypatch):
     PaymentAttempt.objects.filter(pk=attempt.pk).update(state="unknown", submitted_at=timezone.now(), close_requested=True)
     monkeypatch.setattr(square, "request", Mock(return_value={"payments": []}))

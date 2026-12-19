@@ -189,10 +189,12 @@ def test_webhook_retrieves_and_rejects_bad_payment_evidence(client, application,
     assert_unsubmitted(draft)
 
 
-def test_payment_webhook_preserves_existing_admission_gate(client, application, monkeypatch):
+def test_payment_webhook_preserves_existing_admission_gate(client, application, monkeypatch, settings):
+    from core.models import PaymentNotification
     from scheduling.models import AdmissionPolicy, SchedulingProfile
+    settings.PAYMENT_ALERT_TEST_EVENTS = True
     school, draft = application
-    AdmissionPolicy.objects.create(profile=SchedulingProfile.objects.create(school=school), enabled=True)
+    policy = AdmissionPolicy.objects.create(profile=SchedulingProfile.objects.create(school=school), enabled=True)
     draft.payment_intent_id = "pi_owned"
     draft.payment_quote = {"amount_cents": 5000}
     draft.save()
@@ -202,8 +204,18 @@ def test_payment_webhook_preserves_existing_admission_gate(client, application, 
     monkeypatch.setattr("core.views_payment_events.construct_application_fee_event", lambda *args: event)
     monkeypatch.setattr("core.services.billing_stripe.retrieve_application_fee_intent", lambda **kwargs: intent)
     url = reverse("application_payment_webhook", args=[school.slug])
-    assert client.post(url, data="{}", content_type="application/json").status_code == 400
+    for _ in range(2):
+        assert client.post(url, data="{}", content_type="application/json").status_code == 400
     assert_unsubmitted(draft)
+    assert draft.payment_intent_id == "pi_owned" and draft.payment_quote["amount_cents"] == 5000
+    assert PaymentNotification.objects.filter(school=school).count() == 1
+
+    policy.enabled = False
+    policy.save(update_fields=["enabled"])
+    for _ in range(2):
+        assert client.post(url, data="{}", content_type="application/json").status_code == 200
+    assert Submission.objects.get(school=school).payment_intent_id == "pi_owned"
+    assert PaymentNotification.objects.filter(school=school).count() == 1
 
 
 def test_paid_amount_must_match_stored_quote_on_retry(client, application, monkeypatch):

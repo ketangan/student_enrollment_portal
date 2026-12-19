@@ -119,8 +119,11 @@ def create_open_session(page, live_server, j):
     return occurrence
 
 
-def select_trial(page, live_server, j, name='Browser Student', email='browser-trial-journey-20261206@example.invalid'):
+def select_trial(page, live_server, j, name='Browser Student', email='browser-trial-journey-20261206@example.invalid',
+                 expected_fee=None):
     page.goto(live_server.url + reverse('school_lead_form', args=[j.school.slug]))
+    if expected_fee:
+        expect(page.get_by_text(f'({expected_fee})')).to_be_visible()
     page.locator('[name=email]').fill(email)
     page.locator('[name=phone]').fill('3105550100')
     page.locator('[name=student_name]').fill(name)
@@ -131,6 +134,8 @@ def select_trial(page, live_server, j, name='Browser Student', email='browser-tr
     expect(page.locator('[name=email]')).to_have_value(email)
     page.get_by_role('button', name='Continue to Scheduling', exact=False).click()
     page.get_by_role('link', name='Choose a time').click()
+    if expected_fee:
+        expect(page.get_by_text(expected_fee, exact=True)).to_be_visible()
     page.get_by_role('button', name='January 7, 2030', exact=True).click()
     expect(page.get_by_role('radio', name='10:00 AM', exact=True)).to_be_visible()
     assert_fits(page)
@@ -154,19 +159,26 @@ def control_checkout_redirect(page):
     return redirects
 
 
-@pytest.mark.parametrize('width,settlement,pipeline', [
-    (1440, 'webhook', True), (390, 'return', True), (390, 'return', False),
+@pytest.mark.parametrize('width,settlement,pipeline,paused', [
+    (1440, 'webhook', True, False), (390, 'return', True, False),
+    (390, 'return', False, False), (390, 'webhook', False, True),
 ])
 def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live_server, browser_page,
-                                                                  settings, monkeypatch, width, settlement, pipeline):
+                                                                  settings, monkeypatch, width, settlement, pipeline, paused):
     j, page = journey, browser_page
     if not pipeline:
         j.school.feature_flags = {**j.school.feature_flags, 'leads_enabled': False}
         db_call(lambda: j.school.save(update_fields=['feature_flags']))
     page.set_viewport_size({'width': width, 'height': 844})
     occurrence = create_open_session(page, live_server, j)
-    select_trial(page, live_server, j)
+    j.profile.trial_fee_cents = 4250
+    db_call(lambda: j.profile.save(update_fields=['trial_fee_cents']))
+    select_trial(page, live_server, j, expected_fee='$42.50')
     page.get_by_role('button', name='Continue to payment').click()
+    expect(page.get_by_role('button', name='Pay total: $42.50')).to_be_visible()
+    # Updating the default must not reprice an existing hold, retry or receipt.
+    j.profile.trial_fee_cents = 5000
+    db_call(lambda: j.profile.save(update_fields=['trial_fee_cents']))
     booking = db_call(lambda: LessonBooking.objects.get())
     assert db_call(lambda: booking.claim.occurrence_id) == occurrence.pk
     assert db_call(lambda: LessonOccurrence.objects.count()) == 1
@@ -176,6 +188,7 @@ def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live
     page.get_by_role('button', name=re.compile('Pay total')).click()
     expect(page.get_by_role('heading', name='Controlled Stripe checkout')).to_be_visible()
     attempt = db_call(lambda: PaymentAttempt.objects.get(order=booking.order))
+    assert attempt.amount_cents == 4250
     assert j.provider.call_count == 1
     page.goto(payment_url)  # Cancel/return without payment must not confirm.
     expect(page.get_by_role('heading', name='Trial lesson payment', exact=True)).to_be_visible()
@@ -185,6 +198,10 @@ def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live
     assert j.provider.call_count == 1
     assert db_call(lambda: PaymentAttempt.objects.count()) == 1
     assert len(redirects) == 2 and redirects[0] == redirects[1]
+    flags = j.school.feature_flags
+    if paused:
+        j.school.feature_flags = {**flags, 'email_notifications_enabled': False}
+        db_call(lambda: j.school.save(update_fields=['feature_flags']))
     settings.DEBUG = False
     if settlement == 'webhook':
         for _ in range(2):
@@ -198,6 +215,7 @@ def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live
     page.goto(payment_url)
     expect(page.get_by_role('heading', name='Trial lesson confirmed', exact=True)).to_be_visible()
     expect(page.get_by_text('Paid in full', exact=True)).to_be_visible()
+    expect(page.locator('.trial-receipt-payment')).to_contain_text('$42.50')
     assert_fits(page)
     response = db_call(lambda: post_event(Client(), settings, event(attempt)))
     assert response.status_code == 200
@@ -208,15 +226,24 @@ def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live
     assert db_call(lambda: booking.notices.count()) == 1
     smtp = transport(monkeypatch)
     db_call(lambda: call_command('process_trial_notifications'))
+    if paused:
+        j.school.feature_flags = flags
+        db_call(lambda: j.school.save(update_fields=['feature_flags']))
+        assert db_call(lambda: post_event(Client(), settings, event(attempt))).status_code == 200
     db_call(lambda: call_command('process_trial_notifications'))
-    assert smtp.send_messages.call_count == 1
-    email = smtp.send_messages.call_args.args[0][0]
-    assert email.to == ['browser-trial-journey-20261206@example.invalid']
-    assert email.subject == 'Trial lesson confirmed'
-    html = email.alternatives[0][0]
-    assert 'Browser Student' in html and 'Alex' in html and '10:00' in html
-    assert db_call(lambda: booking.notices.get().delivery.state) == 'sent'
-    assert db_call(lambda: Lead.objects.filter(school=j.school, email=email.to[0]).exists())
+    recipient = 'browser-trial-journey-20261206@example.invalid'
+    if paused:
+        smtp.send_messages.assert_not_called()
+        assert db_call(lambda: booking.notices.get().delivery.state) == 'suppressed'
+    else:
+        assert smtp.send_messages.call_count == 1
+        email = smtp.send_messages.call_args.args[0][0]
+        assert email.to == [recipient]
+        assert email.subject == 'Trial lesson confirmed'
+        html = email.alternatives[0][0]
+        assert 'Browser Student' in html and 'Alex' in html and '10:00' in html
+        assert db_call(lambda: booking.notices.get().delivery.state) == 'sent'
+    assert db_call(lambda: Lead.objects.filter(school=j.school, email=recipient).exists())
     settings.DEBUG = True
     sign_in(page, live_server, j.user)
     page.goto(live_server.url + reverse('scheduling:school_schedule', args=[j.school.slug]) +

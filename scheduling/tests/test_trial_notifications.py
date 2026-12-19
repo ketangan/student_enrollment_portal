@@ -40,29 +40,50 @@ def transport(monkeypatch, result=1):
     return connection
 
 
-@pytest.mark.parametrize("stop_before_payment", [True, False])
-def test_trial_email_stop_does_not_undo_booking_or_replay_on_restore(trial, settings, monkeypatch, stop_before_payment):
+@pytest.mark.parametrize("master", [True, False])
+@pytest.mark.parametrize("preference", [True, False, None], ids=["on", "off", "missing"])
+@pytest.mark.parametrize("before_payment", [True, False], ids=["creation", "delivery"])
+def test_trial_email_switches_preserve_booking_without_replay(
+        trial, settings, monkeypatch, master, preference, before_payment):
     profile = trial.m['profile']
     school = profile.school
+    booking = reserve(trial)
+    attempt = attempt_for(booking)
+    hosted(trial, settings)
     flags = school.feature_flags
-    def stop():
-        school.feature_flags = {**flags, 'email_notifications_enabled': False}
-        school.save(update_fields=['feature_flags'])
-    if stop_before_payment:
-        stop()
-    booking, attempt = confirm(trial, settings)
+    preferences = school.automatic_email_preferences
+
+    def configure():
+        school.feature_flags = {**flags, 'email_notifications_enabled': master}
+        school.automatic_email_preferences = {} if preference is None else {'trial_updates': preference}
+        school.save(update_fields=['feature_flags', 'automatic_email_preferences'])
+
+    if before_payment:
+        configure()
+    payment.settle_snapshot(attempt, snapshot(attempt))
     connection = transport(monkeypatch)
-    if not stop_before_payment:
-        stop()
-    assert notices.process(profile.pk) == 0
+    if not before_payment:
+        configure()
+    allowed = master and preference is True
+    notices.process(profile.pk)
+    assert connection.send_messages.call_count == int(allowed)
     school.feature_flags = flags
-    school.save(update_fields=['feature_flags'])
+    school.automatic_email_preferences = preferences
+    if preference is not True:
+        # Restoring the workflow via Email Settings records its activation time.
+        school.automatic_email_since = {'trial_updates': timezone.now().isoformat()}
+    school.save(update_fields=['feature_flags', 'automatic_email_preferences', 'automatic_email_since'])
     payment.settle_snapshot(attempt, snapshot(attempt))
     notices.process(profile.pk)
     booking.refresh_from_db()
     assert booking.booked_occurrence.state == 'scheduled'
-    assert booking.notices.get().delivery.state == 'suppressed'
-    connection.send_messages.assert_not_called()
+    # A disabled workflow never queues its draft. A school-wide pause or a
+    # later withdrawal suppresses delivery instead. Neither may replay.
+    expected = 'sent' if allowed else 'suppressed'
+    if before_payment and master and not preference:
+        expected = 'draft'
+    assert booking.notices.get().delivery.state == expected
+    assert connection.send_messages.call_count == int(allowed)
 
 
 def test_preference_restore_does_not_release_previous_trial_receipt(trial, settings, monkeypatch):
