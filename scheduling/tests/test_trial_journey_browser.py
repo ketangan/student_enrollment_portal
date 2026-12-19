@@ -67,6 +67,44 @@ def journey(music, catalog, offer, settings, monkeypatch, request):
     return SimpleNamespace(**music, school=school, offer=offer, provider=provider)
 
 
+@pytest.mark.parametrize("width,height", [(1280, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_booking_application_entry(booking_profile, live_server, quiet_browser_page, monkeypatch, width, height):
+    from core.models import DraftSubmission, Submission
+    from core.services.config_loader import SchoolConfig
+
+    school = booking_profile.school
+    config = SchoolConfig({"school": {"slug": school.slug, "display_name": school.display_name},
+                           "scheduling": {"navigation": {"layout": "school", "simplified": True,
+                                                         "features": ["workshops"]}}})
+    monkeypatch.setattr("scheduling.school_navigation.load_school_config", lambda slug: config)
+    monkeypatch.setattr("core.views_public.load_school_config", lambda slug: config)
+    page = quiet_browser_page
+    page.set_viewport_size({"width": width, "height": height})
+    home = live_server.url + reverse("scheduling:school_public", args=[school.slug])
+    apply = live_server.url + reverse("apply", args=[school.slug])
+    for state in ("open", "closed", "restored"):
+        available = state != "closed"
+        config.raw["form"] = {"sections": [{"fields": [
+            {"key": "name", "type": "text", "label": "Contact name"}]}]} if available else {}
+        assert page.goto(home).status == 200
+        start = page.get_by_role("link", name="Start an application")
+        expect(start).to_have_count(int(available))
+        assert_fits(page)
+        page.screenshot(path=f"test-results/browser/entry-{state}-{width}.png", full_page=True)
+        page.get_by_role("link", name="See upcoming dates").tap()
+        expect(page).to_have_url(live_server.url + reverse("scheduling:school_classes", args=[school.slug]))
+        enroll = page.get_by_role("link", name="Enroll", exact=True)
+        expect(enroll).to_have_count(int(available))
+        assert_fits(page)
+        if available:
+            enroll.tap()
+            expect(page).to_have_url(apply)
+            expect(page.locator('[name="name"]')).to_be_visible()
+        else:
+            assert page.goto(apply).status == 404
+    assert not db_call(lambda: DraftSubmission.objects.exists() or Submission.objects.exists())
+
+
 @pytest.mark.parametrize("width", [1440, 390])
 def test_mixed_profile_scheduling_access(journey, live_server, quiet_browser_page, width, settings):
     # Hosted dashboards require HTTPS for copyable links. All visits stay on live_server.

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import copy
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -42,6 +44,47 @@ def has_application_fields(form: dict) -> bool:
         for section in form.get("sections") or []
         for field in section.get("fields") or []
     )
+
+
+def application_form(form, school):
+    """Use the same effective fields for navigation and actual public intake."""
+    if school.features.waiver_enabled:
+        return form
+    cfg = copy.deepcopy(form)
+    for section in (cfg.get("sections") or []):
+        section["fields"] = [
+            f for f in (section.get("fields") or [])
+            if (f.get("type") or "").strip().lower() != "waiver"
+        ]
+    return cfg
+
+
+def _valid_form_structure(form):
+    if not isinstance(form, dict) or not isinstance(form.get("sections") or [], list):
+        return False
+    for section in form.get("sections") or []:
+        if not isinstance(section, dict) or not isinstance(section.get("fields") or [], list):
+            return False
+        for field in section.get("fields") or []:
+            if not isinstance(field, dict) or not isinstance(field.get("type") or "", str):
+                return False
+    return True
+
+
+def application_entry(config, school):
+    """Return the usable start key and the multi-step route map, if applicable."""
+    forms = get_forms(config)
+    multi = len(forms) > 1 and school.features.multi_form_enabled
+    steps = forms if multi else {"default": {"form": getattr(config, "form", None)}}
+    first_key = None
+    for key, meta in steps.items():
+        if not isinstance(meta, dict) or not _valid_form_structure(meta.get("form") or {}):
+            logging.getLogger(__name__).warning("Invalid application form structure for school %s", school.pk)
+            return None, {}
+        # Only skip leading empty steps. Later steps can carry fees or completion rules.
+        if first_key is None and has_application_fields(application_form(meta.get("form") or {}, school)):
+            first_key = key
+    return first_key, forms if multi else {}
 
 
 def get_forms(config) -> dict:

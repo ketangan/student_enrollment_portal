@@ -3,7 +3,7 @@ from urllib.parse import urlencode, urlsplit
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from core.services.config_loader import load_school_config
+from core.services.config_loader import application_entry, apply_overrides, load_school_config
 from .capabilities import CAPABILITIES
 
 
@@ -134,6 +134,16 @@ def school_policy(school):
                            "public_page_enabled": public_page_enabled,
                            **{key: flags[key] for key in ("simplified", "single_location", "compact_schedule", "schedule_sections", "programs_in_forms")}},
             "workflows": workflow}
+
+
+def public_application_available(school):
+    if not school.is_active or school.is_access_expired:
+        return False
+    config = load_school_config(school.slug)
+    if not config:
+        return False
+    first_key, _ = application_entry(apply_overrides(config, school.config_overrides), school)
+    return first_key is not None
 
 
 def navigation_policy(school):

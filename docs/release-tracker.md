@@ -1,5 +1,13 @@
 # Release Tracker
 
+### Phase 2e public application entry
+
+First slice only, local on top of `8355bae`. Public school and booking links, including the simplified trial receipt, now check the effective form after overrides, waiver eligibility and multi-step selection. Missing, empty or structurally broken definitions do not offer a new application. Keep subsequent steps and fee rules intact. No new flag, migration, account, payment, email or enrollment policy change.
+
+- **Verification:** 662 targeted checks and 20 Chromium browser tests passed on diff `41a032d4c0c5`, including synthetic form restoration, issued drafts, payment safeguards, trial checkout and competing claims. Claude's read-only recheck of that diff found no blocker. Six selected desktop/phone comparisons against the local `c701b7f` school reference had zero pixel differences (home, classes, trials). Other 64 reference comparisons not run. Synthetic open and restored screenshots identical on desktop, phone and both tablet orientations. Hosted, physical devices and full regression unverified.
+- **Still open:** staff creation and copy-link prompts, lead detail draft creation/refresh, Start enrollment and resend, issued links and payment servicing across configuration changes. Check tour-only admission policies and forms requiring programs with no available options separately. Do not hide existing submissions or change payment recovery. Malformed configurations can log repeated warnings until corrected.
+- **Release:** not approved for rollout. Recheck admissions and booking-only profiles before release. This slice has no data rollback; reverting it would restore irrelevant links and the older malformed-form handling.
+
 ### Phase 2d team access and workflows
 
 Local only, extends the empty-workspace checks below. Ops > Schools > School access now previews the saved team including restricted and inactive members. Requires an active all-location manager; rechecks assignments, grants, account and commitments on confirmation. Locations and rooms are retained. Manage available features uses the existing protected writer in Ops. Old bookmarks redirect; accept authorized in-flight forms through the same writer until links migrate and tokens expire. No new entitlement, migration or provider action.

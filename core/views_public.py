@@ -1,4 +1,3 @@
-import copy
 import csv
 import hashlib
 import io
@@ -54,6 +53,8 @@ from .services.config_loader import (
     find_email_field_key,
     get_application_fee_config,
     apply_overrides,
+    application_entry,
+    application_form,
     get_forms,
     has_application_fields,
     get_lead_form_config,
@@ -371,17 +372,6 @@ def _get_client_ip(request) -> str:
     return request.META.get("REMOTE_ADDR") or ""
 
 
-def _strip_waiver_fields(form_cfg: dict) -> dict:
-    """Return a deep copy of form_cfg with waiver-type fields removed."""
-    cfg = copy.deepcopy(form_cfg)
-    for section in (cfg.get("sections") or []):
-        section["fields"] = [
-            f for f in (section.get("fields") or [])
-            if (f.get("type") or "").strip().lower() != "waiver"
-        ]
-    return cfg
-
-
 def _inject_waiver_metadata(cleaned: dict, form_cfg: dict, request) -> None:
     """
     Inject audit metadata for agreed waiver fields in-place.
@@ -497,10 +487,6 @@ def _get_next_step_after(config, last_form_key: str) -> str | None:
         return ordered_keys[0]
     idx = ordered_keys.index(last_form_key)
     return ordered_keys[idx + 1] if idx + 1 < len(ordered_keys) else None
-
-
-def _application_form(form, school):
-    return form if school.features.waiver_enabled else _strip_waiver_fields(form)
 
 
 def _apply_form_context(
@@ -701,16 +687,15 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
         branding["custom_css"] = None
         branding["custom_js"] = None
 
-    forms = get_forms(config) or {}
-    is_multi = len(forms) > 1 and school.features.multi_form_enabled
+    first_key, forms = application_entry(config, school)
+    if first_key is None:
+        raise Http404("Application form unavailable.")
 
     # ----------------------------
     # SINGLE-FORM SCHOOL (legacy)
     # ----------------------------
-    if not is_multi:
-        form_cfg = _application_form(config.form, school)
-        if not has_application_fields(form_cfg):
-            raise Http404("Application form unavailable.")
+    if not forms:
+        form_cfg = application_form(config.form, school)
         # Inject DB program options (replaces YAML options when school.program_field_key is set)
         form_cfg = inject_db_program_options(form_cfg, school, form_key="default")
 
@@ -907,15 +892,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
     raw_config = getattr(config, "raw", {}) or {}
     save_resume_enabled = school.features.save_resume_enabled
 
-    # Skip only leading empty steps (e.g. a disabled waiver). Keep subsequent
-    # steps in order: the last one can carry fee and completion rules.
     ordered_keys = list(forms)
-    first_key = next((
-        key for key, meta in forms.items()
-        if has_application_fields(_application_form(meta.get("form") or {}, school))
-    ), None)
-    if first_key is None:
-        raise Http404("Application form unavailable.")
     if form_key == "default" and first_key != "default":
         return redirect(reverse("apply_form", kwargs={"school_slug": school_slug, "form_key": first_key}))
     if form_key not in forms:
@@ -924,7 +901,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
     if idx < ordered_keys.index(first_key):
         return redirect("apply_form", school_slug=school_slug, form_key=first_key)
     next_key = ordered_keys[idx + 1] if idx + 1 < len(ordered_keys) else None
-    form_cfg = _application_form(forms[form_key].get("form") or {}, school)
+    form_cfg = application_form(forms[form_key].get("form") or {}, school)
     # Inject DB program options for multi-form schools
     form_cfg = inject_db_program_options(form_cfg, school, form_key=form_key)
 

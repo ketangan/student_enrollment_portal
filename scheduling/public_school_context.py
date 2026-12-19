@@ -2,7 +2,7 @@
 
 from .appointments import self_booking_enabled
 from .capabilities import has_capability
-from .school_navigation import navigation_policy, workflow_policy
+from .school_navigation import navigation_policy, public_application_available, workflow_policy
 
 
 def public_school_context(profile, *, policy=None):
@@ -16,6 +16,7 @@ def public_school_context(profile, *, policy=None):
         features["lessons"] &= profile.lessons_enabled
         features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
         context.update(journey_features=features,
+                       application_available=public_application_available(profile.school),
                        trial_booking_available=features["lessons"] and self_booking_enabled(profile.school))
     return context
 

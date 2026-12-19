@@ -27,12 +27,62 @@ def intake(monkeypatch):
     SchedulingProfile.objects.create(school=school, enabled=True, capabilities=["workshops", "reservations"])
     config = SchoolConfig({"school": {"slug": school.slug, "display_name": school.display_name}})
     monkeypatch.setattr("core.views_public.load_school_config", lambda slug: config)
+    monkeypatch.setattr("scheduling.school_navigation.load_school_config", lambda slug: config)
     monkeypatch.setattr("core.views_school_submissions._safe_load_school_config", lambda slug: config)
     return school, config.raw
 
 
+def test_invalid_application_definition_does_not_block_booking_pages(client, intake):
+    school, raw = intake
+    raw.update(form={"sections": [{"fields": [None]}]}, scheduling={"navigation": {
+        "layout": "school", "simplified": True, "features": ["workshops"]}})
+    for route in ("scheduling:school_public", "scheduling:school_classes"):
+        page = client.get(reverse(route, args=[school.slug]))
+        assert page.status_code == 200
+        assert reverse("apply", args=[school.slug]).encode() not in page.content
+        assert reverse("scheduling:school_classes", args=[school.slug]).encode() in page.content
+
+
+def test_payment_access_expiry_blocks_public_requests_before_intake(client, intake, mailoutbox):
+    school, raw = intake
+    raw.update(step("name"))
+    school.payment_grace_ends_at = timezone.now()
+    school.save(update_fields=["payment_grace_ends_at"])
+    url = reverse("apply", args=[school.slug])
+    assert client.get(url).status_code == 403
+    assert client.post(url, {"name": "Not accepted"}).status_code == 403
+    assert not Submission.objects.exists() and not mailoutbox
+
+
+@pytest.mark.parametrize("definition,multi,available", [
+    ({}, True, False),
+    ({"form": {"sections": []}}, True, False),
+    (step("consent", "waiver"), True, False),
+    (step("name"), False, True),
+    ({"forms": {"waiver": step("consent", "waiver"), "next": step("name")}}, True, True),
+    ({"forms": {"waiver": step("consent", "waiver"), "next": step("name")}}, False, False),
+])
+def test_booking_school_links_match_public_entry(client, intake, definition, multi, available, mailoutbox):
+    school, raw = intake
+    raw.update(definition, scheduling={"navigation": {
+        "layout": "school", "simplified": True, "features": ["workshops"]}})
+    school.feature_flags["multi_form_enabled"] = multi
+    school.save(update_fields=["feature_flags"])
+    application = reverse("apply", args=[school.slug])
+    classes = reverse("scheduling:school_classes", args=[school.slug])
+    for page in (reverse("scheduling:school_public", args=[school.slug]), classes):
+        response = client.get(page)
+        assert response.status_code == 200
+        assert classes.encode() in response.content
+        assert (application.encode() in response.content) is available
+    assert client.get(application, follow=True).status_code == (200 if available else 404)
+    assert not DraftSubmission.objects.exists() and not Submission.objects.exists() and not mailoutbox
+
+
 @pytest.mark.parametrize("schema", [
     {}, {"form": {}}, {"form": {"sections": []}}, {"form": {"sections": [{"fields": []}]}},
+    {"form": {"sections": [{"fields": [None]}]}}, {"form": {"sections": ["bad"]}},
+    {"forms": {"one": step("name"), "two": {"form": {"sections": [{"fields": "bad"}]}}}},
     {"forms": {"one": {"form": {}}, "two": {"form": {"sections": []}}}},
     step("consent", "waiver"),
 ])

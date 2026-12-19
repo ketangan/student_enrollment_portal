@@ -48,6 +48,14 @@
       "state": "unsubmitted form"
     },
     {
+      "id": "booking-application-entry",
+      "title": "School home and public booking navigation",
+      "role": "public",
+      "state": "Application available, unavailable and restored on home and class pages. Trial receipt follows the same rule.",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_booking_application_entry only. Matching hosted configurations and receipt require separate review."
+    },
+    {
       "id": "enrollment-draft-email-stop",
       "title": "Enrollment draft / Email delivery off and restored",
       "role": "public",

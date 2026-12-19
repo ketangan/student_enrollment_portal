@@ -174,6 +174,8 @@ No live payment or production inbox test, physical device certification, AI acti
 
 Use the approved **block** option for servicing: no workspace transition with reservation or payment history, live trial links, lesson records, configured workflows or uncertain dependencies. This is not a general suspension tool. Do not remove history to qualify. [Verification and limits](../release-tracker.md#phase-2d-team-access-and-workflows).
 
+**2e · started locally.** The public school home, booking navigation and trial receipt use the [same effective application entry](../../core/services/config_loader.py) as [public intake](../../core/views_public.py). A usable form is necessary, not proof that a particular family qualifies. No new commercial control. [Verification and remaining scope](../release-tracker.md#phase-2e-public-application-entry).
+
 - **2a** Read-only Ops explanation first: current plan, overrides, account limits, grants, activation, presentation differences and role restrictions. Show why access differs. Compare against actual readers before adding writers (12-14).
 - **Identity follow-up (1b P2):** Review [instructor username lookup and linking](../../scheduling/lesson_forms.py) for account-discovery feedback, mistaken links and verification by the account holder. Test indistinguishable responses and authorized linking without changing Team or recovery rights. No workflow redesign in 1b.
 - **2b** Replace risky raw entitlement entry with validated choices and impact preview; preserve unknown extension data and explicit false. Separate provider, outbound and AI authority. No new commercial switches beyond the approved tree.
