@@ -61,6 +61,8 @@ Read with the [execution record](configuration-consolidation.md). These are synt
 
 **Local 1e run.** E1–E10 ran in synthetic Chromium, including anonymous receipt recovery, cross-school isolation and a dual-role dashboard. No external delivery. The network guard intentionally blocks optional remote font CSS. Tablet and phone sizes are emulations, not physical devices. Operator captures are local only. E9 checks the enrollment dashboard, not an application submission. The shared browser fixture catches uncaught page errors; the quiet fixture also checks console errors and the outbox. No physical device or hosted result is implied.
 
+**Run record.** Local `ec2cda7` on merged `87ce24a`: 642 targeted checks including 46 Chromium cases (2 credential, 4 Team, 2 inquiry, 24 scheduling profile and 14 mixed/trial cases). These are parameterized checks, not 642 matrix rows. [Hosted evidence](../release-tracker.md#december-18--inquiry-access-phase-1d-demo-verified) covers the desktop inquiry switch, embed-mode receipt, dashboard, audience picker and restoration, not all actors or devices. Remaining targets below are not acceptance sign-off.
+
 ## Browser work by acceptance ID
 
 The table maps the remaining browser work and existing E-series tests. A target name alone is not evidence of a pass. Reuse fixtures and parameterize the existing tests instead of duplicating setup. The ledger above records the lower-level evidence even where no browser test exists. Use synthetic credentials, provider doubles and captured mail. For hidden data also inspect the response and any downloads, not just navigation. Recheck restore and tenant isolation for every access change.

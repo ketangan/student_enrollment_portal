@@ -1,15 +1,37 @@
 # Release Tracker
 
-### December 18 · Inquiry access (Phase 1d, demo review pending)
+### December 18 · Scheduling master safeguard (Phase 1e, local only)
+
+- [Scope, temporary activation freeze, release gate and rollback](roadmaps/configuration-consolidation.md#phase-1e-review-record).
+  This is a separate local change, not part of #39. Keep legacy activation
+  read-only until the guarded Ops replacement. Confirm no activation or
+  cutover depends on that editor before release. No hosted toggles or data changes.
+- [Browser matrix and remaining gaps](roadmaps/phase-1-browser-matrix.md).
+  Local targeted verification passed; no PR, demo or production sign-off.
+
+### December 18 · Inquiry access (Phase 1d, demo verified)
 
 - [Scope, verification and rollback](roadmaps/configuration-consolidation.md#phase-1d-review-record).
   Independent review approved. Published inquiry forms keep collecting while
   Lead Management is off. No change to existing family acknowledgement copy.
-- Owner approved demo after green CI. Hosted review pending. On Enrollment Request Demo
-  only, block outbound delivery, record the original overrides, disable Lead
-  Management, submit one synthetic inquiry and check count-only access and
-  Broadcast audiences. Restore the exact overrides, verify one record and
-  no replay. No production changes.
+- [#39](https://github.com/ketangan/student_enrollment_portal/pull/39) merged as
+  `87ce24a`. [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50429395347)
+  passed after a failed-job rerun on the identical revision. Demo maintenance
+  `dep-dciv2mek1f9s739el10g` live 02:52 UTC and web `dep-dciv2mek1f9s739el050`
+  live 02:53 UTC on December 19. No production promotion.
+- Hosted Chrome, Enrollment Request Demo only: confirmed Leads on. Disabled
+  Leads and email, reloaded to verify, submitted one synthetic inquiry in
+  embed mode, saw receipt and count increase by one without the name. Direct
+  pipeline access denied; Broadcast offered Submissions only. Restored exact
+  original overrides and confirmed after reload. One matching inquiry and
+  its detail accessible; both audiences restored. No broadcast sent. No
+  provider logs inspected; no replay covered by isolated tests. Hosted
+  phone, separate staff login, external iframe and pixel comparison pending.
+- Follow-up: first main CI attempt missed the Ops error disclosure on desktop.
+  The recorded click began just before the deferred disclosure script completed
+  downloading. All four targeted local sizes and the unchanged CI retry passed.
+  Check page readiness before that interaction in a separate test change; keep
+  the visibility assertion. Do not treat a retry as a fix.
 
 ### December 18 · Enrollment approval and placement (Phase 1c, demo verified)
 
