@@ -35,6 +35,15 @@ def prettify_school_name_from_slug(slug: str) -> str:
     return " ".join([p.capitalize() for p in slug.replace("_", "-").split("-") if p])
 
 
+def has_application_fields(form: dict) -> bool:
+    """Check the effective form, not whether the applicant supplied optional answers."""
+    return any(
+        field.get("key")
+        for section in form.get("sections") or []
+        for field in section.get("fields") or []
+    )
+
+
 def get_forms(config) -> dict:
     """
     Returns a dict like:

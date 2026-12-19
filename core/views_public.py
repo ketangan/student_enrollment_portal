@@ -55,6 +55,7 @@ from .services.config_loader import (
     get_application_fee_config,
     apply_overrides,
     get_forms,
+    has_application_fields,
     get_lead_form_config,
     get_program_options,
     load_school_config,
@@ -498,24 +499,8 @@ def _get_next_step_after(config, last_form_key: str) -> str | None:
     return ordered_keys[idx + 1] if idx + 1 < len(ordered_keys) else None
 
 
-def _get_multi_form_context(config, form_key: str):
-    """
-    Returns: (form_cfg, ordered_keys, next_key)
-    - If form_key == "default": caller should redirect to first configured form key.
-    """
-    forms = get_forms(config) or {}
-    ordered_keys = list(forms.keys())
-
-    if not ordered_keys:
-        raise Http404("Multi-form config is empty")
-
-    if form_key not in forms:
-        raise Http404("Form not found")
-
-    form_cfg = forms[form_key].get("form") or {}
-    idx = ordered_keys.index(form_key)
-    next_key = ordered_keys[idx + 1] if idx + 1 < len(ordered_keys) else None
-    return form_cfg, ordered_keys, next_key
+def _application_form(form, school):
+    return form if school.features.waiver_enabled else _strip_waiver_fields(form)
 
 
 def _apply_form_context(
@@ -723,9 +708,9 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
     # SINGLE-FORM SCHOOL (legacy)
     # ----------------------------
     if not is_multi:
-        form_cfg = config.form
-        if not school.features.waiver_enabled:
-            form_cfg = _strip_waiver_fields(form_cfg)
+        form_cfg = _application_form(config.form, school)
+        if not has_application_fields(form_cfg):
+            raise Http404("Application form unavailable.")
         # Inject DB program options (replaces YAML options when school.program_field_key is set)
         form_cfg = inject_db_program_options(form_cfg, school, form_key="default")
 
@@ -922,19 +907,33 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
     raw_config = getattr(config, "raw", {}) or {}
     save_resume_enabled = school.features.save_resume_enabled
 
-    # If user hits /apply (default), jump to first configured form key
-    if is_multi and form_key == "default":
-        first_key = next(iter(forms.keys()))
+    # Skip only leading empty steps (e.g. a disabled waiver). Keep subsequent
+    # steps in order: the last one can carry fee and completion rules.
+    ordered_keys = list(forms)
+    first_key = next((
+        key for key, meta in forms.items()
+        if has_application_fields(_application_form(meta.get("form") or {}, school))
+    ), None)
+    if first_key is None:
+        raise Http404("Application form unavailable.")
+    if form_key == "default" and first_key != "default":
         return redirect(reverse("apply_form", kwargs={"school_slug": school_slug, "form_key": first_key}))
-
-    form_cfg, ordered_keys, next_key = _get_multi_form_context(config, form_key)
-    if not school.features.waiver_enabled:
-        form_cfg = _strip_waiver_fields(form_cfg)
+    if form_key not in forms:
+        raise Http404("Form not found")
+    idx = ordered_keys.index(form_key)
+    if idx < ordered_keys.index(first_key):
+        return redirect("apply_form", school_slug=school_slug, form_key=first_key)
+    next_key = ordered_keys[idx + 1] if idx + 1 < len(ordered_keys) else None
+    form_cfg = _application_form(forms[form_key].get("form") or {}, school)
     # Inject DB program options for multi-form schools
     form_cfg = inject_db_program_options(form_cfg, school, form_key=form_key)
 
     # GET: pre-populate from active draft (session or token)
     active_draft = _resolve_active_draft(request, school, school_slug)
+    if not has_application_fields(form_cfg) and not (
+        active_draft and active_draft.form_key == "multi" and active_draft.data
+    ):
+        return redirect("apply_form", school_slug=school_slug, form_key=first_key)
 
     if request.method == "POST":
         # Save-draft action (secondary submit button) — mirrors single-form behavior
@@ -973,7 +972,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
 
         _inject_waiver_metadata(cleaned, form_cfg, request)
 
-        is_first_step = (ordered_keys[0] == form_key)
+        is_first_step = (first_key == form_key)
         if not is_first_step and active_draft is None:
             # Lost session + no token — restart from beginning
             return redirect(reverse("apply", kwargs={"school_slug": school_slug}))
@@ -1064,6 +1063,10 @@ def apply_payment_view(request, school_slug: str, draft_token: str):
         return render(request, "apply_expired.html", {"school": school, "branding": branding})
 
     raw_config = getattr(config, "raw", {}) or {}
+    # A legacy empty draft must not start a fee or take the no-fee completion
+    # path. Existing payment attempts still need to be reconciled.
+    if not draft.data and not draft.payment_quote and not draft.payment_intent_id:
+        raise Http404("Application unavailable.")
     # Use last_form_key (multi-form) or form_key (single-form) for fee lookup
     effective_form_key = draft.last_form_key or draft.form_key or "default"
     fee_cfg = get_application_fee_config(raw_config, effective_form_key, form_data=draft.data or {})
@@ -1292,6 +1295,8 @@ def apply_payment_bypass_view(request, school_slug: str, draft_token: str):
 
     if draft.payment_quote:
         return redirect(reverse("apply_payment", kwargs={"school_slug": school_slug, "draft_token": draft_token}))
+    if not draft.data:
+        raise Http404("Application unavailable.")
 
     raw_config = getattr(config, "raw", {}) or {}
     form_cfg = config.form if hasattr(config, "form") else {}

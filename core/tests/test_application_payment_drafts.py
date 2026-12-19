@@ -63,6 +63,33 @@ def test_refresh_reuses_same_intent_and_frozen_quote(client, application, monkey
     assert_unsubmitted(draft)
 
 
+def test_existing_payment_survives_form_removal(client, application, monkeypatch):
+    from core.services.config_loader import SchoolConfig
+
+    school, draft = application
+    create = Mock(return_value=("test_secret", "pi_owned"))
+    monkeypatch.setattr("core.views_public.create_application_fee_intent", create)
+    monkeypatch.setattr("core.views_public.retrieve_application_fee_intent",
+                        lambda **kwargs: pending_intent(school, draft))
+    url = payment_url(school, draft)
+    assert client.get(url).context["client_secret"] == "test_secret"
+    config = SchoolConfig({"school": {"slug": school.slug}})
+    monkeypatch.setattr("core.views_public.load_school_config", lambda slug: config)
+    assert client.get(reverse("apply", args=[school.slug])).status_code == 404
+    assert client.get(url).context["client_secret"] == "test_secret"
+    create.assert_called_once()
+    intent = paid_intent(school, draft, livemode=False)
+    event = {"id": "evt_paid", "livemode": False, "type": "payment_intent.succeeded",
+             "data": {"object": vars(intent)}}
+    monkeypatch.setattr("core.views_payment_events.construct_application_fee_event", lambda *args: event)
+    monkeypatch.setattr("core.services.billing_stripe.retrieve_application_fee_intent", lambda **kwargs: intent)
+    webhook = reverse("application_payment_webhook", args=[school.slug])
+    for _ in range(2):
+        assert client.post(webhook, data="{}", content_type="application/json").status_code == 200
+    saved = Submission.objects.get(school=school)
+    assert saved.data == draft.data and saved.payment_status == "paid"
+
+
 def test_lost_creation_response_reuses_identical_request(client, application, monkeypatch):
     school, draft = application
     create = Mock(side_effect=[TimeoutError(), ("test_secret", "pi_owned")])

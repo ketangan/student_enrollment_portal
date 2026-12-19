@@ -51,6 +51,7 @@ from .services import feature_flags as ff
 from .services.config_loader import (
     find_email_field_key,
     get_forms,
+    has_application_fields,
     get_program_options,
     load_school_config,
     PROGRAM_FIELD_KEYS,
@@ -1051,12 +1052,16 @@ def school_submission_create_view(request, school_slug: str):
         return redirect("school_leads", school_slug=school_slug)
 
     config = _safe_load_school_config(school_slug)
-    available_forms = get_forms(config) if config else {}
+    available_forms = {
+        key: meta for key, meta in get_forms(config).items()
+        if has_application_fields(_strip_file_fields(meta.get("form") or {}))
+    }
 
     requested_key = (request.GET.get("form_key") or request.POST.get("_form_key") or "").strip()
-    form_key = requested_key if requested_key in available_forms else (list(available_forms.keys()) or ["default"])[0]
-    selected_form = available_forms.get(form_key, {})
-    raw_form_cfg = selected_form.get("form") or {}
+    if not available_forms or (requested_key and requested_key not in available_forms):
+        raise Http404("Application form unavailable.")
+    form_key = requested_key or next(iter(available_forms))
+    raw_form_cfg = available_forms[form_key]["form"]
     form_cfg = _strip_file_fields(raw_form_cfg)
 
     submissions_url = reverse("school_submissions", kwargs={"school_slug": school_slug})
