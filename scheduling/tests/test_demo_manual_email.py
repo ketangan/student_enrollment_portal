@@ -26,6 +26,23 @@ def demo(stock, settings):
     return stock
 
 
+def test_school_stop_blocks_manual_demo_delivery_and_retry(demo, booking, monkeypatch, mailoutbox):
+    payload = data(demo, booking, recipient="example@example.invalid")
+    _, message = email.send(demo.user, demo.school.slug, booking.public_id, payload)
+    assert message.state == "queued"
+    flags = demo.school.feature_flags
+    demo.school.feature_flags = {**flags, "email_notifications_enabled": False}
+    demo.school.save(update_fields=["feature_flags"])
+    form, blocked = email.send(demo.user, demo.school.slug, booking.public_id, payload)
+    assert form.errors and blocked is None
+    demo.school.feature_flags = flags
+    demo.school.save(update_fields=["feature_flags"])
+    monkeypatch.setattr(party_notifications, "get_school_email_connection", lambda *_: pytest.fail("Unexpected delivery"))
+    call_command("process_party_notifications", all_schools=True)
+    message.refresh_from_db()
+    assert message.state == "suppressed" and not mailoutbox
+
+
 @pytest.mark.parametrize("recipient", ["tester@example.invalid", "another@example.invalid"])
 @pytest.mark.parametrize("custom_smtp", [False, True])
 def test_demo_manual_delivery_uses_existing_school_transport_without_recipient_list(demo, booking, monkeypatch, recipient, custom_smtp):

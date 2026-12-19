@@ -60,6 +60,7 @@ def school(db):
     return School.objects.create(
         slug=SCHOOL_SLUG,
         display_name="Variant Test School",
+        automatic_email_preferences={"inquiry_reply": True, "inquiry_alert": True},
         plan="trial",
         is_active=True,
     )

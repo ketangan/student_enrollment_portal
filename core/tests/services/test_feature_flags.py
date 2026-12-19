@@ -9,6 +9,7 @@ from core.services.feature_flags import (
     PLAN_CHOICES,
     ALL_PLANS,
     ALL_FLAGS,
+    SCHOOL_EMAIL_FLAG,
     _FEATURE_MIN_PLAN,
     _OPERATOR_ONLY_FLAGS,
     default_flags_for_plan,
@@ -35,9 +36,16 @@ def test_plan_choices_matches_all_plans():
     assert choice_values == ALL_PLANS
 
 
-def test_all_flags_is_plan_flags_plus_operator_only():
-    """ALL_FLAGS is the union of plan-gated flags and operator-only flags."""
-    assert set(ALL_FLAGS) == set(_FEATURE_MIN_PLAN.keys()) | set(_OPERATOR_ONLY_FLAGS)
+def test_all_flags_include_operational_delivery():
+    assert set(ALL_FLAGS) == set(_FEATURE_MIN_PLAN) | _OPERATOR_ONLY_FLAGS | {SCHOOL_EMAIL_FLAG}
+
+
+def test_school_delivery_is_independent_of_subscription():
+    for plan in ALL_PLANS:
+        assert SCHOOL_EMAIL_FLAG not in default_flags_for_plan(plan)
+        assert merge_flags(plan=plan, overrides=None)[SCHOOL_EMAIL_FLAG] is True
+        assert merge_flags(plan=plan, overrides={SCHOOL_EMAIL_FLAG: False})[SCHOOL_EMAIL_FLAG] is False
+    assert merge_flags(plan="unknown", overrides=None)[SCHOOL_EMAIL_FLAG] is False
 
 
 def test_feature_min_plan_values_are_valid_plans():
@@ -49,12 +57,10 @@ def test_feature_min_plan_values_are_valid_plans():
 # default_flags_for_plan — cumulative tier logic
 # ---------------------------------------------------------------------------
 
-def test_trial_gets_all_plan_flags():
-    """Trial is full-featured — all plan-gated flags must be True. Operator-only flags
-    are not part of default_flags_for_plan output (they require explicit JSON override)."""
+def test_trial_gets_all_plan_flags_except_ai_summaries():
     flags = default_flags_for_plan(PLAN_TRIAL)
-    for flag in _FEATURE_MIN_PLAN:
-        assert flags[flag] is True, f"Trial plan should enable {flag}"
+    assert flags["ai_summary_enabled"] is False
+    assert {flag for flag, enabled in flags.items() if enabled} == set(_FEATURE_MIN_PLAN) - {"ai_summary_enabled"}
     # Operator-only flags are NOT in default_flags_for_plan output
     for flag in _OPERATOR_ONLY_FLAGS:
         assert flag not in flags, f"default_flags_for_plan should not emit operator-only flag {flag}"
@@ -68,7 +74,6 @@ def test_starter_gets_trial_and_starter_tier_flags():
     assert flags["audit_log_enabled"] is True
     # Starter-tier now unlocked
     assert flags["reports_enabled"] is True
-    assert flags["email_notifications_enabled"] is True
     assert flags["file_uploads_enabled"] is True
     # Pro-tier still off
     assert flags["custom_branding_enabled"] is False
@@ -96,7 +101,7 @@ def test_growth_gets_all_plan_flags():
 def test_cumulative_tiers_are_monotonically_increasing():
     """Higher paid plans should always have a superset of lower-tier features.
 
-    Trial is excluded: it is a special full-featured tier, not part of the
+    Trial is excluded: it is a preview tier, not part of the
     rank-based progression (starter < pro < growth).
     """
     ordered = [PLAN_STARTER, PLAN_PRO, PLAN_GROWTH]
@@ -113,7 +118,7 @@ def test_cumulative_tiers_are_monotonically_increasing():
 def test_unknown_plan_falls_back_to_rank_zero():
     """Unrecognised plan strings fall back to rank-0 (trial-tier subset only).
 
-    Note: this is NOT the same as PLAN_TRIAL, which returns all-True.
+    This is not the same as the trial preview.
     """
     flags = default_flags_for_plan("unknown-plan")
     # Rank-0 flags (trial-tier) are enabled
@@ -122,7 +127,6 @@ def test_unknown_plan_falls_back_to_rank_zero():
     # Starter-tier and above are off
     assert flags["reports_enabled"] is False
     assert flags["custom_branding_enabled"] is False
-    # Different from PLAN_TRIAL (which is all-True)
     assert flags != default_flags_for_plan(PLAN_TRIAL)
 
 
@@ -160,13 +164,13 @@ def test_default_flags_contains_all_plan_flags():
 def test_merge_flags_no_overrides_matches_plan_defaults_plus_operator_flags_off():
     """Without overrides, merge_flags = plan defaults + all operator-only flags forced False."""
     result = merge_flags(plan=PLAN_STARTER, overrides=None)
-    expected = {**default_flags_for_plan(PLAN_STARTER), **{f: False for f in _OPERATOR_ONLY_FLAGS}}
+    expected = {**default_flags_for_plan(PLAN_STARTER), SCHOOL_EMAIL_FLAG: True, **{f: False for f in _OPERATOR_ONLY_FLAGS}}
     assert result == expected
 
 
 def test_merge_flags_empty_overrides_matches_plan_defaults_plus_operator_flags_off():
     result = merge_flags(plan=PLAN_PRO, overrides={})
-    expected = {**default_flags_for_plan(PLAN_PRO), **{f: False for f in _OPERATOR_ONLY_FLAGS}}
+    expected = {**default_flags_for_plan(PLAN_PRO), SCHOOL_EMAIL_FLAG: True, **{f: False for f in _OPERATOR_ONLY_FLAGS}}
     assert result == expected
 
 

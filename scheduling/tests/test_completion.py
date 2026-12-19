@@ -243,6 +243,10 @@ def test_completed_state_migration_preserves_existing_records(stock):
     from django.db import connection, IntegrityError, transaction
     from django.db.migrations.executor import MigrationExecutor
     s = stock; item = reserve(s); confirm(s, item)
+    # Reversing scheduling 0023 also reverses core 0063 and its dependents.
+    # Model a pre-0091 school, not the preset applied only to new schools.
+    s.school.automatic_email_preferences = {}
+    s.school.save(update_fields=["automatic_email_preferences"])
     before = list(School.objects.values())
     entries = list(item.order.entries.values())
     executor = MigrationExecutor(connection)

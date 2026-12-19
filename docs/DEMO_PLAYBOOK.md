@@ -204,7 +204,9 @@ prospect into every database. Production uses the same command with
 `--environment production --plan <approved-plan>`, only after separate approval.
 No demo fixtures are copied into production.
 
-`--enable-email` opts this school into existing Pontora delivery; no per-school
+`--enable-email` opts a **new** school into Pontora delivery. For an existing
+school with delivery off, use Ops > Schools > School Email Delivery after approval.
+Rerunning provisioning cannot resume it. No per-school
 SMTP credentials are needed when the hosted Pontora provider is configured.
 It refuses to replace an existing custom SMTP connection. Configure customer
 confirmation triggers in YAML and staff recipients via `--notification-email`

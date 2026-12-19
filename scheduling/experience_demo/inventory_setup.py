@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.core.exceptions import ValidationError
 
+from core.models import School
 from scheduling.models import (ChoiceGroup, ChoiceOption, InventoryCatalog, Offering, Reservation,
     StockAdjustment, StockAllocation, CatalogVariant, StockLevel, Material, MaterialRequirement)
 
@@ -34,6 +35,8 @@ def bind_previews(profile, catalog, config):
 
 @transaction.atomic
 def seed_inventory(profile, config, user):
+    # The inventory binding shares the flags column with the Ops email pause.
+    profile.school.refresh_from_db(from_queryset=School.objects.select_for_update(), fields=["feature_flags"])
     binding = profile.school.feature_flags.get("booking_demo_inventory", {})
     if binding:
         catalog = InventoryCatalog.objects.get(profile=profile, pk=binding["catalog"])

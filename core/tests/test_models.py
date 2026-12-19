@@ -193,7 +193,6 @@ def test_school_features_property_returns_school_features_dataclass():
 
 @pytest.mark.django_db
 def test_school_features_reports_enabled_follows_plan():
-    # Trial is now full-featured — all flags True
     trial_school = SchoolFactory(plan="trial")
     assert trial_school.features.reports_enabled is True
 
@@ -341,7 +340,7 @@ def test_school_features_caching_is_effective():
     f1 = school.features
     f2 = school.features
     assert f1 is f2
-    assert f1.reports_enabled is True  # trial is full-featured
+    assert f1.reports_enabled is True
 
 
 @pytest.mark.django_db

@@ -32,7 +32,11 @@ class SchedulingProfileAdmin(OperatorOnlyAdmin):
     list_select_related = ("school",)
     raw_id_fields = ("school",)
     formfield_overrides = {models.JSONField: {"widget": admin.widgets.AdminTextareaWidget}}
-    readonly_fields = ("enabled", "capabilities", "payment_provider", "calendar_enabled", "default_dashboard_view")
+    # Only the shared preference writer records activation boundaries for delayed work.
+    readonly_fields = ("enabled", "capabilities", "payment_provider", "calendar_enabled", "default_dashboard_view",
+        "notification_preferences", "party_notifications_enabled", "workshop_notifications_enabled",
+        "appointment_reminders_enabled", "payment_confirmations_enabled", "refund_confirmations_enabled",
+        "payment_confirmations_since", "refund_confirmations_since")
 
     def get_readonly_fields(self, request, obj=None):
         # Moving a workspace would transfer access and its entire history.

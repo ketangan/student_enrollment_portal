@@ -6,7 +6,7 @@
 <div class="pt-page-header">
   <div>
     <h1 class="pt-title-1">AI diagnostics</h1>
-    <p class="pt-page-header__sub">Paste an error log, user email or stack trace. Claude analyzes it against the Pontora codebase and recent incidents.</p>
+    <p class="pt-page-header__sub">Paste an error log, user email or stack trace for analysis. Remove sensitive information first.</p>
   </div>
 </div>
 
@@ -39,7 +39,7 @@
       <div class="pt-field">
         <label class="pt-label" for="extra-instructions">Additional instructions<span class="pt-opt">(optional)</span></label>
         <textarea class="pt-textarea" id="extra-instructions" name="extra_instructions" rows="3" aria-describedby="extra-instructions-help" placeholder="e.g. Focus on the 500 errors around 14:32.">{{ extra_instructions }}</textarea>
-        <p class="pt-help" id="extra-instructions-help">Focus, hypotheses or extra context.</p>
+        <p class="pt-help" id="extra-instructions-help">Included only when you select a school.</p>
       </div>
       <div class="pt-field">
         <label class="pt-label" for="affected-school">School context<span class="pt-opt">(optional)</span></label>
@@ -47,7 +47,7 @@
           <option value="">No specific school</option>
           {% for school in schools %}<option value="{{ school.pk }}" {% if selected_school_id == school.pk|stringformat:"s" %}selected{% endif %}>{{ school.display_name|default:school.slug }} ({{ school.slug }})</option>{% endfor %}
         </select>
-        <p class="pt-help" id="affected-school-help">Adds the school's recent audit log.</p>
+        <p class="pt-help" id="affected-school-help">Adds recent incidents and audit entries for this school. Leave blank to send only the pasted text.</p>
       </div>
       {% if error %}<div class="pt-field">{% include "ui/alert.html" with variant="danger" message=error only %}</div>{% endif %}
       <button type="submit" class="pt-btn pt-btn--primary pt-btn--block">Analyze with Claude</button>

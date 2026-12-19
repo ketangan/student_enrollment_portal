@@ -92,6 +92,7 @@
         <li{% if not f.enabled %} class="is-off"{% endif %}>
           <span>{{ f.label }}</span>
           {% if f.enabled %}<span class="st-feature-on">{% pt_icon "check" "sm" %}<span class="pt-sr-only">Included</span></span>
+          {% elif f.paused %}{% include "ui/badge.html" with tone="warning" label="Paused" only %}
           {% elif f.is_upgrade %}<span class="pt-badge">{{ f.required_plan }}</span>
           {% else %}<span aria-hidden="true">—</span><span class="pt-sr-only">Not included</span>{% endif %}
         </li>

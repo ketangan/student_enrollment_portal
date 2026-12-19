@@ -15,6 +15,14 @@ def enabled(profile):
     return profile.enabled and event_enabled(profile, 'workshop_confirmation') and has_capability(profile, "workshops")
 
 
+def confirmation_allowed(item):
+    from .notification_preferences import event_allowed
+    return (item.profile.enabled and has_capability(item.profile, "workshops")
+            and item.state == "confirmed" and item.starts_at > timezone.now()
+            and item.order.school_id == item.profile.school_id
+            and event_allowed(item.profile, "workshop_confirmation", item.created_at))
+
+
 def signature(item):
     return digest({"start": item.starts_at.isoformat(), "end": item.ends_at.isoformat(),
         "recipient": item.workshop_request.purchaser_email, "quantity": item.quantity, "room": item.room_id})
@@ -24,14 +32,13 @@ def deliverable(message, item):
     from . import session_notifications
     if message.notice_kind in session_notifications.KINDS:
         return session_notifications.deliverable(message, item)
-    return (enabled(item.profile) and item.profile_id == message.profile_id
-        and item.state == "confirmed" and item.starts_at > timezone.now()
+    return (confirmation_allowed(item) and item.profile_id == message.profile_id
         and message.notice_kind == "confirmation" and message.recipient == item.workshop_request.purchaser_email
         and message.notice_signature == signature(item))
 
 
 def capture(item):
-    if item.order.import_restricted or not enabled(item.profile) or item.state != "confirmed" or item.starts_at <= timezone.now():
+    if item.order.import_restricted or not confirmation_allowed(item):
         return
     stamp = signature(item)
     if item.snapshot.get("workshop_update_signature") == stamp:

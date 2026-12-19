@@ -15,6 +15,7 @@ urlpatterns = [
     path("schools/", views_ops.ops_schools_list_view, name="ops_schools_list"),
     path("schools/new/", views_ops.ops_school_create_view, name="ops_school_create"),
     path("schools/<slug:slug>/", views_ops.ops_school_detail_view, name="ops_school_detail"),
+    path("schools/<slug:slug>/email-delivery/", views_ops.ops_school_email_delivery, name="ops_school_email_delivery"),
     path("schools/<slug:slug>/pricing/", school_pricing_settings, name="ops_school_pricing"),
     path("schools/<slug:slug>/trial/start/", trial_activation_view, name="ops_trial_start"),
     path("schools/<slug:slug>/members/add/", views_ops.ops_school_member_add_view, name="ops_school_member_add"),

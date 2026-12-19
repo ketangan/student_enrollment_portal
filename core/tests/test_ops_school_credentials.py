@@ -123,6 +123,16 @@ def test_audit_uses_saved_overrides_when_founder_checkbox_removes_flag(client, o
     assert changes["feature_flags"] == {"founder_pricing_enabled": {"old": True, "new": None}}
 
 
+def test_invalid_email_override_cannot_silently_restore_delivery(client, operator, business):
+    business.feature_flags = {"email_notifications_enabled": False}
+    business.save(update_fields=["feature_flags"])
+    url = reverse("ops_school_detail", args=[business.slug])
+    response = client.post(url, edit_data(feature_flags=json.dumps({"email_notifications_enabled": "false"})))
+    assert b"Use School Email Delivery" in response.content
+    business.refresh_from_db()
+    assert not business.allows_email() and business.email_notifications_since is None
+
+
 def test_blank_edit_preserves_credentials_and_does_not_log_false_change(client, operator, business):
     url = reverse("ops_school_detail", args=[business.slug])
     response = client.post(url, edit_data(smtp_password="", display_name="Renamed Studio"))
@@ -220,7 +230,7 @@ def test_legacy_blank_edit_preserves_intervening_replacement(client, operator, b
     save = SchoolAdmin.save_model
 
     def replace_before_save(admin, request, obj, form, change):
-        School.objects.filter(pk=obj.pk).update(**REPLACEMENTS)
+        School.objects.filter(pk=obj.pk).update(**REPLACEMENTS, feature_flags={"email_notifications_enabled": False})
         save(admin, request, obj, form, change)
 
     monkeypatch.setattr(SchoolAdmin, "save_model", replace_before_save)
@@ -228,6 +238,7 @@ def test_legacy_blank_edit_preserves_intervening_replacement(client, operator, b
     assert client.post(reverse("admin:core_school_change", args=[business.pk]), data).status_code == 302
     business.refresh_from_db()
     assert business.display_name == "Updated"
+    assert not business.allows_email()
     for name, value in REPLACEMENTS.items():
         assert getattr(business, name) == value
 

@@ -174,8 +174,8 @@ def test_time_is_compact_and_compares_local_dates(inventory, booking_member, cli
 @pytest.mark.parametrize("email_enabled", [False, True])
 def test_without_refund_is_explicit_idempotent_and_audited(inventory, booking_member, client, email_enabled):
     profile = booking_member.profile
-    profile.workshop_notifications_enabled = email_enabled
-    profile.save(update_fields=["workshop_notifications_enabled"])
+    profile.school.feature_flags = {**profile.school.feature_flags, "email_notifications_enabled": email_enabled}
+    profile.school.save(update_fields=["feature_flags"])
     item = reserve(booking_member, workshop_request(inventory)); settle(booking_member, item)
     client.force_login(booking_member.user)
     target = path(booking_member, "reservation_cancel", public_id=item.public_id)

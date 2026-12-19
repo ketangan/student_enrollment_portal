@@ -315,6 +315,8 @@ def test_terms_command_fails_closed(operator, kind):
     {"plan": "starter", "trial_duration_days": 366, "feature_flags": {}},
     {"plan": "starter", "trial_duration_days": 60, "feature_flags": []},
     {"plan": "starter", "trial_duration_days": 60, "feature_flags": {"unknown": True}},
+    {"plan": "starter", "trial_duration_days": 60, "feature_flags": {"email_notifications_enabled": True}},
+    {"plan": "starter", "trial_duration_days": 60, "feature_flags": {"email_notifications_enabled": False}},
     {"plan": "starter", "trial_duration_days": 60, "feature_flags": {"csv_export_enabled": "yes"}},
 ])
 def test_terms_validation(terms):

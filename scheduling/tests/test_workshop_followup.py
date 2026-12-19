@@ -144,7 +144,7 @@ def test_confirmation_uses_existing_worker_and_private_link(stock, settings):
     item, person = pending_booking(s)
     party_notifications.capture_for_reservation(item.pk)
     assert not BookingMessage.objects.exists()
-    s.profile.workshop_notifications_enabled = True
+    s.profile.notification_preferences.update(workshop_confirmation=True)
     s.profile.save()
     call_command("process_party_notifications", school=s.school.slug)
     call_command("process_party_notifications", school=s.school.slug)
@@ -181,7 +181,7 @@ def test_followup_preserves_other_pending_participants(stock):
 def test_workshop_email_worker_environment_and_retry_safety(stock, settings, monkeypatch, demo, environment, expected):
     s = stock
     item, _ = pending_booking(s)
-    s.profile.workshop_notifications_enabled = True
+    s.profile.notification_preferences.update(workshop_confirmation=True)
     s.profile.save()
     s.school.is_demo = demo
     s.school.save()
@@ -202,7 +202,7 @@ def test_workshop_email_worker_environment_and_retry_safety(stock, settings, mon
         message = BookingMessage.objects.get()
         assert message.state == "sent" and message.recipient == item.workshop_request.purchaser_email
         assert "Choose your designs" in message.body
-        s.profile.workshop_notifications_enabled = False
+        s.profile.notification_preferences.update(workshop_confirmation=False)
         s.profile.save()
         assert not party_notifications.deliverable(message)
 
@@ -212,7 +212,7 @@ def test_email_after_staff_completion_still_allows_edits(stock):
     s = stock
     item, person = pending_booking(s)
     save(s, item, person)
-    s.profile.workshop_notifications_enabled = True
+    s.profile.notification_preferences.update(workshop_confirmation=True)
     s.profile.save()
     message = party_notifications.capture_for_reservation(item.pk)
     assert "Choose your designs" in message.body

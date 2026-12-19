@@ -1527,6 +1527,8 @@ def test_smtp_failure_alert_triggered_by_real_send_failure(settings):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
     school = _sbmc_school()
+    school.automatic_email_preferences = {"application_alert": True}
+    school.save(update_fields=["automatic_email_preferences"])
     cache.delete(f"smtp_failure_alert:{school.pk}")
     school.smtp_host = "smtp.broken.com"
     school.save(update_fields=["smtp_host"])

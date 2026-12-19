@@ -10,6 +10,7 @@ from playwright.sync_api import expect
 from core.payments.models import PaymentAccount, PaymentAttempt, LedgerEntry
 from core.payments.service import totals
 from core.services import billing_stripe as gateway
+from core.services.feature_flags import SCHOOL_EMAIL_FLAG
 from scheduling import messaging, party_notifications
 from scheduling.checkout import payment_token
 from scheduling.models import Reservation
@@ -24,13 +25,16 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
 
 
 @pytest.fixture
-def checkout_studio(incoming_workshop, settings, monkeypatch):
+def checkout_studio(incoming_workshop, settings, monkeypatch, request):
     s = incoming_workshop
+    # The stock fixture pauses school email. Exercise delivery in memory unless explicitly paused.
+    s.school.feature_flags[SCHOOL_EMAIL_FLAG] = getattr(request, 'param', True)
+    s.school.save(update_fields=['feature_flags'])
     s.level.on_hand = 20
     s.level.save()
     s.offering.allow_deferred_selections = True
     s.offering.save()
-    s.profile.workshop_notifications_enabled = True
+    s.profile.notification_preferences.update(workshop_confirmation=True)
     s.profile.message_preview_enabled = True
     s.profile.save()
     settings.BOOKINGS_MESSAGE_PREVIEW = True
@@ -65,7 +69,9 @@ def paid_event(attempt, settings):
     assert post_event(Client(), settings, event).status_code == 200
 
 
-@pytest.mark.parametrize('deferred,width', [(False, 1440), (True, 390)])
+@pytest.mark.parametrize('deferred,width,checkout_studio', [
+    (False, 1440, True), (True, 390, True), pytest.param(False, 1440, False, id='email-paused'),
+], indirect=['checkout_studio'])
 def test_multi_participant_booking_review_payment_and_confirmation(
         checkout_studio, live_server, browser_page, settings, mailoutbox, deferred, width):
     s, page = checkout_studio, browser_page
@@ -120,7 +126,10 @@ def test_multi_participant_booking_review_payment_and_confirmation(
     db_call(lambda: party_notifications.capture_for_reservation(item.pk))
     db_call(lambda: messaging.process_batch(s.profile.pk))
     db_call(lambda: messaging.process_batch(s.profile.pk))
-    assert len(mailoutbox) == 1 and mailoutbox[0].to == ['family@example.invalid']
+    if s.school.feature_flags[SCHOOL_EMAIL_FLAG]:
+        assert len(mailoutbox) == 1 and mailoutbox[0].to == ['family@example.invalid']
+    else:
+        assert not mailoutbox
     assert_fits(page)
 
 

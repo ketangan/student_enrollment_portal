@@ -2,15 +2,15 @@
 ModelForms for the /ops/ superadmin portal.
 Using ModelForm means new model fields auto-appear without code changes.
 """
-import json
-
 from django import forms
 from django.contrib.auth.models import User
 
 from core.design_system.forms import PontoraFormRenderer
 from core.forms_school_credentials import SchoolCredentialMixin
+from core.forms_school_flags import SchoolFlagsField, preserve_school_email
 from core.models import OpsIncident, School
 from core.services.billing_stripe import FOUNDER_PRICING_FLAG
+
 
 class OpsForm(forms.ModelForm):
     """Ops portal forms render Pontora FormField markup (templates/ui/forms/)."""
@@ -20,6 +20,7 @@ class OpsForm(forms.ModelForm):
 class OpsSchoolCreateForm(OpsForm):
     class Meta:
         model = School
+        field_classes = {"feature_flags": SchoolFlagsField}
         fields = [
             "slug", "display_name", "website_url",
             "plan", "is_active",
@@ -44,19 +45,6 @@ class OpsSchoolCreateForm(OpsForm):
             raise forms.ValidationError(f"A school with slug '{slug}' already exists.")
         return slug
 
-    def clean_feature_flags(self):
-        v = self.cleaned_data.get("feature_flags")
-        if v is None:
-            return {}
-        if isinstance(v, str):
-            try:
-                v = json.loads(v)
-            except (ValueError, TypeError):
-                raise forms.ValidationError("Invalid JSON.")
-        if not isinstance(v, dict):
-            raise forms.ValidationError("Must be a JSON object.")
-        return v
-
 
 class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
     founder_pricing_enabled = forms.BooleanField(
@@ -67,6 +55,7 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
 
     class Meta:
         model = School
+        field_classes = {"feature_flags": SchoolFlagsField}
         fields = [
             "display_name", "website_url",
             "plan", "is_active", "is_demo",
@@ -127,17 +116,7 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
                 for title, description, names in groups]
 
     def clean_feature_flags(self):
-        v = self.cleaned_data.get("feature_flags")
-        if v is None:
-            return {}
-        if isinstance(v, str):
-            try:
-                v = json.loads(v)
-            except (ValueError, TypeError):
-                raise forms.ValidationError("Invalid JSON.")
-        if not isinstance(v, dict):
-            raise forms.ValidationError("Must be a JSON object.")
-        return v
+        return preserve_school_email(self.cleaned_data["feature_flags"], self.instance.feature_flags)
 
     def clean(self):
         from core.forms_trial import validate_deferred_trial_edit

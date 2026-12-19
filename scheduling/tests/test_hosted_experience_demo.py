@@ -28,6 +28,28 @@ def hosted(monkeypatch, settings):
     return Client(HTTP_HOST=HOST)
 
 
+def test_hosted_seed_email_stop_wins_over_demo_allowlist(hosted, settings, mailoutbox):
+    from scheduling import messaging, reservation_email
+
+    call_command("seed_booking_experience_demo", SLUG, hosted=True)
+    profile = SchedulingProfile.objects.select_related("school").get(school__slug=SLUG)
+    assert config.hosted_demo(SLUG) and config.available(profile)
+    assert not reservation_email.demo_delivery_enabled(profile)
+    message = messaging.capture(profile, event_key="test:paused", group_key="test",
+        recipient="test@example.invalid", subject="Synthetic", body="Synthetic")
+    assert message.state == "suppressed"
+    school = profile.school
+    school.feature_flags = {**school.feature_flags, "email_notifications_enabled": True}
+    school.save(update_fields=["feature_flags"])
+    assert reservation_email.demo_delivery_enabled(profile)
+    settings.DEBUG = False
+    settings.BOOKING_HOSTED_DEMO_SLUGS = [SLUG]
+    settings.BOOKING_HOSTED_DEMO_HOSTS = [HOST]
+    call_command("process_party_notifications", all_schools=True)
+    message.refresh_from_db()
+    assert message.state == "suppressed" and not message.attempts and not mailoutbox
+
+
 def test_hosted_seed_is_additive_and_preserves_existing_schools(hosted):
     school = School.objects.create(slug="sbmc-protected", display_name="SBMC", feature_flags={"leads": True})
     before = School.objects.filter(pk=school.pk).values().get()

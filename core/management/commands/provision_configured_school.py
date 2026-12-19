@@ -12,7 +12,7 @@ from django.db import transaction
 
 from core.models import School, SchoolAdminMembership
 from core.services.config_loader import load_school_config
-from core.services.feature_flags import ALL_FLAGS, ALL_PLANS
+from core.services.feature_flags import ALL_FLAGS, ALL_PLANS, SCHOOL_EMAIL_FLAG
 from core.services.portal_environment import deployment_environment
 from scheduling.models import LessonTeacher, SchedulingMembership
 
@@ -27,7 +27,7 @@ class Command(BaseCommand):
         parser.add_argument("--admin-email", required=True)
         parser.add_argument("--password-env", default="PONTORA_INITIAL_ADMIN_PASSWORD")
         parser.add_argument("--plan", choices=ALL_PLANS)
-        parser.add_argument("--enable-email", action="store_true")
+        parser.add_argument("--enable-email", action="store_true", help="Enable at creation only. Resume existing schools in Ops.")
         parser.add_argument("--notification-email", help="Staff recipient for new inquiries and registrations.")
         parser.add_argument("--dry-run", action="store_true")
 
@@ -65,16 +65,23 @@ class Command(BaseCommand):
         if not field_key:
             raise CommandError("Configure program_field_key before provisioning this school.")
         school_config = config.raw.get("school", {})
-        school, _ = School.objects.get_or_create(slug=options["school"], defaults={
+        school, created = School.objects.get_or_create(slug=options["school"], defaults={
             "display_name": config.display_name,
             "website_url": school_config.get("website_url", ""),
             "source_url": school_config.get("source_url", ""),
             "is_demo": environment != "production", "plan": options["plan"] or "custom",
             "program_field_key": field_key,
-            "feature_flags": {**flags, "email_notifications_enabled": False},
+            "feature_flags": {**flags, SCHOOL_EMAIL_FLAG: options["enable_email"]},
+            "notification_to_emails": options["notification_email"] or "",
+            "leads_notify_to_emails": options["notification_email"] or "",
         })
         if school.is_demo != (environment != "production"):
             raise CommandError("Refusing to convert a school across demo/production boundaries.")
+        if options["enable_email"] and not created:
+            if school.smtp_host:
+                raise CommandError("Custom SMTP is configured. Choose Pontora email in Settings before enabling it here.")
+            if not school.allows_email():
+                raise CommandError("Use School Email Delivery in Ops to resume an existing school.")
         if school.program_field_key and school.program_field_key != field_key:
             raise CommandError("Existing program field differs from configuration; review before proceeding.")
         user, new_user = get_user_model().objects.get_or_create(username=options["admin_username"], defaults={
@@ -100,11 +107,6 @@ class Command(BaseCommand):
             user.save(update_fields=["password"])
         SchoolAdminMembership.objects.get_or_create(school=school, user=user, defaults={"role": "owner"})
         call_command("seed_school_programs_from_yaml", school=school.slug, stdout=self.stdout)
-        if options["enable_email"]:
-            if school.smtp_host:
-                raise CommandError("Custom SMTP is configured. Choose Pontora email in Settings before enabling it here.")
-            school.feature_flags = {**school.feature_flags, "email_notifications_enabled": True}
-            school.save(update_fields=["feature_flags"])
         if options["notification_email"]:
             school.notification_to_emails = options["notification_email"]
             school.leads_notify_to_emails = options["notification_email"]

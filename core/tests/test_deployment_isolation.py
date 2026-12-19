@@ -96,7 +96,9 @@ def test_outbox_job_only_processes_its_own_schools(settings, monkeypatch, enviro
     profiles = []
     for demo in (True, False):
         school = School.objects.create(slug=f"business-{demo}", is_demo=demo)
-        profiles.append(SchedulingProfile.objects.create(school=school, enabled=True, party_notifications_enabled=True))
+        profiles.append(SchedulingProfile.objects.create(
+            school=school, enabled=True, notification_preferences={"party_confirmation": True},
+        ))
     called = []
     monkeypatch.setattr(command, "live_enabled", lambda profile: True)
     monkeypatch.setattr(command, "demo_delivery_enabled", lambda profile: profile.school.is_demo)

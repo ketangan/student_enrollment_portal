@@ -71,7 +71,8 @@ def test_rejects_stale_invalid_or_disabled_sending(intake,change):
     if change=='payment':
         reservations.settle_offline(s.user,s.school.slug,item.public_id,key=uuid.uuid4(),kind='payment',amount_cents=100,reference='New')
     if change=='disabled':
-        s.profile.workshop_notifications_enabled=False; s.profile.save()
+        s.school.feature_flags = {**s.school.feature_flags, "email_notifications_enabled": False}
+        s.school.save()
     response=s.client.post(url(s,'reservation_cancel',public_id=item.public_id),values,**HEADER)
     assert response.status_code==400
     item.refresh_from_db(); assert item.state=='confirmed'

@@ -265,7 +265,7 @@ def test_attachment_cannot_be_forged_or_generated_without_payment(stock, booking
 def test_email_attachment_uses_existing_school_transport_and_retries(stock, booking, settings, monkeypatch):
     settings.DEBUG = False
     settings.BOOKINGS_PARTY_EMAIL_ENABLED = True
-    stock.profile.party_notifications_enabled = True
+    stock.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
     stock.profile.save()
     booking.order.environment = "live"
     booking.order.save()
@@ -296,7 +296,7 @@ def test_local_transport_includes_pdf_without_external_send(stock, booking, sett
     settings.BOOKINGS_MESSAGE_PREVIEW = True
     settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND
     stock.profile.message_preview_enabled = True
-    stock.profile.party_notifications_enabled = True
+    stock.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
     stock.profile.save()
     form, message = reservation_email.send(stock.user, stock.school.slug, booking.public_id, data(stock, booking, document="statement"))
     assert not form.errors

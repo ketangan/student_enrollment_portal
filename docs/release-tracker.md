@@ -1,13 +1,19 @@
 # Release Tracker
 
-### December 18 · Scheduling master safeguard (Phase 1e, local only)
+### December 18 · Scheduling master safeguard (Phase 1e, demo verified)
 
 - [Scope, temporary activation freeze, release gate and rollback](roadmaps/configuration-consolidation.md#phase-1e-review-record).
-  This is a separate local change, not part of #39. Keep legacy activation
-  read-only until the guarded Ops replacement. Confirm no activation or
-  cutover depends on that editor before release. No hosted toggles or data changes.
+  [#40](https://github.com/ketangan/student_enrollment_portal/pull/40) merged as `45bff7e`
+  with the reviewed tree; all five checks passed on [PR](https://github.com/ketangan/student_enrollment_portal/actions/runs/50435162921)
+  and [main](https://github.com/ketangan/student_enrollment_portal/actions/runs/50437554770).
+  Keep legacy activation read-only until the guarded Ops replacement.
+  Confirm no activation or cutover depends on that editor before promotion.
 - [Browser matrix and remaining gaps](roadmaps/phase-1-browser-matrix.md).
-  Local targeted verification passed; no PR, demo or production sign-off.
+  Demo maintenance `dep-dcivrdvlk1mc73b0k8lg` and web `dep-dcivrdnlk1mc73b0k7q0`
+  live on `45bff7e` at 03:45:33 and 03:46:56 UTC, December 19, respectively.
+  Read-only Enrollment Request Demo smoke: public inquiry and dashboard loaded, Leads visible,
+  Schedule absent. No profile for that school; the add form showed disabled status without
+  an editable switch. Existing-profile edit tested locally only. No production approval.
 
 ### December 18 · Inquiry access (Phase 1d, demo verified)
 
@@ -32,6 +38,64 @@
   downloading. All four targeted local sizes and the unchanged CI retry passed.
   Check page readiness before that interaction in a separate test change; keep
   the visibility assertion. Do not treat a retry as a fix.
+
+### December 18 · School email (Phase 1g, draft)
+
+- [Draft #41](https://github.com/ketangan/student_enrollment_portal/pull/41): owner approved one
+  School Email Delivery control in Ops > Schools. Confirm pause/resume for the selected school;
+  do not change it through JSON, customer terms or repeated provisioning. Preserve existing overrides.
+  School settings show the status without granting control.
+- **Demo preflight on 45bff7e:** one owner-authorized school email override enabled through existing
+  Ops after independent review. Its trial stream was already active; no automatic intake confirmations
+  or staff destinations were enabled. Verified the saved override, masked change summary and staff view.
+  Not a general pre-migration procedure: the old editor cannot record a resume cutoff.
+- **Workshop demo remains on hold by owner decision.** Preserve Leads access and the current email
+  override. Resolve default inquiry replies before enabling email or merging; verify existing booking
+  confirmations continue without a gap. No production change or permission to change other settings.
+- All five CI checks passed on `86b95fe`. Six synthetic Enrollment Request Demo browser checks and eight
+  local intake cases passed with captured mail. Independent review reported 24 offline checks passing.
+  No hosted submissions, payments, delivery tests or customer-record checks.
+- **Hold before merge (automatic demo deployment).** [Scope and evidence](roadmaps/configuration-consolidation.md#phase-1g-review-record).
+  Obtain owner confirmation of effective email, event and delivery settings for each demo and production school.
+  Identify active receipts, trials, reminders and broadcasts that would stop, and agree how to meet existing
+  obligations. Obtain explicit approval for each transition and re-review before release. Seed settings are
+  not hosted evidence. Do not blindly enable a school: doing so could also start enrollment mail.
+- Keep 1f separate. Recheck shared flows on the actual release base and follow the
+  [cutover checks](workshop-production-enablement.md#ordered-launch-plan-december-14).
+  Include core 0090–0091 and scheduling 0083–0084. Hold intake, delivery and preference edits
+  through mixed-version web and maintenance; verify both revisions before resuming.
+  Check synthetic off, restore, fresh event, retry and duplicate suppression with captured delivery.
+- Prefer a forward correction. Before any approved rollback, block outbound delivery independently
+  (including school SMTP), pause workers and reconcile in-flight messages. Leave additive fields in place.
+  Older code does not enforce the new cutoffs. Do not resume until pending delivery has been reviewed.
+
+**Preference follow-up, not on demo.** The read-only settings review found that an existing demo booking stream would be blocked by the school pause. Preserve Leads access. No switch change, merge or activation is approved by the review. Keep tenant-specific values outside the public record.
+
+Before an authorized transition:
+
+1. Inventory the current effective routes and on/off states, not just template presence. Compare staff versus family mail, inquiry defaults, automatic draft links, trial notices, bookings, due reminders and payment/refund cutoffs separately. Review changed recipients: schedule and playdate alerts now prefer the school's saved To list over form defaults. Do not enable previously unconfigured notices. Verify independently per environment.
+2. Resolve outstanding obligations, including unattributed staff notices. Hold intake, bookings, settings writes and workers. Apply the additive migrations before switching web traffic. From the new release run `manage.py prepare_email_preferences --environment <environment> --school <slug>` (preview). Check each proposal against the approved inventory, including old implicit inquiry replies that now default off. Stop on mismatch. Missing choices block automatic mail; trial receipts created in this gap can remain drafts and will not replay.
+3. Only with owner approval, repeat once with `--approve <exact-comma-separated-keys-or-none>`. For an already active trial stream with queued or retrying receipts, also require `--continue-trials <reviewed-count>`; resolve uncertain or in-flight trial delivery first. This command neither sends nor changes the master. Other booking queues require separate reconciliation, not permission to send trials.
+4. Verify saved preferences, master and cutoff times, then switch both web and maintenance before reopening. Verify booking confirmations, manual sends and opt-outs with synthetic captured delivery. Stop on uncertainty, mismatched routing, a workshop cutover or missing continuity approvals. Require fresh CI and explicit release approval. Production promotion is separate.
+
+**Local evidence on top of 86b95fe** (overlapping selections; working-tree fingerprints, not commits):
+
+- `a69d9de46809`: one PostgreSQL upgrade test and 24 Chromium checks including trial payment, duplicate callbacks, email and calendar; no model drift.
+- `0a8ecde2330e`: 1,518 targeted checks passed, 11 deselected. Includes intake, booking, reminder, payment, import and design checks.
+- `1d19a6d53534`: 256 checks passed after separating the delivery default from plan tiers. Includes Ops and template checks, Chromium booking and payment journeys, settings and keyboard/touch at desktop, phone and both tablet orientations.
+- `e0d195c9847c`: 305 targeted checks passed, one deselected after adding the final sender authority check, including lost school and platform access during broadcast preparation.
+- `4079c30c9f03`: 1,409 targeted passes, 10 deselected. Includes updated upgrade safeguards, post-render role revocation and stale inventory writes. Claude's independent re-review found no remaining local code blockers; the rollout hold remains.
+- `d01064e03db0`: after test and documentation follow-ups only, the PostgreSQL upgrade check passed separately; 193 checks passed including 25 Chromium cases. Explicit refusal checks cover paused or unapproved trial continuation. Synthetic local data, captured mail, desktop, phone and tablet emulation. No full regression or hosted delivery test. Physical devices, hosted visual comparison, live queue review and per-school transition approval remain outstanding. The draft's older CI results do not cover these changes.
+
+- `6803ef79f6da`: 257 targeted checks passed, four deselected. The [booking-only transition](../scheduling/tests/test_demo_confirmations.py) rehearses explicit resume with intake preferences off: one receipt per fresh workshop and party, no catch-up or generic inquiry email. The first run used a loopback URL in hosted mode and was correctly rejected; only the synthetic HTTPS fixture changed. No live sends or hosted edits.
+
+### December 18 · AI safeguards (Phase 1h, draft)
+
+- **Release gate:** 1h must be complete before `ANTHROPIC_API_KEY` is set in any environment with real data.
+- [Owner decision and local checks](roadmaps/configuration-consolidation.md#phase-1-security-and-operational-safeguards):
+  include both commits with 1g, not 1f. Trial summaries require an explicit override.
+  Existing summaries, paid plan defaults and billing copy are unchanged.
+  No activation, migration or real provider validation. Keep the key unset through review and any rollback.
 
 ### December 18 · Enrollment approval and placement (Phase 1c, demo verified)
 

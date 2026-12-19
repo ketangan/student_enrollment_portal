@@ -35,6 +35,8 @@ PLAN_CHOICES = [
 
 
 # ── Feature flags: minimum plan required ─────────────────────────────────
+SCHOOL_EMAIL_FLAG = "email_notifications_enabled"
+
 # Adding a new flag = one line here.  The plan name is the *lowest* tier
 # where the feature is enabled by default.
 _FEATURE_MIN_PLAN: dict[str, str] = {
@@ -44,7 +46,6 @@ _FEATURE_MIN_PLAN: dict[str, str] = {
     "audit_log_enabled": PLAN_TRIAL,
     # starter tier
     "reports_enabled": PLAN_STARTER,
-    "email_notifications_enabled": PLAN_STARTER,
     "file_uploads_enabled": PLAN_STARTER,
     "leads_enabled": PLAN_STARTER,
     "waiver_enabled": PLAN_STARTER,
@@ -66,19 +67,18 @@ _OPERATOR_ONLY_FLAGS: frozenset[str] = frozenset({
     "student_tags_enabled",
 })
 
-ALL_FLAGS = list(_FEATURE_MIN_PLAN.keys()) + list(_OPERATOR_ONLY_FLAGS)
+ALL_FLAGS = list(_FEATURE_MIN_PLAN) + list(_OPERATOR_ONLY_FLAGS) + [SCHOOL_EMAIL_FLAG]
 
 
 def default_flags_for_plan(plan: str) -> dict[str, bool]:
     """Compute default flag values for a plan based on cumulative tier ranks.
 
-    Trial is full-featured — every flag is True — to support a marketing
-    trial where schools experience the full product before subscribing.
+    Trial previews plan features except AI summaries, which require an override.
     Unrecognised plan strings fall back to rank-0 (trial-tier subset only).
     """
     resolved = plan or PLAN_TRIAL
     if resolved == PLAN_TRIAL:
-        return {flag: True for flag in _FEATURE_MIN_PLAN}
+        return {flag: flag != "ai_summary_enabled" for flag in _FEATURE_MIN_PLAN}
     rank = PLAN_RANK.get(resolved, PLAN_RANK[PLAN_TRIAL])
     return {
         flag: rank >= PLAN_RANK.get(min_plan, 0)
@@ -94,6 +94,8 @@ def merge_flags(*, plan: str, overrides: dict[str, Any] | None) -> dict[str, boo
     cannot be unlocked by plan tier — only by per-school JSON override.
     """
     merged = default_flags_for_plan(plan)
+    # Operational pause, not a plan entitlement. Preserve fail-closed unknown plans.
+    merged[SCHOOL_EMAIL_FLAG] = (plan or PLAN_TRIAL) in ALL_PLANS
     for flag in _OPERATOR_ONLY_FLAGS:
         merged[flag] = False
     if overrides:

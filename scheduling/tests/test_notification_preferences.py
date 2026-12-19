@@ -141,6 +141,47 @@ def test_invalid_preference_values_rejected(value):
         preferences.validate_preferences(value)
 
 
+@pytest.mark.parametrize("pending", ["uncaptured", "queued", "retry"])
+def test_workshop_restore_skips_earlier_confirmation_but_allows_new_booking(notifications, mailoutbox, pending):
+    s = notifications
+    prior = booked(s)
+    if pending != "uncaptured":
+        workshop_notifications.capture(prior)
+    if pending == "retry":
+        assert messaging.process_batch(s.profile.pk, outcome="retry") == 1
+        BookingMessage.objects.filter(reservation=prior).update(next_attempt_at=timezone.now())
+    assert save(s).status_code == 302
+    paused = booked(s)
+    assert save(s, workshop_confirmation=True).status_code == 302
+    fresh = booked(s)
+    for item in (prior, paused, fresh):
+        party_notifications.capture_for_reservation(item.pk)
+    messaging.process_batch(s.profile.pk)
+    assert list(BookingMessage.objects.filter(state="simulated").values_list("reservation_id", flat=True)) == [fresh.pk]
+    assert len(mailoutbox) == 1
+    if pending != "uncaptured":
+        assert BookingMessage.objects.get(reservation=prior).state == "suppressed"
+
+
+def test_reminder_restore_uses_due_time_not_worker_or_booking_time(notifications, booking, monkeypatch):
+    from scheduling import guest_lists
+    from scheduling.models import Reservation
+
+    s = notifications
+    Reservation.objects.filter(pk=booking.pk).update(created_at=timezone.now() - timedelta(days=2))
+    assert save(s, party_reminder=True).status_code == 302
+    assert save(s).status_code == 302
+    missed = timezone.now()
+    assert save(s, party_reminder=True).status_code == 302
+    monkeypatch.setattr(guest_lists, "due_at", lambda item: missed)
+    party_notifications.capture_for_reservation(booking.pk)
+    assert not BookingMessage.objects.filter(reservation=booking).exists()
+    future = timezone.now()
+    monkeypatch.setattr(guest_lists, "due_at", lambda item: future)
+    party_notifications.capture_for_reservation(booking.pk)
+    assert BookingMessage.objects.get(reservation=booking).notice_kind == "reminder"
+
+
 def test_confirmation_off_stops_queued_but_staff_can_opt_in(notifications, mailoutbox):
     s = notifications
     item = booked(s)
@@ -185,6 +226,20 @@ def test_reservation_forms_use_saved_default(notifications, event, route, field,
     response = notifications.client.get(url(notifications, route, public_id=item.public_id))
     assert response.status_code == 200
     assert response.context['form'][field].value() is choice
+
+
+def test_school_stop_blocks_failed_resend_even_after_restore(notifications, mailoutbox):
+    s = notifications
+    message = failed(s)
+    original = s.school.feature_flags
+    for flags in ({**original, "email_notifications_enabled": False}, original):
+        s.school.feature_flags = flags
+        s.school.save(update_fields=["feature_flags"])
+        path = url(s, 'message_detail', public_id=message.public_id) + '?history=1'
+        response = s.client.post(path, {'action': 'resend', 'confirm': 'yes'})
+        assert response.status_code == 400
+        message.refresh_from_db()
+        assert message.state == 'failed' and not mailoutbox
 
 
 def test_failed_resend_preserves_snapshot_and_sends_once(notifications, mailoutbox):
@@ -232,9 +287,9 @@ def test_party_reminder_can_send_without_confirmation_and_stops_when_disabled(no
     from scheduling.models import Reservation
     s = notifications
     Reservation.objects.filter(pk=booking.pk).update(created_at=timezone.now() - timedelta(days=2))
-    deadline = timezone.now() - timedelta(days=1)
-    monkeypatch.setattr(guest_lists, 'due_at', lambda item: deadline)
     assert save(s, party_reminder=True).status_code == 302
+    deadline = timezone.now()
+    monkeypatch.setattr(guest_lists, 'due_at', lambda item: deadline)
     party_notifications.capture_for_reservation(booking.pk)
     message = BookingMessage.objects.get(reservation=booking)
     assert message.notice_kind == 'reminder'
@@ -266,10 +321,25 @@ def test_appointment_preferences_independent_and_rechecked_at_delivery(notificat
     assert message.state == 'suppressed' and not mailoutbox
 
 
-def test_legacy_inactive_confirmation_keeps_standard_delivery_default(stock):
+@pytest.mark.parametrize("kind", ["party", "workshop"])
+def test_appointment_due_while_off_never_sends_after_restore(notifications, booking, kind, mailoutbox):
+    from scheduling.models import Reservation
+    s = notifications
+    item = booking if kind == "party" else booked(s)
+    event = kind + "_appointment_reminder"
+    assert save(s).status_code == 302
+    start = timezone.now() + timedelta(hours=23)
+    Reservation.objects.filter(pk=item.pk).update(created_at=timezone.now() - timedelta(days=2),
+        starts_at=start, ends_at=start + timedelta(hours=1))
+    assert save(s, **{event: True}).status_code == 302
+    party_notifications.capture_for_reservation(item.pk)
+    assert not BookingMessage.objects.filter(reservation=item).exists() and not mailoutbox
+
+
+def test_missing_choice_never_uses_old_flag_or_template(stock):
     stock.profile.party_notifications_enabled = True
     template(stock, booking_event='party_confirmation', is_active=False)
-    assert preferences.enabled(stock.profile, 'party_confirmation')
+    assert not preferences.enabled(stock.profile, 'party_confirmation')
 
 
 @pytest.mark.django_db(transaction=True)
@@ -297,18 +367,27 @@ def test_preferences_migration_preserves_existing_flags():
     from django.db.migrations.executor import MigrationExecutor
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
-    target = [('scheduling', '0066_schedulingprofile_payment_confirmations_enabled_and_more')]
+    target = [('scheduling', '0083_notification_event_since'), ('core', '0090_school_email_notifications_since')]
     try:
         executor.migrate(target)
         executor = MigrationExecutor(connection)
         apps = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         school = apps.get_model('core', 'School').objects.create(slug='migration-preferences')
         old = apps.get_model('scheduling', 'SchedulingProfile').objects.create(school_id=school.pk,
-            enabled=True, party_notifications_enabled=True, workshop_notifications_enabled=False)
+            enabled=True, party_notifications_enabled=True, workshop_notifications_enabled=False,
+            appointment_reminders_enabled=True, payment_confirmations_enabled=True,
+            notification_preferences={"workshop_appointment_reminder": False})
+        for event in ("payment_received", "party_appointment_reminder", "party_confirmation"):
+            apps.get_model('core', 'SchoolEmailTemplate').objects.create(school_id=school.pk, purpose="bookings",
+                name=event, booking_event=event, is_active=False, subject="Existing", body="Existing")
         executor = MigrationExecutor(connection)
         executor.migrate(latest)
         updated = SchedulingProfile.objects.get(pk=old.pk)
-        assert updated.notification_preferences == {}
+        assert updated.school.automatic_email_preferences == {}
+        assert updated.school.automatic_email_since == {}
+        assert updated.notification_preferences == {key: key in {'party_confirmation', 'party_reminder'}
+                                                    for key in preferences.AUTOMATIC}
+        assert updated.notification_event_since == {}
         assert updated.party_notifications_enabled and not updated.workshop_notifications_enabled
     finally:
         MigrationExecutor(connection).migrate(latest)

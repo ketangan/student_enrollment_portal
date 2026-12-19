@@ -30,6 +30,7 @@ from core.services.notifications import (
 def school(db):
     return School.objects.create(
         slug="notif-recip-school",
+        automatic_email_preferences={"application_alert": True, "inquiry_alert": True},
         display_name="Notif Recipient School",
         plan="starter",
         trial_started_at=timezone.now(),

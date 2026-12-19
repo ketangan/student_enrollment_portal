@@ -40,7 +40,7 @@ def test_party_booking_deposit_guest_choices_headcount_and_balance(
         checkout_studio, live_server, browser_page, settings, monkeypatch, mode, width, height):
     s, page = checkout_studio, browser_page
     def prepare():
-        s.profile.party_notifications_enabled = True
+        s.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
         s.profile.save()
         package = PartyPackage.objects.create(offering=s.offering, name='Birthday package',
             participant_limit=2, additional_participant_limit=3, additional_participant_price=Decimal('25'),

@@ -698,7 +698,7 @@ def test_school_admin_form_initial_shows_effective_flags():
     SchoolAdminForm.current_user_is_superuser = True
     form = SchoolAdminForm(instance=school)
     effective = form.initial["feature_flags"]
-    # trial plan: all flags True (full-featured trial)
+    assert effective["ai_summary_enabled"] is False
     assert effective["reports_enabled"] is True
     assert effective["status_enabled"] is True
 
@@ -719,7 +719,7 @@ def test_school_admin_form_clean_stores_overrides_only():
     """clean_feature_flags should only store flags that differ from plan defaults."""
     school = SchoolFactory.create(plan="trial")
     SchoolAdminForm.current_user_is_superuser = True
-    # trial defaults: all flags True. Submit reports_enabled=False → override.
+    # Trial reports default to True. Submit reports_enabled=False → override.
     form = SchoolAdminForm(
         instance=school,
         data={

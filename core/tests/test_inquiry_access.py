@@ -99,12 +99,31 @@ def test_broadcast_history_and_cached_preview(client, school):
 ])
 def test_delivery_rechecks_access(at_capture, at_delivery, confirm, staff):
     school = SchoolFactory(plan="pro", feature_flags={"leads_enabled": at_capture},
+                           automatic_email_preferences={"inquiry_alert": True, "inquiry_reply": confirm},
                            leads_notify_to_emails="office@example.invalid")
     lead = LeadFactory(school=school, email="family@example.invalid")
     School.objects.filter(pk=school.pk).update(feature_flags={"leads_enabled": at_delivery})
     _send_lead_notifications_async(school, lead, {}, {"confirmation_enabled": confirm}, "Test")
     recipients = [m.to[0] for m in mail.outbox]
     assert recipients == (["office@example.invalid"] if staff else []) + ([lead.email] if confirm else [])
+
+
+def test_captured_inquiry_cannot_replay_after_email_restore(mailoutbox):
+    from django.utils import timezone
+    school = SchoolFactory(plan="pro", leads_notify_to_emails="staff@example.invalid",
+                           automatic_email_preferences={"inquiry_alert": True, "inquiry_reply": True})
+    lead = LeadFactory(school=school, email="family@example.invalid")
+    original = School.objects.get(pk=school.pk)
+    captured = timezone.now()
+    school.feature_flags = {"email_notifications_enabled": False}
+    school.save(update_fields=["feature_flags"])
+    school.feature_flags = {}
+    school.save(update_fields=["feature_flags"])
+    original.save()
+    _send_lead_notifications_async(original, lead, {}, {"confirmation_enabled": True}, "Test", captured)
+    assert not mailoutbox
+    _send_lead_notifications_async(original, lead, {}, {"confirmation_enabled": True}, "Test", timezone.now())
+    assert len(mailoutbox) == 2
 
 
 def test_rolled_back_inquiry_never_starts_delivery(client, django_capture_on_commit_callbacks):

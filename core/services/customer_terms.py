@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from core.models import AdminAuditLog, School
-from core.services.feature_flags import ALL_FLAGS, ALL_PLANS, PLAN_TRIAL
+from core.services.feature_flags import ALL_FLAGS, ALL_PLANS, PLAN_TRIAL, SCHOOL_EMAIL_FLAG
 
 
 def load_customer_terms(slug):
@@ -19,6 +19,7 @@ def load_customer_terms(slug):
             or type(terms["trial_duration_days"]) is not int
             or not 1 <= terms["trial_duration_days"] <= 365
             or not isinstance(terms["feature_flags"], dict)
+            or SCHOOL_EMAIL_FLAG in terms["feature_flags"]
             or any(key not in ALL_FLAGS or type(value) is not bool
                    for key, value in terms["feature_flags"].items())):
         raise ValidationError("Invalid customer terms configuration.")

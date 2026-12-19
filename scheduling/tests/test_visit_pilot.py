@@ -205,14 +205,24 @@ def test_correction_preserves_submitted_tour_and_playdate_status(workflow):
     assert Submission.objects.get(pk=case.submission_id).status == "Enrolled"
 
 
-def test_playdate_confirmation_supersedes_pending_invitation(workflow, pilot):
+@pytest.mark.parametrize("delivery", [True, False])
+def test_playdate_confirmation_supersedes_pending_invitation(workflow, pilot, delivery):
     case = eligible_case(workflow)
+    if delivery:
+        workflow.school.feature_flags["email_notifications_enabled"] = True
+        workflow.school.save(update_fields=["feature_flags"])
     invitation = access.notice(case.tour, "Playdate booking available")
+    assert invitation.state == ("queued" if delivery else "suppressed")
     item, _ = reserve(workflow, case)
     invitation.refresh_from_db()
-    assert invitation.state == "superseded"
     message = BookingMessage.objects.get(event_key=f"visit:{item.public_id}:0:Visit confirmed")
-    assert message.state == "queued" and message.group_key == invitation.group_key
+    assert message.group_key == invitation.group_key
+    if delivery:
+        assert invitation.state == "superseded"
+        assert message.state == "queued"
+    else:
+        assert invitation.state == message.state == "suppressed"
+        assert invitation.result_code == message.result_code == "school_email_disabled"
 
 
 @pytest.mark.parametrize("action", ["booked", "attended"])

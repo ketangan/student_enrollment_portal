@@ -41,7 +41,7 @@ def active(item, settings, request):
     settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND
     profile = item.profile
     profile.message_preview_enabled = True
-    profile.payment_confirmations_enabled = profile.refund_confirmations_enabled = True
+    profile.notification_preferences.update(payment_received=True, refund_completed=True)
     profile.payment_confirmations_since = profile.refund_confirmations_since = timezone.now()
     profile.save()
     return item
@@ -49,6 +49,26 @@ def active(item, settings, request):
 
 def messages():
     return BookingMessage.objects.filter(notice_kind__in=notices.EVENTS)
+
+
+def test_school_restore_skips_historical_money_but_allows_new_receipt(active, terminal, booking_member, monkeypatch, mailoutbox):
+    school = active.profile.school
+    flags = school.feature_flags
+    pay(active, terminal, booking_member, monkeypatch, "40")
+    school.feature_flags = {**flags, "email_notifications_enabled": False}
+    school.save(update_fields=["feature_flags"])
+    earlier = pay(active, terminal, booking_member, monkeypatch, "20")
+    notices.capture_due(active.profile)
+    assert not messages().exists()
+    school.feature_flags = flags
+    school.save(update_fields=["feature_flags"])
+    notices.capture_due(active.profile)
+    assert not messages().exists()
+    pay(active, terminal, booking_member, monkeypatch, "10")
+    notices.capture_due(active.profile)
+    assert messaging.process_batch(active.profile_id) == 1
+    assert "Payment received: USD 10.00" in mailoutbox[0].body
+    assert earlier.entry.amount_cents == 2000
 
 
 def test_initial_payment_excluded_additional_payment_once(active, terminal, booking_member, monkeypatch, mailoutbox):
@@ -74,17 +94,15 @@ def test_initial_payment_excluded_additional_payment_once(active, terminal, book
     assert second.entry.amount_cents == 2000
 
 
-@pytest.mark.parametrize('change', ['setting', 'preference', 'template', 'recipient', 'profile', 'capability', 'reactivated'])
+@pytest.mark.parametrize('change', ['missing', 'preference', 'recipient', 'profile', 'capability', 'reactivated'])
 def test_queued_receipts_recheck_eligibility(active, terminal, booking_member, monkeypatch, mailoutbox, change):
     pay(active, terminal, booking_member, monkeypatch, '40')
     pay(active, terminal, booking_member, monkeypatch, '20')
     notices.capture_due(active.profile)
-    if change == 'setting':
-        active.profile.payment_confirmations_enabled = False
+    if change == 'missing':
+        active.profile.notification_preferences.pop('payment_received')
     elif change == 'preference':
         active.profile.notification_preferences = {'payment_received': False}
-    elif change == 'template':
-        SchoolEmailTemplate.objects.filter(booking_event='payment_received').update(is_active=False)
     elif change == 'recipient':
         if active.party_request_id:
             active.party_request.organizer_email = 'other@example.invalid'
@@ -127,7 +145,7 @@ def test_receipt_retries_keep_frozen_money_snapshot(active, terminal, booking_me
 def test_split_refund_waits_and_reports_only_returned_amount(active, terminal, booking_member, monkeypatch, mailoutbox, last_state):
     pay(active, terminal, booking_member, monkeypatch, '40')
     pay(active, terminal, booking_member, monkeypatch, '60')
-    active.profile.payment_confirmations_enabled = False
+    active.profile.notification_preferences.update(payment_received=False)
     active.profile.save()
     parts = approve_booking_refund(booking_member.user, active.profile.school.slug, active.public_id,
         key=uuid.uuid4(), amount_cents=7500, expected_total=10000, expected_net=10000, expected_state=active.state)
@@ -224,7 +242,7 @@ def test_shared_preview_and_test_email_include_financial_fields(stock, settings,
     from scheduling import booking_email_templates as templates
     settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND
     flag = notices.PREFIX[event]
-    setattr(stock.profile, flag + '_confirmations_enabled', True)
+    stock.profile.notification_preferences[event] = True
     setattr(stock.profile, flag + '_confirmations_since', timezone.now())
     stock.profile.save()
     templates.seed_defaults(stock.profile)

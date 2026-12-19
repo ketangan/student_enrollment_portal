@@ -82,7 +82,7 @@ def test_staff_saved_payment_email_statement_to_customer_checkout(
         checkout_studio, booking, live_server, browser_page, settings, mailoutbox):
     s, item, page = checkout_studio, booking, browser_page
     def prepare():
-        s.profile.party_notifications_enabled = True
+        s.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
         s.profile.save()
         item.order.account = PaymentAccount.objects.get(school=s.school)
         item.order.merchant_reference = item.order.account.reference

@@ -50,7 +50,9 @@ def test_operator_can_edit_fee_and_membership_but_not_access(client, booking_pro
     form = page.context["adminform"].form
     assert "enabled" not in form.fields and "school" not in form.fields
     assert form["trial_fee_cents"].value() == 3000
-    data = {"school": other.pk, "trial_fee_cents": 4500, "_save": "Save"}
+    assert "notification_preferences" not in form.fields
+    data = {"school": other.pk, "trial_fee_cents": 4500, "_save": "Save",
+            "notification_preferences": '{"party_confirmation":true}', "party_notifications_enabled": "on"}
     if not enabled:
         data["enabled"] = "on"
     response = client.post(url, data)
@@ -59,6 +61,7 @@ def test_operator_can_edit_fee_and_membership_but_not_access(client, booking_pro
     assert booking_profile.enabled is enabled
     assert booking_profile.school_id == school.pk
     assert booking_profile.trial_fee_cents == 4500
+    assert booking_profile.notification_preferences == {} and not booking_profile.party_notifications_enabled
     response = client.post(reverse("admin:scheduling_schedulingmembership_add"), {
         "profile": booking_profile.pk, "user": booking_user.pk,
         "role": "owner", "is_active": "on", "_save": "Save",

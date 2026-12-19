@@ -813,12 +813,12 @@
             </button>
           </form>
           {% endif %}
-          {% if email_enabled %}
+          {% if can_send_confirmation %}
           <form method="post" class="no-print"
                 action="{% url 'school_submission_resend_confirmation' school_slug=school_slug submission_id=submission.id %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ detail_url }}">
-            <button type="submit" class="pt-btn pt-btn--secondary pt-btn--block">Resend Confirmation</button>
+            <button type="submit" class="pt-btn pt-btn--secondary pt-btn--block">Send Confirmation</button>
           </form>
           {% endif %}
           {% endif %}{# can_mutate #}

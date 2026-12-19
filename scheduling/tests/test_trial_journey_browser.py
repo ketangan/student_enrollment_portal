@@ -37,6 +37,9 @@ def journey(music, catalog, offer, settings, monkeypatch, request):
     school.slug = 'south-bay-music-review'
     school.is_demo = True
     school.save()
+    from core.services.email_settings import initial_preferences
+    school.automatic_email_preferences = initial_preferences(school)
+    school.save(update_fields=["automatic_email_preferences"])
     music['user'].is_staff = True
     music['user'].save()
     SchoolAdminMembership.objects.create(school=school, user=music['user'], role='owner')

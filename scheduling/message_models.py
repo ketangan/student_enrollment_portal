@@ -13,6 +13,7 @@ MESSAGE_STATES = [
     ("sent", "Accepted by email provider"),
 ]
 RESULT_LABELS = {
+    "school_email_disabled": "School email disabled; not delivered",
     "newer_update": "A newer update is available",
     "not_accepted": "Not accepted; safe to retry",
     "local_backend_accepted": "Accepted by the local simulator",

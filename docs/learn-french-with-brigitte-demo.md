@@ -290,7 +290,9 @@ python manage.py provision_configured_school \
   --enable-email --notification-email ketan@mypontora.com --dry-run
 ```
 
-Review the output and rerun without `--dry-run`. This provisions four programs
+For a new school, review the output and rerun without `--dry-run`. For an existing
+school omit `--enable-email`; only resume delivery in Ops after approval.
+This provisions four programs
 and the owner, not local sample registrations or teacher schedules. Verify an
 inquiry and registration using an approved real test inbox, the resulting admin
 records, and both customer confirmations and staff alerts. Pontora's configured

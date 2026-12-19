@@ -18,7 +18,7 @@ PREFIX = {EVENTS[0]: "payment", EVENTS[1]: "refund"}
 
 def enabled(profile, event):
     from .notification_preferences import enabled as event_enabled
-    return (profile.enabled and event_enabled(profile, event)
+    return (profile.enabled and profile.school.allows_email() and event_enabled(profile, event)
         and getattr(profile, PREFIX[event] + "_confirmations_since") is not None)
 
 
@@ -26,6 +26,7 @@ def eligible(item, event, occurred_at):
     capability = "parties" if item.party_request_id else "workshops"
     return (not item.order.import_restricted and bool(item.party_request_id or item.workshop_request_id) and enabled(item.profile, event)
         and has_capability(item.profile, capability)
+        and item.profile.school.allows_email(occurred_at)
         and occurred_at >= getattr(item.profile, PREFIX[event] + "_confirmations_since")
         and item.order.school_id == item.profile.school_id)
 
@@ -85,6 +86,10 @@ def reservations(profile):
 def capture_due(profile):
     """Bounded maintenance sweep, including completed/canceled reservations, without backfill."""
     profile = SchedulingProfile.objects.select_for_update().select_related("school").get(pk=profile.pk)
+    if not profile.school.allows_email():
+        return
+    # Bound the query before slicing so historical evidence cannot starve new receipts.
+    since = profile.school.email_notifications_since
     items = reservations(profile)
     environment = "test" if profile.school.is_demo else "live"
     if messaging.preview_enabled() and profile.message_preview_enabled:
@@ -98,6 +103,8 @@ def capture_due(profile):
         entries = LedgerEntry.objects.filter(order__in=items.values("order_id"), kind="payment",
             school_id=profile.school_id, environment=environment, reversal__isnull=True,
             created_at__gte=profile.payment_confirmations_since)
+        if since:
+            entries = entries.filter(created_at__gt=since)
         earlier = LedgerEntry.objects.filter(order_id=OuterRef("order_id"), kind="payment",
             reversal__isnull=True, pk__lt=OuterRef("pk"))
         sent = BookingMessage.objects.filter(profile=profile, event_key=Concat(Value("payment:"), Cast(OuterRef("pk"), CharField())))
@@ -115,6 +122,8 @@ def capture_due(profile):
         # Select only newly completed evidence; active groups remain eligible on the next sweep.
         refunds = Refund.objects.filter(attempt__order__in=items.values("order_id"), state="succeeded",
             entry__isnull=False, created_at__gte=profile.refund_confirmations_since)
+        if since:
+            refunds = refunds.filter(created_at__gt=since)
         active = Refund.objects.filter(attempt__order_id=OuterRef("attempt__order_id"), state__in=Refund.ACTIVE)
         covered = BookingMessage.objects.filter(profile=profile, notice_kind=EVENTS[1],
             email_layout__financial_evidence__refunds__contains=JSONArray(Cast(OuterRef("public_id"), CharField())))
@@ -143,8 +152,10 @@ def capture_due(profile):
             paragraphs = ([f"{currency} {incomplete / 100:.2f} of the requested refund could not be completed. Please contact the studio."] if incomplete else [])
             capture(item, EVENTS[1], key, min(part.created_at for part in components),
                 {"refunds": ids, "amount_cents": amount}, [("Amount refunded", f"{currency} {amount / 100:.2f}")], paragraphs)
-    for message in BookingMessage.objects.filter(profile=profile, notice_kind__in=EVENTS, state="draft").select_related(
-            "reservation__profile__school", "reservation__order")[:200]:
+    drafts = BookingMessage.objects.filter(profile=profile, notice_kind__in=EVENTS, state="draft")
+    if since:
+        drafts = drafts.filter(created_at__gt=since)
+    for message in drafts.select_related("reservation__profile__school", "reservation__order")[:200]:
         if deliverable(message, message.reservation) and delivery_allowed(message.reservation):
             message.state = "queued"
             message.save(update_fields=["state"])

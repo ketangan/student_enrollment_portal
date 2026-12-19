@@ -55,7 +55,8 @@ def preview(s, action, data):
     return {**data, "preview_token": response.context["form"]["preview_token"].value()}
 
 
-def test_bulk_move_reviews_and_updates_bookings_once_without_repricing(notifications):
+@pytest.mark.parametrize("notify", ["1", "0", None])
+def test_bulk_move_reviews_and_updates_bookings_once_without_repricing(notifications, notify):
     s = notifications
     one = booked(s, 2)
     first = s.session
@@ -63,7 +64,10 @@ def test_bulk_move_reviews_and_updates_bookings_once_without_repricing(notificat
     two = booked(s)
     s.session = first
     money = [totals(i.order) for i in [one, two]]
-    accepted = preview(s, "edit", data_for(s))
+    data = data_for(s)
+    if notify is not None:
+        data["notify_customers"] = notify
+    accepted = preview(s, "edit", data)
     one.refresh_from_db()
     assert one.starts_at == first.starts_at and not BookingMessage.objects.exists()
     for _ in range(2):
@@ -73,7 +77,7 @@ def test_bulk_move_reviews_and_updates_bookings_once_without_repricing(notificat
         item.refresh_from_db()
         assert item.starts_at == old_start.replace(second=0, microsecond=0) + timedelta(hours=2)
         assert totals(item.order) == before
-    assert BookingMessage.objects.filter(notice_kind="rescheduled").count() == 2
+    assert BookingMessage.objects.filter(notice_kind="rescheduled").count() == (2 if notify == "1" else 0)
     assert AdminAuditLog.objects.filter(extra__schedule_batch__isnull=False).count() == 1
 
 

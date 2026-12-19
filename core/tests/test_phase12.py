@@ -3,7 +3,7 @@ Phase 12 — Communication: Close the Loop with Families.
 
 Covers:
   - Confirmation email fires on apply_view POST
-  - Resend confirmation: success and email-failure paths
+  - Staff confirmation: success and email-failure paths
   - Lead send-message: success and no-email paths
   - Submission send-message: success and no-email paths
   - Mark Contacted optional email (send_email=1) triggers workflow notification
@@ -96,7 +96,7 @@ def test_resend_confirmation_success(client, monkeypatch):
     assert resp.status_code == 302
 
     messages = list(resp.wsgi_request._messages)
-    assert any("resent" in str(m).lower() for m in messages)
+    assert any("Confirmation email sent." in str(m) for m in messages)
 
 
 @pytest.mark.django_db

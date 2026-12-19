@@ -413,6 +413,51 @@ def _login_staff(client, school):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("admin_route", [False, True], ids=["staff", "admin"])
+@pytest.mark.parametrize("plan,flags,allowed", [
+    ("trial", {}, False),
+    ("trial", {"ai_summary_enabled": True}, True),
+    ("growth", {}, True),
+    ("custom", {}, True),
+    ("growth", {"ai_summary_enabled": False}, False),
+])
+def test_summary_access_and_preservation(client, settings, admin_route, plan, flags, allowed):
+    from django.utils import timezone
+
+    settings.ANTHROPIC_API_KEY = "synthetic"
+    school = SchoolFactory(plan=plan, feature_flags=flags, slug="enrollment-request-demo")
+    _login_staff(client, school)
+    saved = {"summary": "Previously saved.", "criteria_scores": []}
+    when = timezone.now()
+    sub = SubmissionFactory(school=school, data={"first_name": "Example"}, ai_summary=saved, ai_summary_at=when)
+    if admin_route:
+        detail = reverse("admin:core_submission_change", args=[sub.pk])
+        generate = reverse("admin:core_submission_generate_summary", args=[sub.pk])
+    else:
+        detail = reverse("school_submission_detail", args=[school.slug, sub.pk])
+        generate = reverse("school_submission_generate_summary", args=[school.slug, sub.pk])
+
+    with patch("anthropic.Anthropic") as provider:
+        provider.return_value = _mock_anthropic_client()
+        page = client.get(detail)
+        assert page.status_code == 200
+        assert (generate.encode() in page.content) is allowed
+        assert (b"Previously saved." in page.content) is allowed
+        section = b'id="ai-summary-btn"' if admin_route else b">AI Summary<"
+        assert (section in page.content) is allowed
+        provider.assert_not_called()
+        response = client.post(generate)
+        assert response.status_code == 302 and response.url == detail
+        sub.refresh_from_db()
+        if allowed:
+            provider.return_value.messages.create.assert_called_once()
+            assert sub.ai_summary["summary"] == "A motivated student."
+        else:
+            provider.assert_not_called()
+            assert sub.ai_summary == saved and sub.ai_summary_at == when
+
+
+@pytest.mark.django_db
 def test_generate_summary_view_get_redirects(client):
     school = SchoolFactory(plan="growth", slug="ai-get-test")
     _login_staff(client, school)

@@ -48,6 +48,13 @@
       "state": "unsubmitted form"
     },
     {
+      "id": "enrollment-draft-email-stop",
+      "title": "Enrollment draft / Email delivery off and restored",
+      "role": "public",
+      "state": "Save draft while school email is off, then explicitly request a new link after restoration",
+      "pending": "Requires isolated Ops changes and a draft POST. Use test_inquiry_access_browser.py with captured mail on desktop and phone; never change hosted flags for comparison."
+    },
+    {
       "id": "trial-form",
       "title": "Public trial inquiry",
       "path": "/schools/{sbmc}/lead/",
@@ -126,6 +133,14 @@
       "role": "operator",
       "state": "Email tab",
       "dataDependent": true
+    },
+    {
+      "id": "email-automatic",
+      "title": "Settings / Email / Automatic emails",
+      "path": "/schools/{sbmc}/admin/settings/?tab=email&email_tab=delivery",
+      "role": "operator",
+      "state": "Owner workflow preferences",
+      "pending": "New controls; compare with demo after release. Use synthetic local destinations only."
     },
     {
       "id": "broadcast",
@@ -251,7 +266,7 @@
       "id": "submission-detail",
       "title": "Submission details",
       "role": "operator",
-      "state": "equivalent enrolled submission",
+      "state": "equivalent enrolled submission; compare the same effective AI permission. Synthetic staff and Django Admin trial off/on/off: test_trial_summary_override_round_trip. Send Confirmation with a template, automatic replies off, and school delivery on/off: test_manual_confirmation_without_auto_reply.",
       "pending": "Equivalent record and redaction selectors require review before capture."
     },
     {
@@ -397,6 +412,22 @@
       "role": "operator",
       "state": "production customer: subscription, booking settings, members, checklist, audit; audit level selector; blank Stripe secret and SMTP password replacements",
       "fixture": "ops"
+    },
+    {
+      "id": "ops-school-email-pause",
+      "title": "Ops / Pause school email",
+      "path": "/ops/schools/{customer}/",
+      "role": "operator",
+      "state": "School Email Delivery on, pause confirmation",
+      "fixture": "ops",
+      "actions": [{"click": "[data-pt-dialog-open=\"confirm-school-email\"]"}]
+    },
+    {
+      "id": "ops-school-email-resume",
+      "title": "Ops / Resume school email",
+      "role": "operator",
+      "state": "School Email Delivery off, resume confirmation",
+      "pending": "Requires paused delivery. Local synthetic captures in test_school_email_stop only; never pause a hosted school for visual comparison."
     },
     {
       "id": "ops-school-remove-member",
@@ -682,7 +713,7 @@
       "title": "Ops / Diagnostics",
       "path": "/ops/diagnostics/",
       "role": "operator",
-      "state": "blank analysis form with recent incidents; Render logs unavailable",
+      "state": "blank analysis form without school context or incident history; Render logs unavailable",
       "fixture": "ops"
     },
     {
@@ -690,7 +721,7 @@
       "title": "Ops / Diagnostics error",
       "path": "/ops/diagnostics/",
       "role": "operator",
-      "state": "empty submission error; no provider call",
+      "state": "empty submission error; no provider call. Selected and refused scopes and generic provider error use local synthetic tests only",
       "fixture": "ops",
       "actions": [
         {
@@ -3293,7 +3324,7 @@
       "title": "Bookings / Guest communication",
       "path": "/bookings/{bookings}/guest-communication/",
       "role": "staff",
-      "state": "default guest messages",
+      "state": "Automatic emails, staff defaults and on-request messages",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [
@@ -3727,7 +3758,7 @@
       "title": "School admin / Submission detail",
       "path": "/schools/{enroll}/admin/submissions/{submission}/",
       "role": "staff",
-      "state": "sectioned answers, tags, follow-up due today, notes",
+      "state": "sectioned answers, tags, follow-up due today, notes; AI section only when granted by plan or override",
       "fixture": "admin",
       "signedIn": "owner",
       "viewports": [
@@ -3896,7 +3927,7 @@
       "title": "School admin / Settings / General",
       "path": "/schools/{enroll}/admin/settings/?tab=general",
       "role": "staff",
-      "state": "embed snippet, tags, lead form",
+      "state": "embed snippet, tags, lead form, read-only School Email Delivery status",
       "fixture": "admin",
       "signedIn": "owner",
       "viewports": [

@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.db.models import Q
 
 from scheduling.models import SchedulingProfile
+from scheduling.message_models import BookingMessage
 from scheduling.party_notifications import capture_for_reservation, process, live_enabled
 from scheduling.reservation_email import demo_delivery_enabled
 from core.services.portal_environment import scope_deployment_schools
@@ -23,10 +24,9 @@ class Command(BaseCommand):
             raise CommandError("Limit must be between 1 and 20.")
         demo_slugs = getattr(settings, "BOOKING_HOSTED_DEMO_SLUGS", ())
         profiles = SchedulingProfile.objects.select_related("school").filter(
-            Q(party_notifications_enabled=True) | Q(workshop_notifications_enabled=True)
-            | Q(appointment_reminders_enabled=True)
-            | Q(payment_confirmations_enabled=True) | Q(refund_confirmations_enabled=True)
-            | ~Q(notification_preferences={})
+            ~Q(notification_preferences={})
+            | Q(pk__in=BookingMessage.objects.filter(reservation__isnull=False,
+                state__in=['queued', 'retry', 'sending'], created_by__isnull=False).values('profile_id'))
             | Q(school__is_demo=True, school__slug__in=demo_slugs), enabled=True)
         profiles = scope_deployment_schools(profiles, "school__")
         if options["all_schools"]:

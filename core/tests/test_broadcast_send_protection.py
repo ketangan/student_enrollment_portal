@@ -32,6 +32,68 @@ def restore_draft(client, draft):
     session.save()
 
 
+@pytest.mark.parametrize("flag", ["email_notifications_enabled", "broadcast_enabled"])
+def test_protected_send_stops_between_recipients_without_replaying(client, audience, flag):
+    school, url, draft, token = prepared(client, audience)
+    original = school.feature_flags
+
+    def stop(**kwargs):
+        school.feature_flags = {**original, flag: False}
+        school.save(update_fields=["feature_flags"])
+        return True
+
+    with patch("core.views_broadcast.send_admin_message", side_effect=stop) as send:
+        client.post(url, {"preview_token": token})
+        school.feature_flags = original
+        school.save(update_fields=["feature_flags"])
+        restore_draft(client, draft)
+        client.post(url, {"preview_token": token})
+    assert send.call_count == 1
+    bm = BroadcastMessage.objects.get()
+    assert bm.delivery_state == "review" and bm.sent_count == 1
+    assert list(bm.recipients.order_by("pk").values_list("status", flat=True)) == ["sent", "pending"]
+
+
+@pytest.mark.parametrize("flag", ["broadcast_enabled", "leads_enabled", "email_notifications_enabled"])
+def test_recheck_before_transport(client, audience, mailoutbox, flag):
+    school, monday, *_ = audience
+    school.feature_flags["leads_enabled"] = True
+    school.save(update_fields=["feature_flags"])
+    compose(client, school, [monday], extra_emails=["other@example.invalid"])
+    url = reverse("school_broadcast_preview", args=[school.slug])
+    token = client.get(url).context["preview_token"]
+
+    def stop(_school):
+        school.feature_flags[flag] = False
+        school.save(update_fields=["feature_flags"])
+
+    with patch("core.services.notifications.get_school_email_connection", side_effect=stop) as prepare:
+        client.post(url, {"preview_token": token})
+    prepare.assert_called_once()
+    assert not mailoutbox
+    assert BroadcastMessage.objects.get().delivery_state == "review"
+
+
+@pytest.mark.parametrize("platform", [False, True])
+def test_sender_losing_authority_during_preparation_stops_delivery(client, audience, mailoutbox, platform):
+    from core.tests.factories import SchoolAdminMembershipFactory
+    school = audience[0]
+    if platform:
+        revoke = get_user_model().objects.filter(is_superuser=True)
+    else:
+        membership = SchoolAdminMembershipFactory(school=school, role="editor")
+        client.force_login(membership.user)
+        revoke = school.admin_memberships.filter(pk=membership.pk)
+    _, url, _, token = prepared(client, audience)
+    def deactivate(_school):
+        revoke.update(is_active=False)
+
+    with patch("core.services.notifications.get_school_email_connection", side_effect=deactivate):
+        client.post(url, {"preview_token": token})
+    assert not mailoutbox
+    assert BroadcastMessage.objects.get().delivery_state == "review"
+
+
 def test_stale_session_repeated_send_does_not_resend(client, audience):
     school, url, draft, token = prepared(client, audience)
     with patch("core.views_broadcast.send_admin_message", return_value=True) as send:

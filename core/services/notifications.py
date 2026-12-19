@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 import logging
@@ -11,11 +12,56 @@ from django.core.mail import EmailMessage, get_connection
 from django.core.mail import EmailMultiAlternatives
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.http import HttpRequest
+from django.http import Http404, HttpRequest
+from django.utils import timezone
 from django.utils.html import escape
 from django.urls import reverse
 
 logger = logging.getLogger(__name__)
+
+
+def event_allowed(preferences, since, event, event_at):
+    if not isinstance(preferences, dict) or preferences.get(event) is not True or not isinstance(since, dict):
+        return False
+    if event not in since:
+        return True
+    try:
+        return bool(event_at and event_at > datetime.fromisoformat(since[event]))
+    except (TypeError, ValueError):
+        return False
+
+
+def delivery_allowed(school, *, event_at=None, leads=False, broadcast=False, event=None, staff_request=None):
+    """Read current delivery permissions, not cached request or worker flags."""
+    from core.models import School
+    schools = School.objects.filter(pk=school.pk)
+    if staff_request is not None:
+        from django.contrib.auth import get_user_model
+        from django.db.models import Exists
+        from .school_permissions import require_school_role
+        # A broadcast may outlive the sender's membership or platform access.
+        actor = staff_request.user
+        active = get_user_model().objects.filter(pk=actor.pk, is_active=True)
+        if actor.is_superuser:
+            active = active.filter(is_superuser=True)
+        try:
+            require_school_role(staff_request, school, "editor")
+        except Http404:
+            return False
+        schools = schools.filter(Exists(active))
+    current = schools.only("plan", "feature_flags", "email_notifications_since",
+        "automatic_email_preferences", "automatic_email_since").first()
+    return bool(current and current.allows_email(event_at)
+                and (not event or current.allows_notification(event, event_at))
+                and (not leads or current.features.leads_enabled)
+                and (not broadcast or current.features.broadcast_enabled))
+
+
+def _send(message, school, *, leads=False, broadcast=False, event_at=None, event=None, staff_request=None):
+    if school is not None and not delivery_allowed(school, leads=leads, broadcast=broadcast, event_at=event_at,
+                                                   event=event, staff_request=staff_request):
+        return False
+    return message.send(fail_silently=False) == 1
 
 
 def get_school_email_connection(school=None):
@@ -394,7 +440,7 @@ class ApplicantConfirmationConfig:
     message: str  # empty string = use default message
 
 
-def get_applicant_confirmation_config(config_raw: Dict[str, Any]) -> Optional["ApplicantConfirmationConfig"]:
+def get_applicant_confirmation_config(config_raw: Dict[str, Any], *, wording_only=False) -> Optional["ApplicantConfirmationConfig"]:
     """
     Parses config_raw["success"]["notifications"]["applicant_confirmation"].
     Returns None if block is missing, enabled is falsy, or from_email cannot be resolved.
@@ -406,7 +452,7 @@ def get_applicant_confirmation_config(config_raw: Dict[str, Any]) -> Optional["A
     if not isinstance(block, dict):
         return None
 
-    if not block.get("enabled"):
+    if not wording_only and not block.get("enabled"):
         return None
 
     from_email = (block.get("from_email") or "").strip() or getattr(settings, "DEFAULT_FROM_EMAIL", "")
@@ -423,6 +469,12 @@ def get_applicant_confirmation_config(config_raw: Dict[str, Any]) -> Optional["A
     )
 
 
+def manual_confirmation_config(config_raw):
+    """A staff send needs a configured template, not the automatic delivery preference."""
+    cfg = get_applicant_confirmation_config(config_raw, wording_only=True)
+    return cfg if cfg and (cfg.subject or cfg.message) else None
+
+
 def send_applicant_confirmation_email(
     *,
     config_raw: Dict[str, Any],
@@ -432,12 +484,19 @@ def send_applicant_confirmation_email(
     submission_data: Dict[str, Any],
     status_url: str = "",
     school=None,
+    staff_request=None,
+    event_at=None,
 ) -> bool:
     """
     Sends a confirmation email to the applicant after successful submission.
     Returns True if sent, False if skipped or failed.
     """
-    cfg = get_applicant_confirmation_config(config_raw)
+    event_at = event_at or timezone.now()
+    event = None if staff_request is not None else "application_reply"
+    if school and event and not school.allows_notification(event, event_at):
+        return False
+    cfg = (manual_confirmation_config(config_raw) if staff_request is not None
+           else get_applicant_confirmation_config(config_raw, wording_only=school is not None))
     if not cfg:
         return False
 
@@ -489,8 +548,7 @@ def send_applicant_confirmation_email(
             connection=conn,
         )
         msg.attach_alternative(html_body, "text/html")
-        msg.send(fail_silently=False)
-        return True
+        return _send(msg, school, event_at=event_at, event=event, staff_request=staff_request)
 
     except Exception:
         logger.exception("Failed to send applicant confirmation email",
@@ -555,13 +613,17 @@ def get_submission_email_config(config_raw: Dict[str, Any], school=None) -> Opti
     )
 
 
-def send_resume_link_email(*, draft, school, request=None) -> bool:
+def send_resume_link_email(*, draft, school, request=None, leads=False, automatic=False, event_at=None) -> bool:
     """
     Email the applicant their magic resume link.
     Returns True if sent, False if skipped (no email) or failed.
     Uses DEFAULT_FROM_EMAIL — same Resend config used across the app.
     """
-    if not draft.email:
+    event_at = event_at or timezone.now()
+    event = "draft_link" if automatic else None
+    if leads and request is None:
+        return False
+    if not draft.email or draft.school_id != school.pk or event and not school.allows_notification(event, event_at):
         return False
 
     from core.services.url_builder import request_reverse
@@ -585,8 +647,8 @@ def send_resume_link_email(*, draft, school, request=None) -> bool:
     try:
         conn = get_school_email_connection(school)
         msg = EmailMessage(subject, body, from_email, [draft.email], connection=conn)
-        msg.send(fail_silently=False)
-        return True
+        return _send(msg, school, leads=leads, event_at=event_at, event=event,
+                     staff_request=request if leads else None)
     except Exception:
         logger.exception("Failed to send resume link email",
                          extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
@@ -594,11 +656,12 @@ def send_resume_link_email(*, draft, school, request=None) -> bool:
         return False
 
 
-def send_status_link_email(*, to_email: str, status_url: str, school_name: str, school=None) -> bool:
+def send_status_link_email(*, to_email: str, status_url: str, school_name: str, school, staff_request) -> bool:
     """
     Email the parent a link to their application's family status page.
     Returns True if sent, False if skipped or failed.
     """
+    started = timezone.now()
     from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "")
     if not from_email:
         logger.warning("send_status_link_email: DEFAULT_FROM_EMAIL not configured; skipping")
@@ -614,8 +677,7 @@ def send_status_link_email(*, to_email: str, status_url: str, school_name: str, 
     try:
         conn = get_school_email_connection(school)
         msg = EmailMessage(subject, body, from_email, [to_email], connection=conn)
-        msg.send(fail_silently=False)
-        return True
+        return _send(msg, school, event_at=started, staff_request=staff_request)
     except Exception:
         logger.exception("Failed to send status link email",
                          extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
@@ -633,11 +695,17 @@ def send_submission_notification_email(
     student_name: str,
     submission_data: Dict[str, Any],
     school=None,
+    manual=False,
+    event_at=None,
 ) -> bool:
     """
     Sends email notification on new submission.
     Returns True if email sent, False if skipped or failed.
     """
+    event_at = event_at or timezone.now()
+    event = None if manual else "application_alert"
+    if school and event and not school.allows_notification(event, event_at):
+        return False
     cfg = get_submission_email_config(config_raw, school=school)
     if not cfg:
         return False
@@ -666,8 +734,7 @@ def send_submission_notification_email(
             connection=conn,
         )
         msg.attach_alternative(html_body, "text/html")
-        msg.send(fail_silently=False)
-        return True
+        return _send(msg, school, event_at=event_at, event=event)
 
     except Exception:
         logger.exception("Failed to send submission notification email",
@@ -730,6 +797,11 @@ def send_admin_message(
     bcc_email: str | None = None,
     is_html: bool = False,
     school=None,
+    leads=False,
+    broadcast=False,
+    event_at=None,
+    event=None,
+    staff_request=None,
 ) -> bool:
     """
     Sends a one-off admin-composed message to a family member.
@@ -738,6 +810,9 @@ def send_admin_message(
     Returns True on success, False on failure (exception is logged).
     """
     sender = from_email or getattr(settings, "DEFAULT_FROM_EMAIL", "")
+    event_at = event_at or timezone.now()
+    if school and not school.allows_email(event_at):
+        return False
     text_body, html_body = admin_message_bodies(
         message=message, school_name=school_name, school=school, is_html=is_html,
     )
@@ -756,8 +831,8 @@ def send_admin_message(
             connection=conn,
         )
         msg.attach_alternative(html_body, "text/html")
-        msg.send(fail_silently=False)
-        return True
+        return _send(msg, school, leads=leads, broadcast=broadcast, event_at=event_at, event=event,
+                     staff_request=staff_request)
     except Exception:
         logger.exception("Failed to send admin message",
                          extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
@@ -768,7 +843,7 @@ def send_admin_message(
 # ── Lead intake notifications ─────────────────────────────────────────────────
 
 def send_lead_admin_notification(
-    *, school, lead, config_raw: Dict[str, Any], lead_cfg: Dict[str, Any] | None = None
+    *, school, lead, config_raw: Dict[str, Any], lead_cfg: Dict[str, Any] | None = None, event_at=None
 ) -> bool:
     """
     Notify the school admin when a new lead arrives via the public form or webhook.
@@ -779,7 +854,9 @@ def send_lead_admin_notification(
     Never raises — caller must not let this block lead creation.
     """
     raw = config_raw or {}
-    if not school or not school.features.leads_enabled:
+    event_at = event_at or timezone.now()
+    if (not school or lead.school_id != school.pk or not school.features.leads_enabled
+            or not school.allows_notification("inquiry_alert", event_at)):
         return False
     cfg = lead_cfg or {}
 
@@ -855,8 +932,7 @@ def send_lead_admin_notification(
         conn = get_school_email_connection(school)
         msg = EmailMultiAlternatives(subject, text_body, from_email, recipients, connection=conn)
         msg.attach_alternative(html_body, "text/html")
-        msg.send(fail_silently=False)
-        return True
+        return _send(msg, school, leads=True, event_at=event_at, event="inquiry_alert")
     except Exception:
         logger.exception("Non-blocking: lead admin notification failed for lead %s", lead.pk,
                          extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
@@ -866,15 +942,11 @@ def send_lead_admin_notification(
 
 def send_lead_confirmation(
     *, lead, school_name: str, config_raw: Dict[str, Any], school=None,
-    lead_cfg: Dict[str, Any] | None = None,
+    lead_cfg: Dict[str, Any] | None = None, event_at=None,
 ) -> bool:
     """
     Send a confirmation email to the lead contact.
-    Skipped if confirmation_enabled is false or lead has no email.
-
-    lead_cfg: pre-parsed config dict. When provided, confirmation_enabled,
-    confirmation_subject, and success_message are read from it directly so
-    named variants can configure these independently.
+    Named forms supply wording; the school preference controls delivery.
     Never raises — caller must not let this block lead creation.
     """
     if not lead.email:
@@ -882,7 +954,9 @@ def send_lead_confirmation(
     raw = config_raw or {}
     cfg = lead_cfg or (raw.get("leads") or {})
 
-    if not cfg.get("confirmation_enabled", True):
+    school = school or lead.school
+    event_at = event_at or timezone.now()
+    if lead.school_id != school.pk or not school.allows_notification("inquiry_reply", event_at):
         return False
 
     from_email = _resolve_from_email(raw)
@@ -900,8 +974,7 @@ def send_lead_confirmation(
         conn = get_school_email_connection(school)
         msg = EmailMultiAlternatives(subject, text_body, from_email, [lead.email], connection=conn)
         msg.attach_alternative(html_body, "text/html")
-        msg.send(fail_silently=False)
-        return True
+        return _send(msg, school, event_at=event_at, event="inquiry_reply")
     except Exception:
         logger.exception("Non-blocking: lead confirmation failed for lead %s", lead.pk,
                          extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})

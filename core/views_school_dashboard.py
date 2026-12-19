@@ -464,7 +464,7 @@ _FEATURE_LABELS = {
     "csv_export_enabled":       "CSV Export",
     "audit_log_enabled":        "Activity Log",
     "reports_enabled":          "Reports & Analytics",
-    "email_notifications_enabled": "Email Notifications",
+    ff.SCHOOL_EMAIL_FLAG: "School Email Delivery",
     "file_uploads_enabled":     "File Uploads",
     "leads_enabled":            "Leads Pipeline",
     "waiver_enabled":           "Digital Waivers",
@@ -716,6 +716,16 @@ def school_settings_view(request, school_slug: str):
                 messages.success(request, f"Follow-up window updated to {days} day{'s' if days != 1 else ''}.")
         return redirect(_settings_url(school_slug, "general"))
 
+    if request.method == "POST" and request.POST.get("action") == "save_notifications":
+        from .services.email_settings import save_notifications
+        try:
+            save_notifications(request, school)
+        except _ValidationError as exc:
+            messages.error(request, exc.messages[0])
+        else:
+            messages.success(request, "Automatic email preferences saved.")
+        return redirect(_settings_url(school_slug, "email") + "&email_tab=delivery")
+
     if request.method == "POST" and request.POST.get("action") == "update_notification_emails":
         require_school_role(request, school, "owner")
         from core.services.notifications import validate_email_list
@@ -907,6 +917,7 @@ def school_settings_view(request, school_slug: str):
             "label": label,
             "enabled": enabled,
             "required_plan": _PLAN_DISPLAY.get(min_plan, min_plan),
+            "paused": flag == ff.SCHOOL_EMAIL_FLAG and not enabled,
             "is_upgrade": not enabled and required_rank > school_plan_rank,
         })
 
@@ -979,6 +990,9 @@ def school_settings_view(request, school_slug: str):
         "notification_bcc_emails": school.notification_bcc_emails,
         "leads_notify_to_emails": school.leads_notify_to_emails,
     })
+    if ctx.get("is_owner"):
+        from .services.email_settings import notification_groups
+        ctx["notification_groups"] = notification_groups(school, request.user)
     return render(request, "school_admin/settings.html", ctx, status=400 if tag_error else 200)
 
 
