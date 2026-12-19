@@ -20,6 +20,7 @@ pytestmark = pytest.mark.django_db
 def intake(monkeypatch, settings):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     school = SchoolFactory(plan="pro", program_field_key="course",
+                           automatic_email_preferences={"draft_link": True},
                            feature_flags={"email_notifications_enabled": False})
     config = SchoolConfig({
         "school": {"slug": school.slug, "display_name": school.display_name},
