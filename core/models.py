@@ -4,6 +4,7 @@ from math import ceil as _ceil
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models, transaction
 from django.db.models import Max, Q
+from django.db.models.expressions import DatabaseDefault
 from django.utils import timezone
 import os
 import re
@@ -144,6 +145,8 @@ class School(models.Model):
     )
     feature_flags = models.JSONField(default=dict, blank=True)
     email_notifications_since = models.DateTimeField(null=True, editable=False)
+    automatic_email_preferences = models.JSONField(db_default={}, editable=False, blank=True)
+    automatic_email_since = models.JSONField(default=dict, db_default={}, editable=False, blank=True)
 
     # Optional branding fields (can be empty; Phase 5 default applies)
     logo_url = models.CharField(max_length=500, blank=True, default="")
@@ -305,7 +308,15 @@ class School(models.Model):
         return self.features.email_notifications_enabled and (
             event_at is None or self.email_notifications_since is None or event_at > self.email_notifications_since)
 
+    def allows_notification(self, event, event_at=None):
+        from .services.notifications import event_allowed
+        return self.allows_email(event_at) and event_allowed(
+            self.automatic_email_preferences, self.automatic_email_since, event, event_at)
+
     def save(self, *args, **kwargs):
+        if self._state.adding and isinstance(self.automatic_email_preferences, DatabaseDefault):
+            from .services.email_settings import initial_preferences
+            self.automatic_email_preferences = initial_preferences(self)
         # Auto-start the trial clock the first time a school is saved as plan="trial".
         # Never overrides an explicitly set trial_started_at.
         if (self.plan == ff.PLAN_TRIAL and self.trial_started_at is None
@@ -317,7 +328,12 @@ class School(models.Model):
             return super().save(*args, **kwargs)
         # Serialize Ops, Admin and provisioning writes. Never rewind the cutoff on a stale full save.
         with transaction.atomic():
-            prior = School.objects.select_for_update().only("plan", "feature_flags", "email_notifications_since").get(pk=self.pk)
+            prior = School.objects.select_for_update().only("plan", "feature_flags", "email_notifications_since",
+                "automatic_email_preferences", "automatic_email_since").get(pk=self.pk)
+            if fields is None:
+                # Only the preference writer may change these. A stale unrelated form must not resume mail.
+                self.automatic_email_preferences = prior.automatic_email_preferences
+                self.automatic_email_since = prior.automatic_email_since
             plan = self.plan if fields is None or "plan" in fields else prior.plan
             flags = self.feature_flags if fields is None or "feature_flags" in fields else prior.feature_flags
             self.email_notifications_since = prior.email_notifications_since

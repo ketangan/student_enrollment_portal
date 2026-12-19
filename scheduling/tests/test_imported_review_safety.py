@@ -44,9 +44,10 @@ def review_item(inventory, booking_member, request, settings, protect):
     item.created_at = timezone.now() - timedelta(days=3)
     item.save()
     profile = item.profile
-    profile.party_notifications_enabled = profile.workshop_notifications_enabled = True
-    profile.appointment_reminders_enabled = profile.message_preview_enabled = True
-    profile.payment_confirmations_enabled = profile.refund_confirmations_enabled = True
+    profile.notification_preferences.update(party_confirmation=True, party_reminder=True, workshop_confirmation=True)
+    profile.notification_preferences.update(party_appointment_reminder=True, workshop_appointment_reminder=True)
+    profile.message_preview_enabled = True
+    profile.notification_preferences.update(payment_received=True, refund_completed=True)
     profile.payment_confirmations_since = profile.refund_confirmations_since = item.created_at
     profile.save()
     settings.DEBUG = True
@@ -55,7 +56,7 @@ def review_item(inventory, booking_member, request, settings, protect):
     return item
 
 
-def test_review_capture_and_staff_email_are_disabled(review_item, monkeypatch):
+def test_review_capture_and_staff_email_are_disabled(review_item, monkeypatch, booking_member):
     monkeypatch.setattr(reservation_email, 'demo_delivery_enabled', lambda _: True)
     assert not reservation_email.enabled(review_item)
     assert not reservation_email.external_delivery_allowed(review_item)
@@ -70,7 +71,7 @@ def test_review_capture_and_staff_email_are_disabled(review_item, monkeypatch):
     if review_item.workshop_request_id:
         assert workshop_notifications.capture(review_item) is None
         for kind in session_notifications.KINDS:
-            assert session_notifications.capture(review_item, kind, {}, uuid.uuid4()) is None
+            assert session_notifications.capture(review_item, kind, {}, uuid.uuid4(), actor=booking_member.user) is None
     assert not BookingMessage.objects.exists()
 
 

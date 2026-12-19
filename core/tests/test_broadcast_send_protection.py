@@ -74,6 +74,26 @@ def test_recheck_before_transport(client, audience, mailoutbox, flag):
     assert BroadcastMessage.objects.get().delivery_state == "review"
 
 
+@pytest.mark.parametrize("platform", [False, True])
+def test_sender_losing_authority_during_preparation_stops_delivery(client, audience, mailoutbox, platform):
+    from core.tests.factories import SchoolAdminMembershipFactory
+    school = audience[0]
+    if platform:
+        revoke = get_user_model().objects.filter(is_superuser=True)
+    else:
+        membership = SchoolAdminMembershipFactory(school=school, role="editor")
+        client.force_login(membership.user)
+        revoke = school.admin_memberships.filter(pk=membership.pk)
+    _, url, _, token = prepared(client, audience)
+    def deactivate(_school):
+        revoke.update(is_active=False)
+
+    with patch("core.services.notifications.get_school_email_connection", side_effect=deactivate):
+        client.post(url, {"preview_token": token})
+    assert not mailoutbox
+    assert BroadcastMessage.objects.get().delivery_state == "review"
+
+
 def test_stale_session_repeated_send_does_not_resend(client, audience):
     school, url, draft, token = prepared(client, audience)
     with patch("core.views_broadcast.send_admin_message", return_value=True) as send:

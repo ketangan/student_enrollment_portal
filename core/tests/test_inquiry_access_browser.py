@@ -81,6 +81,36 @@ def test_school_email_stop(live_server, browser_page, mailoutbox, width, height)
         page.screenshot(path=f"test-results/browser/draft-email-{enabled}-{width}.png")
 
 
+@pytest.mark.parametrize("width,branded,browser_page", [
+    (1280, True, False), (390, False, True), (768, True, True), (1024, False, True),
+], indirect=["browser_page"])
+def test_automatic_email_choices(live_server, browser_page, mailoutbox, width, branded):
+    def seed():
+        school = SchoolFactory(slug="enrollment-request-demo", display_name="Enrollment Request Demo", plan="pro",
+            feature_flags={"enable_email_branding": branded}, automatic_email_preferences={"inquiry_reply": True})
+        return school, SchoolAdminMembershipFactory(school=school).user
+    school, owner = db_call(seed)
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 1024 if width == 768 else 768})
+    sign_in(page, live_server, owner)
+    path = live_server.url + reverse("school_settings", args=[school.slug]) + "?tab=email&email_tab=delivery"
+    assert page.goto(path).status == 200
+    panel = page.get_by_role("region", name="Automatic emails")
+    choice = panel.get_by_role("checkbox", name="Confirm inquiries to families")
+    expect(choice).to_be_checked()
+    assert_fits(page)
+    if os.environ.get("PONTORA_CAPTURE_DIR"):
+        panel.screenshot(path=os.path.join(os.environ["PONTORA_CAPTURE_DIR"], f"preferences-{width}.png"))
+    for desired in (False, True):
+        choice.focus()
+        choice.press("Space")
+        with page.expect_navigation():
+            panel.get_by_role("button", name="Save preferences").click()
+        expect(choice).to_be_checked(checked=desired)
+        assert db_call(lambda: type(school).objects.get(pk=school.pk).automatic_email_preferences["inquiry_reply"]) is desired
+    assert not mailoutbox
+
+
 @pytest.mark.parametrize("width", [1280, 390])
 def test_restricted_inquiries(live_server, browser_page, width):
     def seed():

@@ -135,6 +135,14 @@
       "dataDependent": true
     },
     {
+      "id": "email-automatic",
+      "title": "Settings / Email / Automatic emails",
+      "path": "/schools/{sbmc}/admin/settings/?tab=email&email_tab=delivery",
+      "role": "operator",
+      "state": "Owner workflow preferences",
+      "pending": "New controls; compare with demo after release. Use synthetic local destinations only."
+    },
+    {
       "id": "broadcast",
       "title": "Broadcast",
       "path": "/schools/{sbmc}/admin/broadcast/",
@@ -258,7 +266,7 @@
       "id": "submission-detail",
       "title": "Submission details",
       "role": "operator",
-      "state": "equivalent enrolled submission; compare the same effective AI permission. Synthetic staff and Django Admin trial off/on/off: test_trial_summary_override_round_trip",
+      "state": "equivalent enrolled submission; compare the same effective AI permission. Synthetic staff and Django Admin trial off/on/off: test_trial_summary_override_round_trip. Send Confirmation with a template, automatic replies off, and school delivery on/off: test_manual_confirmation_without_auto_reply.",
       "pending": "Equivalent record and redaction selectors require review before capture."
     },
     {
@@ -3316,7 +3324,7 @@
       "title": "Bookings / Guest communication",
       "path": "/bookings/{bookings}/guest-communication/",
       "role": "staff",
-      "state": "default guest messages",
+      "state": "Automatic emails, staff defaults and on-request messages",
       "fixture": "bookings",
       "signedIn": "bookings_owner",
       "viewports": [

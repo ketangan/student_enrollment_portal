@@ -89,6 +89,8 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     path = live_server.url + url(s, 'guest_communication')
     page.goto(path)
     expect(page.locator('.communication-notifications input[type=checkbox]')).to_have_count(11)
+    for group in ("Automatic emails", "Staff defaults", "On request"):
+        expect(page.get_by_role("heading", name=group, exact=True)).to_be_visible()
     expect(page.get_by_role('button', name='Save notifications')).to_be_disabled()
     toggle = page.locator('[name=party_appointment_reminder]')
     # The entire labelled row is the touch target, including the text.

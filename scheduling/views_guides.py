@@ -67,7 +67,7 @@ def settings(request, school_slug):
     from .booking_email_templates import DEFAULTS
     templates = list(SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings').order_by('name', 'pk'))
     notification_form = notification_preferences.NotificationPreferencesForm(
-        request.POST if notification_action else None, profile=profile, templates=templates)
+        request.POST if notification_action else None, profile=profile)
     if notification_action and notification_form.is_valid():
         notification_preferences.save(request.user, profile, notification_form.cleaned_data)
         messages.success(request, "Notification settings saved.")
@@ -92,7 +92,9 @@ def settings(request, school_slug):
             if template else reverse('scheduling:email_template_new', kwargs={'school_slug': school_slug}) + '?' + urlencode({'event': event}))
         description = (notification_preferences.AUTOMATIC.get(event) or notification_preferences.STAFF.get(event)
             or (None, 'Sent when staff request a payment'))[1]
-        rows.append({'name': default[0], 'description': description, 'url': url,
+        group = ('Automatic emails' if event in notification_preferences.AUTOMATIC
+                 else 'Staff defaults' if event in notification_preferences.STAFF else 'On request')
+        rows.append({'name': default[0], 'description': description, 'url': url, 'group': group,
             'field': notification_form[event] if event in notification_form.fields else None})
     context.update(form=form, notification_form=notification_form, live_delivery=live_enabled(profile),
                    notification_rows=rows, saved_templates=[t for t in templates if not t.booking_event],

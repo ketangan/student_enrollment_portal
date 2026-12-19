@@ -1633,6 +1633,7 @@ def school_lead_send_message_view(request, school_slug: str, lead_id: int):
     from_email = _resolve_from_email(getattr(config, "raw", {}))
 
     sent = send_admin_message(
+        staff_request=request,
         to_email=lead_email,
         leads=True,
         subject=subject,

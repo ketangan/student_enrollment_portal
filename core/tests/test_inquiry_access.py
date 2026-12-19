@@ -99,6 +99,7 @@ def test_broadcast_history_and_cached_preview(client, school):
 ])
 def test_delivery_rechecks_access(at_capture, at_delivery, confirm, staff):
     school = SchoolFactory(plan="pro", feature_flags={"leads_enabled": at_capture},
+                           automatic_email_preferences={"inquiry_alert": True, "inquiry_reply": confirm},
                            leads_notify_to_emails="office@example.invalid")
     lead = LeadFactory(school=school, email="family@example.invalid")
     School.objects.filter(pk=school.pk).update(feature_flags={"leads_enabled": at_delivery})
@@ -109,7 +110,8 @@ def test_delivery_rechecks_access(at_capture, at_delivery, confirm, staff):
 
 def test_captured_inquiry_cannot_replay_after_email_restore(mailoutbox):
     from django.utils import timezone
-    school = SchoolFactory(plan="pro", leads_notify_to_emails="staff@example.invalid")
+    school = SchoolFactory(plan="pro", leads_notify_to_emails="staff@example.invalid",
+                           automatic_email_preferences={"inquiry_alert": True, "inquiry_reply": True})
     lead = LeadFactory(school=school, email="family@example.invalid")
     original = School.objects.get(pk=school.pk)
     captured = timezone.now()

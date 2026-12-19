@@ -8,7 +8,7 @@
 <section class="pt-card pt-card--flush communication-section" aria-labelledby="notification-heading">
 <div class="pt-card__header pt-row"><h2 class="pt-title-2" id="notification-heading">Booking notifications</h2></div>
 <nav class="pt-tabs" aria-label="Booking notification categories">
-<a class="pt-tab" href="?notification_tab=automatic#notification-heading" {% if notification_tab == 'automatic' %}aria-current="page"{% endif %}>Automatic <span class="pt-count">{{ notification_rows|length }}</span></a>
+<a class="pt-tab" href="?notification_tab=automatic#notification-heading" {% if notification_tab == 'automatic' %}aria-current="page"{% endif %}>Preferences <span class="pt-count">{{ notification_rows|length }}</span></a>
 <a class="pt-tab" href="?notification_tab=saved#notification-heading" {% if notification_tab == 'saved' %}aria-current="page"{% endif %}>Saved messages <span class="pt-count">{{ saved_templates|length }}</span></a>
 </nav>
 {% if notification_tab == 'automatic' %}
@@ -16,7 +16,9 @@
 <input type="hidden" name="notification_preferences_version" value="1">
 {{ notification_form.non_field_errors }}
 <div class="pt-card__body">
-{% for row in notification_rows %}<div class="communication-notification-row">
+{% for row in notification_rows %}
+{% ifchanged row.group %}<h3 class="pt-title-3">{{ row.group }}</h3>{% endifchanged %}
+<div class="communication-notification-row">
 {% if row.field %}
   {% include 'shared/settings/switch_row.html' with field=row.field description=row.description booking_settings=True only %}
 {% else %}<div><strong>{{ row.name }}</strong><br><span class="pt-small">{{ row.description }}</span></div>{% endif %}

@@ -203,13 +203,20 @@ def test_catalog_option_controls_are_labeled_and_permission_scoped(stock, role):
 
 
 def test_seed_inventory_preserves_renames_and_backfills_historical_selections(stock):
+    from core.models import School
     from scheduling.experience_demo.inventory_setup import seed_inventory
     s = stock
     booking = reserve(s)
+    assert s.profile.school.allows_email()
+    paused = School.objects.get(pk=s.profile.school_id)
+    paused.feature_flags = {**paused.feature_flags, "email_notifications_enabled": False}
+    paused.save(update_fields=["feature_flags"])
     StockAllocation.objects.all().delete()
     config = {"design_group": "Design", "color_group": "Color", "age_group": "Age",
         "designs": [{"name": "Cat"}], "colors": [{"name": "Blue", "hex": "#123456"}]}
     catalog = seed_inventory(s.profile, config, s.user)
+    paused.refresh_from_db()
+    assert not paused.allows_email()
     assert booking.stock_allocations.count() == 3
     catalog.name = "Renamed materials"; catalog.save()
     level = StockLevel.objects.get(material__profile=s.profile, material__name="Blue fleece")

@@ -34,7 +34,7 @@ def checkout_studio(incoming_workshop, settings, monkeypatch, request):
     s.level.save()
     s.offering.allow_deferred_selections = True
     s.offering.save()
-    s.profile.workshop_notifications_enabled = True
+    s.profile.notification_preferences.update(workshop_confirmation=True)
     s.profile.message_preview_enabled = True
     s.profile.save()
     settings.BOOKINGS_MESSAGE_PREVIEW = True

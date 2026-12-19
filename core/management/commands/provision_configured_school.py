@@ -72,6 +72,8 @@ class Command(BaseCommand):
             "is_demo": environment != "production", "plan": options["plan"] or "custom",
             "program_field_key": field_key,
             "feature_flags": {**flags, SCHOOL_EMAIL_FLAG: options["enable_email"]},
+            "notification_to_emails": options["notification_email"] or "",
+            "leads_notify_to_emails": options["notification_email"] or "",
         })
         if school.is_demo != (environment != "production"):
             raise CommandError("Refusing to convert a school across demo/production boundaries.")

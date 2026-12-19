@@ -118,6 +118,7 @@ def test_all_events_preserve_facts_and_render_multipart(stock, booking, event):
 def test_inactive_automatic_template_falls_back_and_manual_list_is_unchanged(stock, booking):
     from scheduling.reservation_email import templates_for
     activate(stock)
+    booking.profile.notification_preferences["party_confirmation"] = True
     SchoolEmailTemplate.objects.filter(school=stock.school, booking_event='party_confirmation').update(is_active=False, body='Hidden')
     manual = SchoolEmailTemplate.objects.create(school=stock.school, purpose='bookings', name='Personal', subject='Hi', body='Hello')
     assert 'Hidden' not in emails.payload(booking, 'party_confirmation', '', '')['body']
@@ -311,8 +312,8 @@ def test_manual_guide_uses_existing_signed_send_and_delivery_checks(stock, booki
     upload(stock)
     activate(stock)
     item = template(stock, booking_link='guide')
-    stock.profile.party_notifications_enabled = True
-    stock.profile.save(update_fields=['party_notifications_enabled'])
+    stock.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
+    stock.profile.save(update_fields=['notification_preferences'])
     option = reservation_email.context_for(stock.user, booking)['email_options'][str(item.pk)]
     payload = data(stock, booking, template=str(item.pk), link_token=option['link_token'])
     assert stock.client.post(url(stock, booking), payload).status_code == 302
@@ -338,7 +339,8 @@ def test_branded_party_worker_keeps_attachment_and_idempotency(stock, booking, s
     settings.BOOKINGS_GUIDE_STORAGE_READY = True
     upload(stock)
     activate(stock)
-    stock.profile.party_notifications_enabled = stock.profile.message_preview_enabled = True
+    stock.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
+    stock.profile.message_preview_enabled = True
     stock.profile.save()
     settings.DEBUG = True
     settings.BOOKINGS_MESSAGE_PREVIEW = True
@@ -371,7 +373,8 @@ def test_branded_workshop_capture_and_local_delivery(stock, settings, mailoutbox
     from scheduling import party_notifications
     from scheduling.tests.test_workshop_selections import pending_booking
     activate(stock)
-    stock.profile.workshop_notifications_enabled = stock.profile.message_preview_enabled = True
+    stock.profile.notification_preferences.update(workshop_confirmation=True)
+    stock.profile.message_preview_enabled = True
     stock.profile.save()
     settings.DEBUG = settings.BOOKINGS_MESSAGE_PREVIEW = True
     settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND

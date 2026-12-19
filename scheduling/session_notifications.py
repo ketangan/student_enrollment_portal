@@ -15,13 +15,9 @@ KINDS = {"rescheduled", "canceled"}
 def delivery_enabled(item):
     if not import_notifications.allowed(item):
         return False
-    if item.profile.notification_preferences:
-        from .reservation_email import external_delivery_allowed
-        return external_delivery_allowed(item)
-    from .party_notifications import live_enabled
-    from .reservation_email import demo_confirmation_allowed
-    return (workshop_notifications.enabled(item.profile)
-        and ((live_enabled(item.profile) and item.order.environment == "live") or demo_confirmation_allowed(item)))
+    from .reservation_email import external_delivery_allowed
+    return external_delivery_allowed(item) and (
+        not item.profile.school.is_demo or item.created_at >= item.profile.demo_notifications_since)
 
 
 def signature(item):
@@ -62,9 +58,9 @@ def content(item, kind, before, *, refund_requested=False, customer_message="", 
         refund_requested=refund_requested, customer_message=customer_message, notification_template=notification_template)
 
 
-def capture(item, kind, before, key, *, refund_requested=False, customer_message="", notification_template=None):
+def capture(item, kind, before, key, *, actor=None, refund_requested=False, customer_message="", notification_template=None):
     from .notification_preferences import staff_available
-    if not import_notifications.allowed(item) or not staff_available(item.profile, 'workshop'):
+    if not actor or not import_notifications.allowed(item) or not staff_available(item.profile, 'workshop'):
         return
     stamp = signature(item)
     event_key = f"session:{key}:{item.public_id}:{kind}"
@@ -76,6 +72,7 @@ def capture(item, kind, before, key, *, refund_requested=False, customer_message
         **content(item, kind, before, refund_requested=refund_requested, customer_message=customer_message,
             notification_template=notification_template))
     message.reservation, message.notice_kind, message.notice_signature = item, kind, stamp
+    message.created_by = actor
     if delivery_enabled(item):
         message.state = "queued"
     message.save()

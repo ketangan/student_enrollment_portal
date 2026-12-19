@@ -70,6 +70,7 @@ from .services.admin_lead_yaml import (
 from core.admin.audit import log_admin_audit
 from .services.validation import validate_submission
 from .services.notifications import (
+    manual_confirmation_config,
     send_applicant_confirmation_email,
     send_resume_link_email,
     send_status_link_email,
@@ -899,6 +900,7 @@ def school_submission_detail_view(request, school_slug: str, submission_id: int)
         "detail_url": detail_url,
         "django_admin_url": reverse("admin:core_submission_change", args=[submission.id]),
         "email_enabled": school.features.email_notifications_enabled,
+        "can_send_confirmation": school.allows_email() and bool(manual_confirmation_config(config_raw)),
         "ai_summary_enabled": ai_summary_enabled,
         "ai_summary_text": ai_summary_text,
         "submission_files": submission_files,
@@ -1732,6 +1734,7 @@ def school_submission_send_message_view(request, school_slug: str, submission_id
     from_email = _resolve_from_email(getattr(config, "raw", {}))
 
     sent = send_admin_message(
+        staff_request=request,
         to_email=to_email,
         subject=subject,
         message=message,
@@ -1765,7 +1768,7 @@ def school_submission_send_message_view(request, school_slug: str, submission_id
 @require_http_methods(["POST"])
 def school_submission_resend_confirmation_view(request, school_slug: str, submission_id: int):
     """
-    Resend the applicant confirmation email for a submission.
+    Send the configured applicant confirmation for a submission, including a first manual send.
     POST /schools/<slug>/admin/submissions/<id>/resend-confirmation/
     """
     school = _get_accessible_school_for_admin(request, school_slug)
@@ -1790,6 +1793,7 @@ def school_submission_resend_confirmation_view(request, school_slug: str, submis
         status_url = request_reverse(request, "family_status", kwargs={"school_slug": school_slug, "token": submission.status_token})
 
     sent = send_applicant_confirmation_email(
+        staff_request=request,
         config_raw=getattr(config, "raw", {}),
         school_name=school.display_name,
         submission_public_id=submission.public_id,
@@ -1800,7 +1804,7 @@ def school_submission_resend_confirmation_view(request, school_slug: str, submis
     )
 
     if sent:
-        messages.success(request, "Confirmation email resent.")
+        messages.success(request, "Confirmation email sent.")
         _resend_to = _extract_contact_field(submission.data, _PARENT_EMAIL_KEYS).strip()
         log_admin_audit(
             request=request,
@@ -1810,7 +1814,7 @@ def school_submission_resend_confirmation_view(request, school_slug: str, submis
             extra={"name": "resend_confirmation", "to": _resend_to},
         )
     else:
-        messages.error(request, "Could not resend confirmation. Check email configuration.")
+        messages.error(request, "Could not send confirmation. Check email configuration.")
 
     return redirect(redirect_url)
 
@@ -1960,6 +1964,7 @@ def school_submission_resend_status_link_view(request, school_slug: str, submiss
     status_url = request_reverse(request, "family_status", kwargs={"school_slug": school_slug, "token": submission.status_token})
 
     sent = send_status_link_email(
+        staff_request=request,
         to_email=parent_email,
         status_url=status_url,
         school_name=school.display_name,

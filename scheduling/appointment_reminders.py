@@ -4,7 +4,6 @@ from datetime import timedelta
 from django.utils import timezone
 
 from core.payments.service import totals
-from core.models import SchoolEmailTemplate
 from . import import_notifications
 from . import booking_email_templates, messaging
 from .capabilities import has_capability
@@ -94,23 +93,15 @@ def group_key(item):
     return f"appointment:{item.public_id}:{int(item.starts_at.timestamp())}"
 
 
-def template_disabled(item):
-    event = EVENTS[0] if item.party_request_id else EVENTS[1]
-    if event in item.profile.notification_preferences:
-        return not item.profile.notification_preferences[event]
-    return SchoolEmailTemplate.objects.filter(school_id=item.profile.school_id, purpose="bookings",
-        booking_event=event, is_active=False).exists()
-
 
 def deliverable(message, item):
     return (message.profile_id == item.profile_id and eligible(item)
-        and not template_disabled(item)
         and message.recipient == recipient(item) and message.notice_signature == signature(item))
 
 
 def capture(item):
     """Caller holds the profile lock, shared with reservation edits and outbox claims."""
-    if not eligible(item) or template_disabled(item):
+    if not eligible(item):
         return None
     group = group_key(item)
     # Never resend an accepted/uncertain notice because its wording or balance changed.

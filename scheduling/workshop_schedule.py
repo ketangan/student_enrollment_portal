@@ -430,7 +430,7 @@ def save(user, slug, offering_pk, action, data, seed=None, *, session_editor=Fal
                         start = local_datetime(local.date(), values.get("weekday_times", {}).get(local.weekday(), values["start_time"]), zone)
                         for name, value in {"starts_at": start.isoformat(), "duration_minutes": values.get("duration_minutes", child.initial["duration_minutes"]),
                                 "room": str(session.room_id or ""), "capacity": values.get("capacity", session.capacity),
-                                "notify_customers": values.get("notify_customers", "1")}.items():
+                                "notify_customers": values.get("notify_customers", "0")}.items():
                             command[name] = value
                     else:
                         command.update(resolution=values["resolution"], reason="",

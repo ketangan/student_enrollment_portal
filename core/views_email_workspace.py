@@ -10,7 +10,7 @@ from core.forms_email import EmailBrandForm, SchoolEmailSettingsForm
 from core.models import SchoolCustomToken, SchoolEmailTemplate
 from core.services.email_branding import brand_preview
 from core.services.email_content import ENROLLMENT_TOKENS, render_tokens, unresolved_fields, validate_body
-from core.services.email_settings import update_branding, send_template_test
+from core.services.email_settings import notification_groups, update_branding, send_template_test
 from core.services.school_permissions import require_school_role
 from core.views_school_common import _school_admin_base_context
 
@@ -111,6 +111,7 @@ def workspace(request, school, *, template_id=None, create=False):
     action_url = reverse('school_email_template_edit', kwargs={'school_slug': school.slug, 'template_id': template.pk}) if template.pk else reverse('school_email_template_create', kwargs={'school_slug': school.slug})
     context.update(email_tab=tab, email_tab_prefix=prefix, email_settings_url=path + '?tab=email&email_tab=templates',
         can_manage_branding=context.get('is_owner'),
+        notification_groups=notification_groups(school, request.user) if tab == 'delivery' else [],
         notification_to_emails=school.notification_to_emails,
         notification_cc_emails=school.notification_cc_emails,
         notification_bcc_emails=school.notification_bcc_emails,

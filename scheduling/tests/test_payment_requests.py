@@ -28,7 +28,8 @@ def configured(stock, booking, settings):
     settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND
     settings.PAYMENTS_STRIPE_TEST_SECRET_KEY = "sk_test_local_unit_tests_only"
     settings.PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET = "whsec_local_tests"
-    stock.profile.party_notifications_enabled = stock.profile.message_preview_enabled = True
+    stock.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
+    stock.profile.message_preview_enabled = True
     stock.profile.save()
     account = PaymentAccount.objects.create(school=stock.school, reference="acct_local_test", enabled=True)
     booking.order.account = account
@@ -97,8 +98,7 @@ def test_obsolete_email_not_sent(stock, booking, mailoutbox, change):
         booking.party_request.organizer_email = "changed@example.invalid"
         booking.party_request.save()
     else:
-        stock.profile.party_notifications_enabled = False
-        stock.profile.save()
+        stock.profile.memberships.filter(user=stock.user).update(is_active=False)
     messaging.process_batch(stock.profile.pk)
     notice.refresh_from_db()
     assert notice.state == "suppressed" and not mailoutbox
@@ -212,10 +212,20 @@ def test_payment_request_token_scope_and_expiry(stock, booking, monkeypatch, inv
     assert not BookingMessage.objects.exists()
 
 
-def test_notifications_disabled_blocks_request(stock, booking):
-    stock.profile.party_notifications_enabled = False
+def test_manual_request_is_independent_of_automatic_preferences(stock, booking, mailoutbox):
+    stock.profile.notification_preferences.update(party_confirmation=False, party_reminder=False)
+    stock.profile.notification_preferences = {}
     stock.profile.save()
-    with pytest.raises(ValidationError, match="Enable party emails"):
+    notice = send(stock, booking)
+    assert notice.created_by == stock.user
+    assert messaging.process_batch(stock.profile.pk) == 1
+    assert len(mailoutbox) == 1
+
+
+def test_school_pause_blocks_request(stock, booking):
+    stock.school.feature_flags = {**stock.school.feature_flags, "email_notifications_enabled": False}
+    stock.school.save()
+    with pytest.raises(ValidationError, match="delivery is unavailable"):
         send(stock, booking)
     assert not BookingMessage.objects.exists()
 

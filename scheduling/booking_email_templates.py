@@ -87,7 +87,8 @@ def seed_defaults(profile, *, events=None):
         from .financial_notifications import EVENTS, enabled as financial_enabled
         if event in EVENTS and not financial_enabled(profile, event):
             continue
-        if event.endswith('_appointment_reminder') and not profile.appointment_reminders_enabled:
+        from .notification_preferences import enabled as event_enabled
+        if event.endswith('_appointment_reminder') and not event_enabled(profile, event):
             continue
         template = default_template(profile.school, event)
         SchoolEmailTemplate.objects.get_or_create(school=profile.school, purpose="bookings",
@@ -195,7 +196,7 @@ def payload(item, event, subject, body, **context):
         return data
     template = SchoolEmailTemplate.objects.filter(school=item.profile.school, purpose="bookings",
         booking_event=event).first()
-    if template and not template.is_active and event not in item.profile.notification_preferences:
+    if template and not template.is_active:
         template = None
     replacement = context.get('customer_message', '').strip() if event in {'canceled', 'booking_canceled'} else ''
     if template is None:

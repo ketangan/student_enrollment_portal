@@ -49,6 +49,7 @@ class Command(BaseCommand):
 
         try:
             ok = send_submission_notification_email(
+                manual=True,
                 school=school,
                 request=None,
                 config_raw=config_raw,

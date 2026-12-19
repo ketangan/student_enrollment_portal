@@ -50,7 +50,7 @@ def test_shared_job_continues_other_schools_after_failure(stock, settings, monke
     settings.DEBUG = False
     settings.BOOKINGS_PARTY_EMAIL_ENABLED = True
     other = SchedulingProfile.objects.create(school=School.objects.create(slug="second-school"),
-        enabled=True, party_notifications_enabled=True, capabilities=["workshops", "parties"])
+        enabled=True, notification_preferences={"party_confirmation": True}, capabilities=["workshops", "parties"])
     visited = []
     def process(profile_id, limit):
         visited.append(profile_id)
@@ -65,7 +65,7 @@ def test_shared_job_continues_other_schools_after_failure(stock, settings, monke
 
 @pytest.fixture(autouse=True)
 def enabled(stock, settings):
-    stock.profile.party_notifications_enabled = True
+    stock.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
     stock.profile.message_preview_enabled = True
     stock.profile.save()
     settings.DEBUG = True
@@ -329,7 +329,8 @@ def test_owner_message_screen_stays_in_settings_and_is_private(client, stock, bo
 
 def test_disabling_notifications_suppresses_pending(stock, booking, mailoutbox):
     message = capture(booking)
-    stock.profile.party_notifications_enabled = False; stock.profile.save()
+    stock.profile.notification_preferences.update(party_confirmation=False, party_reminder=False)
+    stock.profile.save()
     assert messaging.process_batch(stock.profile.pk) == 1
     assert not mailoutbox
     message.refresh_from_db(); assert message.state == "suppressed"
@@ -389,7 +390,7 @@ def test_contents_include_guide_and_location_and_skip_completed_selection_prompt
     assert "Please submit" not in notices.contents(booking, "confirmation")[1]
     booking.party_request.offering.inventory_catalog_id = None
     assert "/guests/" not in notices.contents(booking, "confirmation")[1]
-    stock.profile.party_notifications_enabled = False
+    stock.profile.notification_preferences.update(party_confirmation=False, party_reminder=False)
     stock.profile.save()
     capture(booking)
     assert not BookingMessage.objects.exists()

@@ -95,7 +95,7 @@ def send(user, slug, public_id, token):
     validate_account(item.order)
     from .notification_preferences import staff_available
     if not staff_available(profile, 'party'):
-        raise ValidationError("Enable party emails in Settings before requesting payment.")
+        raise ValidationError("School email delivery is unavailable.")
     live = live_enabled(profile) and item.order.environment == "live"
     if not live and not (settings.DEBUG and item.order.environment == "test"):
         raise ValidationError("Customer email delivery is not enabled for this workspace.")
@@ -105,6 +105,7 @@ def send(user, slug, public_id, token):
         group_key=f"payment-request:{item.public_id}", recipient=item.party_request.organizer_email,
         **payload(item, "payment_request", subject, body))
     message.reservation, message.notice_kind, message.notice_signature = item, "payment_request", signature(item)
+    message.created_by = user
     if live:
         message.state = "queued"
     message.save()

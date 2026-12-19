@@ -20,7 +20,8 @@ pytestmark = pytest.mark.django_db
 def hosted(trial, settings):
     settings.PORTAL_DEPLOYMENT_ENV = 'demo'
     settings.DEBUG = False
-    trial.config.raw['scheduling']['workflows']['demo_trial_emails'] = True
+    trial.school.automatic_email_preferences = {'trial_updates': True}
+    trial.school.save(update_fields=['automatic_email_preferences'])
 
 
 def confirm(trial, settings):
@@ -64,6 +65,76 @@ def test_trial_email_stop_does_not_undo_booking_or_replay_on_restore(trial, sett
     connection.send_messages.assert_not_called()
 
 
+def test_preference_restore_does_not_release_previous_trial_receipt(trial, settings, monkeypatch):
+    booking, _ = confirm(trial, settings)
+    school = trial.school
+    connection = transport(monkeypatch)
+    school.automatic_email_preferences = {}
+    school.save(update_fields=["automatic_email_preferences"])
+    assert notices.process(booking.series.profile_id) == 0
+    school.automatic_email_preferences = {"trial_updates": True}
+    school.automatic_email_since = {"trial_updates": timezone.now().isoformat()}
+    school.save(update_fields=["automatic_email_preferences", "automatic_email_since"])
+    notices.process(booking.series.profile_id)
+    assert booking.notices.get().delivery.state == "suppressed"
+    connection.send_messages.assert_not_called()
+
+
+@pytest.mark.parametrize("paused,trial_enabled", [(True, True), (False, False)], ids=["school-paused", "trial-not-approved"])
+def test_snapshot_rejects_queued_trial_without_both_permissions(trial, settings, monkeypatch, paused, trial_enabled):
+    from django.core.management.base import CommandError
+    booking, _ = confirm(trial, settings)
+    school = trial.school
+    trial.config.raw["scheduling"]["workflows"]["demo_trial_emails"] = trial_enabled
+    monkeypatch.setattr("core.services.config_loader.load_school_config", lambda slug: trial.config)
+    school.automatic_email_preferences = {}
+    school.feature_flags = {**school.feature_flags, "email_notifications_enabled": not paused}
+    school.save(update_fields=["automatic_email_preferences", "feature_flags"])
+    with pytest.raises(CommandError, match="Review queued"):
+        call_command("prepare_email_preferences", school=school.slug, environment="demo",
+                     approve="trial_updates" if trial_enabled else "none", continue_trials=1)
+    school.refresh_from_db()
+    assert school.automatic_email_preferences == {}
+    assert booking.notices.get().delivery.state == "queued"
+
+
+def test_snapshot_keeps_reviewed_trial_receipt_without_releasing_other_mail(trial, settings, monkeypatch):
+    from django.core.management.base import CommandError
+    from scheduling.message_models import BookingMessage
+    booking, _ = confirm(trial, settings)
+    school = trial.school
+    message = booking.notices.get().delivery
+    assert message.state == "queued"
+    trial.config.raw["scheduling"]["workflows"]["demo_trial_emails"] = True
+    monkeypatch.setattr("core.services.config_loader.load_school_config", lambda slug: trial.config)
+    # Simulate the additive migration on an already operating demo stream.
+    school.automatic_email_preferences = {}
+    school.save(update_fields=["automatic_email_preferences"])
+    connection = transport(monkeypatch)
+    unrelated = BookingMessage.objects.create(profile=trial.m["profile"], event_key="workshop",
+        group_key="other", recipient="guest@example.invalid", state="queued")
+    assert notices.process(message.profile_id) == 0
+    args = dict(school=school.slug, environment="demo", approve="trial_updates")
+    for count in (None, 2):
+        with pytest.raises(CommandError, match="Review queued"):
+            call_command("prepare_email_preferences", **args, continue_trials=count)
+    message.state = "uncertain"
+    message.save(update_fields=["state"])
+    with pytest.raises(CommandError, match="Reconcile"):
+        call_command("prepare_email_preferences", **args, continue_trials=1)
+    message.state = "queued"
+    message.save(update_fields=["state"])
+    call_command("prepare_email_preferences", **args, continue_trials=1)
+    school.refresh_from_db()
+    assert school.automatic_email_since == {}
+    connection.send_messages.assert_not_called()
+    assert notices.process(message.profile_id) == 1
+    assert notices.process(message.profile_id) == 0
+    connection.send_messages.assert_called_once()
+    unrelated.refresh_from_db()
+    assert unrelated.state == "queued"
+
+
 def test_verified_payment_queues_branded_receipt_and_sends_once(trial, settings, monkeypatch):
     booking, attempt = confirm(trial, settings)
     message = booking.notices.get().delivery
@@ -85,7 +156,9 @@ def test_verified_payment_queues_branded_receipt_and_sends_once(trial, settings,
 def test_delivery_gates_do_not_activate_other_environments(trial, settings, monkeypatch, gate):
     booking, _ = confirm(trial, settings)
     if gate == 'production': settings.PORTAL_DEPLOYMENT_ENV = 'production'
-    if gate == 'disabled': trial.config.raw['scheduling']['workflows']['demo_trial_emails'] = False
+    if gate == 'disabled':
+        trial.school.automatic_email_preferences = {}
+        trial.school.save(update_fields=['automatic_email_preferences'])
     if gate == 'live_school':
         trial.school.is_demo = False
         trial.school.save()
@@ -183,7 +256,8 @@ def test_worker_failure_is_reported_without_private_error(trial, settings, monke
 
 def test_worker_skips_disabled_policy(trial, settings, monkeypatch):
     hosted(trial, settings)
-    trial.config.raw['scheduling']['workflows']['demo_trial_emails'] = False
+    trial.school.automatic_email_preferences = {}
+    trial.school.save(update_fields=['automatic_email_preferences'])
     sender = Mock()
     monkeypatch.setattr('scheduling.management.commands.process_trial_notifications.process', sender)
     call_command('process_trial_notifications')

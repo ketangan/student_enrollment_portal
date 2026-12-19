@@ -103,6 +103,31 @@ def test_trial_summary_override_round_trip(live_server, browser_page, width):
     assert db_call(lambda: Submission.objects.get(pk=sub.pk).ai_summary) == sub.ai_summary
 
 
+@pytest.mark.parametrize("width", [1440, 390])
+def test_manual_confirmation_without_auto_reply(live_server, browser_page, mailoutbox, width):
+    school = db_call(lambda: SchoolFactory(slug="enrollment-request-demo", plan="trial",
+                                         automatic_email_preferences={}))
+    user = db_call(lambda: SchoolAdminMembershipFactory(school=school, role="editor").user)
+    sub = db_call(lambda: SubmissionFactory(school=school, data={"contact_email": "guest@example.invalid"}))
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 900})
+    sign_in(page, live_server, user)
+    page.goto(live_server.url + reverse("school_submission_detail", args=[school.slug, sub.pk]))
+    button = page.get_by_role("button", name="Send Confirmation", exact=True)
+    expect(button).to_be_visible()
+    button.scroll_into_view_if_needed()
+    assert_fits(page)
+    if os.environ.get("PONTORA_CAPTURE_DIR"):
+        page.screenshot(path=os.path.join(os.environ["PONTORA_CAPTURE_DIR"], f"manual-confirmation-{width}.png"))
+    button.click()
+    expect(page.get_by_text("Confirmation email sent.", exact=True)).to_be_visible()
+    assert [message.to for message in mailoutbox] == [["guest@example.invalid"]]
+    school.feature_flags = {"email_notifications_enabled": False}
+    db_call(lambda: school.save(update_fields=["feature_flags"]))
+    page.reload()
+    expect(button).to_have_count(0)
+
+
 def test_actual_member_cannot_access_disabled_reports(live_server, browser_page):
     page = browser_page
     school = db_call(lambda: SchoolFactory(slug='enrollment-request-demo', plan='trial',

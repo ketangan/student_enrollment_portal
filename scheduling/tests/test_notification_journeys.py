@@ -31,7 +31,7 @@ def test_customer_form_completion_changes_queued_reminder(stock, settings, mailo
     settings.DEBUG = True
     settings.BOOKINGS_MESSAGE_PREVIEW = True
     settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND
-    stock.profile.appointment_reminders_enabled = True
+    stock.profile.notification_preferences.update(party_appointment_reminder=True, workshop_appointment_reminder=True)
     stock.profile.message_preview_enabled = True
     stock.profile.save()
     source = workshop_request(stock, 2)
@@ -102,7 +102,7 @@ def test_pending_refund_does_not_block_another_customers_completed_refund(active
     other = online(booking_member, party_request(inventory))
     other.state = 'confirmed'
     other.save(update_fields=['state'])
-    active.profile.payment_confirmations_enabled = False
+    active.profile.notification_preferences.update(payment_received=False)
     active.profile.save()
     requests = []
     for booking in [active, other]:

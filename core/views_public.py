@@ -458,7 +458,7 @@ def _save_draft(*, school, form_key, cleaned, config_raw, last_form_key="", draf
     return draft
 
 
-def _maybe_send_resume_email(draft, school, *, request=None):
+def _maybe_send_resume_email(draft, school, *, request=None, automatic=False):
     """Send resume link email, throttled to once per cooldown window."""
     if not school.allows_email():
         return False
@@ -466,7 +466,7 @@ def _maybe_send_resume_email(draft, school, *, request=None):
         cooldown = timedelta(minutes=_DRAFT_RESEND_COOLDOWN_MINUTES)
         if timezone.now() - draft.last_email_sent_at < cooldown:
             return False
-    sent = send_resume_link_email(draft=draft, school=school, request=request)
+    sent = send_resume_link_email(draft=draft, school=school, request=request, automatic=automatic)
     if sent:
         draft.last_email_sent_at = timezone.now()
         draft.save(update_fields=["last_email_sent_at"])
@@ -542,6 +542,30 @@ def _apply_form_context(
         "values": values,
         "submit_token": submit_token or _new_submit_token(),
     }
+
+
+def _notify_application(request, school, config, raw_config, submission):
+    stamp = submission.created_at
+    if not school.allows_email(stamp):
+        return
+    details = dict(config_raw=raw_config, school_name=config.display_name, school=school,
+        submission_public_id=submission.public_id, student_name=submission.student_display_name(),
+        submission_data=submission.data or {}, event_at=stamp)
+    if school.allows_notification("application_alert", stamp):
+        try:
+            send_submission_notification_email(request=request, submission_id=submission.pk, **details)
+        except Exception:
+            logger.exception("Failed to send submission notification email")
+    if school.allows_notification("application_reply", stamp):
+        try:
+            status_url = ""
+            if school.features.family_portal_enabled:
+                from core.services.url_builder import request_reverse
+                status_url = request_reverse(request, "family_status", kwargs={
+                    "school_slug": school.slug, "token": submission.status_token})
+            send_applicant_confirmation_email(status_url=status_url, **details)
+        except Exception:
+            logger.exception("Failed to send applicant confirmation email")
 
 
 def _complete_submission_from_draft(
@@ -647,36 +671,7 @@ def _complete_submission_from_draft(
     if school.features.file_uploads_enabled and request.FILES:
         _save_uploaded_files(submission, form_cfg, request.FILES)
 
-    if school.features.email_notifications_enabled:
-        try:
-            send_submission_notification_email(
-                request=request,
-                config_raw=raw_config,
-                school_name=config.display_name,
-                submission_id=submission.id,
-                submission_public_id=submission.public_id,
-                student_name=submission.student_display_name(),
-                submission_data=submission.data or {},
-                school=school,
-            )
-        except Exception:
-            logger.exception("Failed to send submission notification email")
-        try:
-            _status_url = ""
-            if school.features.family_portal_enabled:
-                from core.services.url_builder import request_reverse
-                _status_url = request_reverse(request, "family_status", kwargs={"school_slug": school_slug, "token": submission.status_token})
-            send_applicant_confirmation_email(
-                config_raw=raw_config,
-                school_name=config.display_name,
-                submission_public_id=submission.public_id,
-                student_name=submission.student_display_name(),
-                submission_data=submission.data or {},
-                status_url=_status_url,
-                school=school,
-            )
-        except Exception:
-            logger.exception("Failed to send applicant confirmation email")
+    _notify_application(request, school, config, raw_config, submission)
 
     place_new_submission(submission, config_raw=raw_config)
     return _redirect_submission_success(
@@ -895,36 +890,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
                 logger.exception("Failed to convert lead for submission %s", submission.public_id)
             if school.features.file_uploads_enabled:
                 _save_uploaded_files(submission, form_cfg, request.FILES)
-            if school.features.email_notifications_enabled:
-                try:
-                    send_submission_notification_email(
-                        request=request,
-                        config_raw=raw_config,
-                        school_name=config.display_name,
-                        submission_id=submission.id,
-                        submission_public_id=submission.public_id,
-                        student_name=submission.student_display_name(),
-                        submission_data=submission.data or {},
-                        school=school,
-                    )
-                except Exception:
-                    logger.exception("Failed to send submission notification email")
-                try:
-                    _status_url = ""
-                    if school.features.family_portal_enabled:
-                        from core.services.url_builder import request_reverse
-                        _status_url = request_reverse(request, "family_status", kwargs={"school_slug": school_slug, "token": submission.status_token})
-                    send_applicant_confirmation_email(
-                        config_raw=raw_config,
-                        school_name=config.display_name,
-                        submission_public_id=submission.public_id,
-                        student_name=submission.student_display_name(),
-                        submission_data=submission.data or {},
-                        status_url=_status_url,
-                        school=school,
-                    )
-                except Exception:
-                    logger.exception("Failed to send applicant confirmation email")
+            _notify_application(request, school, config, raw_config, submission)
 
             return _redirect_submission_success(
                 request, school_slug, submission, config_raw=raw_config, form_key=form_key,
@@ -1020,7 +986,7 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
 
         # After step 1: email the magic link if feature enabled and email present
         if is_first_step and draft.email and save_resume_enabled:
-            _maybe_send_resume_email(draft, school, request=request)
+            _maybe_send_resume_email(draft, school, request=request, automatic=True)
 
         if next_key:
             return redirect(reverse("apply_form", kwargs={"school_slug": school_slug, "form_key": next_key}))
@@ -1515,7 +1481,8 @@ def _send_lead_notifications_async(school, lead, raw, lead_cfg, school_display_n
     """
     try:
         # Respect both the original decision and any change before delivery.
-        notify_staff = school.features.leads_enabled
+        notify_staff = school.features.leads_enabled and school.allows_notification("inquiry_alert", event_at)
+        reply = school.allows_notification("inquiry_reply", event_at)
         school = School.objects.get(pk=school.pk)
         if not school.allows_email(event_at):
             return
@@ -1524,8 +1491,9 @@ def _send_lead_notifications_async(school, lead, raw, lead_cfg, school_display_n
                 send_lead_admin_notification(school=school, lead=lead, config_raw=raw, lead_cfg=lead_cfg, event_at=event_at)
             except Exception:
                 logger.exception("Lead admin notification failed, lead=%s", lead.pk)
-        send_lead_confirmation(lead=lead, school_name=school_display_name, config_raw=raw, school=school,
-                               lead_cfg=lead_cfg, event_at=event_at)
+        if reply:
+            send_lead_confirmation(lead=lead, school_name=school_display_name, config_raw=raw, school=school,
+                                   lead_cfg=lead_cfg, event_at=event_at)
     except Exception:
         logger.exception("Inquiry delivery failed, lead=%s", lead.pk)
     finally:
@@ -1749,10 +1717,11 @@ def school_lead_form_view(request, school_slug, form_key=None):
                 },
             )
 
-            if school.features.email_notifications_enabled:
+            event_at = timezone.now()
+            if (school.allows_notification("inquiry_reply", event_at)
+                    or school.features.leads_enabled and school.allows_notification("inquiry_alert", event_at)):
                 # The worker reads the school on a separate connection. Never
                 # start delivery for data that is uncommitted or rolled back.
-                event_at = timezone.now()
                 transaction.on_commit(lambda: threading.Thread(
                     target=_send_lead_notifications_async,
                     args=(school, lead, raw, lead_cfg, config.display_name, event_at),
@@ -2287,40 +2256,31 @@ def _schedule_playdate(request, school, submission, config):
     result = save_playdate(request=request, school=school, submission_id=submission.pk, config=config, value=value)
     if result in {"invalid", "locked"}:
         return redirect(status_url + "?playdate=" + result)
-    if result == "saved" and config.get("notify_school", False):
+    if result == "saved" and school.allows_notification("playdate_alert", timezone.now()):
         try:
             submission.refresh_from_db()
-            _notify_schedule_change(school, school.slug, submission)
+            _notify_schedule_change(school, school.slug, submission, event="playdate_alert")
         except Exception:
             logger.exception("Failed to notify school about playdate for submission %s", submission.pk)
     return redirect(status_url + "?playdate=saved")
 
 
-def _notify_schedule_change(school, school_slug: str, submission):
-    """Send email to school's submission notification address about the schedule change request."""
-    if not school.allows_email():
+def _notify_schedule_change(school, school_slug: str, submission, *, event="schedule_alert"):
+    """Only the first request triggers a staff notice."""
+    stamp = timezone.now()
+    if school.slug != school_slug or submission.school_id != school.pk or not school.allows_notification(event, stamp):
         return
-    from core.services.notifications import send_admin_message
+    from core.services.notifications import get_submission_email_config, send_admin_message
 
     try:
         config = load_school_config(school_slug)
     except Exception:
         return
 
-    raw_to = ""
-    try:
-        raw_to = (
-            config.raw.get("success", {})
-            .get("notifications", {})
-            .get("submission_email", {})
-            .get("to", "")
-        ) or ""
-    except Exception:
-        pass
-
-    recipients = [r.strip() for r in raw_to.split(",") if r.strip()]
-    if not recipients:
+    route = get_submission_email_config(config.raw, school=school)
+    if not route:
         return
+    recipients = route.to
 
     school_name = getattr(config, "display_name", None) or school.display_name or school.slug
     student = submission.student_display_name() or submission.public_id
@@ -2353,6 +2313,7 @@ def _notify_schedule_change(school, school_slug: str, submission):
     for recipient in recipients:
         send_admin_message(
             to_email=recipient,
+            event=event, event_at=stamp,
             subject=subject,
             message=message,
             school_name=school_name,

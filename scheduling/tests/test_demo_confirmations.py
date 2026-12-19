@@ -25,13 +25,51 @@ def delivery(monkeypatch):
     return sent
 
 
+def test_booking_only_transition_preserves_receipts_without_inquiry_mail(
+        demo, delivery, settings, mailoutbox, request):
+    from core.services.notifications import send_lead_confirmation
+    from core.tests.factories import LeadFactory
+
+    settings.PORTAL_DEPLOYMENT_ENV = "demo"
+    settings.DEMO_BASE_URL = "https://demo.example.invalid"
+    school = demo.school
+    school.feature_flags["email_notifications_enabled"] = False
+    school.automatic_email_preferences = {}
+    school.save(update_fields=["feature_flags", "automatic_email_preferences"])
+    demo.profile.notification_preferences.update(
+        party_confirmation=True, party_reminder=True, workshop_confirmation=True)
+    demo.profile.save(update_fields=["notification_preferences"])
+    call_command("prepare_email_preferences", school=school.slug, environment="demo", approve="none")
+    school.refresh_from_db()
+    assert not school.allows_email()
+    paused = reserve(demo)
+    confirm(demo, paused)
+    call_command("process_party_notifications", all_schools=True)
+    assert not delivery
+
+    # Rehearse an explicit Ops resume before reopening intake, never a new default.
+    school.feature_flags["email_notifications_enabled"] = True
+    school.save(update_fields=["feature_flags"])
+    assert school.features.leads_enabled and not any(school.automatic_email_preferences.values())
+    lead = LeadFactory(school=school, email="inquiry@example.invalid")
+    assert not send_lead_confirmation(lead=lead, school=school, config_raw={}, school_name="Studio")
+    party = request.getfixturevalue("booking")
+    workshop = reserve(demo)
+    confirm(demo, workshop)
+    for _ in range(2):
+        call_command("process_party_notifications", all_schools=True)
+    sent = BookingMessage.objects.filter(state="sent", notice_kind="confirmation")
+    assert set(sent.values_list("reservation_id", flat=True)) == {party.pk, workshop.pk}
+    assert len(delivery) == 2 and not mailoutbox
+
+
 @pytest.mark.parametrize("kind", ["workshop", "party"])
 def test_new_demo_confirmation_to_actual_recipient_once(demo, booking, delivery, kind, settings):
     settings.DEMO_BASE_URL = "https://demo.example.invalid"
     item = booking if kind == "party" else reserve(demo)
     if kind == "workshop":
         confirm(demo, item)
-    demo.profile.party_notifications_enabled = demo.profile.workshop_notifications_enabled = True
+    demo.profile.notification_preferences.update(party_confirmation=True, party_reminder=True, workshop_confirmation=True)
     demo.profile.save()
     for _ in range(2):
         call_command("process_party_notifications", all_schools=True)
@@ -46,7 +84,7 @@ def test_new_demo_confirmation_to_actual_recipient_once(demo, booking, delivery,
 
 @pytest.mark.parametrize("change", ["old", "off", "live", "canceled", "past"])
 def test_demo_cannot_backfill_or_send_ineligible_confirmation(demo, booking, delivery, change):
-    demo.profile.party_notifications_enabled = change != "off"
+    demo.profile.notification_preferences.update(party_confirmation=change != "off", party_reminder=change != "off")
     demo.profile.save()
     if change == "old":
         Reservation.objects.filter(pk=booking.pk).update(created_at=demo.profile.demo_notifications_since - timedelta(seconds=1))
@@ -62,18 +100,21 @@ def test_demo_cannot_backfill_or_send_ineligible_confirmation(demo, booking, del
 
 
 def test_disable_after_queue_suppresses_without_transport(demo, booking, delivery):
-    demo.profile.party_notifications_enabled = True; demo.profile.save()
+    demo.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
+    demo.profile.save()
     party_notifications.capture_for_reservation(booking.pk)
     message = BookingMessage.objects.get()
     assert message.state == "queued"
-    demo.profile.party_notifications_enabled = False; demo.profile.save()
+    demo.profile.notification_preferences.update(party_confirmation=False, party_reminder=False)
+    demo.profile.save()
     party_notifications.process(demo.profile.pk)
     message.refresh_from_db()
     assert message.state == "suppressed" and not delivery
 
 
 def test_old_queued_messages_and_reminders_are_not_replayed(demo, booking, delivery):
-    demo.profile.party_notifications_enabled = True; demo.profile.save()
+    demo.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
+    demo.profile.save()
     Reservation.objects.filter(pk=booking.pk).update(created_at=demo.profile.demo_notifications_since - timedelta(days=1))
     for kind in ("confirmation", "reminder"):
         BookingMessage.objects.create(profile=demo.profile, reservation=booking, notice_kind=kind,
@@ -83,7 +124,8 @@ def test_old_queued_messages_and_reminders_are_not_replayed(demo, booking, deliv
 
 
 def test_production_is_never_enabled_by_demo_policy(demo, booking):
-    demo.profile.party_notifications_enabled = True; demo.profile.save()
+    demo.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
+    demo.profile.save()
     demo.school.is_demo = False; demo.school.save()
     booking.refresh_from_db()
     assert not reservation_email.demo_confirmation_allowed(booking)

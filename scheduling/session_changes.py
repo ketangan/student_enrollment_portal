@@ -190,7 +190,7 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
         from .session_notifications import delivery_enabled
         from .messaging import preview_enabled
         recipients = [i for i in items if i.state == "confirmed" or action == "cancel" and i.net_received > 0]
-        if (action == "cancel" and not values.get("email_customers")) or (action == "edit" and values.get("notify_customers") == "0"):
+        if (action == "cancel" and not values.get("email_customers")) or (action == "edit" and values.get("notify_customers") != "1"):
             recipients = []
         email_count = sum(delivery_enabled(i) for i in recipients)
         form.data = form.data.copy()
@@ -209,7 +209,7 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
                 resolution=choice, reason=values["reason"])
             if values.get("email_customers") and (item.state == "confirmed" or item.net_received > 0):
                 from .session_notifications import capture
-                capture(canceled, "canceled", before, key, refund_requested=choice == "with_refund",
+                capture(canceled, "canceled", before, key, actor=user, refund_requested=choice == "with_refund",
                     customer_message=values.get("customer_message", ""), notification_template=values.get('notification_template'))
         session.is_published, session.canceled_at = False, timezone.now()
         session.save(update_fields=["is_published", "canceled_at"])
@@ -231,9 +231,9 @@ def save(user, slug, pk, action, data, *, preview_only=False, detach_from_series
                 reservations.ensure_capacity(item)
                 item.save(update_fields=["starts_at", "ends_at", "room"])
                 reservations._audit(user, item, "session_moved", before=before, session_change_key=str(key))
-                if item.state == "confirmed" and values.get("notify_customers") != "0":
+                if item.state == "confirmed" and values.get("notify_customers") == "1":
                     from .session_notifications import capture
-                    capture(item, "rescheduled", before, key, customer_message=values.get('customer_message', ''),
+                    capture(item, "rescheduled", before, key, actor=user, customer_message=values.get('customer_message', ''),
                         notification_template=values.get('notification_template'))
     AdminAuditLog.objects.create(actor=user, action="change", model_label="scheduling.session", object_id=str(pk),
         object_repr=str(session), changes={"action": action, "before": before,

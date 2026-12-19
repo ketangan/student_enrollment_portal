@@ -247,9 +247,9 @@ def test_imported_booking_choices_and_edits_keep_outbound_actions_disabled(stock
         settings.BOOKINGS_MESSAGE_PREVIEW = True
         settings.EMAIL_BACKEND = messaging.LOCAL_BACKEND
         s.profile.message_preview_enabled = True
-        s.profile.party_notifications_enabled = True
-        s.profile.workshop_notifications_enabled = True
-        s.profile.appointment_reminders_enabled = True
+        s.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
+        s.profile.notification_preferences.update(workshop_confirmation=True)
+        s.profile.notification_preferences.update(party_appointment_reminder=True, workshop_appointment_reminder=True)
         s.profile.save()
         return item
     item = db_call(prepare)

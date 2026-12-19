@@ -37,14 +37,9 @@ def attach_guide(email, message):
 
 
 def live_enabled(profile):
-    from .workshop_notifications import enabled
     return (not settings.DEBUG and settings.BOOKINGS_PARTY_EMAIL_ENABLED and profile.school.allows_email()
-            and not profile.school.is_demo and (enabled(profile) or
-            profile.enabled and (profile.party_notifications_enabled and has_capability(profile, "parties")
-                or (profile.appointment_reminders_enabled or profile.payment_confirmations_enabled
-                    or profile.refund_confirmations_enabled)
-                    and any(has_capability(profile, c) for c in ("workshops", "parties"))
-                or bool(profile.notification_preferences) and any(has_capability(profile, c) for c in ('workshops', 'parties')))))
+            and not profile.school.is_demo and profile.enabled
+            and any(has_capability(profile, c) for c in ("workshops", "parties")))
 
 
 def signature(item):
@@ -75,13 +70,18 @@ def deliverable(message):
     if message.notice_kind in financial_notifications.EVENTS:
         return financial_notifications.deliverable(message, item)
     from . import reservation_cancellation
+    from . import booking_update_notifications, session_notifications
+    if message.notice_kind in {reservation_cancellation.KIND, booking_update_notifications.KIND,
+                               "payment_request", *session_notifications.KINDS}:
+        from .reservation_email import sender_authorized
+        if not sender_authorized(message, item, "setup.edit"):
+            return False
     if message.notice_kind == reservation_cancellation.KIND:
         return reservation_cancellation.deliverable(message, item)
     from . import appointment_reminders
     if message.notice_kind == appointment_reminders.KIND:
         return appointment_reminders.deliverable(message, item)
     from . import payment_requests
-    from . import booking_update_notifications
     if message.notice_kind == booking_update_notifications.KIND:
         return booking_update_notifications.deliverable(message, item)
     from .reservation_email import MANUAL_KINDS, deliverable as manual_deliverable
@@ -202,11 +202,11 @@ def delivery_allowed(message):
         return appointment_reminders.delivery_allowed(item)
     if message.notice_kind in financial_notifications.EVENTS:
         return financial_notifications.delivery_allowed(item)
-    if message.notice_kind in {KIND, CANCELLATION_KIND, *KINDS} and item.profile.notification_preferences:
+    if message.notice_kind in {KIND, CANCELLATION_KIND, *KINDS}:
         return external_delivery_allowed(item) and (
             not item.profile.school.is_demo or item.created_at >= item.profile.demo_notifications_since)
     return (live_enabled(item.profile) and item.order.environment == 'live'
-        or message.notice_kind in {'confirmation', KIND, CANCELLATION_KIND, *KINDS} and demo_confirmation_allowed(item))
+        or message.notice_kind == 'confirmation' and demo_confirmation_allowed(item))
 
 
 def process(profile_id, limit=20):

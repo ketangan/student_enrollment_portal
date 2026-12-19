@@ -18,7 +18,10 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         try:
-            profile = SchedulingProfile.objects.select_related("school").get(school__slug=options["school"])
+            profiles = SchedulingProfile.objects.select_related("school")
+            if options["apply"]:
+                profiles = profiles.select_for_update(of=("school",))
+            profile = profiles.get(school__slug=options["school"])
             config = configuration(profile.school.slug)
         except (SchedulingProfile.DoesNotExist, Http404) as exc:
             raise CommandError("School or catalog photo configuration was not found.") from exc

@@ -21,7 +21,7 @@ pytestmark = pytest.mark.django_db
 @pytest.mark.parametrize('state', ['incomplete', 'complete', 'completed_after_queue', 'prepared'])
 def test_workshop_selection_prompt_is_conditional_and_refreshed_before_send(intake, state, mailoutbox):
     item = create(intake)
-    intake.profile.workshop_notifications_enabled = False
+    intake.profile.notification_preferences.update(workshop_confirmation=False)
     intake.profile.save()
     BookingMessage.objects.all().delete()
     due = item.starts_at - timedelta(hours=24)
@@ -45,7 +45,7 @@ def test_workshop_selection_prompt_is_conditional_and_refreshed_before_send(inta
 
 @pytest.fixture(autouse=True)
 def enable_reminders(stock, settings):
-    stock.profile.appointment_reminders_enabled = True
+    stock.profile.notification_preferences.update(party_appointment_reminder=True, workshop_appointment_reminder=True)
     stock.profile.message_preview_enabled = True
     stock.profile.save()
     settings.DEBUG = True
@@ -64,7 +64,7 @@ def test_timing_idempotence_and_actual_delivery(stock, booking, intake, kind, ma
         booking.state = 'canceled'
         booking.save()
     item = booking if kind == 'party' else create(intake)
-    stock.profile.workshop_notifications_enabled = False
+    stock.profile.notification_preferences.update(workshop_confirmation=False)
     stock.profile.save()
     BookingMessage.objects.all().delete()
     due = item.starts_at - timedelta(hours=24)
@@ -89,7 +89,7 @@ def test_timing_idempotence_and_actual_delivery(stock, booking, intake, kind, ma
 def test_ineligible_bookings_never_reminded(stock, booking, change):
     now = booking.starts_at - timedelta(hours=12)
     if change == 'disabled':
-        stock.profile.appointment_reminders_enabled = False
+        stock.profile.notification_preferences.update(party_appointment_reminder=False, workshop_appointment_reminder=False)
     elif change == 'profile_disabled':
         stock.profile.enabled = False
     elif change == 'capability':
@@ -113,7 +113,8 @@ def test_queued_reminder_revalidated_before_send(stock, booking, change, mailout
         if change == 'canceled':
             booking.state = 'canceled'; booking.save()
         elif change == 'disabled':
-            stock.profile.appointment_reminders_enabled = False; stock.profile.save()
+            stock.profile.notification_preferences.update(party_appointment_reminder=False, workshop_appointment_reminder=False)
+            stock.profile.save()
         elif change == 'start':
             booking.starts_at += timedelta(days=2)
             booking.ends_at += timedelta(days=2)
@@ -240,12 +241,14 @@ def test_custom_templates_and_branding_shared_by_preview_and_send(stock, booking
     assert '/guests/' in html
 
 
-def test_disabled_template_and_other_school_defaults(stock, booking):
+def test_missing_preference_and_other_school_defaults(stock, booking):
     other = SchedulingProfile.objects.create(school=School.objects.create(slug='unchanged-enrollment'))
     assert not other.appointment_reminders_enabled
     from scheduling.booking_email_templates import seed_defaults
     seed_defaults(stock.profile, events=reminders.EVENTS)
     SchoolEmailTemplate.objects.filter(school=stock.school, booking_event=reminders.EVENTS[0]).update(is_active=False)
+    stock.profile.notification_preferences.pop(reminders.EVENTS[0])
+    stock.profile.save()
     with patch('django.utils.timezone.now', return_value=booking.starts_at - timedelta(hours=12)):
         assert capture(booking) is None
     assert not SchoolEmailTemplate.objects.filter(school=other.school).exists()
@@ -254,13 +257,13 @@ def test_disabled_template_and_other_school_defaults(stock, booking):
 @pytest.mark.parametrize('kind', ['party', 'workshop'])
 @pytest.mark.parametrize('pending_state', ['queued', 'retry'])
 @pytest.mark.parametrize('worker', ['local', 'live'])
-def test_disabling_template_stops_pending_reminders(stock, booking, intake, settings, mailoutbox,
+def test_disabling_preference_stops_pending_reminders(stock, booking, intake, settings, mailoutbox,
         monkeypatch, kind, pending_state, worker):
     if kind == 'workshop':
         booking.state = 'canceled'
         booking.save()
     item = booking if kind == 'party' else create(intake)
-    stock.profile.workshop_notifications_enabled = False
+    stock.profile.notification_preferences.update(workshop_confirmation=False)
     stock.profile.save()
     BookingMessage.objects.all().delete()
     due = item.starts_at - timedelta(hours=24)
@@ -272,7 +275,8 @@ def test_disabling_template_stops_pending_reminders(stock, booking, intake, sett
             assert messaging.process_batch(stock.profile.pk, outcome='retry') == 1
             BookingMessage.objects.filter(pk=message.pk).update(next_attempt_at=due)
         event = reminders.EVENTS[0 if kind == 'party' else 1]
-        SchoolEmailTemplate.objects.filter(school=stock.school, booking_event=event).update(is_active=False)
+        stock.profile.notification_preferences[event] = False
+        stock.profile.save()
         capture(item)
         assert BookingMessage.objects.filter(notice_kind=reminders.KIND).count() == 1
         connection = Mock()
@@ -298,13 +302,14 @@ def test_disabling_template_stops_pending_reminders(stock, booking, intake, sett
         assert message.state == 'suppressed'
 
 
-def test_disabled_template_blocks_draft_activation_and_manual_requeue(stock, booking, settings):
+def test_disabled_preference_blocks_draft_activation_and_manual_requeue(stock, booking, settings):
     stock.profile.message_preview_enabled = False
     stock.profile.save()
     with patch('django.utils.timezone.now', return_value=booking.starts_at - timedelta(hours=12)):
         message = capture(booking)
         assert message.state == 'draft'
-        SchoolEmailTemplate.objects.filter(school=stock.school, booking_event=reminders.EVENTS[0]).update(is_active=False)
+        stock.profile.notification_preferences[reminders.EVENTS[0]] = False
+        stock.profile.save()
         settings.DEBUG = False
         settings.BOOKINGS_PARTY_EMAIL_ENABLED = True
         booking.order.environment = 'live'

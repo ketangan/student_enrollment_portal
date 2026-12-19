@@ -631,7 +631,7 @@ def _do_send(request, school, draft, school_slug, recipients, skipped):
             recipient_rows.append({**r, "status": BroadcastRecipient.STATUS_SKIPPED})
             skipped += 1
             continue
-        ok = _deliver_broadcast_recipient(school, draft, r["email"], r.get("merge_data") or {}, started, needs_leads)
+        ok = _deliver_broadcast_recipient(request, school, draft, r["email"], r.get("merge_data") or {}, started, needs_leads)
         status = BroadcastRecipient.STATUS_SENT if ok else BroadcastRecipient.STATUS_FAILED
         if ok:
             sent_count += 1
@@ -692,8 +692,9 @@ def _do_send(request, school, draft, school_slug, recipients, skipped):
     return redirect(reverse("school_broadcast", kwargs={"school_slug": school_slug}) + "?tab=sent")
 
 
-def _deliver_broadcast_recipient(school, draft, email, merge, started, needs_leads):
+def _deliver_broadcast_recipient(request, school, draft, email, merge, started, needs_leads):
     return send_admin_message(
+        staff_request=request,
         leads=needs_leads,
         broadcast=True,
         event_at=started,
@@ -752,7 +753,7 @@ def _do_protected_send(request, school, draft, school_slug, recipients, skipped)
             BroadcastRecipient.objects.filter(pk=recipient.pk).update(status=BroadcastRecipient.STATUS_UNCONFIRMED)
             try:
                 ok = _deliver_broadcast_recipient(
-                    school, draft, recipient.email, recipient.merge_data, bm.sent_at, needs_leads)
+                    request, school, draft, recipient.email, recipient.merge_data, bm.sent_at, needs_leads)
             except Exception:
                 logger.exception("Broadcast delivery interrupted: message=%s recipient=%s", bm.pk, recipient.pk)
                 ok = False

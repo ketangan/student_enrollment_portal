@@ -67,7 +67,7 @@ def notifications(stock, settings):
     settings.DEBUG = True
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.BOOKINGS_MESSAGE_PREVIEW = True
-    stock.profile.workshop_notifications_enabled = True
+    stock.profile.notification_preferences.update(workshop_confirmation=True)
     stock.profile.message_preview_enabled = True
     stock.profile.save()
     enable(stock)
@@ -146,10 +146,14 @@ def test_live_review_cannot_authorize_different_values(notifications):
     assert item.starts_at == s.session.starts_at
 
 
-def test_notification_can_be_disabled_without_affecting_reservation_move(notifications):
+@pytest.mark.parametrize("choice", ["0", None])
+def test_notification_can_be_disabled_without_affecting_reservation_move(notifications, choice):
     s = notifications
     item = booked(s)
-    path, data = review(s, "edit", edit_data(s, notify_customers="0"))
+    values = edit_data(s, notify_customers=choice)
+    if choice is None:
+        values.pop("notify_customers")
+    path, data = review(s, "edit", values)
     assert s.client.post(path, data, **HEADER).json() == {"saved": True}
     item.refresh_from_db()
     s.session.refresh_from_db()
@@ -540,21 +544,19 @@ def test_session_notices_respect_disabled_and_demo_delivery(notifications, monke
     s = notifications
     item = booked(s)
     before = {"start": item.starts_at.isoformat()}
-    s.profile.workshop_notifications_enabled = False
+    s.profile.notification_preferences.update(workshop_confirmation=False)
     s.profile.save()
     item.profile = s.profile
     assert session_notifications.capture(item, "rescheduled", before, uuid.uuid4()) is None
-    s.profile.workshop_notifications_enabled = True
-    s.profile.save()
     s.school.is_demo = True
     s.school.save()
     item.profile.school = s.school
-    monkeypatch.setattr(reservation_email, "demo_confirmation_allowed", lambda item: True)
+    monkeypatch.setattr(reservation_email, "external_delivery_allowed", lambda item: True)
     key = uuid.uuid4()
-    message = session_notifications.capture(item, "rescheduled", before, key)
+    message = session_notifications.capture(item, "rescheduled", before, key, actor=s.user)
     assert message.subject.startswith("[Demo]") and "not a real reservation" in message.body
     assert message.state == "queued"
-    assert session_notifications.capture(item, "rescheduled", before, key).pk == message.pk
+    assert session_notifications.capture(item, "rescheduled", before, key, actor=s.user).pk == message.pk
     assert session_notifications.deliverable(message, item)
     item.state = "canceled"
     assert not session_notifications.deliverable(message, item)

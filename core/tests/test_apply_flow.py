@@ -303,6 +303,7 @@ def test_apply_flow_confirmation_sent_only_on_final_multiform_step(client, setti
         slug=slug,
         display_name=cfg.display_name,
         plan="pro",
+        automatic_email_preferences={"application_reply": True},
     )
 
     from core.services.config_loader import get_forms

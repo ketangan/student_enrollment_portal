@@ -222,7 +222,7 @@ def test_live_disabled_and_demo_never_queue(stock, booking, settings):
     assert form.errors and not message and not BookingMessage.objects.exists()
 
 
-def test_revoke_permission_or_notification_setting_before_delivery(stock, booking):
+def test_manual_delivery_requires_permission_and_master_not_automatic_confirmation(stock, booking):
     stock.profile.party_notifications_enabled = True
     stock.profile.save()
     form, message = email.send(stock.user, stock.school.slug, booking.public_id, data(stock, booking))
@@ -233,6 +233,9 @@ def test_revoke_permission_or_notification_setting_before_delivery(stock, bookin
     SchedulingMembership.objects.filter(user=stock.user).update(is_active=True)
     stock.profile.party_notifications_enabled = False
     stock.profile.save()
+    assert party_notifications.deliverable(message)
+    stock.school.feature_flags = {**stock.school.feature_flags, "email_notifications_enabled": False}
+    stock.school.save()
     assert not party_notifications.deliverable(message)
 
 

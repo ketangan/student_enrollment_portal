@@ -222,13 +222,19 @@ def enabled(item):
     return staff_available(profile, 'party' if item.party_request_id else 'workshop')
 
 
-def deliverable(message, item):
+def sender_authorized(message, item, permission):
     if item.profile_id != message.profile_id or not message.created_by_id or not enabled(item):
         return False
     try:
-        profile, _ = require_location_access(message.created_by, item.profile.school.slug, "sessions.edit", capability="reservations")
+        profile, _ = require_location_access(message.created_by, item.profile.school.slug, permission, capability="reservations")
         get_staff_reservation(profile, item.public_id, exclude_visits=True)
     except Http404:
+        return False
+    return True
+
+
+def deliverable(message, item):
+    if not sender_authorized(message, item, "sessions.edit"):
         return False
     if message.notice_kind == 'manual_links':
         actions = message.email_layout.get('actions', [])

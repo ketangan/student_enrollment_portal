@@ -114,8 +114,8 @@ def test_invalid_edit_and_disabled_notifications_do_not_capture(intake):
     with pytest.raises(ValidationError):
         save(s, item, edit_data(s, item, edit_token="bad", notify_customer="on"))
     assert not updates(item).exists()
-    s.profile.workshop_notifications_enabled = False
-    s.profile.save()
+    s.school.feature_flags = {**s.school.feature_flags, "email_notifications_enabled": False}
+    s.school.save()
     saved, _, _ = save(s, item, edit_data(s, item, purchaser_name="Changed", notify_customer="on"))
     assert saved and not updates(item).exists()
 

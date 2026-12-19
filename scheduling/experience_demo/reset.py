@@ -1,7 +1,7 @@
 """Explicit, guarded reset of the local Plushumi rehearsal, never customer data."""
 from django.core.management.base import CommandError
 from django.db import transaction
-from core.models import AdminAuditLog
+from core.models import AdminAuditLog, School
 from core.payments.models import PaymentAccount, PaymentOrder, PaymentAttempt, LedgerEntry
 from scheduling import models as m
 from .config import local_database
@@ -10,6 +10,7 @@ from .config import local_database
 @transaction.atomic
 def reset_demo(profile):
     school = profile.school
+    school.refresh_from_db(from_queryset=School.objects.select_for_update())
     if not (local_database() and school.slug == "plushumi-demo" and school.is_demo
             and school.feature_flags.get("booking_experience_demo") is True):
         raise CommandError("Only the isolated local Plushumi demo can be reset.")

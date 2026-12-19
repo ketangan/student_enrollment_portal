@@ -50,7 +50,7 @@ def test_email_link_partial_choices_reload_and_reminder_refresh(
     assert urlsplit(link).netloc == urlsplit(live_server.url).netloc
     mailoutbox.clear()
     def enable_reminder():
-        s.profile.appointment_reminders_enabled = True
+        s.profile.notification_preferences.update(party_appointment_reminder=True, workshop_appointment_reminder=True)
         s.profile.save()
     db_call(enable_reminder)
     due = item.starts_at - timedelta(hours=24)
@@ -208,7 +208,7 @@ def test_studio_prep_choices_note_print_and_completion(stock, live_server, brows
 def test_party_email_link_save_progress_and_resume(notifications, booking, live_server, browser_page, mailoutbox, width):
     s, item, page = notifications, booking, browser_page
     def capture():
-        s.profile.party_notifications_enabled = True
+        s.profile.notification_preferences.update(party_confirmation=True, party_reminder=True)
         s.profile.save()
         party_notifications.capture_for_reservation(item.pk)
         messaging.process_batch(s.profile.pk)
@@ -308,7 +308,7 @@ def test_location_switch_keeps_calendar_editor_and_email_local_time(
         assert '10:00 AM ' + session.starts_at.tzname() in email.body
     assert len(mailoutbox) == 3
     def enable():
-        s.profile.appointment_reminders_enabled = True
+        s.profile.notification_preferences.update(party_appointment_reminder=True, workshop_appointment_reminder=True)
         s.profile.save()
     db_call(enable)
     mailoutbox.clear()

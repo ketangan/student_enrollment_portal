@@ -336,10 +336,10 @@ def test_appointment_due_while_off_never_sends_after_restore(notifications, book
     assert not BookingMessage.objects.filter(reservation=item).exists() and not mailoutbox
 
 
-def test_legacy_inactive_confirmation_keeps_standard_delivery_default(stock):
+def test_missing_choice_never_uses_old_flag_or_template(stock):
     stock.profile.party_notifications_enabled = True
     template(stock, booking_event='party_confirmation', is_active=False)
-    assert preferences.enabled(stock.profile, 'party_confirmation')
+    assert not preferences.enabled(stock.profile, 'party_confirmation')
 
 
 @pytest.mark.django_db(transaction=True)
@@ -367,18 +367,26 @@ def test_preferences_migration_preserves_existing_flags():
     from django.db.migrations.executor import MigrationExecutor
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
-    target = [('scheduling', '0066_schedulingprofile_payment_confirmations_enabled_and_more')]
+    target = [('scheduling', '0083_notification_event_since'), ('core', '0090_school_email_notifications_since')]
     try:
         executor.migrate(target)
         executor = MigrationExecutor(connection)
         apps = executor.loader.project_state(list(executor.loader.applied_migrations)).apps
         school = apps.get_model('core', 'School').objects.create(slug='migration-preferences')
         old = apps.get_model('scheduling', 'SchedulingProfile').objects.create(school_id=school.pk,
-            enabled=True, party_notifications_enabled=True, workshop_notifications_enabled=False)
+            enabled=True, party_notifications_enabled=True, workshop_notifications_enabled=False,
+            appointment_reminders_enabled=True, payment_confirmations_enabled=True,
+            notification_preferences={"workshop_appointment_reminder": False})
+        for event in ("payment_received", "party_appointment_reminder", "party_confirmation"):
+            apps.get_model('core', 'SchoolEmailTemplate').objects.create(school_id=school.pk, purpose="bookings",
+                name=event, booking_event=event, is_active=False, subject="Existing", body="Existing")
         executor = MigrationExecutor(connection)
         executor.migrate(latest)
         updated = SchedulingProfile.objects.get(pk=old.pk)
-        assert updated.notification_preferences == {}
+        assert updated.school.automatic_email_preferences == {}
+        assert updated.school.automatic_email_since == {}
+        assert updated.notification_preferences == {key: key in {'party_confirmation', 'party_reminder'}
+                                                    for key in preferences.AUTOMATIC}
         assert updated.notification_event_since == {}
         assert updated.party_notifications_enabled and not updated.workshop_notifications_enabled
     finally:

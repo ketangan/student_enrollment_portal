@@ -46,7 +46,6 @@ _FEATURE_MIN_PLAN: dict[str, str] = {
     "audit_log_enabled": PLAN_TRIAL,
     # starter tier
     "reports_enabled": PLAN_STARTER,
-    SCHOOL_EMAIL_FLAG: PLAN_STARTER,
     "file_uploads_enabled": PLAN_STARTER,
     "leads_enabled": PLAN_STARTER,
     "waiver_enabled": PLAN_STARTER,
@@ -68,7 +67,7 @@ _OPERATOR_ONLY_FLAGS: frozenset[str] = frozenset({
     "student_tags_enabled",
 })
 
-ALL_FLAGS = list(_FEATURE_MIN_PLAN.keys()) + list(_OPERATOR_ONLY_FLAGS)
+ALL_FLAGS = list(_FEATURE_MIN_PLAN) + list(_OPERATOR_ONLY_FLAGS) + [SCHOOL_EMAIL_FLAG]
 
 
 def default_flags_for_plan(plan: str) -> dict[str, bool]:
@@ -95,6 +94,8 @@ def merge_flags(*, plan: str, overrides: dict[str, Any] | None) -> dict[str, boo
     cannot be unlocked by plan tier — only by per-school JSON override.
     """
     merged = default_flags_for_plan(plan)
+    # Operational pause, not a plan entitlement. Preserve fail-closed unknown plans.
+    merged[SCHOOL_EMAIL_FLAG] = (plan or PLAN_TRIAL) in ALL_PLANS
     for flag in _OPERATOR_ONLY_FLAGS:
         merged[flag] = False
     if overrides:

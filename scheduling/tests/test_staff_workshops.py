@@ -33,7 +33,7 @@ def intake(stock):
     s.offering.price_per_participant = Decimal("65")
     s.offering.allow_deferred_selections = True
     s.offering.save()
-    s.profile.workshop_notifications_enabled = True
+    s.profile.notification_preferences.update(workshop_confirmation=True)
     s.profile.save()
     s.path = url(s, "staff_workshop_create", offering_pk=s.offering.pk)
     return s
@@ -327,7 +327,7 @@ def test_booking_disabled_while_form_open_never_silently_creates_time(intake):
 
 def test_staff_intake_does_not_enable_emails_when_notifications_are_disabled(intake):
     s = intake
-    s.profile.workshop_notifications_enabled = False
+    s.profile.notification_preferences.update(workshop_confirmation=False)
     s.profile.save()
     assert create(s).state == "confirmed"
     assert not BookingMessage.objects.exists()

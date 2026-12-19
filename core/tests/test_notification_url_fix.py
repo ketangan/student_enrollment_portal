@@ -24,6 +24,7 @@ from core.services.notifications import _admin_url_for_submission, send_submissi
 def school(db):
     return School.objects.create(
         slug="notif-test-school",
+        automatic_email_preferences={"application_alert": True},
         display_name="Notif Test School",
         plan="starter",
         trial_started_at=timezone.now(),

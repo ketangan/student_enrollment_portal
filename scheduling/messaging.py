@@ -203,6 +203,9 @@ def recipient_allowed(message):
     from .appointment_models import LessonBookingNotice
     from .family_access import authorized_students
     notice = LessonBookingNotice.objects.filter(delivery=message).select_related("booking__grant").first()
+    if notice and notice.booking.intake_id and notice.event_key in {"confirmed", "payment_review"}:
+        if not delivery_allowed(message.profile.school, event="trial_updates", event_at=notice.created_at):
+            return False
     if notice is None or notice.booking.grant_id is None:
         return True
     grant = notice.booking.grant
