@@ -89,6 +89,19 @@ def test_hosted_password_guard(value, monkeypatch):
 
 
 @pytest.mark.django_db
+def test_provision_retry_cannot_resume_an_existing_school(mailoutbox):
+    school = provision(enable_email=True)
+    assert provision(enable_email=True).allows_email()
+    school.feature_flags["email_notifications_enabled"] = False
+    school.save(update_fields=["feature_flags"])
+    with pytest.raises(CommandError, match="School Email Delivery in Ops"):
+        provision(enable_email=True)
+    school.refresh_from_db()
+    assert not school.allows_email()
+    assert not mailoutbox
+
+
+@pytest.mark.django_db
 def test_explicit_email_enablement_and_custom_smtp_guard():
     school = provision(enable_email=True, notification_email="staff@example.com")
     assert school.features.email_notifications_enabled

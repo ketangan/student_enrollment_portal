@@ -173,6 +173,36 @@
     {% endif %}
   </div>
 
+  <section class="pt-card" id="school-email" aria-labelledby="school-email-title">
+    {% with enabled=school.features.email_notifications_enabled %}
+    <div class="pt-section-header">
+      <div class="pt-row">
+        <h2 class="pt-title-3" id="school-email-title">School Email Delivery</h2>
+        {% if enabled %}{% include "ui/badge.html" with tone="success" label="On" only %}{% else %}{% include "ui/badge.html" with tone="warning" label="Off" only %}{% endif %}
+      </div>
+      <button class="pt-btn {% if enabled %}pt-btn--danger-secondary{% else %}pt-btn--primary{% endif %}" type="button" data-pt-dialog-open="confirm-school-email">{% if enabled %}Pause delivery{% else %}Resume delivery{% endif %}</button>
+    </div>
+    <p class="pt-help">{% if enabled %}The school's notification preferences apply. Pause only to stop all school email.{% else %}School email is paused. Notification preferences are saved.{% endif %}</p>
+    <form method="post" id="school-email-form" action="{% url 'ops_school_email_delivery' school.slug %}">{% csrf_token %}</form>
+    {% if enabled %}
+      {% pt_dialog "confirm-school-email" title="Pause school email?" danger=True %}
+        <p><strong>{{ school.display_name|default:school.slug }}</strong> will stop sending enrollment and inquiry emails, booking and trial confirmations, receipts, reminders, broadcasts and staff messages.</p>
+        <p>Bookings and payments continue. Emails already in transit may still arrive. Missed messages won't be sent when delivery resumes.</p>
+      {% pt_dialog_footer %}
+        <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>Cancel</button>
+        <button type="submit" class="pt-btn pt-btn--danger" form="school-email-form" name="confirm" value="pause">Pause delivery</button>
+      {% endpt_dialog %}
+    {% else %}
+      {% pt_dialog "confirm-school-email" title="Resume school email?" %}
+        <p><strong>{{ school.display_name|default:school.slug }}</strong> can send new emails according to its saved preferences. Missed messages won't be sent.</p>
+      {% pt_dialog_footer %}
+        <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>Cancel</button>
+        <button type="submit" class="pt-btn pt-btn--primary" form="school-email-form" name="confirm" value="resume">Resume delivery</button>
+      {% endpt_dialog %}
+    {% endif %}
+    {% endwith %}
+  </section>
+
   <section aria-labelledby="edit-title">
     <div class="pt-section-header"><h2 class="pt-title-2" id="edit-title">Edit school</h2></div>
     <form method="post" class="pt-stack">

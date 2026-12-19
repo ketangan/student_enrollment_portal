@@ -41,6 +41,10 @@
 
 ### December 18 · School email (Phase 1g, draft)
 
+- [Draft #41](https://github.com/ketangan/student_enrollment_portal/pull/41): owner approved one
+  School Email Delivery control in Ops > Schools. Confirm pause/resume for the selected school;
+  do not change it through JSON, customer terms or repeated provisioning. Preserve existing overrides.
+  School settings show the status without granting control. No approval to change hosted settings.
 - **Hold before merge (automatic demo deployment).** [Scope and evidence](roadmaps/configuration-consolidation.md#phase-1g-review-record).
   Obtain owner confirmation of effective email, event and delivery settings for each demo and production school.
   Identify active receipts, trials, reminders and broadcasts that would stop, and agree how to meet existing

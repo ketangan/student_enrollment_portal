@@ -68,7 +68,7 @@ class SchoolFeatures:
 
     @property
     def email_notifications_enabled(self) -> bool:
-        return bool(self._flags().get("email_notifications_enabled", False))
+        return bool(self._flags().get(ff.SCHOOL_EMAIL_FLAG, False))
 
     @property
     def file_uploads_enabled(self) -> bool:
@@ -321,7 +321,7 @@ class School(models.Model):
             plan = self.plan if fields is None or "plan" in fields else prior.plan
             flags = self.feature_flags if fields is None or "feature_flags" in fields else prior.feature_flags
             self.email_notifications_since = prior.email_notifications_since
-            if not prior.allows_email() and ff.merge_flags(plan=plan, overrides=flags)["email_notifications_enabled"]:
+            if not prior.allows_email() and ff.merge_flags(plan=plan, overrides=flags)[ff.SCHOOL_EMAIL_FLAG]:
                 self.email_notifications_since = timezone.now()
                 if fields is not None:
                     kwargs["update_fields"] = {*fields, "email_notifications_since"}

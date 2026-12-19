@@ -128,7 +128,7 @@ def test_invalid_email_override_cannot_silently_restore_delivery(client, operato
     business.save(update_fields=["feature_flags"])
     url = reverse("ops_school_detail", args=[business.slug])
     response = client.post(url, edit_data(feature_flags=json.dumps({"email_notifications_enabled": "false"})))
-    assert b"Email Notifications must be true or false" in response.content
+    assert b"Use School Email Delivery" in response.content
     business.refresh_from_db()
     assert not business.allows_email() and business.email_notifications_since is None
 
@@ -230,7 +230,7 @@ def test_legacy_blank_edit_preserves_intervening_replacement(client, operator, b
     save = SchoolAdmin.save_model
 
     def replace_before_save(admin, request, obj, form, change):
-        School.objects.filter(pk=obj.pk).update(**REPLACEMENTS)
+        School.objects.filter(pk=obj.pk).update(**REPLACEMENTS, feature_flags={"email_notifications_enabled": False})
         save(admin, request, obj, form, change)
 
     monkeypatch.setattr(SchoolAdmin, "save_model", replace_before_save)
@@ -238,6 +238,7 @@ def test_legacy_blank_edit_preserves_intervening_replacement(client, operator, b
     assert client.post(reverse("admin:core_school_change", args=[business.pk]), data).status_code == 302
     business.refresh_from_db()
     assert business.display_name == "Updated"
+    assert not business.allows_email()
     for name, value in REPLACEMENTS.items():
         assert getattr(business, name) == value
 

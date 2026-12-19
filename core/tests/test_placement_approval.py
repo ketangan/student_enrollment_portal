@@ -34,7 +34,7 @@ def intake(monkeypatch, settings):
     return school, config.raw
 
 
-@pytest.mark.parametrize("route", ["staff", "public", "converted", "multi"])
+@pytest.mark.parametrize("route", ["staff", "public", "converted", "multi", "multi-paused"])
 @pytest.mark.parametrize("session_level", [False, True], ids=["program", "session"])
 @pytest.mark.parametrize("approval,full,waitlist,expected", [
     (True, False, True, "New"),
@@ -61,7 +61,10 @@ def test_placement(client, intake, route, session_level, approval, full, waitlis
     if route == "staff":
         client.force_login(SchoolAdminMembershipFactory(school=school, role="editor").user)
         response = client.post(reverse("school_submission_create", args=[school.slug]), data)
-    elif route == "multi":
+    elif route in ("multi", "multi-paused"):
+        if route == "multi":
+            school.feature_flags["email_notifications_enabled"] = True
+            school.save(update_fields=["feature_flags"])
         raw["forms"] = {
             "course": {"form": raw.pop("form")},
             "finish": {"form": {"sections": [{"title": "Finish", "fields": [
@@ -70,7 +73,12 @@ def test_placement(client, intake, route, session_level, approval, full, waitlis
         }
         step = client.post(reverse("apply_form", args=[school.slug, "course"]), data)
         assert step.status_code == 302
-        assert len(mail.outbox) == 1  # Existing draft resume link, before placement.
+        assert len(mail.outbox) == int(route == "multi")
+        if route == "multi":
+            assert mail.outbox[0].to == [data["email"]]
+            # Pause between steps: the draft must still complete without further email.
+            school.feature_flags["email_notifications_enabled"] = False
+            school.save(update_fields=["feature_flags"])
         assert not Submission.objects.filter(school=school, data__email=data["email"]).exists()
         response = client.post(reverse("apply_form", args=[school.slug, "finish"]), {"name": "Test"})
     else:

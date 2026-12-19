@@ -8,7 +8,7 @@ from playwright.sync_api import expect
 
 from core.models import DraftSubmission, Lead
 from core.tests.factories import SchoolAdminMembershipFactory, SchoolFactory, UserFactory
-from testing.browser import assert_fits, db_call, sign_in
+from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
               pytest.mark.skipif(os.environ.get("PONTORA_BROWSER_QA") != "1", reason="Browser stage")]
@@ -17,21 +17,57 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
 def set_flags(page, live_server, operator, school, flags):
     sign_in(page, live_server, operator)
     page.goto(live_server.url + reverse("ops_school_detail", args=[school.slug]))
-    page.locator("#id_feature_flags").fill(json.dumps(flags))
+    page.locator("#id_feature_flags").fill(json.dumps({
+        key: value for key, value in flags.items() if key != "email_notifications_enabled"
+    }))
     with page.expect_navigation():
         page.get_by_role("button", name="Save changes", exact=True).click()
     assert db_call(lambda: type(school).objects.get(pk=school.pk).feature_flags) == flags
     page.context.clear_cookies()
 
 
-@pytest.mark.parametrize("width", [1280, 390])
-def test_school_email_stop(live_server, browser_page, mailoutbox, width):
-    school = db_call(lambda: SchoolFactory(slug="enrollment-request-demo", plan="pro"))
+@pytest.mark.parametrize("width,height,browser_page", [
+    (1280, 844, False), (390, 844, True), (768, 1024, True), (1024, 768, True),
+], indirect=["browser_page"])
+def test_school_email_stop(live_server, browser_page, mailoutbox, width, height):
+    school = db_call(lambda: SchoolFactory(slug="enrollment-request-demo", display_name="Enrollment Request Demo",
+                                           website_url="https://school.example.test", plan="pro"))
     operator = db_call(lambda: UserFactory(is_staff=True, is_superuser=True))
     page = browser_page
-    page.set_viewport_size({"width": width, "height": 844})
+    page.set_viewport_size({"width": width, "height": height})
     for enabled in (False, True):
-        set_flags(page, live_server, operator, school, {"email_notifications_enabled": enabled})
+        sign_in(page, live_server, operator)
+        page.goto(live_server.url + reverse("ops_school_detail", args=[school.slug]))
+        control = page.locator("#school-email")
+        action = "Resume delivery" if enabled else "Pause delivery"
+        opener = control.locator("[data-pt-dialog-open]")
+        expect(opener).to_have_text(action)
+        opener.click()
+        dialog = page.locator("#confirm-school-email")
+        cancel = dialog.get_by_role("button", name="Cancel")
+        expect(cancel).to_be_focused()
+        expect(dialog).to_contain_text(school.display_name or school.slug)
+        if not enabled:
+            expect(dialog).to_contain_text("receipts")
+        assert_fits(page)
+        assert_accessible(page, "#confirm-school-email")
+        page.screenshot(path=f"test-results/browser/school-email-{enabled}-{width}.png")
+        if width == 1280:
+            page.keyboard.press("Escape")
+        else:
+            cancel.tap()
+        expect(dialog).not_to_be_visible()
+        assert db_call(lambda: type(school).objects.get(pk=school.pk).allows_email()) != enabled
+        opener.click()
+        confirm = dialog.get_by_role("button", name=action)
+        with page.expect_navigation():
+            if width == 1280:
+                confirm.press("Enter")
+            else:
+                confirm.tap()
+        expect(opener).to_have_text("Pause delivery" if enabled else "Resume delivery")
+        assert db_call(lambda: type(school).objects.get(pk=school.pk).allows_email()) == enabled
+        page.context.clear_cookies()
         assert not mailoutbox
         page.goto(live_server.url + reverse("apply", args=[school.slug]))
         page.locator('[name="contact_email"]').fill("draft@example.invalid")

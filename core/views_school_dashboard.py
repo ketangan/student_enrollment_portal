@@ -464,7 +464,7 @@ _FEATURE_LABELS = {
     "csv_export_enabled":       "CSV Export",
     "audit_log_enabled":        "Activity Log",
     "reports_enabled":          "Reports & Analytics",
-    "email_notifications_enabled": "Email Notifications",
+    ff.SCHOOL_EMAIL_FLAG: "School Email Delivery",
     "file_uploads_enabled":     "File Uploads",
     "leads_enabled":            "Leads Pipeline",
     "waiver_enabled":           "Digital Waivers",
@@ -907,6 +907,7 @@ def school_settings_view(request, school_slug: str):
             "label": label,
             "enabled": enabled,
             "required_plan": _PLAN_DISPLAY.get(min_plan, min_plan),
+            "paused": flag == ff.SCHOOL_EMAIL_FLAG and not enabled,
             "is_upgrade": not enabled and required_rank > school_plan_rank,
         })
 

@@ -35,6 +35,8 @@ PLAN_CHOICES = [
 
 
 # ── Feature flags: minimum plan required ─────────────────────────────────
+SCHOOL_EMAIL_FLAG = "email_notifications_enabled"
+
 # Adding a new flag = one line here.  The plan name is the *lowest* tier
 # where the feature is enabled by default.
 _FEATURE_MIN_PLAN: dict[str, str] = {
@@ -44,7 +46,7 @@ _FEATURE_MIN_PLAN: dict[str, str] = {
     "audit_log_enabled": PLAN_TRIAL,
     # starter tier
     "reports_enabled": PLAN_STARTER,
-    "email_notifications_enabled": PLAN_STARTER,
+    SCHOOL_EMAIL_FLAG: PLAN_STARTER,
     "file_uploads_enabled": PLAN_STARTER,
     "leads_enabled": PLAN_STARTER,
     "waiver_enabled": PLAN_STARTER,

@@ -66,6 +66,71 @@ def school_with_membership(db, school, school_admin_user):
 
 # ── Auth guard ────────────────────────────────────────────────────────────────
 
+@pytest.mark.parametrize("plan", ["trial", "starter", "pro", "growth", "custom"])
+def test_school_delivery_confirmation_and_restore(client, superuser, school, plan, mailoutbox):
+    school.plan = plan
+    school.feature_flags = {"broadcast_enabled": True}
+    school.save()
+    assert school.allows_email()
+    other = School.objects.create(slug="other")
+    url = reverse("ops_school_email_delivery", args=[school.slug])
+    client.force_login(superuser)
+    assert client.get(url).status_code == 405
+    for data in ({}, {"confirm": "false"}, {"confirm": ["pause", "resume"]}):
+        assert client.post(url, data).status_code == 400
+    for action in ("pause", "resume"):
+        for _ in range(2):
+            assert client.post(url, {"confirm": action}).status_code == 302
+        school.refresh_from_db()
+        assert school.allows_email() == (action == "resume")
+        assert school.feature_flags["broadcast_enabled"] is True
+    assert school.email_notifications_since
+    assert not school.allows_email(school.email_notifications_since)
+    changes = AdminAuditLog.objects.filter(actor=superuser, object_id=str(school.pk)).order_by("pk")
+    assert [row.extra["changes"]["feature_flags"]["email_notifications_enabled"] for row in changes] == [
+        {"old": True, "new": False}, {"old": False, "new": True}]
+    other.refresh_from_db()
+    assert other.feature_flags == {}
+    assert not mailoutbox
+
+
+def test_school_delivery_requires_superuser_and_matching_environment(
+        client, school_admin_user, school_with_membership, superuser, settings):
+    school = school_with_membership
+    url = reverse("ops_school_email_delivery", args=[school.slug])
+    client.force_login(school_admin_user)
+    assert client.post(url, {"confirm": "pause"}).status_code == 302
+    school.feature_flags = {"email_notifications_enabled": False}
+    school.save(update_fields=["feature_flags"])
+    assert client.post(url, {"confirm": "resume"}).status_code == 302
+    response = client.get(reverse("school_settings", args=[school.slug]))
+    assert b"School Email Delivery" in response.content and b"Paused" in response.content
+    assert url.encode() not in response.content
+    client.force_login(superuser)
+    settings.PORTAL_DEPLOYMENT_ENV = "demo"
+    assert client.post(url, {"confirm": "resume"}).status_code == 403
+    school.refresh_from_db()
+    assert not school.allows_email()
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_school_json_cannot_override_delivery(client, superuser, school, legacy):
+    client.force_login(superuser)
+    url = (reverse("admin:core_school_change", args=[school.pk]) if legacy
+           else reverse("ops_school_detail", args=[school.slug]))
+    data = dict(slug=school.slug, display_name=school.display_name, plan=school.plan,
+                default_follow_up_days=2, is_active="on", feature_flags="{}")
+    change = reverse("ops_school_email_delivery", args=[school.slug])
+    for action in ("pause", "resume"):
+        assert client.post(change, {"confirm": action}).status_code == 302
+        bypass = json.dumps({"email_notifications_enabled": action == "pause"})
+        response = client.post(url, {**data, "feature_flags": bypass})
+        assert b"Use School Email Delivery" in response.content
+        assert client.post(url, data).status_code == 302
+        school.refresh_from_db()
+        assert school.feature_flags["email_notifications_enabled"] == (action == "resume")
+
+
 @pytest.mark.django_db
 def test_ops_dashboard_requires_superuser_anonymous(client):
     resp = client.get(reverse("ops_dashboard"))

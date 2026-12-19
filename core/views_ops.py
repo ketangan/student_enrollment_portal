@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from core.services import outreach_clicks
 from core.services.audit_display import school_edit_diff
+from core.services.feature_flags import SCHOOL_EMAIL_FLAG
 from core.services.demo_access import expire_login_links_after_email_change
 from core.services.portal_environment import (
     school_environment, scope_audit, scope_schools, scope_users, scope_incidents, scope_form_choices,
@@ -228,6 +229,27 @@ def ops_school_create_view(request):
 
 
 # ── School detail + edit ──────────────────────────────────────────────────────
+
+@ops_required
+@require_POST
+@transaction.atomic
+def ops_school_email_delivery(request, slug):
+    school = get_object_or_404(scope_schools(School.objects.select_for_update(), request), slug=slug)
+    confirmation = request.POST.getlist("confirm")
+    if confirmation not in (["pause"], ["resume"]):
+        return HttpResponseBadRequest("Confirm the email delivery change.")
+    enabled = confirmation == ["resume"]
+    previous = school.features.email_notifications_enabled
+    if enabled != previous:
+        school.feature_flags = {**school.feature_flags, SCHOOL_EMAIL_FLAG: enabled}
+        school.save(update_fields=["feature_flags"])
+        _log(request, "change", "core.school", school.pk, str(school), {
+            "name": "edit_school",
+            "changes": {"feature_flags": {SCHOOL_EMAIL_FLAG: {"old": previous, "new": enabled}}},
+        })
+        messages.success(request, "School email delivery resumed." if enabled else "School email delivery paused.")
+    return redirect(reverse("ops_school_detail", args=[slug]) + "#school-email")
+
 
 @ops_required
 @sensitive_post_parameters()

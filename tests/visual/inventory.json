@@ -406,6 +406,22 @@
       "fixture": "ops"
     },
     {
+      "id": "ops-school-email-pause",
+      "title": "Ops / Pause school email",
+      "path": "/ops/schools/{customer}/",
+      "role": "operator",
+      "state": "School Email Delivery on, pause confirmation",
+      "fixture": "ops",
+      "actions": [{"click": "[data-pt-dialog-open=\"confirm-school-email\"]"}]
+    },
+    {
+      "id": "ops-school-email-resume",
+      "title": "Ops / Resume school email",
+      "role": "operator",
+      "state": "School Email Delivery off, resume confirmation",
+      "pending": "Requires paused delivery. Local synthetic captures in test_school_email_stop only; never pause a hosted school for visual comparison."
+    },
+    {
       "id": "ops-school-remove-member",
       "title": "Ops / Remove school admin dialog",
       "path": "/ops/schools/{customer}/",
@@ -3903,7 +3919,7 @@
       "title": "School admin / Settings / General",
       "path": "/schools/{enroll}/admin/settings/?tab=general",
       "role": "staff",
-      "state": "embed snippet, tags, lead form",
+      "state": "embed snippet, tags, lead form, read-only School Email Delivery status",
       "fixture": "admin",
       "signedIn": "owner",
       "viewports": [

@@ -14,6 +14,7 @@ from core.admin.audit import log_admin_audit
 from core.admin.portal_scope import PortalScopedAdminMixin
 from core.admin.common import _has_school_membership, _is_superuser, _membership_school_id
 from core.forms_school_credentials import SCHOOL_CREDENTIAL_FIELDS, SchoolCredentialMixin
+from core.forms_school_flags import SchoolFlagsField, preserve_school_email
 from core.models import School
 from core.services.feature_flags import default_flags_for_plan, merge_flags
 
@@ -34,6 +35,7 @@ class SchoolAdminForm(SchoolCredentialMixin, forms.ModelForm):
     class Meta:
         model = School
         fields = "__all__"
+        field_classes = {"feature_flags": SchoolFlagsField}
         widgets = {
             "feature_flags": PrettyJSONWidget(attrs={"rows": 10}),
         }
@@ -71,20 +73,7 @@ class SchoolAdminForm(SchoolCredentialMixin, forms.ModelForm):
                 or School._meta.get_field("email_brand_color").get_default())
 
     def clean_feature_flags(self):
-        v = self.cleaned_data.get("feature_flags")
-
-        if v in (None, "", {}):
-            v = {}
-
-        # allow paste as string
-        if isinstance(v, str):
-            try:
-                v = json.loads(v)
-            except Exception:
-                raise forms.ValidationError("Feature flags must be valid JSON.")
-
-        if not isinstance(v, dict):
-            raise forms.ValidationError("Feature flags must be a JSON object (dictionary).")
+        v = self.cleaned_data["feature_flags"]
 
         for k, val in v.items():
             if not isinstance(k, str):
@@ -106,7 +95,7 @@ class SchoolAdminForm(SchoolCredentialMixin, forms.ModelForm):
                 overrides[key] = value
 
         # also allow clearing an override by omitting it from JSON (we just won't store it)
-        return overrides
+        return preserve_school_email(overrides, self.instance.feature_flags)
 
     def clean(self):
         from core.forms_trial import validate_deferred_trial_edit
@@ -179,7 +168,8 @@ class SchoolAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
             # Django wraps the change form in a transaction. Preserve intervening
             # replacements when this editor did not supply a new credential.
             keep = set(SCHOOL_CREDENTIAL_FIELDS) - replaced
-            old_values = School.objects.select_for_update().values(*_TRACKED, *keep).get(pk=obj.pk)
+            old_values = School.objects.select_for_update().values(*_TRACKED, *keep, "feature_flags").get(pk=obj.pk)
+            preserve_school_email(obj.feature_flags, old_values.pop("feature_flags"))
             for name in keep:
                 setattr(obj, name, old_values.pop(name))
 
