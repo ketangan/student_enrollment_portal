@@ -76,6 +76,9 @@ def test_existing_payment_survives_form_removal(client, application, monkeypatch
     config = SchoolConfig({"school": {"slug": school.slug}})
     monkeypatch.setattr("core.views_public.load_school_config", lambda slug: config)
     assert client.get(reverse("apply", args=[school.slug])).status_code == 404
+    resume = client.get(reverse("apply_resume", args=[school.slug, draft.token]))
+    assert resume.status_code == 200 and url.encode() in resume.content
+    create.assert_called_once()
     assert client.get(url).context["client_secret"] == "test_secret"
     create.assert_called_once()
     intent = paid_intent(school, draft, livemode=False)

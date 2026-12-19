@@ -58,6 +58,30 @@ def test_invalid_payment_shows_error_without_completing(live_server, browser_pag
 
 
 @pytest.mark.parametrize('width', [1440, 390])
+def test_intake_closed_payment_review(live_server, browser_page, monkeypatch, width):
+    from core.services.config_loader import SchoolConfig
+    school = db_call(lambda: SchoolFactory(plan='pro', program_field_key='program'))
+    config = SchoolConfig({'school': {'slug': school.slug, 'display_name': 'Test school'},
+        'form': {'sections': [{'fields': [{'key': 'program', 'type': 'text'}]}]}})
+    monkeypatch.setattr('core.views_public.load_school_config', lambda slug: config)
+    page = browser_page
+    page.set_viewport_size({'width': width, 'height': 900})
+    for suffix in ('', '?embed=1'):
+        assert page.goto(live_server.url + reverse('apply', args=[school.slug]) + suffix).ok
+        expect(page.get_by_text('No programs are currently available', exact=False)).to_be_visible()
+        expect(page.locator('form[method=post]')).to_have_count(0)
+        assert_fits(page)
+    page.screenshot(path=f'test-results/browser/unavailable-embed-{width}.png', full_page=True)
+    config.raw.pop('form')
+    draft = db_call(lambda: DraftSubmission.objects.create(school=school, payment_quote={'amount_cents': 2500}))
+    assert page.goto(live_server.url + reverse('apply_resume', args=[school.slug, draft.token])).ok
+    review = page.get_by_role('link', name='Review payment')
+    expect(review).to_have_attribute('href', reverse('apply_payment', args=[school.slug, draft.token]))
+    assert_fits(page)
+    page.screenshot(path=f'test-results/browser/payment-review-{width}.png', full_page=True)
+
+
+@pytest.mark.parametrize('width', [1440, 390])
 def test_payment_retry_preserves_draft_then_confirms(live_server, browser_page, monkeypatch, settings, width):
     settings.DEV_SKIP_PAYMENT = False
 

@@ -240,7 +240,7 @@ def test_lead_detail_shows_audit_log(client):
 @pytest.mark.django_db
 def test_lead_detail_active_lead_shows_start_enrollment(client):
     """Active lead with no draft shows 'Start Enrollment' button, not 'Open Form'."""
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
     lead = LeadFactory(school=school, status=LEAD_STATUS_NEW)
     client.force_login(user)
@@ -260,7 +260,7 @@ def test_lead_detail_get_auto_creates_draft_and_shows_link(client):
     is immediately visible without requiring a 'Generate link' click.
     A second GET must reuse the same draft (no duplicates).
     """
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
     lead = LeadFactory(school=school, status=LEAD_STATUS_NEW)
     client.force_login(user)
@@ -287,7 +287,7 @@ def test_lead_detail_get_auto_creates_draft_and_shows_link(client):
 @pytest.mark.django_db
 def test_start_enrollment_creates_draft_and_detail_shows_open_form(client):
     """POST to start-enrollment creates a draft; subsequent GET shows 'Open Form'."""
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
     lead = LeadFactory(school=school, status=LEAD_STATUS_NEW)
     client.force_login(user)
@@ -307,7 +307,7 @@ def test_start_enrollment_creates_draft_and_detail_shows_open_form(client):
 @pytest.mark.django_db
 def test_start_enrollment_reuses_existing_draft(client):
     """POSTing start-enrollment twice for the same lead reuses the draft — no duplicates."""
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
     lead = LeadFactory(school=school, status=LEAD_STATUS_NEW)
     client.force_login(user)

@@ -59,7 +59,7 @@ def application_form(form, school):
     return cfg
 
 
-def _valid_form_structure(form):
+def valid_form_structure(form):
     if not isinstance(form, dict) or not isinstance(form.get("sections") or [], list):
         return False
     for section in form.get("sections") or []:
@@ -78,13 +78,29 @@ def application_entry(config, school):
     steps = forms if multi else {"default": {"form": getattr(config, "form", None)}}
     first_key = None
     for key, meta in steps.items():
-        if not isinstance(meta, dict) or not _valid_form_structure(meta.get("form") or {}):
+        if not isinstance(meta, dict) or not valid_form_structure(meta.get("form") or {}):
             logging.getLogger(__name__).warning("Invalid application form structure for school %s", school.pk)
             return None, {}
         # Only skip leading empty steps. Later steps can carry fees or completion rules.
         if first_key is None and has_application_fields(application_form(meta.get("form") or {}, school)):
             first_key = key
     return first_key, forms if multi else {}
+
+
+def application_programs_available(school, first_key, forms):
+    if not school.program_field_key:
+        return True
+    from .programs import enrollment_options_cover
+    keys = list(forms) or ["default"]
+    return enrollment_options_cover(school, keys[keys.index(first_key):])
+
+
+def application_available(school, config):
+    """For starting intake and issuing links, never for servicing prior applications."""
+    if not school or not config or not school.is_active or school.is_access_expired:
+        return False
+    first, forms = application_entry(apply_overrides(config, school.config_overrides), school)
+    return first is not None and application_programs_available(school, first, forms)
 
 
 def get_forms(config) -> dict:

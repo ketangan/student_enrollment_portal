@@ -50,6 +50,7 @@ from .models import (
 )
 from .services import feature_flags as ff
 from .services.config_loader import (
+    application_available,
     find_email_field_key,
     get_forms,
     get_lead_form_config,
@@ -65,6 +66,7 @@ from .services.admin_submission_yaml import (
     get_submission_workflow_transitions,
 )
 from .services.admissions_workflow import (
+    resumable_application,
     displayed_lead_status, lead_status_field, requires_enrollment_approval, with_admissions_status,
 )
 from .services.admin_lead_yaml import (
@@ -620,12 +622,10 @@ def school_lead_bulk_status_update_view(request, school_slug: str):
 @require_http_methods(["GET"])
 def school_lead_detail_view(request, school_slug: str, lead_id: int):
     """
-    Read-only lead detail page for school admins.
+    Lead detail page for school admins.
     GET /schools/<slug>/admin/leads/<id>/
 
-    Pure read: no draft creation, no session writes, no audit logs.
-    Enrollment buttons (Open Form / Start Enrollment) are determined by whether
-    an active draft already exists — creation happens only via school_lead_start_enrollment_view.
+    For editors, prepare the prefilled link only when intake is available.
     """
     school = _lead_school(request, school_slug)
     config = _safe_load_school_config(school_slug)
@@ -633,7 +633,9 @@ def school_lead_detail_view(request, school_slug: str, lead_id: int):
     lead = get_object_or_404(with_admissions_status(Lead.objects.filter(school=school), config_raw), id=lead_id)
     status = displayed_lead_status(lead)
 
+    ctx = _school_admin_base_context(request, school, "leads")
     booking_admissions = booking_lead_context(lead)
+    can_start = ctx["can_mutate"] and application_available(school, config)
 
     # Workflow transitions for inline status buttons.
     workflow_transitions = get_lead_workflow_transitions(config_raw)
@@ -661,7 +663,13 @@ def school_lead_detail_view(request, school_slug: str, lead_id: int):
             "school_submission_detail",
             kwargs={"school_slug": school_slug, "submission_id": lead.converted_submission_id},
         )
-    elif booking_admissions and booking_admissions["allowed"]:
+    elif (ctx["can_mutate"] and not can_start and lead.status != LEAD_STATUS_LOST
+            and (not booking_admissions or booking_admissions["allowed"])):
+        draft = resumable_application(school, lead, config)
+        if draft:
+            from core.services.url_builder import request_reverse
+            form_url = resume_url = request_reverse(request, "apply_resume", args=[school.slug, draft.token])
+    elif can_start and booking_admissions and booking_admissions["allowed"]:
         from django.core.exceptions import ValidationError
         from scheduling.admissions import prepare_lead_draft
         from core.services.url_builder import request_reverse
@@ -672,7 +680,7 @@ def school_lead_detail_view(request, school_slug: str, lead_id: int):
         else:
             resume_url = request_reverse(request, "apply_resume", kwargs={"school_slug": school_slug, "token": existing_draft.token})
             form_url = resume_url
-    elif lead.status != LEAD_STATUS_LOST and not booking_admissions:
+    elif can_start and lead.status != LEAD_STATUS_LOST and not booking_admissions:
         start_enrollment_url = reverse(
             "school_lead_start_enrollment",
             kwargs={"school_slug": school_slug, "lead_id": lead_id},
@@ -701,7 +709,7 @@ def school_lead_detail_view(request, school_slug: str, lead_id: int):
                     data=prefill,
                     email=lead.email,
                 )
-            else:
+            elif not (existing_draft.payment_quote or existing_draft.payment_intent_id):
                 # Merge: lead-sourced keys always win (keeps admin edits in sync).
                 # Family-entered keys not in prefill are preserved.
                 # Always extend expiry — reactivates an expired draft without
@@ -809,9 +817,9 @@ def school_lead_detail_view(request, school_slug: str, lead_id: int):
         .values("id", "name", "interested_in_label", "status", "created_at")[:10]
     )
 
-    ctx = _school_admin_base_context(request, school, "leads")
     ctx.update({
         "lead": lead,
+        "can_start_application": can_start,
         "booking_admissions": booking_admissions,
         "status_transitions": status_transitions,
         "status_css": _LEAD_STATUS_CSS.get(status, "dash-badge--gray"),
@@ -879,6 +887,14 @@ def school_lead_start_enrollment_view(request, school_slug: str, lead_id: int):
         messages.warning(request, "Cannot start enrollment for a lost lead.")
         return redirect(detail_url)
 
+    config = _safe_load_school_config(school_slug)
+    if not application_available(school, config):
+        existing = resumable_application(school, lead, config)
+        if existing:
+            return redirect("apply_resume", school_slug=school.slug, token=existing.token)
+        messages.error(request, "Application form unavailable.")
+        return redirect(detail_url)
+
     if booking_lead_context(lead):
         from scheduling.admissions import prepare_lead_draft
         draft = prepare_lead_draft(lead)
@@ -887,7 +903,6 @@ def school_lead_start_enrollment_view(request, school_slug: str, lead_id: int):
             return redirect(detail_url)
         return redirect("apply_resume", school_slug=school_slug, token=draft.token)
 
-    config = _safe_load_school_config(school_slug)
     config_raw = getattr(config, "raw", {}) or {}
     prefill = _build_lead_prefill_data(lead, config_raw)
 
@@ -910,8 +925,8 @@ def school_lead_start_enrollment_view(request, school_slug: str, lead_id: int):
                 data=prefill,
                 email=lead.email,
             )
-        else:
-            draft.data = prefill
+        elif not (draft.payment_quote or draft.payment_intent_id):
+            draft.data = {**prefill, **(draft.data or {})}
             draft.extend_expiry()
             draft.save(update_fields=["data", "token_expires_at", "updated_at"])
 
@@ -1681,6 +1696,11 @@ def school_lead_resend_resume_link_view(request, school_slug: str, lead_id: int)
         messages.error(request, "Email is not enabled for this school.")
         return redirect(redirect_url)
 
+    config = _safe_load_school_config(school_slug)
+    if lead.converted_submission_id or lead.status == LEAD_STATUS_LOST:
+        messages.error(request, "Application link unavailable.")
+        return redirect(redirect_url)
+
     # Find or create the draft so the link is always sendable without a prior
     # "Start Enrollment" click.
     with transaction.atomic():
@@ -1692,7 +1712,9 @@ def school_lead_resend_resume_link_view(request, school_slug: str, lead_id: int)
             .first()
         )
         if not draft:
-            config = _safe_load_school_config(school_slug)
+            if not application_available(school, config):
+                messages.error(request, "Application link unavailable.")
+                return redirect(redirect_url)
             config_raw = getattr(config, "raw", {}) or {}
             prefill = _build_lead_prefill_data(lead, config_raw)
             draft = DraftSubmission.objects.create(
@@ -1708,6 +1730,13 @@ def school_lead_resend_resume_link_view(request, school_slug: str, lead_id: int)
                 changes={},
                 extra={"name": "start_enrollment", "draft_id": draft.pk},
             )
+
+        elif draft.is_expired():
+            messages.error(request, "This link has expired. Check the application on the lead before sending a link.")
+            return redirect(redirect_url)
+        elif not application_available(school, config) and not resumable_application(school, lead, config):
+            messages.error(request, "Application link unavailable.")
+            return redirect(redirect_url)
 
     sent = send_resume_link_email(draft=draft, school=school, request=request, leads=True)
     if sent:

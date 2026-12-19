@@ -81,22 +81,25 @@ def has_enrollment_options(school, form_key: str = "default") -> bool:
     options via its active sessions.  A program with sessions but all inactive
     contributes nothing — the bare program is never shown as a fallback.
     """
-    from core.models import SchoolProgram
-    programs = SchoolProgram.objects.filter(
-        school=school, is_active=True, is_deleted=False
-    ).order_by("display_order", "name")
-    for p in programs:
-        if school.unified_program_catalog and not p.public_forms_enabled:
-            continue
-        if p.form_keys and form_key not in p.form_keys:
-            continue
-        has_any_sessions = p.sessions.filter(is_deleted=False).exists()
-        if has_any_sessions:
-            if p.has_active_sessions():
-                return True
-            # else: has sessions but all inactive → contributes nothing
-        else:
-            # No sessions → bare program is available
+    return enrollment_options_cover(school, [form_key])
+
+
+def enrollment_options_cover(school, form_keys):
+    """Check all required steps without loading or querying each program separately."""
+    from django.db.models import Exists, OuterRef
+    from core.models import SchoolProgram, SchoolSession
+
+    sessions = SchoolSession.objects.filter(program_id=OuterRef("pk"), is_deleted=False)
+    programs = SchoolProgram.objects.filter(school=school, is_active=True, is_deleted=False)
+    if school.unified_program_catalog:
+        programs = programs.filter(public_forms_enabled=True)
+    programs = programs.filter(~Exists(sessions) | Exists(sessions.filter(is_active=True)))
+    missing = set(form_keys)
+    for keys in programs.values_list("form_keys", flat=True):
+        if not keys:
+            return True
+        missing.difference_update(keys)
+        if not missing:
             return True
     return False
 

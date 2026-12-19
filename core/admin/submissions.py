@@ -254,8 +254,9 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
             school_id = _membership_school_id(request.user)
             if school_id:
                 from core.models import School
+                from scheduling.admissions import can_share_application
                 school = School.objects.filter(pk=school_id).first()
-                if school:
+                if school and can_share_application(school, load_school_config(school.slug)):
                     extra_context["show_new_enrollment_button"] = True
                     extra_context["new_enrollment_url"] = reverse(
                         "apply", kwargs={"school_slug": school.slug}

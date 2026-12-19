@@ -42,7 +42,7 @@ def _leads_url(school):
 @pytest.mark.django_db
 def test_submissions_view_context_has_apply_url(client):
     """submissions view must expose apply_url so the empty-state CTA can use it."""
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
 
     client.force_login(user)
@@ -59,7 +59,7 @@ def test_submissions_view_context_has_apply_url(client):
 @pytest.mark.django_db
 def test_submissions_empty_state_has_copy_cta(client):
     """When there are no submissions and no active filters, the copy-link CTA renders."""
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
 
     client.force_login(user)

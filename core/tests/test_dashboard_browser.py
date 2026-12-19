@@ -7,8 +7,9 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from core.models import Submission
-from core.tests.factories import SchoolAdminMembershipFactory, SchoolFactory
+from core.models import DraftSubmission, Submission
+from core.services.config_loader import SchoolConfig
+from core.tests.factories import LeadFactory, SchoolAdminMembershipFactory, SchoolFactory
 from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
@@ -23,7 +24,7 @@ SMALL_TARGETS = """min => [...document.querySelectorAll(
 
 
 def seed(with_submissions=True):
-    school = SchoolFactory(slug='home-browser', plan='pro')
+    school = SchoolFactory(slug='home-browser' if with_submissions else 'preschool-demo', plan='pro')
     owner = SchoolAdminMembershipFactory(school=school, role='owner').user
     if with_submissions:
         for name, status, days in [('Ava Lindqvist', 'New', 0), ('Mateo Ruiz', 'New', 3),
@@ -96,3 +97,48 @@ def test_dashboard_empty_state_copies_apply_link(live_server, browser_page):
     expect(copy).to_have_text('Copy application link', timeout=4000)
     assert_fits(page)
     assert_accessible(page, 'main')
+
+
+@pytest.mark.parametrize('width,height,browser_page', [
+    (1280, 900, False), (390, 844, True), (768, 1024, True), (1024, 768, True),
+], indirect=['browser_page'])
+def test_staff_intake_availability(live_server, browser_page, monkeypatch, width, height):
+    school, user = db_call(lambda: seed(with_submissions=False))
+    lead = db_call(lambda: LeadFactory(school=school))
+    config = SchoolConfig({'school': {'slug': school.slug, 'display_name': 'Test school'},
+                           'leads': {'form_title': 'Inquiry'}})
+    for module in ('core.services.config_loader', 'core.views_school_common', 'core.views_public'):
+        monkeypatch.setattr(module + '.load_school_config', lambda slug: config)
+    page = browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    sign_in(page, live_server, user)
+    routes = [
+        ('school_dashboard', [], '', '[data-pt-copy="home-apply-url"]'),
+        ('school_settings', [], '?tab=forms', '#apply-url-input'),
+        ('school_submissions', [], '', 'a[href$="/submissions/new/"]'),
+        ('school_lead_detail', [lead.pk], '', 'a[href*="/apply/resume/"]'),
+    ]
+    for state in ('open', 'closed', 'restored'):
+        available = state != 'closed'
+        config.raw['form'] = {'sections': [{'fields': [{'key': 'name', 'label': 'Name', 'type': 'text'}]}]} if available else {}
+        for route, args, query, selector in routes:
+            path = reverse(route, args=[school.slug, *args]) + query
+            assert page.goto(live_server.url + path).ok
+            control = page.locator(selector).first
+            if available:
+                expect(control).to_be_visible()
+            else:
+                expect(control).to_have_count(0)
+            if route == 'school_submissions':
+                expect(page.get_by_text('Share your application link', exact=False)).to_have_count(int(available))
+                expect(page.locator('#copy-apply-btn')).to_have_count(int(available))
+            if route == 'school_settings':
+                expect(page.locator('#lead-form-_default-input')).to_be_visible()
+                expect(page.locator('#embed-snippet-input')).to_have_count(int(available))
+            assert_fits(page)
+            if state != 'restored':
+                page.screenshot(path=f'test-results/browser/{route}-{state}-{width}.png', full_page=True)
+        assert db_call(lambda: DraftSubmission.objects.filter(lead=lead).count()) == 1
+    with page.expect_popup() as popup:
+        control.tap() if width != 1280 else control.click()
+    expect(popup.value.get_by_label('Name', exact=False).first).to_be_visible()

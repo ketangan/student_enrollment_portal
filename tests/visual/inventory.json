@@ -48,6 +48,22 @@
       "state": "unsubmitted form"
     },
     {
+      "id": "application-between-seasons",
+      "title": "Application / No programs or payment still open",
+      "role": "public",
+      "state": "Direct and embedded entry unavailable; existing quoted payment review still reachable",
+      "viewports": ["desktop", "phone"],
+      "pending": "Synthetic intake fixtures only. No hosted school, fees or program changes."
+    },
+    {
+      "id": "staff-application-entry",
+      "title": "Staff application links and draft continuity",
+      "role": "school-admin",
+      "state": "Open, closed and restored on dashboard, Forms, submissions and lead detail. Inquiry link retained.",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_staff_intake_availability; matching hosted fixtures required."
+    },
+    {
       "id": "booking-application-entry",
       "title": "School home and public booking navigation",
       "role": "public",

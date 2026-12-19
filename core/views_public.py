@@ -54,6 +54,8 @@ from .services.config_loader import (
     get_application_fee_config,
     apply_overrides,
     application_entry,
+    application_available,
+    application_programs_available,
     application_form,
     get_forms,
     has_application_fields,
@@ -92,6 +94,7 @@ from .services.notifications import (
 from .services.lead_conversion import try_convert_lead
 from scheduling.admission_gates import application_gate
 from scheduling.admissions import record_submission as record_booking_application
+from scheduling.admissions import can_share_application
 from scheduling.admissions import family_context as booking_family_context
 from .services.admissions_workflow import requires_enrollment_approval
 from .services.capacity import check_waitlist, get_capacity_config, get_waitlist_message
@@ -690,6 +693,12 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
     first_key, forms = application_entry(config, school)
     if first_key is None:
         raise Http404("Application form unavailable.")
+    if (not application_programs_available(school, first_key, forms)
+            and not _resolve_active_draft(request, school, school_slug)):
+        return render(request, "apply_form.html", {
+            "school": school, "branding": branding, "embed_mode": request.GET.get("embed") == "1",
+            "intake_notice": "No programs are currently available. Please contact the school.",
+        })
 
     # ----------------------------
     # SINGLE-FORM SCHOOL (legacy)
@@ -1010,6 +1019,12 @@ def apply_view(request, school_slug: str, form_key: str = "default"):
     return render(request, "apply_form.html", ctx)
 
 
+def _expired_application(request, school, branding, config):
+    return render(request, "apply_expired.html", {
+        "school": school, "branding": branding, "can_restart": can_share_application(school, config),
+    })
+
+
 @xframe_options_exempt
 @application_gate
 def apply_payment_view(request, school_slug: str, draft_token: str):
@@ -1037,7 +1052,7 @@ def apply_payment_view(request, school_slug: str, draft_token: str):
         return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
 
     if draft.is_expired():
-        return render(request, "apply_expired.html", {"school": school, "branding": branding})
+        return _expired_application(request, school, branding, config)
 
     raw_config = getattr(config, "raw", {}) or {}
     # A legacy empty draft must not start a fee or take the no-fee completion
@@ -1181,7 +1196,7 @@ def apply_payment_confirm_view(request, school_slug: str, draft_token: str):
         return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
 
     if draft.is_expired():
-        return render(request, "apply_expired.html", {"school": school, "branding": branding})
+        return _expired_application(request, school, branding, config)
 
     payment_intent_id = request.GET.get("payment_intent", "").strip()
     redirect_status = request.GET.get("redirect_status", "")
@@ -1268,7 +1283,7 @@ def apply_payment_bypass_view(request, school_slug: str, draft_token: str):
         return redirect(reverse("apply_success", kwargs={"school_slug": school_slug}))
 
     if draft.is_expired():
-        return render(request, "apply_expired.html", {"school": school, "branding": branding})
+        return _expired_application(request, school, branding, config)
 
     if draft.payment_quote:
         return redirect(reverse("apply_payment", kwargs={"school_slug": school_slug, "draft_token": draft_token}))
@@ -1337,7 +1352,7 @@ def apply_success_view(request, school_slug: str):
 
     hours = success_cfg.get("hours") or ""
     response_time = success_cfg.get("response_time") or ""
-    hide_resubmit = bool(success_cfg.get("hide_resubmit", False))
+    hide_resubmit = bool(success_cfg.get("hide_resubmit", False)) or not can_share_application(_school, config)
 
     scheduling_cfg = (getattr(config, "raw", None) or {}).get("scheduling") or {}
     scheduling_url = (scheduling_cfg.get("url") or "").strip()
@@ -1408,7 +1423,15 @@ def resume_draft_view(request, school_slug: str, token: str):
         return render(request, "apply_submitted_already.html", {"school": school, "branding": branding})
 
     if draft.is_expired():
-        return render(request, "apply_expired.html", {"school": school, "branding": branding})
+        return _expired_application(request, school, branding, config)
+
+    # A frozen quote survives intake closure. Never start a payment on a resume GET.
+    if draft.payment_quote and not application_available(school, config):
+        return render(request, "apply_form.html", {
+            "school": school, "branding": branding,
+            "intake_notice": "New applications are closed. You can still review your existing payment.",
+            "payment_url": reverse("apply_payment", args=[school.slug, draft.token]),
+        })
 
     # Token wins — update session so subsequent GETs use this draft
     request.session[_draft_session_key(school_slug)] = draft.pk
@@ -1985,7 +2008,8 @@ def lead_capture_success_view(request, school_slug):
     branding = merge_branding(config.branding)
     leads_cfg = config.raw.get("leads") or {}
     success_message = leads_cfg.get("success_message") or "Thanks for your interest! We'll be in touch soon."
-    apply_url = reverse("apply", kwargs={"school_slug": school_slug})
+    school = School.objects.filter(slug=school_slug).first()
+    apply_url = reverse("apply", kwargs={"school_slug": school_slug}) if can_share_application(school, config) else ""
 
     scheduling_cfg = (config.raw or {}).get("scheduling") or {}
     scheduling_url = (scheduling_cfg.get("url") or "").strip()

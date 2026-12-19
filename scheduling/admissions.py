@@ -20,6 +20,15 @@ def direct_enrollment(school):
     return workflow_policy(school)["direct_enrollment"]
 
 
+def direct_application_allowed(school):
+    return not policy_for(school.pk) or direct_enrollment(school)
+
+
+def can_share_application(school, config):
+    from core.services.config_loader import application_available
+    return application_available(school, config) and direct_application_allowed(school)
+
+
 def has_staged_history(policy, *, lead=None, draft=None):
     """Existing case and tour identities retain their original application gates."""
     if draft is not None:
@@ -87,6 +96,19 @@ def case_for_lead(policy, lead, *, create=False):
     return case
 
 
+def intake_config(school, *, case=None):
+    from core.services.admissions_workflow import resumable_application
+    from core.services.config_loader import application_available, load_school_config
+    config = load_school_config(school.slug)
+    if application_available(school, config):
+        return config
+    if case and case.draft_id:
+        draft = resumable_application(school, case.lead, config)
+        if draft and draft.pk == case.draft_id:
+            return config
+    return None
+
+
 def lead_context(lead):
     policy = policy_for(lead.school_id)
     if not policy:
@@ -95,6 +117,8 @@ def lead_context(lead):
         return None
     case = case_for_lead(policy, lead)
     reason = application_reason(case)
+    if not reason and not intake_config(policy.profile.school, case=case):
+        reason = "Application form unavailable."
     return {"allowed": not reason, "message": reason,
         "status_url": reverse("family_status", kwargs={"school_slug": lead.school.slug,
             "token": case.submission.status_token}) if case.submission_id else None,
@@ -126,14 +150,15 @@ def prepare_lead_draft(lead):
 
 @transaction.atomic
 def prepare_draft(case):
-    from core.services.config_loader import load_school_config
     from core.views_school_common import _build_lead_prefill_data
     SchedulingProfile.objects.select_for_update().get(pk=case.policy.profile_id)
     case = cases(case.policy).get(pk=case.pk)
     reason = application_reason(case)
     if reason:
         raise ValidationError(reason)
-    config = load_school_config(case.lead.school.slug)
+    config = intake_config(case.policy.profile.school, case=case)
+    if not config:
+        raise ValidationError("Application form unavailable.")
     prefill = _build_lead_prefill_data(case.lead, config.raw)
     if case.draft_id:
         draft = case.draft
@@ -144,6 +169,9 @@ def prepare_draft(case):
                 email=case.lead.email, data=prefill)
         case.draft = draft
         case.save(update_fields=["draft"])
+    from core.services.config_loader import application_available
+    if draft.payment_quote or draft.payment_intent_id or not application_available(case.policy.profile.school, config):
+        return draft
     # Fill missing lead fields, but never overwrite saved family answers.
     draft.data = {**prefill, **(draft.data or {})}
     draft.extend_expiry()

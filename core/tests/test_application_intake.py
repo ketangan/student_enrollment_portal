@@ -5,9 +5,9 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import DraftSubmission, Submission
+from core.models import DraftSubmission, SchoolProgram, SchoolSession, Submission
 from core.services.config_loader import SchoolConfig
-from core.tests.factories import SchoolAdminMembershipFactory, SchoolFactory
+from core.tests.factories import LeadFactory, SchoolAdminMembershipFactory, SchoolFactory, SubmissionFactory
 from scheduling.models import SchedulingProfile
 
 pytestmark = pytest.mark.django_db
@@ -27,9 +27,120 @@ def intake(monkeypatch):
     SchedulingProfile.objects.create(school=school, enabled=True, capabilities=["workshops", "reservations"])
     config = SchoolConfig({"school": {"slug": school.slug, "display_name": school.display_name}})
     monkeypatch.setattr("core.views_public.load_school_config", lambda slug: config)
+    monkeypatch.setattr("core.views_school_common.load_school_config", lambda slug: config)
+    monkeypatch.setattr("core.services.config_loader.load_school_config", lambda slug: config)
     monkeypatch.setattr("scheduling.school_navigation.load_school_config", lambda slug: config)
     monkeypatch.setattr("core.views_school_submissions._safe_load_school_config", lambda slug: config)
     return school, config.raw
+
+
+@pytest.mark.parametrize("prior", [False, True])
+def test_closed_intake_blocks_lead_writers_without_touching_history(client, intake, monkeypatch, prior):
+    school, raw = intake
+    school.feature_flags.update(leads_enabled=True, email_notifications_enabled=True)
+    school.save()
+    client.force_login(SchoolAdminMembershipFactory(school=school).user)
+    lead = LeadFactory(school=school)
+    saved = SubmissionFactory(school=school)
+    if prior:
+        DraftSubmission.objects.create(school=school, lead=lead, data={"name": "Family"},
+            payment_quote={"amount": 25}, payment_intent_id="pi_test_pending", token_expires_at=timezone.now())
+    drafts = DraftSubmission.objects.filter(school=school)
+    before = list(drafts.values())
+    send = Mock()
+    monkeypatch.setattr("core.views_school_leads.send_resume_link_email", send)
+    detail = reverse("school_lead_detail", args=[school.slug, lead.pk])
+    response = client.get(detail)
+    assert response.status_code == 200 and b"Start Enrollment" not in response.content
+    for route in ("school_lead_start_enrollment", "school_lead_resend_resume_link"):
+        response = client.post(reverse(route, args=[school.slug, lead.pk]))
+        assert response.url == detail
+    if prior:
+        assert b"This link has expired" in client.get(detail).content
+    send.assert_not_called()
+    assert list(drafts.values()) == before
+    if prior:
+        response = client.get(reverse("apply_resume", args=[school.slug, drafts.get().token]))
+        assert response.status_code == 200 and b"Start a new application" not in response.content
+    lead.converted_submission = saved
+    lead.save()
+    history = reverse("school_submission_detail", args=[school.slug, saved.pk])
+    assert history.encode() in client.get(detail).content
+    assert client.get(history).status_code == 200
+
+
+@pytest.mark.parametrize("payment", [False, True])
+def test_existing_lead_can_resume_between_seasons_without_draft_changes(client, intake, monkeypatch, payment):
+    school, raw = intake
+    school.feature_flags.update(leads_enabled=True, email_notifications_enabled=True)
+    school.program_field_key = "program"
+    school.save()
+    client.force_login(SchoolAdminMembershipFactory(school=school).user)
+    lead = LeadFactory(school=school)
+    if not payment:
+        raw.update(step("name"))
+    draft = DraftSubmission.objects.create(
+        school=school, lead=lead, data={"name": "Family"}, email=lead.email,
+        payment_quote={"amount_cents": 2500} if payment else {},
+        payment_intent_id="pi_test_pending" if payment else None,
+    )
+    before = DraftSubmission.objects.values().get()
+    send = Mock(return_value=True)
+    provider = Mock(side_effect=AssertionError("Resume must not create a payment"))
+    monkeypatch.setattr("core.views_school_leads.send_resume_link_email", send)
+    monkeypatch.setattr("core.views_public.create_application_fee_intent", provider)
+    args = [school.slug, lead.pk]
+    link = reverse("apply_resume", args=[school.slug, draft.token])
+    detail = client.get(reverse("school_lead_detail", args=args))
+    assert link.encode() in detail.content and b"Resume application" in detail.content
+    assert client.post(reverse("school_lead_start_enrollment", args=args)).url == link
+    assert client.post(reverse("school_lead_resend_resume_link", args=args)).status_code == 302
+    send.assert_called_once()
+    assert send.call_args.kwargs["draft"] == draft
+    response = client.get(link, follow=True)
+    assert response.status_code == 200
+    if payment:
+        assert reverse("apply_payment", args=[school.slug, draft.token]).encode() in response.content
+    else:
+        assert b"Family" in response.content
+    provider.assert_not_called()
+    assert DraftSubmission.objects.values().get() == before
+
+
+def test_viewer_never_prepares_application_link(client, intake):
+    school, raw = intake
+    raw.update(step("name"))
+    school.feature_flags.update(leads_enabled=True)
+    school.save()
+    client.force_login(SchoolAdminMembershipFactory(school=school, role="viewer").user)
+    lead = LeadFactory(school=school)
+    assert client.get(reverse("school_lead_detail", args=[school.slug, lead.pk])).status_code == 200
+    assert not DraftSubmission.objects.exists()
+
+
+def test_program_steps_and_session_publication_control_new_links(client, intake, mailoutbox):
+    school, raw = intake
+    school.program_field_key = "program"
+    school.save()
+    raw["forms"] = {"first": step("name"), "second": step("program")}
+    program = SchoolProgram.objects.create(school=school, name="Class", code="class", form_keys=["first"])
+    path = reverse("apply_form", args=[school.slug, "first"])
+    success = reverse("lead_capture_success", args=[school.slug])
+    assert b"Apply now" not in client.get(success).content
+    for response in (client.get(path + "?embed=1"), client.post(path, {"_action": "save_draft", "name": "Name"})):
+        assert response.status_code == 200 and b"No programs are currently available" in response.content
+        assert b'<form method="post"' not in response.content
+    program.form_keys = []
+    program.save()
+    session = SchoolSession.objects.create(program=program, name="Fall", is_active=False)
+    assert b"Apply now" not in client.get(success).content
+    assert b"No programs are currently available" in client.post(path, {"name": "Name"}).content
+    assert not DraftSubmission.objects.exists() and not mailoutbox
+    session.is_active = True
+    session.save()
+    assert b"Apply now" in client.get(success).content
+    assert client.post(path, {"_action": "save_draft", "name": "Name"}).status_code == 302
+    assert DraftSubmission.objects.filter(school=school).count() == 1
 
 
 def test_invalid_application_definition_does_not_block_booking_pages(client, intake):

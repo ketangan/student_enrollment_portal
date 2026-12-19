@@ -48,7 +48,10 @@ from .models import (
     SubmissionFile,
 )
 from .services import feature_flags as ff
+from scheduling.admissions import direct_application_allowed
 from .services.config_loader import (
+    application_available,
+    valid_form_structure,
     find_email_field_key,
     get_forms,
     has_application_fields,
@@ -274,7 +277,10 @@ def school_submissions_view(request, school_slug: str):
     ]
 
     from core.services.url_builder import request_reverse
-    apply_url = request_reverse(request, "apply", kwargs={"school_slug": school_slug})
+    direct = direct_application_allowed(school)
+    apply_url = ""
+    if direct and application_available(school, config):
+        apply_url = request_reverse(request, "apply", kwargs={"school_slug": school_slug})
 
     capacity_summary = get_capacity_summary(school, config_raw)
 
@@ -348,6 +354,7 @@ def school_submissions_view(request, school_slug: str):
             "export_url": export_url,
             "export_profiles": export_profiles,
             "apply_url": apply_url,
+            "can_create_submission": direct and bool(_staff_application_forms(config)),
             "smart_filters": _SMART_FILTERS,
             "capacity_summary": capacity_summary,
             "show_program_filter": show_program_filter,
@@ -1035,6 +1042,15 @@ def school_submission_update_view(request, school_slug: str, submission_id: int)
     return redirect(redirect_url)
 
 
+def _staff_application_forms(config):
+    # Staff can enter individual forms, but cannot supply public file uploads.
+    return {
+        key: meta for key, meta in get_forms(config).items()
+        if isinstance(meta, dict) and valid_form_structure(meta.get("form") or {})
+        and has_application_fields(_strip_file_fields(meta.get("form") or {}))
+    }
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def school_submission_create_view(request, school_slug: str):
@@ -1046,16 +1062,12 @@ def school_submission_create_view(request, school_slug: str):
     school = _get_accessible_school_for_admin(request, school_slug)
     require_school_role(request, school, "editor")
 
-    from scheduling.admissions import direct_enrollment, policy_for
-    if policy_for(school.pk) and not direct_enrollment(school):
+    if not direct_application_allowed(school):
         messages.error(request, "Start this application from its lead after admissions approval.")
         return redirect("school_leads", school_slug=school_slug)
 
     config = _safe_load_school_config(school_slug)
-    available_forms = {
-        key: meta for key, meta in get_forms(config).items()
-        if has_application_fields(_strip_file_fields(meta.get("form") or {}))
-    }
+    available_forms = _staff_application_forms(config)
 
     requested_key = (request.GET.get("form_key") or request.POST.get("_form_key") or "").strip()
     if not available_forms or (requested_key and requested_key not in available_forms):

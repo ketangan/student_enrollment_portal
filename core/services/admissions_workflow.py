@@ -1,8 +1,25 @@
-"""Opt-in admissions display state, derived without changing stored lead statuses."""
+"""Admissions status and continuity for lead-linked applications."""
 from django.db.models import Case, CharField, F, Value, When
 
 
 APPLICATION_SUBMITTED = "application_submitted"
+
+
+def resumable_application(school, lead, config):
+    """Closed intake: reuse only an unexpired link with somewhere to go."""
+    from django.utils import timezone
+    from core.models import DraftSubmission
+    from .config_loader import application_entry, apply_overrides
+
+    if not config or not school.is_active or school.is_access_expired or lead.school_id != school.pk:
+        return None
+    draft = DraftSubmission.objects.filter(
+        school=school, lead=lead, submitted_at__isnull=True, token_expires_at__gt=timezone.now(),
+    ).order_by("-created_at").first()
+    if not draft or draft.payment_quote:
+        return draft
+    first, _ = application_entry(apply_overrides(config, school.config_overrides), school)
+    return draft if first is not None and draft.data else None
 
 
 def requires_enrollment_approval(raw):

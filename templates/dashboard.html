@@ -65,9 +65,11 @@
       <section class="pt-card pt-empty" aria-labelledby="home-empty-title">
         {% pt_icon "inbox" %}
         <h2 class="pt-title-3" id="home-empty-title">No submissions yet</h2>
+        {% if apply_url %}
         <p>Start by sharing your application link with families.</p>
         <input type="hidden" id="home-apply-url" value="{{ apply_url }}">
         <button type="button" class="pt-btn pt-btn--primary" data-pt-copy="home-apply-url">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy application link</span></button>
+        {% endif %}
       </section>
       {% if school_agenda_available %}
         </div><div class="dash-grid-side">
