@@ -154,7 +154,8 @@ def test_prepare_workspace_preserves_access(client, admin_client, mailoutbox, pe
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_workspace_confirmations_create_one_inactive_profile(superuser):
+@pytest.mark.parametrize("activate", [False, True])
+def test_concurrent_workspace_confirmations_apply_once(superuser, activate):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
     from django.db import close_old_connections, connection
@@ -162,11 +163,16 @@ def test_concurrent_workspace_confirmations_create_one_inactive_profile(superuse
 
     if connection.vendor != "postgresql":
         pytest.skip("Requires PostgreSQL row locks")
-    school = SchoolFactory()
+    school = SchoolFactory(plan="pro", feature_flags={"inventory_enabled": False})
     clients = [Client(), Client()]
     for client in clients:
         client.force_login(superuser)
-    data = reviewed(clients[0], school, prepare_scheduling="prepare")
+    if activate:
+        SchedulingProfile.objects.create(school=school)
+        owner = SchoolAdminMembershipFactory(school=school)
+        data = reviewed(clients[0], school, workspace=str(owner.user_id))
+    else:
+        data = reviewed(clients[0], school, prepare_scheduling="prepare")
     gate = Barrier(2)
 
     def confirm(client):
@@ -179,8 +185,202 @@ def test_concurrent_workspace_confirmations_create_one_inactive_profile(superuse
 
     with ThreadPoolExecutor(max_workers=2) as workers:
         assert list(workers.map(confirm, clients)) == [302, 302]
-    assert not SchedulingProfile.objects.get(school=school).enabled
+    profile = SchedulingProfile.objects.get(school=school)
+    assert profile.enabled is activate
+    assert profile.memberships.count() == int(activate)
     assert AdminAuditLog.objects.filter(model_label="core.school", object_id=str(school.pk), action="change").count() == 1
+
+
+@pytest.fixture
+def prepared():
+    school = SchoolFactory(plan="pro", feature_flags={"inventory_enabled": False})
+    return SchedulingProfile.objects.create(school=school), SchoolAdminMembershipFactory(school=school)
+
+
+def test_workspace_switch_inventory():
+    from django.db.models import BooleanField, JSONField
+    from scheduling.features import WORKFLOW_SWITCHES
+
+    # Review each new switch or preference store before allowing restoration.
+    fields = {field.name for field in SchedulingProfile._meta.concrete_fields
+              if isinstance(field, (BooleanField, JSONField))}
+    assert fields == {*WORKFLOW_SWITCHES, "enabled", "branded_booking_email", "capabilities",
+                      "notification_preferences", "notification_event_since"}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_workspace_confirmation_waits_for_new_affiliation(prepared, admin_client):
+    from concurrent.futures import ThreadPoolExecutor
+    from time import monotonic, sleep
+    from django.db import connection, connections, transaction
+    from core.models import SchoolAdminMembership
+
+    if connection.vendor != "postgresql":
+        pytest.skip("Requires PostgreSQL row locks")
+    profile, owner = prepared
+    data = reviewed(admin_client, profile.school, workspace=str(owner.user_id))
+
+    def confirm():
+        try:
+            return admin_client.post(access_url(profile.school), data).status_code
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            type(owner.user).objects.select_for_update().get(pk=owner.user_id)
+            SchoolAdminMembership.objects.create(school=SchoolFactory(), user=owner.user, is_active=False)
+            pending = pool.submit(confirm)
+            deadline = monotonic() + 10
+            with connection.cursor() as cursor:
+                while not pending.done() and monotonic() < deadline:
+                    cursor.execute("SELECT pg_stat_clear_snapshot()")
+                    cursor.execute("SELECT EXISTS (SELECT FROM pg_stat_activity "
+                                   "WHERE datname = current_database() AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))")
+                    if cursor.fetchone()[0]:
+                        break
+                    sleep(0.02)
+                else:
+                    pytest.fail("Workspace confirmation did not wait for the account update")
+        assert pending.result(timeout=10) == 200
+    profile.refresh_from_db()
+    assert not profile.enabled and not profile.memberships.exists()
+
+
+def test_workspace_round_trip(prepared, admin_client, client, mailoutbox):
+    from scheduling.message_models import BookingMessage
+
+    profile, owner = prepared
+    school = profile.school
+    other = SchoolAdminMembershipFactory(school=school)
+    url = access_url(school)
+    workspace = reverse("scheduling:workspace", args=[school.slug])
+    grants = reverse("scheduling:features", args=[school.slug])
+    first = reviewed(admin_client, school, workspace=str(owner.user_id))
+    client.force_login(owner.user)
+    assert client.post(url, first).status_code == 302
+    assert client.get(workspace).status_code == 404
+    assert not profile.memberships.exists()
+    for step in ("first", "off", "restore"):
+        active = step != "off"
+        action = str(owner.user_id) if active else "off"
+        data = first if step == "first" else reviewed(admin_client, school, workspace=action)
+        assert admin_client.post(url, data).status_code == 302
+        profile.refresh_from_db()
+        assert profile.enabled is active
+        assert not profile.capabilities and not profile.native_reservations_enabled
+        member = profile.memberships.get()
+        assert member.user_id == owner.user_id and member.role == "owner" and member.all_locations and member.is_active
+        client.force_login(other.user)
+        assert client.get(workspace).status_code == 404
+        client.force_login(owner.user)
+        assert client.get(workspace).status_code == (200 if active else 404)
+        assert client.get(grants).status_code == 404
+        assert admin_client.get(grants).status_code == (200 if active else 404)
+        assert client.get(reverse("school_dashboard", args=[school.slug])).status_code == 200
+        assert client.get(reverse("scheduling:public_schedule", args=[school.slug])).status_code == 404
+        assert client.get(reverse("scheduling:catalogs", args=[school.slug])).status_code == 404
+    logs = AdminAuditLog.objects.filter(model_label="core.school", object_id=str(school.pk), action="change")
+    assert logs.count() == 3
+    assert logs.earliest("pk").extra["changes"]["initial_scheduling_owner_id"]["new"] == owner.user_id
+    assert all(owner.user.email not in str(row.extra) for row in logs)
+    assert not mailoutbox and not BookingMessage.objects.exists()
+
+
+@pytest.mark.parametrize("change", [
+    "demoted", "shared", "new_team", "paused", "login", "inactive", "pending", "grants", "calendar",
+    "inventory", "room_setup", "email", "public",
+])
+def test_recheck_before_enabling_workspace(prepared, admin_client, change):
+    from scheduling.models import Location
+
+    profile, owner = prepared
+    school = profile.school
+    data = reviewed(admin_client, school, workspace=str(owner.user_id))
+    if change == "demoted":
+        owner.role = "editor"
+        owner.save()
+    elif change == "shared":
+        SchoolAdminMembershipFactory(user=owner.user, is_active=False)
+    elif change == "new_team":
+        SchedulingMembership.objects.create(profile=profile, user=owner.user, role="owner", all_locations=False)
+    elif change == "paused":
+        owner.user.is_active = False
+        owner.user.save()
+    elif change == "login":
+        owner.user.username = "updated-login"
+        owner.user.save()
+    elif change == "inactive":
+        School.objects.filter(pk=school.pk).update(is_active=False)
+    elif change == "pending":
+        School.objects.filter(pk=school.pk).update(plan="trial", trial_requires_activation=True, trial_started_at=None)
+    elif change == "inventory":
+        School.objects.filter(pk=school.pk).update(feature_flags={})
+    elif change == "room_setup":
+        Location.objects.create(profile=profile, name="Example")
+    else:
+        values = {"grants": {"capabilities": ["workshops"]}, "calendar": {"calendar_enabled": True},
+                  "email": {"notification_preferences": {"party_confirmation": True}},
+                  "public": {"native_reservations_enabled": True}}
+        SchedulingProfile.objects.filter(pk=profile.pk).update(**values[change])
+    admin_client.post(access_url(school), data)
+    profile.refresh_from_db()
+    assert not profile.enabled and not profile.memberships.filter(all_locations=True).exists()
+    assert not AdminAuditLog.objects.filter(model_label="core.school", action="change").exists()
+
+
+def test_workspace_review_preserves_school_page_publication(prepared, admin_client, client, monkeypatch):
+    from core.services.config_loader import SchoolConfig
+    from scheduling import school_navigation
+
+    profile, owner = prepared
+    school = profile.school
+    nav = {"layout": "school", "simplified": True, "public_page_enabled": False}
+    config = SchoolConfig({"school": {"slug": school.slug}, "scheduling": {"navigation": nav}})
+    monkeypatch.setattr(school_navigation, "load_school_config", lambda slug: config)
+    data = reviewed(admin_client, school, workspace=str(owner.user_id))
+    nav["public_page_enabled"] = True
+    response = admin_client.post(access_url(school), data)
+    assert b"Review publication first" in response.content
+    profile.refresh_from_db()
+    assert not profile.enabled and not profile.memberships.exists()
+    nav["public_page_enabled"] = False
+    data = reviewed(admin_client, school, workspace=str(owner.user_id))
+    assert admin_client.post(access_url(school), data).status_code == 302
+    assert client.get(reverse("scheduling:school_public", args=[school.slug])).status_code == 404
+    client.force_login(owner.user)
+    assert client.get(reverse("scheduling:school_schedule", args=[school.slug])).status_code == 200
+    assert client.get(reverse("scheduling:features", args=[school.slug])).status_code == 404
+
+
+def test_cannot_mix_or_cross_workspace_approvals(prepared, admin_client):
+    profile, owner = prepared
+    school = profile.school
+    other = SchoolAdminMembershipFactory()
+    for changes in ({"workspace": str(other.user_id)}, {"workspace": "off"},
+                    {"workspace": str(owner.user_id), "inventory_enabled": "on"}):
+        response = admin_client.post(access_url(school), proposal(admin_client, school, **changes))
+        assert response.context["form"].errors
+    first = reviewed(admin_client, school, workspace=str(owner.user_id))
+    substitute = SchoolAdminMembershipFactory(school=school)
+    admin_client.post(access_url(school), {**first, "workspace": str(substitute.user_id)})
+    profile.refresh_from_db()
+    assert not profile.enabled and not profile.memberships.exists()
+
+
+def test_pause_rechecks_saved_records(prepared, admin_client):
+    from scheduling.models import Location
+
+    profile, owner = prepared
+    profile.enabled = True
+    profile.save()
+    profile.memberships.create(user=owner.user, role="owner")
+    data = reviewed(admin_client, profile.school, workspace="off")
+    Location.objects.create(profile=profile, name="Booked studio")
+    response = admin_client.post(access_url(profile.school), data)
+    assert b"servicing review" in response.content
+    profile.refresh_from_db()
+    assert profile.enabled and profile.locations.exists()
 
 
 def test_prepare_refuses_mixed_or_stale_grants(admin_client):

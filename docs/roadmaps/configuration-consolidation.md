@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 Baseline | Closed | Architecture accepted, corrections reconciled, both audit sets preserved |
 | 1 Safeguards | Closed, 1a through 1h in production | [Release verification](#phase-1-closeout) and independent package reviews |
-| 2 Ops consolidation | Package A (2a/2b) in review; 2c comparison and Inventory local; 2d inactive setup local | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
+| 2 Ops consolidation | Package A (2a/2b) in review; 2c comparison and Inventory local; 2d empty-workspace access local | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | Not authorized | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
 | 4 Product validation | Not authorized | Complete synthetic journeys across all four profiles and approved sales scope |
 | 5 Legacy retirement | Not authorized | Verified disuse, support parity, rollback and explicit retirement approval |
@@ -170,7 +170,9 @@ No live payment or production inbox test, physical device certification, AI acti
 
 **Compatibility:** Ops still reads and edits the existing plan and exceptions so current workflows retain their terms. Retire legacy access paths only after approved cohort mapping and reader parity in 2c. Older creation/admin submissions may still supply an empty flags object as a no-op, never as a reset. Remove that tolerance when those callers and fixtures omit the field. Reload stale Ops edit forms before saving.
 
-**2d first step · local only.** [School access](../../core/views_ops.py) can now prepare a missing workspace for an active school as a separate reviewed action. It starts inactive with explicit Inventory Off, no memberships and no grants. Existing workspaces cannot be reinitialized. This does not lift the activation freeze. Before enablement, review the Inventory decision explicitly, establish initial management authority, and finish the grant, readiness, outstanding-obligation and restoration checks below. [Verification](../release-tracker.md#phase-2d-inactive-scheduling-setup).
+**2d · local only.** [School access](../../core/views_ops.py) prepares an inactive workspace first. A separate reviewed action can enable, pause or restore a [bare workspace](../../scheduling/features.py) with explicit Inventory Off and one eligible manager. Reuse the existing protected grant form from Ops; this is a link, not migration of the editor or removal of its original route. No new rights follow from preparation. [Verification and exceptions](../release-tracker.md#phase-2d-empty-workspace-access).
+
+The hosted activation freeze remains. Do not extend the switch to configured workspaces by dropping guards: first agree how to preserve servicing, history and public links, validate roles for larger teams, and verify provider, notification and publication readiness. No authorization to change customer settings follows from local tests.
 
 - **2a** Read-only Ops explanation first: current plan, overrides, account limits, grants, activation, presentation differences and role restrictions. Show why access differs. Compare against actual readers before adding writers (12-14).
 - **Identity follow-up (1b P2):** Review [instructor username lookup and linking](../../scheduling/lesson_forms.py) for account-discovery feedback, mistaken links and verification by the account holder. Test indistinguishable responses and authorized linking without changing Team or recovery rights. No workflow redesign in 1b.

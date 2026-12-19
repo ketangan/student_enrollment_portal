@@ -98,6 +98,19 @@ def test_staff_routes_and_writers_are_closed(stock):
     assert s.client.get(url(s, "settings")).status_code == 404
 
 
+def test_scheduling_pause_cannot_close_a_confirmed_workshop(stock, admin_client):
+    s = stock
+    booking = reserve(s)
+    confirm(s, booking)
+    data = proposal(admin_client, s.school, workspace="off")
+    response = admin_client.post(access_url(s.school), data)
+    assert response.context["form"].errors
+    assert b"configured workflows" in response.content
+    s.profile.refresh_from_db()
+    booking.refresh_from_db()
+    assert s.profile.enabled and booking.state == booking.State.CONFIRMED
+
+
 def test_pause_preserves_bookings_and_stock(stock, admin_client, mailoutbox):
     s = stock
     path = access_url(s.school)

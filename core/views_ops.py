@@ -239,7 +239,7 @@ def ops_school_create_view(request):
 def ops_school_access(request, slug):
     from core.forms_school_flags import SchoolAccessForm
     from core.services.ops_access import access_summary
-    from scheduling.models import SchedulingProfile
+    from scheduling.models import SchedulingMembership, SchedulingProfile
 
     schools = scope_schools(School.objects.all(), request)
     posting = request.method == "POST"
@@ -271,7 +271,16 @@ def ops_school_access(request, slug):
                 form.add_error(None, "The proposal changed. Review changes again before saving.")
             else:
                 school.feature_flags = form.flags
-                if "scheduling_profile" in form.changes:
+                if "scheduling_enabled" in form.changes:
+                    profile = summary["schedule"]["profile"]
+                    if form.initial_owner:
+                        SchedulingMembership.objects.create(
+                            profile=profile, user=form.workspace_owner, created_by=request.user,
+                            role=SchedulingMembership.Role.OWNER, all_locations=True,
+                        )
+                    profile.enabled = form.changes["scheduling_enabled"]["new"]
+                    profile.save(update_fields=["enabled"])
+                elif "scheduling_profile" in form.changes:
                     _, created = SchedulingProfile.objects.get_or_create(school=school)
                     if not created:
                         messages.error(request, "A scheduling workspace already exists. Review School access again.")

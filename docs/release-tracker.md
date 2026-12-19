@@ -1,5 +1,13 @@
 # Release Tracker
 
+### Phase 2d empty workspace access
+
+Local only, based on `3e5a672`. No migration or hosted changes. After preparation, Ops > School access > Edit access > Scheduling & Booking. Review and confirm separately from plan and Inventory. For first activation choose an eligible local school owner; confirm the username and all-location authority. No new login, workflow grant, price, trial start, public booking or email. For a previously assigned team, require a single active all-location scheduling owner. Off retains that membership; restore uses the same account. The link on the active workspace opens the existing superuser grant form.
+
+- **Hold:** account restrictions, pending activation, implicit or active Inventory, configured workflows, linked records or a public school page affected by the switch. No override by direct request. Multiple staff, restricted or inactive managers and orphaned active workspaces require support review. Never clear history, alter publication or remove staff to qualify.
+- **Verification:** 489 targeted passes including concurrent approval, a competing cross-school affiliation, a confirmed reservation, staff access with public intake closed and migration compatibility. Claude's independent source re-review found no blocker. 18 targeted Chromium cases passed (desktop, phone, tablet portrait and landscape emulation). The six local comparison pairs against the provisioning reference showed two unchanged demo-fixture screens and four changes from the workflow setup link and hold explanation on desktop and phone. New first activation, pause and restore previews captured separately. No automatic approval. Hosted and physical checks pending. No full regression.
+- **Release:** hosted activation remains on hold. Require separate approval, green CI, customer mapping review, demo checks and a cutover check. If backing out, review each confirmed grant first. A code rollback does not undo saved authority. Only use reviewed Off on eligible empty workspaces; otherwise preserve servicing and escalate. No deletion.
+
 ### Phase 2d inactive scheduling setup
 
 Local step based on Package B `7d6063b`, not activation. Ops > Schools > School access > Edit access: select a reason and Scheduling & Booking > Prepare inactive workspace, then review and confirm separately from plan or access changes. Only for active schools without a profile or a conflicting Inventory setting. No schema migration. No staff assignment, new grant, public booking, trial start, payment or email change.

@@ -431,9 +431,9 @@
     },
     {
       "id": "ops-scheduling-prepare",
-      "title": "Ops / Prepare inactive scheduling workspace",
+      "title": "Ops / Scheduling workspace access",
       "role": "operator",
-      "state": "Review first-time provisioning, confirm and verify inactive workspace with Inventory off",
+      "state": "Prepare with Inventory off, nominate an owner, review access, pause, restore and verify protected grants",
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
       "pending": "Synthetic test_prepare_workspace only. Do not provision workspaces for hosted comparisons."
     },

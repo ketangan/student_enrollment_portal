@@ -12,6 +12,8 @@ from core.models import AdminAuditLog
 from core.services import feature_flags as ff
 from core.services.audit_display import flag_diff
 from core.services.ops_access import feature_rows
+from scheduling.features import workspace_hold, workspace_owners
+from scheduling.models import SchedulingMembership
 from scheduling.school_navigation import INVENTORY_FLAG, school_policy
 
 
@@ -64,6 +66,7 @@ class SchoolAccessForm(forms.Form):
                 help_text="Preparation does not give staff access or open public bookings.",
             )
         if schedule and not schedule.get("invalid") and not schedule["inventory_invalid"]:
+            self._workspace_field(schedule["profile"], self.data.get("workspace"))
             choices = [("on", "On"), ("off", "Off")]
             initial = "on" if schedule["inventory"] else "off"
             if schedule["inventory_legacy"]:
@@ -83,6 +86,25 @@ class SchoolAccessForm(forms.Form):
                 label=row["label"], choices=self.choices,
                 initial="inherit" if value is None else ("on" if value else "off"),
             )
+
+    def _workspace_field(self, profile, requested):
+        self.workspace_hold = workspace_hold(profile, self.schedule["navigation"])
+        if self.workspace_hold:
+            return
+        owners = workspace_owners(profile, requested)
+        if not owners:
+            self.workspace_hold = "Review team access first. Setup needs one eligible owner with all locations."
+            return
+        self.owners = {str(member.user_id): member for member in owners}
+        choices = [("keep", "Keep on" if profile.enabled else "Keep off")]
+        if profile.enabled:
+            choices.append(("off", "Turn off"))
+        else:
+            choices.extend((key, f"Turn on for {member.user.username}") for key, member in self.owners.items())
+        self.fields["workspace"] = forms.ChoiceField(
+            label="Scheduling & Booking", initial="keep", choices=choices,
+            help_text="Workspace access only. Review workflow grants separately.",
+        )
 
     def clean(self):
         data = super().clean()
@@ -133,6 +155,18 @@ class SchoolAccessForm(forms.Form):
                 and (school.features.leads_enabled or school.feature_flags.get("leads_conversion_enabled") is not True)):
             raise forms.ValidationError("Lead conversion tracking requires Leads Pipeline. Remove its On override first.")
         self.changes = {}
+        owner_state = None
+        if data.get("workspace", "keep") != "keep":
+            if plan != school.plan or flag_diff(school.feature_flags, flags):
+                raise forms.ValidationError("Change scheduling separately from plan or access changes.")
+            member = next(iter(self.owners.values())) if data["workspace"] == "off" else self.owners[data["workspace"]]
+            self.workspace_owner = member.user
+            self.initial_owner = not isinstance(member, SchedulingMembership)
+            owner_state = (self.initial_owner, member.pk, member.user_id, member.user.username, member.user.email)
+            self.changes["scheduling_enabled"] = {"old": self.schedule["profile"].enabled,
+                                                  "new": data["workspace"] != "off"}
+            if self.initial_owner:
+                self.changes["initial_scheduling_owner_id"] = {"old": None, "new": member.user_id}
         if data.get("prepare_scheduling") == "prepare":
             if plan != school.plan or flag_diff(school.feature_flags, flags):
                 raise forms.ValidationError("Prepare scheduling separately from plan or access changes.")
@@ -148,5 +182,5 @@ class SchoolAccessForm(forms.Form):
             self.changes["feature_flags"] = overrides
         self.impact = [dict(new, previous=old) for old, new in zip(self.rows, feature_rows(plan, flags))
                        if old != new]
-        self.approval = review_key(self.revision, data, self.impact)
+        self.approval = review_key(self.revision, data, self.impact, owner_state)
         return data

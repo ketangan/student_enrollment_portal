@@ -5,7 +5,7 @@ import pytest
 from django.urls import reverse
 from playwright.sync_api import expect
 
-from core.tests.factories import SchoolFactory, UserFactory
+from core.tests.factories import SchoolAdminMembershipFactory, SchoolFactory, UserFactory
 from scheduling.models import SchedulingProfile
 from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
@@ -39,6 +39,44 @@ def test_prepare_workspace(admin_user, live_server, quiet_browser_page, width, h
     assert_accessible(page)
     page.screenshot(path=f"test-results/browser/prepare-saved-{width}.png", full_page=True)
     assert page.goto(live_server.url + reverse("scheduling:public_schedule", args=[school.slug])).status == 404
+
+    manager = db_call(lambda: SchoolAdminMembershipFactory(
+        school=school, user=UserFactory(username="studio-manager")).user)
+    workspace = live_server.url + reverse("scheduling:workspace", args=[school.slug])
+    grants = live_server.url + reverse("scheduling:features", args=[school.slug])
+    for state in ("first", "off", "restore"):
+        active = state != "off"
+        action = str(manager.pk) if active else "off"
+        sign_in(page, live_server, admin_user)
+        page.goto(target + "?edit=1")
+        page.locator("#id_reason").select_option("review")
+        page.locator("#id_workspace").select_option(action)
+        assert_fits(page)
+        page.get_by_role("button", name="Review changes").tap()
+        expect(page.locator('dt:text-is("Scheduling owner") + dd')).to_contain_text("studio-manager")
+        assert_fits(page)
+        assert_accessible(page)
+        expect(page.get_by_text("Inventory stays off.", exact=False)).to_be_visible()
+        if active:
+            wording = "Create the first scheduling membership." if state == "first" else "Restore existing access."
+            expect(page.get_by_text(wording, exact=False)).to_be_visible()
+        page.screenshot(path=f"test-results/browser/workspace-{state}-{width}.png", full_page=True)
+        with page.expect_navigation():
+            page.get_by_role("button", name="Confirm changes").press("Enter")
+        expect(page.locator('dt:text-is("Workspace") + dd')).to_contain_text("Enabled" if active else "Off")
+        link = page.get_by_role("link", name="Manage available features")
+        if active:
+            expect(link).to_have_attribute("href", reverse("scheduling:features", args=[school.slug]))
+            assert_fits(page)
+            assert_accessible(page)
+            link.tap()
+            expect(page.get_by_role("button", name="Save available features")).to_be_visible()
+        else:
+            expect(link).to_have_count(0)
+        sign_in(page, live_server, manager)
+        assert page.goto(workspace).status == (200 if active else 404)
+        assert page.goto(grants).status == 404
+        assert page.goto(live_server.url + reverse("scheduling:public_schedule", args=[school.slug])).status == 404
 
 
 @pytest.mark.parametrize("width,height,browser_page,workshop", [
