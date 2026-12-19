@@ -77,20 +77,45 @@ def test_materials_catalog_required_and_removed_controls_not_postable(stock):
     assert not created.accepts_requests and not created.accepts_party_requests
 
 
-def test_noninventory_workshops_and_existing_uncatalogued_bookings_remain_editable(stock, booking_member, catalog):
+def test_noninventory_workshop_form_omits_catalog(booking_member, catalog):
     assert "inventory_catalog" not in build_form(booking_member.profile, "workshops").fields
+
+
+def test_new_booking_rejects_stale_catalog_but_allows_workshop_edit_after_reload(stock):
     s = stock
     s.offering.inventory_catalog = None
-    s.offering.save()
-    workshop_request(s)
-    form = build_form(s.profile, "workshops", pk=s.offering.pk)
-    assert "inventory_catalog" not in form.fields
-    saved = save_setup(s.user, s.school.slug, "workshops", {
-        "name": "Historical workshop", "location": s.location.pk,
-        "inventory_catalog": s.catalog.pk, "edit_revision": form["edit_revision"].value()}, pk=s.offering.pk)
-    assert saved.is_valid()
+    s.offering.save(update_fields=["inventory_catalog"])
+    target = url(s, "workshop_edit", pk=s.offering.pk)
+    editor = s.client.get(target).context["form"]
+    assert "inventory_catalog" in editor.fields
+
+    booking = workshop_request(s)
+    snapshot = booking.session_snapshot
+    history = AdminAuditLog.objects.filter(model_label="scheduling.offering", object_id=str(s.offering.pk))
+    response = s.client.post(target, {
+        "name": "Stale rename",
+        "inventory_catalog": s.catalog.pk, "edit_revision": editor["edit_revision"].value(),
+    })
+    assert response.status_code == 200
+    assert b"Catalog selection is unavailable. Reload the workshop." in response.content
+    s.offering.refresh_from_db()
+    assert s.offering.name == "Workshop" and s.offering.inventory_catalog_id is None
+    assert not history.exists()
+
+    fresh = s.client.get(target).context["form"]
+    assert "inventory_catalog" not in fresh.fields
+    saved = s.client.post(target, {
+        "name": "Historical workshop", "edit_revision": fresh["edit_revision"].value(),
+    })
+    assert saved.status_code == 302 and saved.url == url(s, "workshop_detail", pk=s.offering.pk)
     s.offering.refresh_from_db()
     assert s.offering.name == "Historical workshop" and s.offering.inventory_catalog_id is None
+    log = history.get()
+    assert log.action == "change"
+    assert log.changes["name"] == {"from": "Workshop", "to": "Historical workshop"}
+    assert "inventory_catalog" not in log.changes
+    booking.refresh_from_db()
+    assert booking.session_snapshot == snapshot
 
 
 def test_catalog_from_other_tenant_rejected(stock, booking_member):
