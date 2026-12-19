@@ -31,7 +31,7 @@ def try_convert_lead(
     - Race-safe: select_for_update() inside transaction.atomic()
     - Returns the Lead if converted, else None
     """
-    if not school.features.leads_conversion_enabled:
+    if not (school.features.leads_enabled and school.features.leads_conversion_enabled):
         return None
 
     with transaction.atomic():

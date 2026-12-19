@@ -122,10 +122,15 @@ def control_checkout_redirect(page):
     return redirects
 
 
-@pytest.mark.parametrize('width,settlement', [(1440, 'webhook'), (390, 'return')])
+@pytest.mark.parametrize('width,settlement,pipeline', [
+    (1440, 'webhook', True), (390, 'return', True), (390, 'return', False),
+])
 def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live_server, browser_page,
-                                                                  settings, monkeypatch, width, settlement):
+                                                                  settings, monkeypatch, width, settlement, pipeline):
     j, page = journey, browser_page
+    if not pipeline:
+        j.school.feature_flags = {**j.school.feature_flags, 'leads_enabled': False}
+        db_call(lambda: j.school.save(update_fields=['feature_flags']))
     page.set_viewport_size({'width': width, 'height': 844})
     occurrence = create_open_session(page, live_server, j)
     select_trial(page, live_server, j)

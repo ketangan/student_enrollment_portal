@@ -1,5 +1,16 @@
 # Release Tracker
 
+### December 18 · Inquiry access (Phase 1d, demo review pending)
+
+- [Scope, verification and rollback](roadmaps/configuration-consolidation.md#phase-1d-review-record).
+  Independent review approved. Published inquiry forms keep collecting while
+  Lead Management is off. No change to existing family acknowledgement copy.
+- Owner approved demo after green CI. Hosted review pending. On Enrollment Request Demo
+  only, block outbound delivery, record the original overrides, disable Lead
+  Management, submit one synthetic inquiry and check count-only access and
+  Broadcast audiences. Restore the exact overrides, verify one record and
+  no replay. No production changes.
+
 ### December 18 · Enrollment approval and placement (Phase 1c, demo verified)
 
 - [Scope, evidence and rollback](roadmaps/configuration-consolidation.md#phase-1c-review-record):

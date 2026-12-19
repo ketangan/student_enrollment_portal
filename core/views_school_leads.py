@@ -30,6 +30,7 @@ from django.views.decorators.http import require_http_methods
 from django_ratelimit.decorators import ratelimit
 from django_ratelimit.exceptions import Ratelimited
 from django.core.validators import validate_email as _validate_email
+from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError as _ValidationError
 
 from .models import (
@@ -112,12 +113,30 @@ from .services.lead_appointments import (
 )
 
 
+def _pipeline_disabled(request, school):
+    return render(request, "feature_disabled.html", {
+        "school": school,
+        "school_slug": school.slug,
+        "feature_name": "Leads",
+        "message": "The leads pipeline is not enabled for this school.",
+        "required_plan": "Starter",
+        "billing_url": reverse("school_billing", kwargs={"school_slug": school.slug}),
+    }, status=403)
+
+
+def _lead_school(request, school_slug):
+    school = _get_accessible_school_for_admin(request, school_slug)
+    if not school.features.leads_enabled:
+        raise PermissionDenied
+    return school
+
+
 @login_required
 def school_leads_view(request, school_slug: str):
     """
     Modern leads list for school admins.
     URL: /schools/<slug>/admin/leads/
-    Returns 404 if leads feature is disabled for the school.
+    Returns the disabled page when the pipeline is unavailable.
     Filters: ?filter=<workflow_key>  ?status=<exact>  ?q=<search>
 
     When the school YAML defines admin.lead_workflow.filters, the template
@@ -127,20 +146,8 @@ def school_leads_view(request, school_slug: str):
     school = _get_accessible_school_for_admin(request, school_slug)
     _log_page_view(request, school, "leads_list")
 
-    if not school.features.leads_enabled and not request.user.is_superuser:
-        return render(
-            request,
-            "feature_disabled.html",
-            {
-                "school": school,
-                "school_slug": school_slug,
-                "feature_name": "Leads",
-                "message": "The leads pipeline is not enabled for this school.",
-                "required_plan": "Starter",
-                "billing_url": reverse("school_billing", kwargs={"school_slug": school_slug}),
-            },
-            status=403,
-        )
+    if not school.features.leads_enabled:
+        return _pipeline_disabled(request, school)
 
     config = _safe_load_school_config(school_slug)
     config_raw = getattr(config, "raw", {}) or {}
@@ -336,21 +343,8 @@ def school_lead_export_view(request, school_slug: str):
     """
     school = _get_accessible_school_for_admin(request, school_slug)
     require_school_role(request, school, "editor")
-
-    if not school.features.leads_enabled and not request.user.is_superuser:
-        return render(
-            request,
-            "feature_disabled.html",
-            {
-                "school": school,
-                "school_slug": school_slug,
-                "feature_name": "Leads",
-                "message": "Lead export is not available — the leads pipeline is not enabled for this school.",
-                "required_plan": "Starter",
-                "billing_url": reverse("school_billing", kwargs={"school_slug": school_slug}),
-            },
-            status=403,
-        )
+    if not school.features.leads_enabled:
+        return _pipeline_disabled(request, school)
 
     config = _safe_load_school_config(school_slug)
     config_raw = getattr(config, "raw", {}) or {}
@@ -423,7 +417,7 @@ def school_lead_status_update_view(request, school_slug: str, lead_id: int):
       2. School YAML defines admin.lead_workflow.transitions.
       3. The transition from lead.status → new_status is explicitly allowed.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
 
     new_status   = (request.POST.get("new_status") or "").strip()
@@ -487,7 +481,7 @@ def school_lead_inline_status_view(request, school_slug: str, lead_id: int):
     transitions — it mirrors Django admin list_editable behaviour so admins
     can correct mistakes regardless of configured workflow.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
     new_status = (request.POST.get("new_status") or "").strip()
     next_url = request.POST.get("next", "").strip()
@@ -537,7 +531,7 @@ def school_lead_bulk_status_update_view(request, school_slug: str):
     Per-lead logic: transition validated against YAML; eligible → update + audit;
     ineligible → skip + count. Flash message reports both counts.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
 
     new_status = (request.POST.get("new_status") or "").strip()
@@ -633,7 +627,7 @@ def school_lead_detail_view(request, school_slug: str, lead_id: int):
     Enrollment buttons (Open Form / Start Enrollment) are determined by whether
     an active draft already exists — creation happens only via school_lead_start_enrollment_view.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     config = _safe_load_school_config(school_slug)
     config_raw = getattr(config, "raw", {}) or {}
     lead = get_object_or_404(with_admissions_status(Lead.objects.filter(school=school), config_raw), id=lead_id)
@@ -869,7 +863,7 @@ def school_lead_start_enrollment_view(request, school_slug: str, lead_id: int):
     and records the start_enrollment audit entry. The GET detail view never
     creates drafts — it only reads.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
     lead = get_object_or_404(Lead, id=lead_id, school=school)
     detail_url = reverse(
@@ -947,7 +941,7 @@ def school_lead_start_enrollment_view(request, school_slug: str, lead_id: int):
 @require_http_methods(["POST"])
 def school_lead_schedule_tour_view(request, school_slug: str, lead_id: int):
     """Save only a configured lead appointment, without rewriting contact data."""
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
     config = _safe_load_school_config(school_slug)
     lead_config = (getattr(config, "raw", {}) or {}).get("leads", {})
@@ -1004,7 +998,7 @@ def school_lead_update_view(request, school_slug: str, lead_id: int):
                            takes priority over next_follow_up_at when present)
       next               — redirect target after save (validated via _safe_redirect_url)
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
     lead = get_object_or_404(Lead, id=lead_id, school=school)
 
@@ -1252,25 +1246,10 @@ def school_lead_create_view(request, school_slug: str):
     GET  /schools/<slug>/admin/leads/new/  → render lead_form.html (blank)
     POST /schools/<slug>/admin/leads/new/  → validate → create → redirect to lead detail
 
-    Feature-gated: requires leads_enabled or superuser.
+    Requires the pipeline and editor access.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
-
-    if not school.features.leads_enabled and not request.user.is_superuser:
-        return render(
-            request,
-            "feature_disabled.html",
-            {
-                "school": school,
-                "school_slug": school_slug,
-                "feature_name": "Leads",
-                "message": "Creating leads is not available — the leads pipeline is not enabled for this school.",
-                "required_plan": "Starter",
-                "billing_url": reverse("school_billing", kwargs={"school_slug": school_slug}),
-            },
-            status=403,
-        )
 
     config = _safe_load_school_config(school_slug)
     raw = config.raw if config else {}
@@ -1397,7 +1376,7 @@ def school_lead_mark_contacted_view(request, school_slug: str, lead_id: int):
     Also advances status to "contacted" unless the lead is already
     contacted, enrolled, or lost.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
     lead = get_object_or_404(Lead, id=lead_id, school=school)
 
@@ -1443,7 +1422,7 @@ def school_lead_bulk_mark_contacted_view(request, school_slug: str):
     Bulk mark leads as contacted with 2-day follow-up scheduling.
     POST /schools/<slug>/admin/leads/bulk-mark-contacted/
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
 
     next_url = request.POST.get("next", "").strip()
@@ -1501,7 +1480,7 @@ def school_lead_bulk_follow_up_view(request, school_slug: str):
 
     Accepts: lead_ids (repeated), follow_up_date (YYYY-MM-DD), next.
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
 
     next_url = request.POST.get("next", "").strip()
@@ -1562,7 +1541,7 @@ def school_lead_bulk_clear_follow_up_view(request, school_slug: str):
     Bulk clear follow-up date for leads.
     POST /schools/<slug>/admin/leads/bulk-clear-follow-up/
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
 
     next_url = request.POST.get("next", "").strip()
@@ -1619,7 +1598,7 @@ def school_lead_send_message_view(request, school_slug: str, lead_id: int):
     Send a one-off admin-composed message to a lead's email address.
     POST /schools/<slug>/admin/leads/<id>/send-message/
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
     lead = get_object_or_404(Lead, id=lead_id, school=school)
 
@@ -1686,7 +1665,7 @@ def school_lead_resend_resume_link_view(request, school_slug: str, lead_id: int)
     Resend the draft resume link to the lead's email address.
     POST /schools/<slug>/admin/leads/<id>/resend-resume-link/
     """
-    school = _get_accessible_school_for_admin(request, school_slug)
+    school = _lead_school(request, school_slug)
     require_school_role(request, school, "editor")
     lead = get_object_or_404(Lead, id=lead_id, school=school)
 

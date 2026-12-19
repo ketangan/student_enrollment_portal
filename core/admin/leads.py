@@ -5,6 +5,7 @@ import logging
 from datetime import timedelta
 
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from core.admin.portal_scope import PortalScopedAdminMixin
 from django.db.models import Case, IntegerField, Q, Value, When
 from django.urls import reverse
@@ -253,6 +254,9 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
 
+        if not self.has_module_permission(request):
+            raise PermissionDenied
+
         lead_change_url = reverse("admin:core_lead_change", args=[lead_id])
         changelist_url = reverse("admin:core_lead_changelist")
 
@@ -262,6 +266,9 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         except Lead.DoesNotExist:
             messages.error(request, "Lead not found.")
             return redirect(changelist_url)
+
+        if not lead.school.features.leads_enabled:
+            raise PermissionDenied
 
         # Pre-check idempotency (non-authoritative; real check is under the row lock below).
         if lead.converted_submission_id:

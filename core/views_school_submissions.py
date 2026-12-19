@@ -433,7 +433,7 @@ def school_submission_export_view(request, school_slug: str):
         for row in Lead.objects.filter(
             school=school, converted_submission_id__in=sub_ids
         ).values("id", "converted_submission_id")
-    } if sub_ids else {}
+    } if sub_ids and school.features.leads_enabled else {}
 
     resp = HttpResponse(content_type="text/csv")
     resp["Content-Disposition"] = f'attachment; filename="{school.slug}-submissions.csv"'
@@ -781,7 +781,9 @@ def school_submission_detail_view(request, school_slug: str, submission_id: int)
     yaml_sections = build_yaml_sections(config, submission.data, form=form_dict, school=school) if config else []
 
     # Find a lead linked to this submission (reverse of lead.converted_submission).
-    linked_lead = Lead.objects.filter(converted_submission=submission, school=school).first()
+    linked_lead = None
+    if school.features.leads_enabled:
+        linked_lead = Lead.objects.filter(converted_submission=submission, school=school).first()
 
     # Audit log for this submission (most recent first, capped to avoid large pages).
     audit_log = (

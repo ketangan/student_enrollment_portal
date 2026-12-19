@@ -1513,13 +1513,19 @@ def _send_lead_notifications_async(school, lead, raw, lead_cfg, school_display_n
     non-request threads).
     """
     try:
-        send_lead_admin_notification(school=school, lead=lead, config_raw=raw, lead_cfg=lead_cfg)
-    except Exception:
-        logger.exception("Lead admin notification failed, lead=%s", lead.pk)
-    try:
+        # Respect both the original decision and any change before delivery.
+        notify_staff = school.features.leads_enabled
+        school = School.objects.get(pk=school.pk)
+        if not school.features.email_notifications_enabled:
+            return
+        if notify_staff and school.features.leads_enabled:
+            try:
+                send_lead_admin_notification(school=school, lead=lead, config_raw=raw, lead_cfg=lead_cfg)
+            except Exception:
+                logger.exception("Lead admin notification failed, lead=%s", lead.pk)
         send_lead_confirmation(lead=lead, school_name=school_display_name, config_raw=raw, school=school, lead_cfg=lead_cfg)
     except Exception:
-        logger.exception("Lead confirmation failed, lead=%s", lead.pk)
+        logger.exception("Inquiry delivery failed, lead=%s", lead.pk)
     finally:
         close_old_connections()
 
@@ -1566,6 +1572,9 @@ def school_lead_form_view(request, school_slug, form_key=None):
     lead_cfg = get_lead_form_config(raw, form_key)
     if lead_cfg is None:
         raise Http404  # named variant not defined in YAML
+    # Only explicitly configured forms remain available, not the generic fallback.
+    if not school.features.leads_enabled and form_key is None and not raw.get("leads"):
+        raise Http404
     trial_booking_available = False
     if lead_cfg.get('booking_instrument_field'):
         from scheduling.appointments import booking_profile

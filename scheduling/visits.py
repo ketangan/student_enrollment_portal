@@ -100,7 +100,11 @@ def save_program(user, slug, data, pk=None):
     form = program_form(profile, data, pk)
     before = model_to_dict(form.instance) if pk else {}
     if form.is_valid():
-        if (form.cleaned_data["capture_leads"] or form.cleaned_data["kind"] == "playdate" or (form.program and form.program.capture_leads)) and not enrollment_access(user, profile, owner=True):
+        if (form.cleaned_data["capture_leads"] and not profile.school.features.leads_enabled
+                and (not form.program or not form.program.capture_leads
+                     or (form.cleaned_data["is_published"] and not before.get("is_published")))):
+            form.add_error("capture_leads", "Enable Lead Management before publishing a new inquiry connection.")
+        elif (form.cleaned_data["capture_leads"] or form.cleaned_data["kind"] == "playdate" or (form.program and form.program.capture_leads)) and not enrollment_access(user, profile, owner=True):
             form.add_error("capture_leads", "Only an enrollment owner can enable this connection.")
         else:
             offering = form.save()

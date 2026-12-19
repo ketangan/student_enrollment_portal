@@ -45,7 +45,7 @@
           <div class="bc-filters__section">
             <p class="pt-overline" id="afd-include">Include</p>
             <div class="bc-options" role="group" aria-labelledby="afd-include">
-              <button type="button" class="bc-option" id="src-leads" data-source="leads" aria-pressed="{% if form.include_leads %}true{% else %}false{% endif %}">Leads</button>
+              {% if leads_enabled %}<button type="button" class="bc-option" id="src-leads" data-source="leads" aria-pressed="{% if form.include_leads %}true{% else %}false{% endif %}">Leads</button>{% endif %}
               <button type="button" class="bc-option" id="src-subs" data-source="subs" aria-pressed="{% if form.include_submissions %}true{% else %}false{% endif %}">Submissions</button>
             </div>
           </div>
@@ -284,7 +284,7 @@
 
   // ── State ─────────────────────────────────────────────────────
   var state = {
-    leads: $('src-leads').getAttribute('aria-pressed') === 'true',
+    leads: $('src-leads')?.getAttribute('aria-pressed') === 'true',
     subs: $('src-subs').getAttribute('aria-pressed') === 'true',
     filters: {
       leads_statuses: readJson('bc-lead-statuses'),
@@ -470,8 +470,10 @@
   var removeIcon = $('bc-chip-remove-icon').content;
   function renderChips() {
     var leadsButton = $('src-leads');
-    leadsButton.disabled = selectedTags().length > 0;
-    leadsButton.title = leadsButton.disabled ? 'Student tags apply to Submissions only' : '';
+    if (leadsButton) {
+      leadsButton.disabled = selectedTags().length > 0;
+      leadsButton.title = leadsButton.disabled ? 'Student tags apply to Submissions only' : '';
+    }
     document.querySelectorAll('.bc-chip').forEach(function (c) { c.remove(); });
     var wrap = $('chips-wrap'), peopleBtn = $('people-btn');
 

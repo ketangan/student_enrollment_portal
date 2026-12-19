@@ -48,6 +48,22 @@
       "dataDependent": true
     },
     {
+      "id": "inquiry-count-only",
+      "title": "Dashboard / Inquiries",
+      "path": "/schools/enrollment-request-demo/admin/",
+      "role": "operator",
+      "state": "Lead Management off, existing inquiries, owner sees count and plan link",
+      "pending": "Only compare equivalent restricted synthetic profiles; covered locally by test_inquiry_access_browser.py."
+    },
+    {
+      "id": "broadcast-submissions-only",
+      "title": "Broadcast / Submissions only",
+      "path": "/schools/enrollment-request-demo/admin/broadcast/",
+      "role": "operator",
+      "state": "Lead Management off, broadcast enabled, empty composer",
+      "pending": "Only compare equivalent restricted synthetic profiles; covered locally by test_inquiry_access_browser.py."
+    },
+    {
       "id": "submissions",
       "redactTableRecords": true,
       "title": "Submissions",

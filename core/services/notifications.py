@@ -779,6 +779,8 @@ def send_lead_admin_notification(
     Never raises — caller must not let this block lead creation.
     """
     raw = config_raw or {}
+    if not school or not school.features.leads_enabled:
+        return False
     cfg = lead_cfg or {}
 
     # DB field takes priority; YAML cascade is the fallback.

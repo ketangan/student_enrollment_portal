@@ -131,6 +131,14 @@ def _merge_data_for(name, email, program, school_name, status="", extra=None):
     return data
 
 
+def _visible_broadcasts(school):
+    messages = BroadcastMessage.objects.filter(school=school)
+    if not school.features.leads_enabled:
+        # Resends and added contacts can contain leads without the source checkbox.
+        messages = messages.exclude(include_leads=True).exclude(recipients__source=BroadcastRecipient.SOURCE_LEAD)
+    return messages
+
+
 def _build_audience(school, include_leads, include_submissions, leads_filter, submissions_filter, *, search=None, emails=None):
     """
     Return (recipients, skipped) where recipients is a list of dicts:
@@ -139,11 +147,13 @@ def _build_audience(school, include_leads, include_submissions, leads_filter, su
     skipped counts empty/invalid emails.
     merge_data includes auto-filled tokens + custom token values from form data.
     """
+    if include_leads and not school.features.leads_enabled:
+        raise ValidationError("Lead Management is off. Choose a different audience.")
     tag_filter = _validated_tag_filter(school, include_leads, include_submissions, submissions_filter)
     tag_ids = tag_filter.get("tags", [])
     edits = _recipient_edits(school, submissions_filter)
     if edits.get("resend_id"):
-        original = get_object_or_404(BroadcastMessage, school=school, pk=edits["resend_id"])
+        original = get_object_or_404(_visible_broadcasts(school), pk=edits["resend_id"])
         recipients = [dict(email=r.email, name=r.name, source=r.source, source_id=r.source_id,
                            merge_data=r.merge_data, student_names=r.merge_data.get("student_names", ""))
                       for r in original.recipients.order_by("pk")]
@@ -332,7 +342,7 @@ def _recipient_edits(school, filters):
             edits["resend_id"] = int(resend_id)
         except (TypeError, ValueError):
             raise ValidationError("Choose a saved broadcast to resend.")
-        original = get_object_or_404(BroadcastMessage, school=school, pk=edits["resend_id"])
+        original = get_object_or_404(_visible_broadcasts(school), pk=edits["resend_id"])
         if original.delivery_state != "complete":
             raise ValidationError("Check unresolved delivery results before sending another copy.")
     return edits
@@ -344,7 +354,7 @@ def _adjust_recipients(school, recipients, edits):
     seen = {r["email"].strip().lower(): r for r in recipients}
     extras = edits.get("extra_emails", [])
     if extras:
-        contacts, _ = _build_audience(school, True, True, {}, {}, emails=extras)
+        contacts, _ = _build_audience(school, school.features.leads_enabled, True, {}, {}, emails=extras)
         known = {r["email"].strip().lower(): r for r in contacts}
         for email in extras:
             seen.setdefault(email, known.get(email) or dict(
@@ -372,7 +382,15 @@ def _validated_tag_filter(school, include_leads, include_submissions, filters):
 
 def _school_draft(request, school):
     draft = request.session.get("broadcast_draft") or {}
-    return draft if draft.get("school_id") == school.pk else {}
+    if draft.get("school_id") != school.pk:
+        return {}
+    if not school.features.leads_enabled:
+        filters = draft.get("submissions_filter") or {}
+        if draft.get("include_leads") or (draft.get("had_lead_access", True) and (
+                filters.get("extra_emails") or filters.get("excluded_emails") or filters.get("resend_id"))):
+            request.session.pop("broadcast_draft", None)
+            return {}
+    return draft
 
 
 def _preview_fingerprint(draft, recipients):
@@ -397,8 +415,8 @@ def school_broadcast_view(request, school_slug):
     """Compose form + sent history."""
     school = _gate(request, school_slug)
 
-    lead_statuses = LEAD_STATUS_CHOICES
-    lead_programs = _lead_programs_for_school(school)
+    lead_statuses = LEAD_STATUS_CHOICES if school.features.leads_enabled else []
+    lead_programs = _lead_programs_for_school(school) if school.features.leads_enabled else []
     sub_programs = _submission_programs_for_school(school)
 
     if request.method == "POST":
@@ -408,6 +426,8 @@ def school_broadcast_view(request, school_slug):
         cc_email = request.POST.get("cc_email", "").strip()
         bcc_email = request.POST.get("bcc_email", "").strip()
         include_leads = "include_leads" in request.POST
+        if include_leads and not school.features.leads_enabled:
+            raise Http404
         include_submissions = "include_submissions" in request.POST
         leads_statuses = request.POST.getlist("leads_statuses")
         leads_programs = request.POST.getlist("leads_programs")
@@ -459,6 +479,7 @@ def school_broadcast_view(request, school_slug):
         leads_filter = {"statuses": leads_statuses, "programs": leads_programs}
         request.session["broadcast_draft"] = {
             "school_id": school.pk,
+            "had_lead_access": school.features.leads_enabled,
             "subject": subject,
             "body": body,
             "cc_email": cc_email,
@@ -739,7 +760,7 @@ def _do_protected_send(request, school, draft, school_slug, recipients, skipped)
 
 def _sent_broadcasts(school):
     return (
-        BroadcastMessage.objects.filter(school=school)
+        _visible_broadcasts(school)
         .select_related("created_by")
         .prefetch_related("recipients")
         .order_by("-sent_at")[:50]
@@ -788,7 +809,7 @@ def school_broadcast_contacts_api(request, school_slug):
     query = request.GET.get("q", "").strip()[:100]
     if len(query) < 2:
         return JsonResponse({"contacts": []})
-    contacts, _ = _build_audience(school, True, True, {}, {}, search=query)
+    contacts, _ = _build_audience(school, school.features.leads_enabled, True, {}, {}, search=query)
     valid = []
     for r in contacts:
         try:
@@ -805,13 +826,14 @@ def school_broadcast_detail_view(request, school_slug, broadcast_id):
     school = _gate(request, school_slug)
     if not school.features.student_tags_enabled:
         raise Http404
-    item = get_object_or_404(BroadcastMessage, school=school, pk=broadcast_id)
+    item = get_object_or_404(_visible_broadcasts(school), pk=broadcast_id)
     if request.method == "POST":
         if request.POST.get("action") != "resend" or item.delivery_state != "complete":
             messages.error(request, "Check unresolved delivery results before sending another copy.")
             return redirect("school_broadcast_detail", school_slug=school_slug, broadcast_id=item.pk)
         request.session["broadcast_draft"] = {
             "school_id": school.pk, "subject": item.subject, "body": item.body,
+            "had_lead_access": school.features.leads_enabled,
             "cc_email": item.cc_email, "bcc_email": item.bcc_email,
             "include_leads": False, "include_submissions": False, "leads_filter": {},
             "submissions_filter": {"resend_id": item.pk}, "send_key": str(uuid.uuid4()),
