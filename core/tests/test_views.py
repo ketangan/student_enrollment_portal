@@ -18,7 +18,7 @@ from core.models import SubmissionFile
 class DummyConfig:
     def __init__(self):
         self.display_name = "Dummy School"
-        self.form = {}
+        self.form = {"sections": [{"fields": [{"key": "name", "type": "text", "label": "Name"}]}]}
         self.raw = {}
         self.branding = {}
 

@@ -232,22 +232,29 @@ def test_edit_lead_no_op(client):
 
 
 @pytest.mark.django_db
-def test_create_submission_happy_path(client):
+def test_create_submission_happy_path(client, monkeypatch):
     """POST to create view → 302, Submission in DB with correct form_key."""
+    from core.services.config_loader import SchoolConfig
+
     school = SchoolFactory()
     user = _admin_user(school)
-
-    # No YAML config for test school → available_forms empty → form_key defaults to "default"
     client.force_login(user)
+    monkeypatch.setattr("core.views_school_submissions._safe_load_school_config", lambda slug: None)
+    assert client.post(_submission_create_url(school), {"_form_key": ""}).status_code == 404
+    assert not Submission.objects.filter(school=school).exists()
+    assert not AdminAuditLog.objects.filter(actor=user, model_label="core.submission").exists()
+
+    config = SchoolConfig({"form": {"sections": [{"fields": [{"key": "name", "type": "text"}]}]}})
+    monkeypatch.setattr("core.views_school_submissions._safe_load_school_config", lambda slug: config)
     resp = client.post(
         _submission_create_url(school),
-        {"_form_key": ""},
+        {"_form_key": "", "name": "Example"},
     )
 
-    # With no YAML form config, validate_submission runs on empty form_cfg and produces no errors.
     assert resp.status_code == 302
     sub = Submission.objects.get(school=school)
     assert sub.form_key == "default"
+    assert sub.data == {"name": "Example"}
     assert AdminAuditLog.objects.filter(
         model_label="core.submission", object_id=str(sub.pk)
     ).exists()

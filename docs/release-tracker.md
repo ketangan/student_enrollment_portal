@@ -1,10 +1,22 @@
 # Release Tracker
 
+### December 19 · Application intake (pending review)
+
+- New applications require a configured form. Preserve optional answers,
+  existing records, issued links and in-progress fee reconciliation. No new
+  entitlement, schema or deployment setting. Verify public, embedded, staff,
+  multi-step and payment paths before promotion.
+- Require fresh CI and demo checks for the combined revision. Recheck school
+  notification continuity, payment activity, backup and traffic controls before
+  production. Do not reverse financial records or replay deliveries on rollback.
+
 ### December 19 · Payment continuity (Phase 1f)
 
 - [PR #42](https://github.com/ketangan/student_enrollment_portal/pull/42) · [Verification and open decisions](roadmaps/configuration-consolidation.md#phase-1f-review-record).
-  Local verification and independent review complete. Require green PR and main CI
-  and verify both demo services. No migration, live payments or production approval.
+  [PR CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50513414708)
+  and [main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50516278864)
+  passed. Demo web and maintenance verified on `0b390bf`. No migration in #42
+  and no live payment test. Production promotion tracked separately.
   Demo session-based trials show the current fee before booking; existing holds retain their quote.
   Subscription cancellation and replacement handling is shared, not demo-specific.
 - Before release, check the [workshop payment handoff](workshop-production-enablement.md#payment-and-activation-checks).
