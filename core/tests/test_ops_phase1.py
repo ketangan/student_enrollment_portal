@@ -126,6 +126,8 @@ def test_school_json_cannot_override_delivery(client, superuser, school, legacy)
         bypass = json.dumps({"email_notifications_enabled": action == "pause"})
         response = client.post(url, {**data, "feature_flags": bypass})
         assert b"Use School Email Delivery" in response.content
+        if not legacy:
+            data["access_revision"] = client.get(url).context["form"].access_revision
         assert client.post(url, data).status_code == 302
         school.refresh_from_db()
         assert school.feature_flags["email_notifications_enabled"] == (action == "resume")
@@ -308,7 +310,9 @@ def test_ops_school_detail_shows_founder_pricing_checkbox(client, superuser, sch
 @pytest.mark.django_db
 def test_ops_school_edit_checkbox_enables_founder_pricing(client, superuser, school):
     client.force_login(superuser)
-    resp = client.post(reverse("ops_school_detail", kwargs={"slug": school.slug}), {
+    url = reverse("ops_school_detail", args=[school.slug])
+    resp = client.post(url, {
+        "access_revision": client.get(url).context["form"].access_revision,
         "display_name": school.display_name,
         "website_url": "",
         "plan": "trial",
@@ -326,12 +330,13 @@ def test_ops_school_edit_checkbox_removes_founder_pricing_flag(client, superuser
     school.feature_flags = {"founder_pricing_enabled": True, "reports_enabled": True}
     school.save(update_fields=["feature_flags"])
     client.force_login(superuser)
-    resp = client.post(reverse("ops_school_detail", kwargs={"slug": school.slug}), {
+    url = reverse("ops_school_detail", args=[school.slug])
+    resp = client.post(url, {
+        "access_revision": client.get(url).context["form"].access_revision,
         "display_name": school.display_name,
         "website_url": "",
         "plan": "trial",
         "is_active": "on",
-        "feature_flags": json.dumps(school.feature_flags),
     })
     school.refresh_from_db()
     assert resp.status_code == 302
@@ -342,15 +347,17 @@ def test_ops_school_edit_checkbox_removes_founder_pricing_flag(client, superuser
 @pytest.mark.django_db
 def test_ops_school_edit_saves_and_logs(client, superuser, school):
     client.force_login(superuser)
-    resp = client.post(reverse("ops_school_detail", kwargs={"slug": school.slug}), {
+    url = reverse("ops_school_detail", args=[school.slug])
+    resp = client.post(url, {
+        "access_revision": client.get(url).context["form"].access_revision,
         "display_name": "Updated Name",
-        "plan": "starter",
+        "plan": school.plan,
         "is_active": True,
         "feature_flags": "{}",
     })
     school.refresh_from_db()
     assert school.display_name == "Updated Name"
-    assert school.plan == "starter"
+    assert school.plan == "trial"
     assert AdminAuditLog.objects.filter(model_label="core.school", action="change").exists()
 
 

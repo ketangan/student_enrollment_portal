@@ -9,6 +9,15 @@
 <form method="post" class="pt-card">
   {% csrf_token %}
   {{ form }}
+  {% if plan_options %}
+  <details class="pt-disclosure">
+    <summary>{% pt_icon "chevron-right" "sm" %}Compare plan defaults</summary>
+    <dl class="pt-dl">
+      {% for label, features in plan_options %}<dt>{{ label }}</dt><dd>{{ features|join:", " }}</dd>{% endfor %}
+    </dl>
+    <p class="pt-caption">New schools start without exceptions. Scheduling, payment providers and AI processing require separate setup.</p>
+  </details>
+  {% endif %}
   <div class="pt-form-actions">
     <a class="pt-btn pt-btn--secondary" href="{% url 'ops_schools_list' %}">Cancel</a>
     <button type="submit" class="pt-btn pt-btn--primary">{{ submit_label }}</button>

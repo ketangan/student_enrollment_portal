@@ -459,23 +459,6 @@ def school_dashboard_view(request, school_slug: str):
     )
 
 
-_FEATURE_LABELS = {
-    "status_enabled":           "Application Status Tracking",
-    "csv_export_enabled":       "CSV Export",
-    "audit_log_enabled":        "Activity Log",
-    "reports_enabled":          "Reports & Analytics",
-    ff.SCHOOL_EMAIL_FLAG: "School Email Delivery",
-    "file_uploads_enabled":     "File Uploads",
-    "leads_enabled":            "Leads Pipeline",
-    "waiver_enabled":           "Digital Waivers",
-    "custom_branding_enabled":  "Custom Branding",
-    "multi_form_enabled":       "Multiple Forms",
-    "custom_statuses_enabled":  "Custom Statuses",
-    "leads_conversion_enabled": "Lead Conversion Tracking",
-    "save_resume_enabled":      "Save & Resume Applications",
-    "ai_summary_enabled":       "AI Application Summary",
-}
-
 _PLAN_DISPLAY = {
     ff.PLAN_TRIAL:   "Trial",
     ff.PLAN_STARTER: "Starter",
@@ -909,7 +892,7 @@ def school_settings_view(request, school_slug: str):
     current_flags = ff.merge_flags(plan=school.plan, overrides=school.feature_flags)
     school_plan_rank = ff.PLAN_RANK.get(school.plan, 0)
     features = []
-    for flag, label in _FEATURE_LABELS.items():
+    for flag, label in ff.BILLING_FEATURE_LABELS.items():
         enabled = current_flags.get(flag, False)
         min_plan = ff._FEATURE_MIN_PLAN.get(flag, ff.PLAN_TRIAL)
         required_rank = ff.PLAN_RANK.get(min_plan, 0)

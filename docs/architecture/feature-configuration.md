@@ -8,21 +8,24 @@ Capture, Book and Operate describe customer outcomes, not pricing tiers. Build o
 
 ### Decision tree
 
-Only the four numbered lines are commercial access decisions. Children describe included work and where to configure it, not nested entitlements. DB means validated, tenant-scoped records edited through an authorized workflow, not a database console. This tree assigns responsibility; it does not require new tables or pages.
+**Approved decision, 19 December 2026 (Option A).** Enrollment is part of the standard foundation. Formal admissions are optional for a business, not a product to buy or switch off. Only the three numbered lines are commercial access decisions. This supersedes the original four-control proposal without changing existing agreements, access, permissions or data.
+
+Children describe included work and where to configure it, not nested entitlements. DB means validated, tenant-scoped records edited through an authorized workflow, not a database console. This tree assigns responsibility; it does not require new tables or pages.
 
 ```text
 Pontora Ops / business account
-  Access (DB, with plan, exceptions and effective explanation)
+  Standard foundation (no commercial switch)
+    Enrollment                                Capture / Operate
+      Applications, shared programs, approvals, student records
+      School: Settings > Forms > Programs, capacity, waitlist, publication,
+              approved status choices, review and student records (DB)
+      Engineering: schemas, field bindings, workflow templates (YAML/code)
+  Commercial access (DB, with plan, exceptions and effective explanation)
     1 Lead Management                         Capture
       Inquiries, pipeline, follow-ups, conversion
       School: lead settings, routing, publication and follow-up timing (DB)
       Engineering: supported form and pipeline definitions (YAML)
-    2 Enrollment                              Capture / Operate
-      Applications, programs, approvals, student records
-      School: Settings > Forms > Programs, capacity, waitlist, publication,
-              approved status choices, review and student records (DB)
-      Engineering: schemas, field bindings, workflow templates (YAML/code)
-    3 Scheduling & Booking                    Book / Operate
+    2 Scheduling & Booking                    Book / Operate
       Private lessons, recurring sessions, group classes, workshops,
       parties, camps, tours, reservations, calendar and customer management
       School: team, locations, resources, instructor availability, rooms (DB)
@@ -30,11 +33,11 @@ Pontora Ops / business account
               prices, deposits, tax, supported change/cancellation rules (DB)
               public intake and offering publication, separate from staff use (DB)
       Engineering: supported modes, terminology, layout defaults (YAML/code)
-    4 Inventory                               Operate
+    3 Inventory                               Operate
       Materials, recipes, stock, allocations and location controls
       School: inventory editors and per-location enforcement (DB)
       Engineering: stock and allocation invariants (code)
-  Shared within eligible modules, never an extra commercial tier
+  Shared across eligible workflows, never an extra commercial tier
     School: staff permissions within grants, templates, notification choices,
             email brand, filters and supported operational preferences (DB)
     Engineering: shared UI, validation, rare structural defaults (code/YAML)
@@ -46,11 +49,14 @@ Pontora Ops / business account
                  controlled releases and integration safety (secret store/env/code)
 ```
 
-**Why these boundaries:** a business can capture prospects without accepting applications, accept applications without a sales pipeline, run schedules without admissions, and sell seats without material stock control. A lead conversion into Enrollment needs authorized access to both at the handoff. A visit sourced from a lead needs the relevant scheduling capability to reserve time; offering a tour does not grant access to the pipeline. Scheduling owns customer participation even without student admissions. Link an authorized student record when available; do not create a second student directory or require an enrollment purchase to fill a class. Shared programs need a single authoritative catalog accessible to the permitted workflow, not a second list for scheduling. These are targets; current dependencies differ (evidence findings 4, 11 and 13). Inventory linked to reservations requires a compatible location and stock records. **Non-goal: inventory is not instrument rental.** Materials and stock management do not provide instrument lending, rental billing or returns. No standalone inventory sales promise follows from this tree.
+**Why these boundaries:** a business can capture prospects without accepting applications, accept applications without a sales pipeline, run schedules without admissions, and sell seats without material stock control. Converting a lead requires Lead Management access and permission to start an application. A visit sourced from a lead needs the relevant scheduling capability to reserve time; offering a tour does not grant access to the pipeline.
+
+Scheduling manages participation independently of formal admissions. Reuse participants, households and the shared program catalog. Link an authorized student record when available; never require a placeholder application or a second directory. These are targets: some roster paths still depend on enrollment access (Phase 3b). Inventory linked to reservations requires compatible locations and stock records. **Non-goal: inventory is not instrument rental.** Materials and stock management do not provide instrument lending, rental billing or returns. No standalone inventory sales promise follows from this tree.
 
 ## Inclusion, ownership and precedence
 
-- Include ordinary status tracking and custom statuses, appropriate audit history, CSV exports, reports, analytics, tags, attachments, multiple forms, save/resume, branding, templates, broadcast messaging, scheduling recurrence, attendance and resource management where relevant. Included means eligible within the source module, **not** enabled, automatically published, or visible to every user. Reports, exports, audiences and history inherit source, field, location and role restrictions. Operational audit access is not access to platform security logs.
+- Include ordinary status tracking and custom statuses, appropriate audit history, CSV exports, reports, analytics, tags, attachments, multiple forms, save/resume, branding, templates, broadcast messaging, scheduling recurrence, attendance and resource management where relevant. Included means eligible within the source workflow, **not** enabled, automatically published, or visible to every user. Reports, exports, audiences and history inherit source, field, location and role restrictions. Operational audit access is not access to platform security logs.
+- **Enrollment:** use existing navigation, form configuration and publication controls to determine which new application journeys to offer. No new feature flag or navigation system. Never infer admissions access from scheduling rights, or treat closing public intake as withdrawing staff permissions.
 - Ops owns **what** is granted, negotiated terms and privileged approvals. Distinguish account status and billing grace from module access. A trial does not approve live processing, sending, AI or access beyond the agreement. Preserve existing plan defaults, trial windows, grandfathered overrides, negotiated prices, payment arrangements and exceptions until separately approved per migration. No automatic upgrades or downgrades.
 - **Scheduling & Booking:** Super Admin enables the module in Ops. School Admin configures supported offerings and operational workflows, including publication and intake. Existing technical grants may be needed for onboarding or compatibility; individual scheduling capabilities are not additional commercial entitlements.
 - School Admin owns **how** a granted activity runs. Delegate within role and location boundaries. Keep high-frequency choices in existing Settings sections and domain editors. Availability belongs on the instructor, capacity on the room or session, publication on the offering. Do not put copies on a global page. Use shared Settings for business-wide defaults such as message identity. Hide irrelevant creation controls when disabled, but retain necessary service and history paths. Staff cannot self-grant modules, broaden their scope or approve external processing.
@@ -65,7 +71,7 @@ Pontora Ops / business account
 | Decision | New activity | Existing work, visibility and restoration |
 |---|---|---|
 | Lead Management off | Previously published inquiry forms may still capture; no new publication. Only a count and enablement route for restricted staff. | Keep details restricted across URLs, searches, exports, logs, email, audiences, conversions and alternate screens. Provide a separate authorized, identity-checked data access/export process. Failed billing follows account policy instead. No backlog mailing on restore. |
-| Enrollment off | Stop new applications, including embeds, staff intake and indirect conversion. | Preserve students, pending applications, files, decisions and history. Define a safe, scoped route for issued links, drafts, reviews and balances before disabling; otherwise refuse. No automatic decisions on restore. |
+| New public applications unavailable | Do not offer or accept new public starts for an unavailable form, including embeds. This is an operational rule, not a commercial switch. | Retain authorized access to existing applications, students, files, decisions and history. Preserve legitimate staff work, issued links, drafts, pending payments, callbacks and reconciliation under their existing terms. |
 | Public booking paused | Refuse new public starts without closing internal scheduling. | Retain staff schedule and servicing of reservations, existing links, holds, changes, credits and balances under their agreed terms. A hold follows its expiry rules, not a silent cancellation. |
 | Scheduling & Booking off | Stop new scheduling and reservations across entry points. | Keep instructors, rooms, rosters, future lessons, tours and financial evidence. Permit narrowly scoped completion and history or block. Reconcile obligations before opening new intake. |
 | Inventory off or enforcement paused | Distinguish stopping the stock check from losing module access. | Preserve transactions, allocations and stock history; service prior allocations safely. Reconcile outstanding demand before enforcing again. Do not double deduct. |
@@ -96,7 +102,7 @@ No customer-name, slug or ID branches for product behavior, demo loader as produ
 
 ## Owner decisions still needed
 
-1. Approve customer-by-customer access and price mappings, exceptions and the exact main revision before migration. Four modules are settled; legacy keys are not pre-approved for removal.
+1. Approve customer-by-customer access and price mappings, exceptions and the exact main revision before migration. The three commercial controls are settled; legacy keys are not pre-approved for removal.
 2. Approve exact suspension, completion-only rights, inquiry export authority, issued-link and essential communication policy. When uncertain, block unsafe transitions rather than invent defaults.
 3. Decide supported live trial checkout and pricing policy, AI purposes and privileged approval roles before any expansion. No live activation follows from this document.
 4. Confirm the minimum scheduling-only roster/catalog workflow and validated demo scope before promising it. Approve retirement and exceptional recovery procedure separately.

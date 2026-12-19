@@ -1,5 +1,4 @@
 """The configured Enrollment Request Demo journey, with synthetic records only."""
-import json
 import os
 
 import pytest
@@ -16,12 +15,13 @@ pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
 
 def set_flags(page, live_server, operator, school, flags):
     sign_in(page, live_server, operator)
-    page.goto(live_server.url + reverse("ops_school_detail", args=[school.slug]))
-    page.locator("#id_feature_flags").fill(json.dumps({
-        key: value for key, value in flags.items() if key != "email_notifications_enabled"
-    }))
+    page.goto(live_server.url + reverse("ops_school_access", args=[school.slug]))
+    page.get_by_role("link", name="Edit access").click()
+    page.locator("#id_reason").select_option("review")
+    page.locator("#id_leads_enabled").select_option("off" if "leads_enabled" in flags else "inherit")
+    page.get_by_role("button", name="Review changes").click()
     with page.expect_navigation():
-        page.get_by_role("button", name="Save changes", exact=True).click()
+        page.get_by_role("button", name="Confirm changes").click()
     assert db_call(lambda: type(school).objects.get(pk=school.pk).feature_flags) == flags
     page.context.clear_cookies()
 

@@ -40,7 +40,10 @@ def operator(client):
     return user
 
 
-def edit_data(**changes):
+def edit_data(business=None, **changes):
+    if business:
+        from core.forms_ops import OpsSchoolEditForm
+        changes["access_revision"] = OpsSchoolEditForm(instance=business).access_revision
     return {"display_name": "Synthetic Studio", "plan": "custom", "is_active": "on",
             "feature_flags": "{}", **changes}
 
@@ -58,8 +61,9 @@ def test_school_edit_records_only_safe_values(client, operator, business, profil
     if profile != "scheduling":
         SchoolAdminMembership.objects.create(school=business, user=User.objects.create_user("enrollment-owner"))
     url = reverse("ops_school_detail", args=[business.slug])
-    response = client.post(url, edit_data(display_name="Renamed Studio", **REPLACEMENTS,
-        feature_flags=json.dumps({"extension": {"token": "synthetic-extension"}})))
+    business.feature_flags = {"extension": {"token": "synthetic-extension"}}
+    business.save(update_fields=["feature_flags"])
+    response = client.post(url, edit_data(business, display_name="Renamed Studio", **REPLACEMENTS))
     assert response.status_code == 302
     business.refresh_from_db()
     for key, value in REPLACEMENTS.items():
@@ -92,10 +96,14 @@ def test_school_audit_preserves_boolean_history_and_non_secret_fields(client, op
         "stripe_subscription_id": "sub_example",
     }
     url = reverse("ops_school_detail", args=[business.slug])
-    assert client.post(url, edit_data(feature_flags=json.dumps(flags), **fields)).status_code == 302
+    from core.services.audit_display import flag_diff
+    # Legacy diffs must remain redacted even though Ops no longer accepts raw JSON.
+    legacy_changes = flag_diff(business.feature_flags, flags)
+    assert client.post(url, edit_data(business, **fields)).status_code == 302
     entry = AdminAuditLog.objects.get(extra__name="edit_school")
     changes = entry.extra["changes"]
-    assert changes["feature_flags"] == {
+    assert "feature_flags" not in changes
+    assert legacy_changes == {
         "enable_email_branding": {"old": True, "new": False},
         "removed": {"old": False, "new": None},
         "added": {"old": None, "new": True},
@@ -104,6 +112,8 @@ def test_school_audit_preserves_boolean_history_and_non_secret_fields(client, op
     for name, value in fields.items():
         assert changes[name] == {"old": "", "new": value}
     assert "synthetic-token" not in json.dumps(entry.extra)
+    entry.extra["changes"]["feature_flags"] = legacy_changes
+    entry.save(update_fields=["extra"])
     for route, args in (("ops_audit_log", []), ("admin:core_adminauditlog_change", [entry.pk])):
         response = client.get(reverse(route, args=args))
         assert response.status_code == 200
@@ -115,7 +125,7 @@ def test_school_audit_preserves_boolean_history_and_non_secret_fields(client, op
 def test_audit_uses_saved_overrides_when_founder_checkbox_removes_flag(client, operator, business):
     business.feature_flags = {"founder_pricing_enabled": True, "reports_enabled": True}
     business.save(update_fields=["feature_flags"])
-    data = edit_data(feature_flags=json.dumps(business.feature_flags))
+    data = edit_data(business)
     assert client.post(reverse("ops_school_detail", args=[business.slug]), data).status_code == 302
     business.refresh_from_db()
     assert business.feature_flags == {"reports_enabled": True}
@@ -127,7 +137,7 @@ def test_invalid_email_override_cannot_silently_restore_delivery(client, operato
     business.feature_flags = {"email_notifications_enabled": False}
     business.save(update_fields=["feature_flags"])
     url = reverse("ops_school_detail", args=[business.slug])
-    response = client.post(url, edit_data(feature_flags=json.dumps({"email_notifications_enabled": "false"})))
+    response = client.post(url, edit_data(business, feature_flags=json.dumps({"email_notifications_enabled": "false"})))
     assert b"Use School Email Delivery" in response.content
     business.refresh_from_db()
     assert not business.allows_email() and business.email_notifications_since is None
@@ -135,7 +145,7 @@ def test_invalid_email_override_cannot_silently_restore_delivery(client, operato
 
 def test_blank_edit_preserves_credentials_and_does_not_log_false_change(client, operator, business):
     url = reverse("ops_school_detail", args=[business.slug])
-    response = client.post(url, edit_data(smtp_password="", display_name="Renamed Studio"))
+    response = client.post(url, edit_data(business, smtp_password="", display_name="Renamed Studio"))
     assert response.status_code == 302
     business.refresh_from_db()
     for field, value in SAVED.items():
@@ -147,7 +157,7 @@ def test_blank_edit_preserves_credentials_and_does_not_log_false_change(client, 
 def test_ops_render_and_failed_validation_never_echo_credentials(client, operator, business):
     url = reverse("ops_school_detail", args=[business.slug])
     assert_private(client.get(url).content.decode())
-    response = client.post(url, edit_data(plan="invalid", **REPLACEMENTS))
+    response = client.post(url, edit_data(business, plan="invalid", **REPLACEMENTS))
     assert response.status_code == 200
     assert response.context["form"].errors["plan"]
     assert_private(str(SafeExceptionReporterFilter().get_post_parameters(response.wsgi_request)))
@@ -196,7 +206,7 @@ def test_staff_cannot_access_ops_or_read_credentials_via_admin(client, business)
     SchoolAdminMembership.objects.create(school=business, user=staff, role="viewer")
     client.force_login(staff)
     assert client.get(reverse("ops_school_detail", args=[business.slug])).status_code == 302
-    assert client.post(reverse("ops_school_detail", args=[business.slug]), edit_data(**REPLACEMENTS)).status_code == 302
+    assert client.post(reverse("ops_school_detail", args=[business.slug]), edit_data(business, **REPLACEMENTS)).status_code == 302
     response = client.get(reverse("admin:core_school_change", args=[business.pk]))
     assert response.status_code == 200
     assert_private(response.content.decode())
@@ -249,7 +259,7 @@ def test_ops_edit_preserves_latest_secret_before_validation(client, operator, bu
 
     with patch("core.views_school_pricing.school_pricing_context", replace_during_context):
         url = reverse("ops_school_detail", args=[business.slug])
-        assert client.post(url, edit_data(display_name="Updated")).status_code == 302
+        assert client.post(url, edit_data(business, display_name="Updated")).status_code == 302
     business.refresh_from_db()
     assert business.display_name == "Updated"
     for name, value in REPLACEMENTS.items():
@@ -421,7 +431,7 @@ def test_failed_audit_rolls_back_edit_and_keeps_diagnostics_safe(client, operato
 
     client.raise_request_exception = False
     with patch("core.views_ops._log", fail_audit):
-        response = client.post(reverse("ops_school_detail", args=[business.slug]), edit_data(**REPLACEMENTS))
+        response = client.post(reverse("ops_school_detail", args=[business.slug]), edit_data(business, **REPLACEMENTS))
     assert response.status_code == 500
     assert_private(response.content.decode())
     business.refresh_from_db()

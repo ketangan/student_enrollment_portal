@@ -4,10 +4,11 @@ Using ModelForm means new model fields auto-appear without code changes.
 """
 from django import forms
 from django.contrib.auth.models import User
+from django.utils.crypto import constant_time_compare
 
 from core.design_system.forms import PontoraFormRenderer
 from core.forms_school_credentials import SchoolCredentialMixin
-from core.forms_school_flags import SchoolFlagsField, preserve_school_email
+from core.forms_school_flags import review_key, validate_access_fields
 from core.models import OpsIncident, School
 from core.services.billing_stripe import FOUNDER_PRICING_FLAG
 
@@ -18,24 +19,28 @@ class OpsForm(forms.ModelForm):
 
 
 class OpsSchoolCreateForm(OpsForm):
+    # The legacy model allows an empty plan, but new schools need a known default.
+    plan = forms.ChoiceField(choices=School._meta.get_field("plan").choices)
+
     class Meta:
         model = School
-        field_classes = {"feature_flags": SchoolFlagsField}
         fields = [
             "slug", "display_name", "website_url",
             "plan", "is_active",
             "trial_end_date",
-            "feature_flags",
         ]
         widgets = {
-            "feature_flags": forms.Textarea(attrs={"rows": 6, "class": "pt-mono"}),
             "trial_end_date": forms.DateInput(attrs={"type": "date"}),
         }
         help_texts = {
             "slug": "URL-safe identifier, e.g. 'maple-dance-studio'. Cannot be changed after creation.",
-            "feature_flags": "JSON overrides on top of plan defaults. Leave {} unless you need per-school overrides.",
             "trial_end_date": "Override the default trial length for this school.",
         }
+
+    def clean(self):
+        values = super().clean()
+        validate_access_fields(self, values)
+        return values
 
     def clean_slug(self):
         slug = self.cleaned_data.get("slug", "").strip().lower()
@@ -55,13 +60,11 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
 
     class Meta:
         model = School
-        field_classes = {"feature_flags": SchoolFlagsField}
         fields = [
             "display_name", "website_url",
             "plan", "is_active", "is_demo",
             "trial_end_date",
             "founder_pricing_enabled",
-            "feature_flags",
             "stripe_customer_id", "stripe_subscription_id",
             "stripe_subscription_status",
             "stripe_cancel_at_period_end", "stripe_current_period_end",
@@ -70,14 +73,12 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
             "smtp_from_email", "smtp_use_tls",
         ]
         widgets = {
-            "feature_flags": forms.Textarea(attrs={"rows": 8, "class": "pt-mono"}),
             "trial_end_date": forms.DateInput(attrs={"type": "date"}),
             "stripe_current_period_end": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
         help_texts = {
             "is_demo": "Demo schools show the Demo Access Link card and magic-link generator.",
-            "feature_flags": "JSON overrides on top of plan defaults. Leave {} to use plan defaults.",
-            "trial_end_date": "Superadmin override for trial end. Clears itself when plan changes off trial.",
+            "trial_end_date": "Applies only on the Trial plan. Switching plans preserves this date.",
             "app_fee_stripe_public_key": "School's own Stripe publishable key (pk_live_… or pk_test_…). Required for application fee collection.",
             "smtp_host": "Custom SMTP host (e.g. smtp.gmail.com). Leave blank to use Pontora's default email service.",
         }
@@ -89,8 +90,11 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
             self.fields["is_demo"].disabled = True
             self.fields["is_demo"].initial = deployment_environment() == "demo"
         flags = getattr(self.instance, "feature_flags", None) or {}
+        self.initial["feature_flags"] = flags
+        self.access_revision = review_key(self.instance.pk, self.instance.plan, flags, self.instance.trial_end_date)
         self.fields["founder_pricing_enabled"].initial = bool(flags.get(FOUNDER_PRICING_FLAG))
-        self.fields["plan"].help_text = "Controls plan defaults and feature access, not the amount charged in Stripe."
+        self.fields["plan"].disabled = True
+        self.fields["plan"].help_text = "Manage plan and exceptions under School access."
         self.fields["founder_pricing_enabled"].help_text = (
             "Legacy $24.99/month offer. A school-specific subscription agreement takes precedence."
         )
@@ -105,7 +109,7 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
         groups = (
             ("School details", "", ("display_name", "website_url", "is_active", "is_demo")),
             ("Access and trial", "Feature access is separate from negotiated subscription pricing.",
-             ("plan", "trial_end_date", "feature_flags")),
+             ("plan", "trial_end_date")),
             ("Payments from families", "The school's Stripe credentials for collecting application fees. These do not set its Pontora subscription price.",
              ("app_fee_stripe_public_key", "app_fee_stripe_secret_key")),
             ("Email delivery", "", ("smtp_host", "smtp_port", "smtp_username", "smtp_password", "smtp_from_email", "smtp_use_tls")),
@@ -115,14 +119,13 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
         return [{"title": title, "description": description, "fields": [self[name] for name in names]}
                 for title, description, names in groups]
 
-    def clean_feature_flags(self):
-        return preserve_school_email(self.cleaned_data["feature_flags"], self.instance.feature_flags)
-
     def clean(self):
-        from core.forms_trial import validate_deferred_trial_edit
         from core.services.portal_environment import validate_deployment_stripe_key
         values = super().clean()
-        validate_deferred_trial_edit(self.instance, values)
+        validate_access_fields(self, values)
+        if not constant_time_compare(self.data.get("access_revision", ""), self.access_revision):
+            self.access_revision = ""  # Do not validate the stale values on a second submit.
+            self.add_error(None, "Access or terms changed. Reload the school before editing.")
         for field, public in (("app_fee_stripe_secret_key", False), ("app_fee_stripe_public_key", True)):
             try:
                 validate_deployment_stripe_key(values.get(field, getattr(self.instance, field)), publishable=public)
@@ -132,11 +135,12 @@ class OpsSchoolEditForm(SchoolCredentialMixin, OpsForm):
 
     def save(self, commit=True):
         instance = super().save(commit=False)
-        flags = dict(self.cleaned_data.get("feature_flags") or {})
-        if self.cleaned_data.get("founder_pricing_enabled"):
-            flags[FOUNDER_PRICING_FLAG] = True
-        else:
-            flags.pop(FOUNDER_PRICING_FLAG, None)
+        flags = dict(instance.feature_flags)
+        if "founder_pricing_enabled" in self.changed_data:
+            if self.cleaned_data["founder_pricing_enabled"]:
+                flags[FOUNDER_PRICING_FLAG] = True
+            else:
+                flags.pop(FOUNDER_PRICING_FLAG, None)
         instance.feature_flags = flags
         if commit:
             instance.save()

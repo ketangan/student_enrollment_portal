@@ -414,6 +414,37 @@
       "fixture": "ops"
     },
     {
+      "id": "ops-school-access",
+      "title": "Ops / School access",
+      "path": "/ops/schools/{customer}/access/",
+      "role": "operator",
+      "state": "account limits, role scope, plan defaults and saved exceptions",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-access-edit",
+      "title": "Ops / Review plan exceptions",
+      "path": "/ops/schools/{customer}/access/?edit=1",
+      "role": "operator",
+      "state": "validated plan and exception choices; confirm and stale states covered by browser tests",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-access-preview",
+      "title": "Ops / Confirm access",
+      "role": "operator",
+      "state": "review before save, cancellation, stale confirmation",
+      "pending": "Synthetic browser captures in test_access_review; no access edits on hosted schools."
+    },
+    {
+      "id": "ops-school-access-demo",
+      "title": "Ops / Demo access",
+      "path": "/ops/schools/{demo}/access/",
+      "role": "operator",
+      "state": "demo account and scheduling setup",
+      "fixture": "ops"
+    },
+    {
       "id": "ops-school-email-pause",
       "title": "Ops / Pause school email",
       "path": "/ops/schools/{customer}/",

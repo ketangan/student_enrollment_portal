@@ -18,6 +18,14 @@ progress, not authorization to implement or release. In Phases 1-3, run the
 relevant business-profile regressions with each package. Document every temporary
 migration path's purpose, affected workflows and removal condition.
 
+Enrollment is standard, not a commercial switch. The three commercial controls
+are Lead Management, Scheduling & Booking and Inventory. Preserve agreements,
+role boundaries and existing records. Use existing navigation, form definitions
+and publication rules for new public applications; never hide history or block
+authorized servicing just because intake is unavailable. Do not add a flag for
+this. Reuse scheduling participants, households and the shared program catalog
+without manufacturing applications or duplicating customer directories.
+
 ## School Configuration and Shared Behavior
 
 - School, studio, location, workshop and client-specific values and policies belong
@@ -127,6 +135,10 @@ migration path's purpose, affected workflows and removal condition.
 - Keep a durable log, completion/exit status, and code revision plus working-tree
   fingerprint for each run. Report full-suite verification as pending until checked;
   never attribute an earlier passing run to newer or concurrently modified code.
+- On macOS, start bounded `caffeinate -i -t 7200` automatically before long or
+  release-critical work. Verify its assertion with `pmset -g assertions` and
+  renew before expiry while work continues. Recheck at handoffs: a CI monitor
+  ending must not leave deployment or post-release checks unprotected.
 - On macOS, attach bounded idle-sleep prevention to a detached test runner
   (`caffeinate -i -t 7200 -w <runner-pid>`). It must end with the runner or timeout;
   never change permanent power settings. Lid closure can still suspend execution.

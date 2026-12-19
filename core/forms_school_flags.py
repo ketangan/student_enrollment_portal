@@ -1,36 +1,107 @@
-"""Keep school delivery under the dedicated Ops action, not the JSON editors."""
+"""Only the scoped Ops preview may change an existing school's access."""
 import json
 
 from django import forms
+from django.utils.crypto import salted_hmac
 
-from core.services.feature_flags import SCHOOL_EMAIL_FLAG
-
-
-class SchoolFlagsField(forms.JSONField):
-    def prepare_value(self, value):
-        if isinstance(value, dict):
-            value = {key: flag for key, flag in value.items() if key != SCHOOL_EMAIL_FLAG}
-        return super().prepare_value(value)
-
-    def clean(self, value):
-        flags = super().clean(value)
-        if flags is None:
-            return {}
-        if isinstance(flags, str):
-            try:
-                flags = json.loads(flags)
-            except ValueError:
-                raise forms.ValidationError("Invalid JSON.")
-        if not isinstance(flags, dict):
-            raise forms.ValidationError("Must be a JSON object.")
-        if SCHOOL_EMAIL_FLAG in flags:
-            raise forms.ValidationError("Use School Email Delivery in Ops to change this setting.")
-        return flags
+from core.design_system.forms import PontoraFormRenderer
+from core.forms_trial import validate_deferred_trial_edit
+from core.models import AdminAuditLog
+from core.services import feature_flags as ff
+from core.services.audit_display import flag_diff
+from core.services.ops_access import feature_rows
 
 
-def preserve_school_email(flags, saved):
-    if SCHOOL_EMAIL_FLAG in saved:
-        flags[SCHOOL_EMAIL_FLAG] = saved[SCHOOL_EMAIL_FLAG]
-    else:
-        flags.pop(SCHOOL_EMAIL_FLAG, None)
-    return flags
+def validate_access_fields(form, values):
+    school = form.instance
+    proposed = form.data.get("plan", school.plan)
+    validate_deferred_trial_edit(school, {**values, "plan": proposed})
+    if school.pk and proposed != school.plan:
+        form.add_error("plan" if "plan" in form.fields else None, "Manage plan changes under School access in Ops.")
+    # Pre-upgrade forms sometimes posted an empty object. It must never clear a flag.
+    if form.data.get("feature_flags") not in (None, "", "{}", {}):
+        raise forms.ValidationError(
+            "Use School Email Delivery for email, or School access for feature changes in Ops."
+        )
+
+
+def review_key(*state):
+    # Bind the decision to one actor and snapshot without sending extension data to the browser.
+    return salted_hmac("ops.access", json.dumps(state, sort_keys=True, default=str), algorithm="sha256").hexdigest()
+
+
+class SchoolAccessForm(forms.Form):
+    default_renderer = PontoraFormRenderer
+    plan = forms.ChoiceField(choices=ff.PLAN_CHOICES)
+    reason = forms.ChoiceField(choices=[
+        ("", "Select reason"), ("agreement", "Approved agreement"),
+        ("correction", "Access correction"), ("review", "Demo review"),
+    ])
+    choices = (("inherit", "Use default"), ("on", "On"), ("off", "Off"))
+
+    def __init__(self, school, actor, data=None):
+        self.school = school
+        # Restoring the original flags must not revive a previous confirmation.
+        last_edit = AdminAuditLog.objects.filter(
+            model_label="core.school", object_id=str(school.pk), action="change",
+        ).order_by("-pk").values_list("pk", flat=True).first()
+        self.revision = review_key(
+            actor.pk, school.pk, last_edit, school.slug, school.is_demo, school.is_active, school.plan,
+            school.trial_requires_activation, school.trial_started_at, school.trial_end_date,
+            school.trial_duration_days, school.is_trial_expired, school.payment_grace_ends_at,
+            school.is_payment_access_expired, school.feature_flags,
+        )
+        super().__init__(data=data, initial={"plan": school.plan})
+        self.rows = list(feature_rows(school.plan, school.feature_flags))
+        for row in self.rows:
+            key = row["key"]
+            if row["invalid"] or key in {ff.SCHOOL_EMAIL_FLAG, "ai_summary_enabled"}:
+                continue
+            value = row["override"]
+            self.fields[key] = forms.ChoiceField(
+                label=row["label"], choices=self.choices,
+                initial="inherit" if value is None else ("on" if value else "off"),
+            )
+
+    def clean(self):
+        data = super().clean()
+        allowed = {"action", "approval", "revision", "csrfmiddlewaretoken"} | self.fields.keys()
+        if (set(self.data) - allowed or any(len(self.data.getlist(k)) != 1 for k in self.data)):
+            raise forms.ValidationError("Unexpected access fields. Reopen School access.")
+        if self.errors:
+            return data
+        school = self.school
+        validate_deferred_trial_edit(school, data)
+        plan = data["plan"]
+        self.plan_label = dict(ff.PLAN_CHOICES)[plan]
+        flags = school.feature_flags.copy()
+        for row in self.rows:
+            key = row["key"]
+            if key not in data:
+                continue
+            if data[key] == "inherit":
+                flags.pop(key, None)
+            else:
+                flags[key] = data[key] == "on"
+        effective = ff.merge_flags(plan=plan, overrides=flags)
+        if effective[ff.SCHOOL_EMAIL_FLAG] != school.allows_email():
+            raise forms.ValidationError("Review email delivery separately before changing this plan.")
+        if effective["ai_summary_enabled"] and not school.features.ai_summary_enabled:
+            if "ai_summary_enabled" in flags:
+                raise forms.ValidationError("Review the existing AI exception before changing this plan.")
+            # Never add AI access just by upgrading. This pin is visible in preview and history.
+            flags["ai_summary_enabled"] = False
+        if (flags.get("leads_conversion_enabled") is True and not effective["leads_enabled"]
+                and (school.features.leads_enabled or school.feature_flags.get("leads_conversion_enabled") is not True)):
+            raise forms.ValidationError("Lead conversion tracking requires Leads Pipeline. Remove its On override first.")
+        self.flags = flags
+        self.changes = {}
+        if school.plan != plan:
+            self.changes["plan"] = {"old": school.plan, "new": plan}
+        overrides = flag_diff(school.feature_flags, flags)
+        if overrides:
+            self.changes["feature_flags"] = overrides
+        self.impact = [dict(new, previous=old) for old, new in zip(self.rows, feature_rows(plan, flags))
+                       if old != new]
+        self.approval = review_key(self.revision, data, self.impact)
+        return data

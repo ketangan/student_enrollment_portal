@@ -13,6 +13,7 @@
     <p class="pt-page-header__sub"><span class="pt-mono">{{ school.slug }}</span> · {{ school.get_plan_display }}</p>
   </div>
   <div class="pt-btn-group">
+    <a class="pt-btn pt-btn--secondary" href="{% url 'ops_school_access' school.slug %}">School access</a>
     <a class="pt-btn pt-btn--secondary" href="#subscription-pricing">Subscription pricing</a>
     <a class="pt-btn pt-btn--secondary" href="{{ school_admin_url }}" target="_blank" rel="noopener">{% pt_icon "external-link" %}Open school admin<span class="pt-sr-only"> (opens in a new tab)</span></a>
     {% if school.is_demo and can_convert_in_place %}
@@ -207,6 +208,7 @@
     <div class="pt-section-header"><h2 class="pt-title-2" id="edit-title">Edit school</h2></div>
     <form method="post" class="pt-stack">
       {% csrf_token %}
+      <input type="hidden" name="access_revision" value="{{ form.access_revision }}">
       {% if form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" " only %}{% endif %}
       {% for group in form.field_groups %}
       <fieldset class="pt-form-section">
@@ -214,7 +216,7 @@
         {% if group.description %}<p class="pt-help pt-eyebrow">{{ group.description }}</p>{% endif %}
         <div class="pt-fields">
           {% for field in group.fields %}
-          {% if field.name == 'feature_flags' or field.name == 'website_url' or field.name == 'app_fee_stripe_public_key' or field.name == 'app_fee_stripe_secret_key' %}<div class="pt-fields__full">{{ field.as_field_group }}</div>{% else %}{{ field.as_field_group }}{% endif %}
+          {% if field.name == 'website_url' or field.name == 'app_fee_stripe_public_key' or field.name == 'app_fee_stripe_secret_key' %}<div class="pt-fields__full">{{ field.as_field_group }}</div>{% else %}{{ field.as_field_group }}{% endif %}
           {% endfor %}
         </div>
       </fieldset>

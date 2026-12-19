@@ -10,7 +10,7 @@ SCHOOL_VALUE_FIELDS = frozenset({
 })
 
 
-def _flag_diff(before, after):
+def flag_diff(before, after):
     changes = {}
     for key in sorted(before.keys() | after.keys()):
         old, new = before.get(key), after.get(key)
@@ -33,7 +33,7 @@ def school_edit_diff(form):
         } if name in SCHOOL_VALUE_FIELDS else "Changed"
         for name in form.changed_data if name != "feature_flags"
     }
-    flags = _flag_diff(form.initial.get("feature_flags") or {}, form.instance.feature_flags)
+    flags = flag_diff(form.initial.get("feature_flags") or {}, form.instance.feature_flags)
     if flags:
         changes["feature_flags"] = flags
     return changes

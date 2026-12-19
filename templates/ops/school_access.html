@@ -1,0 +1,72 @@
+{% extends "ops/base.html" %}
+{% load pontora %}
+{% block page_title %}School access{% endblock %}
+{% block content %}
+<a class="pt-back" href="{% url 'ops_school_detail' school.slug %}">{% pt_icon "arrow-left" "sm" %}{{ school.display_name|default:school.slug }}</a>
+<div class="pt-page-header">
+  <h1 class="pt-title-1">School access</h1>
+  {% if not form %}<a class="pt-btn pt-btn--primary" href="?edit=1">Edit access</a>{% endif %}
+</div>
+{% if form %}
+  {% include "ops/access_editor.html" %}
+{% else %}
+<div class="pt-stack">
+  <div class="pt-columns">
+    <section class="pt-card pt-col" aria-labelledby="account-title">
+      <h2 class="pt-title-2" id="account-title">Account</h2>
+      <dl class="pt-dl">
+        <dt>Plan</dt><dd>{{ school.get_plan_display|default:"Not specified" }}{% if school.is_demo %} (demo){% endif %}</dd>
+        <dt>School admin</dt><dd>{% if not school.is_active %}Inactive{% elif school.is_access_expired %}Restricted to billing{% else %}Active{% endif %}</dd>
+        {% if school.is_trial_plan %}
+        <dt>Trial</dt><dd>{% if school.is_demo %}No expiry for demos{% elif school.trial_pending_activation %}Awaiting go-live{% elif school.is_trial_expired %}Expired{% elif school.trial_ends_at %}Ends {{ school.trial_ends_at|date:"M j, Y" }}{% else %}Not started{% endif %}</dd>
+        {% endif %}
+        <dt>Payment restriction</dt><dd>{% if school.is_payment_access_expired %}School and booking access limited{% elif school.is_payment_overdue %}Grace until {{ school.payment_grace_ends_at|date:"M j, Y" }}{% else %}None{% endif %}</dd>
+        <dt>School team</dt><dd>{{ school_staff }} active. Owners manage settings, editors can make changes and viewers have read access.</dd>
+        <dt>Lead Management</dt><dd>{% if school.features.leads_enabled %}Pipeline on{% if not school.features.leads_conversion_enabled %}, conversion tracking off{% endif %}{% else %}Pipeline and conversion tracking off. Configured inquiry forms can still collect requests.{% endif %}</dd>
+      </dl>
+    </section>
+    <section class="pt-card pt-col" aria-labelledby="schedule-title">
+      <h2 class="pt-title-2" id="schedule-title">Scheduling &amp; Booking</h2>
+      {% if not schedule %}
+        <p>No scheduling profile. Plan features do not activate booking or inventory.</p>
+      {% else %}
+        <dl class="pt-dl">
+          <dt>Workspace</dt><dd>{% if not schedule.profile.enabled %}Off. Saved setup below is inactive.{% elif school.is_payment_access_expired %}Enabled, restricted by billing{% else %}Enabled{% endif %}</dd>
+          <dt>Booking team</dt><dd>{{ schedule.team.active }} active, {{ schedule.team.restricted }} location restricted. Lesson management requires all locations.</dd>
+          {% if schedule.invalid %}
+            <dt>Configuration</dt><dd>Invalid grants or scheduling policy. Review setup before relying on access.</dd>
+          {% else %}
+            <dt>Grants</dt><dd>{{ schedule.grants|join:", "|default:"None" }}</dd>
+            <dt>Navigation</dt><dd>{{ schedule.navigation.layout|capfirst }}{% if schedule.navigation.simplified %} (simplified){% endif %}{% if schedule.hidden %}. Outside navigation: {{ schedule.hidden|join:", " }}{% endif %}</dd>
+            <dt>Lessons</dt><dd>{{ schedule.lessons|yesno:"On,Off" }}</dd>
+            <dt>Workshop calendar</dt><dd>{{ schedule.calendar|yesno:"On,Off" }}</dd>
+            <dt>Workshop intake</dt><dd>{{ schedule.workshop_intake|yesno:"On (publication checked separately),Off" }}</dd>
+            <dt>Inventory</dt><dd>{{ schedule.inventory|yesno:"Included,Not included" }} in workflow options. Stock controls are per location.</dd>
+          {% endif %}
+        </dl>
+      {% endif %}
+    </section>
+  </div>
+  <section class="pt-card pt-col" aria-labelledby="features-title">
+    <h2 class="pt-title-2" id="features-title">Plan and exceptions</h2>
+    <p class="pt-caption">Effective settings before account and role restrictions. Email preferences, provider approval and AI availability apply separately.</p>
+    <div class="pt-table-scroll" role="region" aria-labelledby="features-title" tabindex="0">
+      <table class="pt-table">
+        <thead><tr><th scope="col">Feature</th><th scope="col">Effective</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <th scope="row">{{ row.label }}
+              <div class="pt-caption">Default: {{ row.default|yesno:"On,Off" }} · Override: {% if row.invalid %}Ignored (invalid){% else %}{{ row.override|yesno:"On,Off,None" }}{% endif %}</div>
+              {% if row.key == 'leads_conversion_enabled' %}<div class="pt-caption">Requires Leads Pipeline</div>{% endif %}
+            </th>
+            <td>{% if row.enabled %}{% include "ui/badge.html" with tone="success" label="On" only %}{% else %}{% include "ui/badge.html" with tone="neutral" label="Off" only %}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

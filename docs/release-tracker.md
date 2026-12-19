@@ -1,14 +1,41 @@
 # Release Tracker
 
-### December 19 · Application intake (pending review)
+### Package A local verification
+
+19 December 2026 · Phase 2a/2b, based on `46759d6`. Ops now explains access and previews validated plan and exception changes before confirmation. No automatic conversion to the three commercial controls, scheduling activation, outbound delivery or provider setup. No migration or hosted settings changes.
+
+- Local synthetic checks: 727 targeted passes; two browser-only skips covered by the separate 27-pass Chromium run. One unrelated historical trial migration test excluded. No full regression. Covered inquiry access off/on, restoration, stale edits, permissions and representative enrollment, music and workshop configurations.
+- Desktop and phone: all 14 existing comparison pairs differed (raw field removal, required plan, layout shifts and a create-error button matching the hover color). Six new captures have no earlier counterpart. Review preview captured separately. No automatic approvals. Tablet portrait and landscape were emulated for workshop; physical devices unverified.
+- Independent review complete locally. CI, hosted comparison and release authorization pending. Before release, recheck access parity on the reviewed revision. For rollback, retain existing school records and overrides; reverting code does not reverse confirmed access edits. Review those individually against the audit trail.
+
+### December 19 · Application intake and Phase 1 promotion
 
 - New applications require a configured form. Preserve optional answers,
   existing records, issued links and in-progress fee reconciliation. No new
-  entitlement, schema or deployment setting. Verify public, embedded, staff,
-  multi-step and payment paths before promotion.
-- Require fresh CI and demo checks for the combined revision. Recheck school
-  notification continuity, payment activity, backup and traffic controls before
-  production. Do not reverse financial records or replay deliveries on rollback.
+  entitlement, schema or deployment setting in [#43](https://github.com/ketangan/student_enrollment_portal/pull/43).
+  Independent review approved. 840 targeted and 41 browser checks passed.
+  All five checks passed on [PR](https://github.com/ketangan/student_enrollment_portal/actions/runs/50524032026)
+  and [main](https://github.com/ketangan/student_enrollment_portal/actions/runs/50526596795).
+  The merge tree matched the reviewed head. Demo web `dep-dcjdiie7bikc73evnai0`
+  and maintenance `dep-dcjdiie7bikc73evnbdg` verified, including hosted public,
+  embedded and staff intake checks and a successful scheduled run.
+- Production from `31c6351` to `46759d6e02a43e392b49bdd5a8259efee7a2ccb8`,
+  web `dep-dcjdorss728c73814i70`, maintenance `dep-dcjdp4cs728c73815cv0`
+  pinned to `codex/release-46759d6`. During the public hold the Resume service
+  link started the pinned worker build before web verification. No scheduled
+  run occurred in the migration interval. Treat Resume as an immediate action.
+  Core 0090/0091 and scheduling 0083/0084 verified. Reviewed school preferences
+  initialized once and independently checked with no change to the master switch.
+  Do not reverse financial records or replay deliveries on rollback.
+- December 19, 2026 UTC: scheduled maintenance started 19:40:33 and succeeded
+  in 49.5 s. Public access restored at approximately 19:41. The next scheduled
+  run started at 19:45:01 and succeeded in 42.3 s. Internal checks
+  returned 200 during the hold; the external maintenance response was 503.
+  All 11 post-release HTTP and form structure checks matched the baseline.
+  Chrome desktop and 390 x 844 emulation: public and embedded forms, trial
+  frame and authenticated staff intake rendered without horizontal overflow.
+  No test submissions, live charges, delivery tests or physical device checks.
+  Provider-side callback delivery and inbox receipt were not independently tested.
 
 ### December 19 · Payment continuity (Phase 1f)
 
