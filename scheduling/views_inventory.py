@@ -16,7 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import inventory
-from .access import require_access, require_location_access, staff_locations, location_restricted
+from .access import require_inventory_access, staff_locations, location_restricted
 from .editing import protect_edit
 from .inventory_forms import CatalogForm, CatalogGroupForm, CatalogColorForm, ChoiceOptionForm, CatalogVariantForm, StockCountForm, MaterialForm, DesignForm, recipe_forms, DeliveryForm, DeliveryActionForm, InventoryBufferForm
 from .models import ChoiceGroup, ChoiceOption, InventoryCatalog, Location, SchedulingProfile, CatalogVariant, StockLevel, Material, IncomingDelivery, StockAdjustment
@@ -32,10 +32,10 @@ from .inventory_control import set_enforcement, StockControlBlocked
 @transaction.atomic
 def settings_home(request, school_slug):
     permission = "setup.edit" if request.method == "POST" or request.GET.get("delivery_action") else "workspace.view"
-    profile, role = require_location_access(request.user, school_slug, permission)
+    profile, role = require_inventory_access(request.user, school_slug, permission, location_scoped=True)
     if request.method == "POST":
         SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-        profile, role = require_location_access(request.user, school_slug, permission)
+        profile, role = require_inventory_access(request.user, school_slug, permission, location_scoped=True)
     context = _context(request, profile, role, "settings")
     location = context["selected_location"]
     action = request.POST.get("action") if request.method == "POST" else request.GET.get("delivery_action")
@@ -120,7 +120,7 @@ def settings_home(request, school_slug):
 @login_required
 @require_GET
 def catalog_detail(request, school_slug, catalog_pk):
-    profile, role = require_access(request.user, school_slug)
+    profile, role = require_inventory_access(request.user, school_slug)
     catalog = get_object_or_404(InventoryCatalog, profile=profile, pk=catalog_pk)
     context = _context(request, profile, role, "catalog")
     query = request.GET.get("q", "").strip()[:100]
@@ -173,9 +173,9 @@ def build_form(profile, kind, catalog_pk=None, pk=None, group_pk=None, data=None
 
 @transaction.atomic
 def save(request, slug, **kwargs):
-    profile, _ = require_access(request.user, slug, "setup.edit")
+    profile, _ = require_inventory_access(request.user, slug, "setup.edit")
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-    profile, _ = require_access(request.user, slug, "setup.edit")
+    profile, _ = require_inventory_access(request.user, slug, "setup.edit")
     catalog, form = build_form(profile, data=request.POST, **kwargs)
     before = model_to_dict(form.instance) if form.instance.pk else {}
     if form.is_valid():
@@ -199,7 +199,7 @@ def save(request, slug, **kwargs):
 @login_required
 @require_http_methods(["GET", "POST"])
 def edit(request, school_slug, kind, catalog_pk=None, pk=None, group_pk=None):
-    profile, role = require_access(request.user, school_slug, "setup.edit")
+    profile, role = require_inventory_access(request.user, school_slug, "setup.edit")
     args = dict(kind=kind, catalog_pk=catalog_pk, pk=pk, group_pk=group_pk)
     if request.method == "POST":
         catalog, form = save(request, school_slug, **args)
@@ -272,10 +272,10 @@ def _delivery_form(request, profile, level, action):
 @require_http_methods(["GET", "POST"])
 @transaction.atomic
 def stock_count(request, school_slug, pk):
-    profile, role = require_location_access(request.user, school_slug, "setup.edit")
+    profile, role = require_inventory_access(request.user, school_slug, "setup.edit", location_scoped=True)
     if request.method == "POST":
         SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-        profile, role = require_location_access(request.user, school_slug, "setup.edit")
+        profile, role = require_inventory_access(request.user, school_slug, "setup.edit", location_scoped=True)
     level = get_object_or_404(StockLevel.objects.select_related("material", "location"), pk=pk, location__in=staff_locations(profile), material__profile=profile)
     action = request.POST.get("action") if request.method == "POST" else request.GET.get("delivery_action")
     delivery_form = _delivery_form(request, profile, level, action) if action and action != "count" else None
@@ -324,7 +324,7 @@ def stock_count(request, school_slug, pk):
 @login_required
 @require_GET
 def catalogs(request, school_slug):
-    profile, role = require_access(request.user, school_slug)
+    profile, role = require_inventory_access(request.user, school_slug)
     context = _context(request, profile, role, "catalog")
     context["catalogs"] = profile.inventory_catalogs.prefetch_related("offerings__location", "choice_groups__options")
     return render(request, "scheduling/settings/catalogs.html", context)
@@ -334,7 +334,7 @@ def catalogs(request, school_slug):
 @login_required
 @require_GET
 def catalog_settings(request, school_slug, catalog_pk):
-    profile, role = require_access(request.user, school_slug)
+    profile, role = require_inventory_access(request.user, school_slug)
     catalog = get_object_or_404(InventoryCatalog, profile=profile, pk=catalog_pk)
     context = _context(request, profile, role, "catalog")
     context.update(catalog=catalog, groups=catalog.choice_groups.prefetch_related("options"),
@@ -347,9 +347,9 @@ def catalog_settings(request, school_slug, catalog_pk):
 @require_http_methods(["GET", "POST"])
 @transaction.atomic
 def design(request, school_slug, catalog_pk, pk=None):
-    profile, role = require_access(request.user, school_slug, "setup.edit")
+    profile, role = require_inventory_access(request.user, school_slug, "setup.edit")
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-    profile, role = require_access(request.user, school_slug, "setup.edit")
+    profile, role = require_inventory_access(request.user, school_slug, "setup.edit")
     catalog = get_object_or_404(InventoryCatalog, profile=profile, pk=catalog_pk)
     group = catalog.choice_groups.filter(tracks_stock=True, is_active=True).first()
     if not group:
@@ -396,9 +396,9 @@ def design(request, school_slug, catalog_pk, pk=None):
 @transaction.atomic
 def recipe(request, school_slug, catalog_pk, pk):
     from .editing import EditRevisionField
-    profile, role = require_access(request.user, school_slug, "setup.edit")
+    profile, role = require_inventory_access(request.user, school_slug, "setup.edit")
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-    profile, role = require_access(request.user, school_slug, "setup.edit")
+    profile, role = require_inventory_access(request.user, school_slug, "setup.edit")
     catalog = get_object_or_404(InventoryCatalog, profile=profile, pk=catalog_pk)
     variant = get_object_or_404(CatalogVariant, catalog=catalog, pk=pk)
     rows = recipe_forms(variant, profile, request.POST if request.method == "POST" else None)

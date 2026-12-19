@@ -7,7 +7,7 @@ from scheduling.access import ROLE_PERMISSIONS
 from scheduling.calendar import calendar_available
 from scheduling.capabilities import CAPABILITIES, has_capability, validate_capabilities
 from scheduling.models import SchedulingProfile
-from scheduling.school_navigation import school_policy
+from scheduling.school_navigation import INVENTORY_FLAG, school_policy
 from scheduling.workshop_experience import available as workshop_available
 
 LABELS = {
@@ -60,6 +60,8 @@ def schedule_summary(school):
                     if navigation["layout"] == "school" and has_capability(profile, key)
                     and key not in navigation["features"]],
             inventory="inventory" in policy["workflows"]["optional_features"],
+            inventory_legacy=INVENTORY_FLAG not in school.feature_flags,
+            inventory_invalid=not isinstance(school.feature_flags.get(INVENTORY_FLAG, False), bool),
             workshop_intake=workshop_available(profile, require_intake=True),
         )
     except ValidationError:

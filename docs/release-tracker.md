@@ -1,6 +1,18 @@
 # Release Tracker
 
+### Package B Inventory
+
+Local only, based on Package A `b730bed`. No hosted reads or writes for this change, schema migration, or customer mappings. In Ops, review and confirm Inventory under School access. Off closes staff catalog and stock access while retaining reservation history. On restores access subject to existing permissions; neither action changes per-location stock enforcement.
+
+- Refuse Off on outstanding stock claims, unfinished manual or material bookings (including payment review), incomplete deliveries or **any** offering linked to a catalog, even unpublished. The editor cannot safely unlink catalogs with usage history. Do not detach records to force a transition. A supported way to retire these dependencies needs separate review.
+- **2c comparison:** `python manage.py compare_school_access --school <slug> --environment local --leads on --scheduling off --inventory off` illustrates one explicit proposal. Supply all three choices from the reviewed agreement. Output contains settings and counts, no customer records. Exit nonzero means hold; zero is not authorization. Before 2c, workflow omissions did not close staff routes, so some existing staff can lose access even with no settings change. Verify grants, enrollment permissions, public forms, billing terms and exceptions separately. Obtain separate authorization for each hosted environment and migration. No automatic conversion.
+- PostgreSQL verification: 169 targeted passes including read-only enforcement, manual stock protection and historical preservation; Claude re-reviewed in VS Code with no blockers. Additional payment-review case added after review.
+- **Before any rollout:** obtain approval for a read-only comparison per environment. Check unmapped profiles, explicit overrides and effective workflow defaults against existing catalog links, stock records, active claims and deliveries. Hold promotion for any mismatch or uncertainty until access and ongoing servicing are reconciled. Verify hosted screens after demo deployment. To restore access, review the previous value and confirm it in Ops; a code rollback alone will not restore the access decision and could ignore an explicit Off.
+- Synthetic local verification: 814 targeted passes, then a clearer dependency warning and a touch navigation assertion. Final code: 76 focused checks (including repeat coverage) and 37 Chromium scenarios passed. [Staff and Ops](../scheduling/tests/test_inventory_access.py), [history and completion](../scheduling/tests/test_completion.py), [access round trip](../scheduling/tests/test_inventory_control_browser.py). Desktop 1440x900, phone 390x844, tablet 768x1024 and 1024x768 emulation. Physical devices and hosted comparisons pending. No full regression. Independent re-review confirmed the history and markup fixes and flagged the linked-catalog limitation above.
+
 ### Package A local verification
+
+All five PR checks passed at `b730bed`. Draft; not merged.
 
 19 December 2026 · Phase 2a/2b, based on `46759d6`. Ops now explains access and previews validated plan and exception changes before confirmation. No automatic conversion to the three commercial controls, scheduling activation, outbound delivery or provider setup. No migration or hosted settings changes.
 

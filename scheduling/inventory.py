@@ -8,7 +8,7 @@ from django.db import transaction
 from django.db.models import F, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from .access import get_staff_reservation, require_location_access, staff_locations
+from .access import get_staff_reservation, require_inventory_access, require_location_access, staff_locations
 from .inventory_models import validate_amount
 from .models import ChoiceOption, SchedulingProfile, StockAllocation, CatalogVariant, StockLevel, StockAdjustment, IncomingDelivery
 
@@ -341,9 +341,9 @@ def ensure_stock(reservation, *, physical=False):
 
 @transaction.atomic
 def adjust(user, slug, level_id, *, on_hand, previous, reason, low_stock_threshold=None, previous_threshold=None):
-    profile, _ = require_location_access(user, slug, "setup.edit")
+    profile, _ = require_inventory_access(user, slug, "setup.edit", location_scoped=True)
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-    profile, _ = require_location_access(user, slug, "setup.edit")
+    profile, _ = require_inventory_access(user, slug, "setup.edit", location_scoped=True)
     level = get_object_or_404(StockLevel, pk=level_id, location__in=staff_locations(profile), material__profile=profile)
     if level.on_hand != previous:
         raise ValidationError("Stock changed while this page was open. Reload before saving.")
@@ -386,6 +386,13 @@ def consume(user, slug, public_id):
     if reservation.state != "confirmed":
         raise ValidationError("Only confirmed bookings can use materials.")
     validate_allocations(reservation)
+    # Completion also serves reservations that never used stock.
+    from .school_navigation import workflow_policy
+    if "inventory" not in workflow_policy(profile.school)["optional_features"]:
+        if (reservation.snapshot.get("manual_inventory") or reservation.snapshot.get("materials")
+                or reservation.stock_allocations.exists()):
+            raise ValidationError("Resolve the inventory commitment before completing this reservation.")
+        return
     ensure_stock(reservation, physical=True)
     if reservation.snapshot.get("manual_inventory"):
         reservation.snapshot["manual_materials_used"] = True

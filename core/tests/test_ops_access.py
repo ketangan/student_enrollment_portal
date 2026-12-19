@@ -199,6 +199,7 @@ def test_protected_inputs_and_deferred_trial(client, superuser):
         {"reports_enabled": ["on", "off"]}, {"email_notifications_enabled": "on"},
         {"leads_conversion_enabled": "on"}, {"new_key": "off"}, {"status_enabled": "invalid"},
         {"feature_flags": "{}"}, {"action": "confirm"}, {"leads_enabled": ""},
+        {"inventory_enabled": "on"},
     ]:
         page = client.post(url, {**data, **attempted})
         assert page.status_code == 200 and not page.context["preview"]

@@ -5,12 +5,47 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.forms.models import model_to_dict
 
-from .access import require_location_access, staff_locations
-from .models import Location, Reservation, SchedulingProfile, StockAllocation
+from .access import require_inventory_access, staff_locations
+from .models import IncomingDelivery, Location, Offering, Reservation, SchedulingProfile, StockAllocation
 from .reservation_queries import reservation_location
 
 
 MATERIAL_FIELDS = ("materials", "workshop_participant_materials", "party_material_recipes")
+
+
+def inventory_dependencies(profile):
+    """Use the same tenant filters for preflight counts and the locked Ops check."""
+    from django.db.models import F, Q
+    from .inventory import claims
+    from .reservations import active_claims
+
+    # A payment in review can still become confirmed after the attempt closes.
+    unfinished = active_claims() | Reservation.objects.filter(state=Reservation.State.REVIEW)
+    return {
+        "stock_claims": claims().filter(reservation__profile=profile),
+        "unfinished_materials": unfinished.filter(profile=profile).exclude(
+            state=Reservation.State.COMPLETED
+        ).filter(Q(snapshot__manual_inventory=True) | Q(snapshot__materials__0__isnull=False)),
+        "open_deliveries": IncomingDelivery.objects.filter(
+            level__location__profile=profile, canceled=False, received__lt=F("quantity")),
+        "linked_offerings": Offering.objects.filter(location__profile=profile, inventory_catalog__isnull=False),
+    }
+
+
+def validate_inventory_pause(profile):
+    """Called under the same profile lock as setup and bookings, including on confirmation."""
+    dependencies = inventory_dependencies(profile)
+    if dependencies["stock_claims"].exists():
+        raise ValidationError("Resolve outstanding stock reservations before turning off Inventory.")
+    if dependencies["unfinished_materials"].exists():
+        raise ValidationError("Resolve unfinished bookings with materials before turning off Inventory.")
+    if dependencies["open_deliveries"].exists():
+        raise ValidationError("Resolve outstanding deliveries before turning off Inventory.")
+    if dependencies["linked_offerings"].exists():
+        raise ValidationError(
+            "Inventory cannot be turned off while an offering uses a materials catalog, "
+            "even if unpublished. Contact Pontora support to review existing bookings and catalog links."
+        )
 
 
 class StockControlBlocked(ValidationError):
@@ -66,9 +101,9 @@ def set_enforcement(user, slug, location_id, *, enabled, revision, counted=False
     from .editing import protect_edit
     from .inventory_forms import InventoryControlForm
     from .setup import _audit
-    profile, _ = require_location_access(user, slug, "setup.edit")
+    profile, _ = require_inventory_access(user, slug, "setup.edit", location_scoped=True)
     SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-    profile, _ = require_location_access(user, slug, "setup.edit")
+    profile, _ = require_inventory_access(user, slug, "setup.edit", location_scoped=True)
     from django.shortcuts import get_object_or_404
     location = get_object_or_404(staff_locations(profile), pk=location_id)
     form = protect_edit(InventoryControlForm({"enforce_inventory": enabled,

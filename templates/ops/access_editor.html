@@ -7,6 +7,12 @@
     <input type="hidden" name="approval" value="{{ form.approval }}">
     <dl class="pt-dl">
       {% if form.changes.plan %}<dt>Plan</dt><dd>{{ school.get_plan_display }} to {{ form.plan_label }}</dd>{% endif %}
+      {% if form.inventory_change %}
+        <dt>Inventory</dt>
+        <dd>{{ schedule.inventory|yesno:"On,Off" }}{% if schedule.inventory_legacy %} (existing workflow){% endif %} to {{ form.inventory_change }}.
+          {% if form.inventory_change == "Off" %}Staff cannot access catalogs or stock.{% else %}Staff access follows scheduling permissions.{% endif %}
+          Stock records and location settings stay unchanged.</dd>
+      {% endif %}
       {% for row in form.impact %}
         <dt>{{ row.label }}</dt>
         <dd>{% if row.previous.enabled == row.enabled %}Stays {{ row.enabled|yesno:"on,off" }}{% else %}{{ row.previous.enabled|yesno:"On,Off" }} to {{ row.enabled|yesno:"On,Off" }}{% endif %}

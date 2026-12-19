@@ -12,6 +12,7 @@ from core.models import AdminAuditLog
 from core.services import feature_flags as ff
 from core.services.audit_display import flag_diff
 from core.services.ops_access import feature_rows
+from scheduling.school_navigation import INVENTORY_FLAG
 
 
 def validate_access_fields(form, values):
@@ -41,8 +42,9 @@ class SchoolAccessForm(forms.Form):
     ])
     choices = (("inherit", "Use default"), ("on", "On"), ("off", "Off"))
 
-    def __init__(self, school, actor, data=None):
+    def __init__(self, school, actor, data=None, *, schedule):
         self.school = school
+        self.schedule = schedule
         # Restoring the original flags must not revive a previous confirmation.
         last_edit = AdminAuditLog.objects.filter(
             model_label="core.school", object_id=str(school.pk), action="change",
@@ -52,8 +54,19 @@ class SchoolAccessForm(forms.Form):
             school.trial_requires_activation, school.trial_started_at, school.trial_end_date,
             school.trial_duration_days, school.is_trial_expired, school.payment_grace_ends_at,
             school.is_payment_access_expired, school.feature_flags, school.stripe_subscription_id,
+            (schedule["profile"].pk, schedule["profile"].enabled, schedule.get("inventory")) if schedule else None,
         )
         super().__init__(data=data, initial={"plan": school.plan})
+        if schedule and not schedule.get("invalid") and not schedule["inventory_invalid"]:
+            choices = [("on", "On"), ("off", "Off")]
+            initial = "on" if schedule["inventory"] else "off"
+            if schedule["inventory_legacy"]:
+                choices.insert(0, ("keep", f"Keep current access ({initial})"))
+                initial = "keep"
+            self.fields[INVENTORY_FLAG] = forms.ChoiceField(
+                label="Inventory", choices=choices, initial=initial,
+                help_text="Controls staff access to catalogs and stock. Location stock checks stay separate.",
+            )
         self.rows = list(feature_rows(school.plan, school.feature_flags))
         for row in self.rows:
             key = row["key"]
@@ -86,6 +99,14 @@ class SchoolAccessForm(forms.Form):
                 )
         self.plan_label = dict(ff.PLAN_CHOICES)[plan]
         flags = school.feature_flags.copy()
+        if INVENTORY_FLAG in self.fields and data[INVENTORY_FLAG] != "keep":
+            enabled = data[INVENTORY_FLAG] == "on"
+            if not enabled and self.schedule["inventory"]:
+                from scheduling.inventory_control import validate_inventory_pause
+                validate_inventory_pause(self.schedule["profile"])
+            flags[INVENTORY_FLAG] = enabled
+            if school.feature_flags.get(INVENTORY_FLAG) != enabled:
+                self.inventory_change = "On" if enabled else "Off"
         for row in self.rows:
             key = row["key"]
             if key not in data:

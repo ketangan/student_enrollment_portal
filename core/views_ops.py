@@ -239,14 +239,22 @@ def ops_school_create_view(request):
 def ops_school_access(request, slug):
     from core.forms_school_flags import SchoolAccessForm
     from core.services.ops_access import access_summary
+    from scheduling.models import SchedulingProfile
 
     schools = scope_schools(School.objects.all(), request)
     posting = request.method == "POST"
+    if posting:
+        # Setup and booking writers lock the profile before the school.
+        SchedulingProfile.objects.select_for_update().filter(
+            school__in=schools.filter(slug=slug)
+        ).values_list("pk", flat=True).first()
     school = get_object_or_404(schools.select_for_update() if posting else schools, slug=slug)
+    summary = access_summary(school)
     form = None
     preview = False
     if posting or request.GET.get("edit") == "1":
-        form = SchoolAccessForm(school, request.user, request.POST if posting else None)
+        form = SchoolAccessForm(school, request.user, request.POST if posting else None,
+                                schedule=summary["schedule"])
     if posting:
         action = request.POST.get("action")
         if action not in {"preview", "confirm"}:
@@ -271,7 +279,7 @@ def ops_school_access(request, slug):
                 messages.success(request, "School access updated.")
                 return redirect("ops_school_access", slug=slug)
     return render(request, "ops/school_access.html", {
-        "school": school, "active_nav": "schools", **access_summary(school),
+        "school": school, "active_nav": "schools", **summary,
         "form": form, "preview": preview,
     })
 

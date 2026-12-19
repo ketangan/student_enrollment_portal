@@ -2448,6 +2448,14 @@
       ]
     },
     {
+      "id": "bk-inventory-access",
+      "title": "Bookings / Inventory module access",
+      "role": "operator and staff",
+      "state": "Ops access review and workshop navigation with Inventory off and restored, independent of location enforcement",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_inventory_access_round_trip only; no hosted setting changes."
+    },
+    {
       "id": "bk-materials",
       "title": "Bookings / Materials inventory",
       "path": "/bookings/{bookings}/settings/?location={location}",

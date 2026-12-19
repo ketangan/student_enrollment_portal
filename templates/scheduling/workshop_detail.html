@@ -23,12 +23,12 @@
   {% if offering.deposit_per_participant %}<dl><dt{% if not simplified_school %} class="pt-small"{% endif %}>Remaining balance</dt><dd{% if not simplified_school %} class="pt-title-3"{% endif %}>Due on the workshop day</dd></dl>{% endif %}{% endif %}
 </section>
 {% if 'participant_choices' in school_workflows.optional_features %}
-{% if offering.inventory_catalog_id %}
+{% if offering.inventory_catalog_id and inventory_enabled %}
 <section class="{% if simplified_school %}workshop-materials{% else %}pt-section-header{% endif %}" aria-label="Workshop inventory">
   <dl><dt{% if not simplified_school %} class="pt-small"{% endif %}>Materials catalog</dt><dd{% if not simplified_school %} class="pt-title-3"{% endif %}>{{ offering.inventory_catalog.name }}</dd></dl>
   {% if school_wide_access %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:inventory_catalog' school_slug=business.slug catalog_pk=offering.inventory_catalog_id %}"><i data-lucide="book-open" aria-hidden="true"></i> View catalog</a>{% endif %}
 </section>
-{% else %}
+{% elif not offering.inventory_catalog_id %}
 <details class="workshop-options">
   <summary>Booking options</summary>
   {% if can_edit_setup %}<p><a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:choice_new' school_slug=business.slug offering_pk=offering.pk %}">Add choice</a></p>{% endif %}

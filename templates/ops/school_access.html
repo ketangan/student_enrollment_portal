@@ -41,7 +41,7 @@
             <dt>Lessons</dt><dd>{{ schedule.lessons|yesno:"On,Off" }}</dd>
             <dt>Workshop calendar</dt><dd>{{ schedule.calendar|yesno:"On,Off" }}</dd>
             <dt>Workshop intake</dt><dd>{{ schedule.workshop_intake|yesno:"On (publication checked separately),Off" }}</dd>
-            <dt>Inventory</dt><dd>{{ schedule.inventory|yesno:"Included,Not included" }} in workflow options. Stock controls are per location.</dd>
+            <dt>Inventory</dt><dd>{{ schedule.inventory|yesno:"On,Off" }}{% if schedule.inventory_invalid %} (invalid setting, review required){% elif schedule.inventory_legacy %} (existing workflow){% endif %}. Stock checks are per location.</dd>
           {% endif %}
         </dl>
       {% endif %}

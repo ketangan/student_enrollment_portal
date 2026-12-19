@@ -94,6 +94,7 @@ def _context(request, profile, role, active_nav):
     from .room_policy import policy as room_policy
     context['room_management'] = bool(room_policy(profile))
     context["school_workflows"] = policies["workflows"]
+    context["inventory_enabled"] = "inventory" in policies["workflows"]["optional_features"]
     context["attendance_enabled"] = "attendance" in policies["workflows"]["optional_features"]
     context["family_management_enabled"] = "family_management" in policies["workflows"]["optional_features"]
     context["simplified_school"] = policy["simplified"]

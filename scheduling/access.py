@@ -56,6 +56,14 @@ def require_location_access(user, school_slug, permission="workspace.view", *, c
     return require_access(user, school_slug, permission, capability=capability, location_scoped=True)
 
 
+def require_inventory_access(user, school_slug, permission="workspace.view", *, location_scoped=False):
+    from .school_navigation import require_optional_feature
+
+    profile, role = require_access(user, school_slug, permission, location_scoped=location_scoped)
+    require_optional_feature(profile, "inventory")
+    return profile, role
+
+
 def location_restricted(profile):
     return getattr(profile, "_staff_location_ids", None) is not None
 
