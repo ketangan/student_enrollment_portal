@@ -64,6 +64,35 @@ def journey(music, catalog, offer, settings, monkeypatch, request):
     return SimpleNamespace(**music, school=school, offer=offer, provider=provider)
 
 
+@pytest.mark.parametrize("width", [1440, 390])
+def test_mixed_profile_scheduling_access(journey, live_server, quiet_browser_page, width, settings):
+    # Hosted dashboards require HTTPS for copyable links. All visits stay on live_server.
+    settings.APP_BASE_URL = settings.DEMO_BASE_URL = "https://demo.example.invalid"
+    page = quiet_browser_page
+    page.set_viewport_size({"width": width, "height": 844})
+    sign_in(page, live_server, journey.user)
+
+    def url(route):
+        return live_server.url + reverse(route, args=[journey.school.slug])
+
+    for enabled in (True, False, True):
+        journey.profile.enabled = enabled
+        db_call(lambda: journey.profile.save(update_fields=["enabled"]))
+        assert page.goto(url("school_dashboard")).status == 200
+        assert_fits(page)
+        schedule = url("scheduling:school_schedule")
+        assert page.goto(schedule).status == (200 if enabled else 404)
+        if enabled:
+            assert_fits(page)
+        assert page.goto(url("scheduling:lesson_trials")).status == (200 if enabled else 404)
+        if enabled:
+            expect(page).to_have_url(url("school_lead_form"))
+            assert_fits(page)
+    db_call(journey.profile.refresh_from_db)
+    assert journey.profile.enabled
+    journey.provider.assert_not_called()
+
+
 def create_open_session(page, live_server, j):
     sign_in(page, live_server, j.user)
     page.goto(live_server.url + reverse('scheduling:school_schedule', args=[j.school.slug]) +

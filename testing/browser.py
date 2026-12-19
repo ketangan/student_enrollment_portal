@@ -108,6 +108,36 @@ def browser_page(live_server, settings, request, browser_endpoint):
                     browser.close()
 
 
+@pytest.fixture
+def quiet_browser_page(browser_page, mailoutbox):
+    """For access journeys that expect no mail and intentionally visit denied URLs."""
+    errors = []
+    denied_documents = {}
+
+    def record_response(response):
+        if response.status in (403, 404) and response.request.resource_type == "document":
+            denied_documents[response.url] = response.status
+
+    def record_console(message):
+        if message.type != "error":
+            return
+        url = message.location.get("url", "")
+        # The loopback-only browser guard aborts the optional font stylesheets.
+        if (url.partition("?")[0] in {"https://fonts.googleapis.com/css", "https://fonts.googleapis.com/css2"}
+                and message.text == "Failed to load resource: net::ERR_FAILED"):
+            return
+        status = denied_documents.get(url)
+        if status and message.text.startswith(f"Failed to load resource: the server responded with a status of {status} "):
+            return
+        errors.append(message.text)
+
+    browser_page.on("response", record_response)
+    browser_page.on("console", record_console)
+    yield browser_page
+    assert not errors, errors
+    assert not mailoutbox
+
+
 def sign_in(page, live_server, user):
     """Use Django's real session store; login UI has a separate browser assertion."""
     def session():

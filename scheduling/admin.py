@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db import models
 from core.admin.portal_scope import PortalScopedAdminMixin
 
 from .models import SchedulingMembership, SchedulingProfile
@@ -30,7 +31,21 @@ class SchedulingProfileAdmin(OperatorOnlyAdmin):
     search_fields = ("school__slug", "school__display_name")
     list_select_related = ("school",)
     raw_id_fields = ("school",)
-    readonly_fields = ("capabilities", "payment_provider", "calendar_enabled", "default_dashboard_view")
+    formfield_overrides = {models.JSONField: {"widget": admin.widgets.AdminTextareaWidget}}
+    readonly_fields = ("enabled", "capabilities", "payment_provider", "calendar_enabled", "default_dashboard_view")
+
+    def get_readonly_fields(self, request, obj=None):
+        # Moving a workspace would transfer access and its entire history.
+        return self.readonly_fields + (("school",) if obj else ())
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            return super().save_model(request, obj, form, change)
+        # A normal full-row save can overwrite a concurrent access change.
+        obj.save(update_fields=form.changed_data)
 
 
 @admin.register(SchedulingMembership)
