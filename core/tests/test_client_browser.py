@@ -6,7 +6,7 @@ from django.urls import reverse
 from playwright.sync_api import expect
 
 from core.models import Lead, Submission
-from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory
+from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory, SubmissionFactory
 from core.tests.test_sbmc_workflow import _sbmc_school, _sbmc_programs, _owner, _enrollment_post_data
 from testing.browser import db_call, sign_in, assert_fits
 
@@ -78,6 +78,29 @@ def test_kidworks_tour_request_then_staff_reads_same_family(live_server, browser
     expect(page.locator('main')).to_contain_text('Browser Parent')
     expect(page.locator('main')).to_contain_text('Oct 6')
     assert_fits(page)
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_trial_summary_override_round_trip(live_server, browser_page, width):
+    page = browser_page
+    school = db_call(lambda: SchoolFactory(slug="enrollment-request-demo", plan="trial"))
+    user = db_call(lambda: SchoolAdminMembershipFactory(school=school).user)
+    sub = db_call(lambda: SubmissionFactory(school=school, ai_summary={"summary": "Saved synthetic summary"}))
+    page.set_viewport_size({"width": width, "height": 900})
+    sign_in(page, live_server, user)
+    detail = reverse("school_submission_detail", args=[school.slug, sub.pk])
+    admin = reverse("admin:core_submission_change", args=[sub.pk])
+    for flags in ({}, {"ai_summary_enabled": True}, {}):
+        school.feature_flags = flags
+        db_call(lambda: school.save(update_fields=["feature_flags"]))
+        for path, control in [(admin, "#ai-summary-btn"), (detail, 'main form[action$="/generate-summary/"]')]:
+            assert page.goto(live_server.url + path).status == 200
+            expect(page.get_by_text("Saved synthetic summary", exact=True)).to_have_count(int(bool(flags)))
+            if flags:
+                expect(page.locator(control).first).to_be_visible()
+            else:
+                expect(page.locator(control)).to_have_count(0)
+    assert db_call(lambda: Submission.objects.get(pk=sub.pk).ai_summary) == sub.ai_summary
 
 
 def test_actual_member_cannot_access_disabled_reports(live_server, browser_page):

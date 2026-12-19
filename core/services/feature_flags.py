@@ -72,13 +72,12 @@ ALL_FLAGS = list(_FEATURE_MIN_PLAN.keys()) + list(_OPERATOR_ONLY_FLAGS)
 def default_flags_for_plan(plan: str) -> dict[str, bool]:
     """Compute default flag values for a plan based on cumulative tier ranks.
 
-    Trial is full-featured — every flag is True — to support a marketing
-    trial where schools experience the full product before subscribing.
+    Trial previews plan features except AI summaries, which require an override.
     Unrecognised plan strings fall back to rank-0 (trial-tier subset only).
     """
     resolved = plan or PLAN_TRIAL
     if resolved == PLAN_TRIAL:
-        return {flag: True for flag in _FEATURE_MIN_PLAN}
+        return {flag: flag != "ai_summary_enabled" for flag in _FEATURE_MIN_PLAN}
     rank = PLAN_RANK.get(resolved, PLAN_RANK[PLAN_TRIAL])
     return {
         flag: rank >= PLAN_RANK.get(min_plan, 0)

@@ -251,7 +251,7 @@
       "id": "submission-detail",
       "title": "Submission details",
       "role": "operator",
-      "state": "equivalent enrolled submission",
+      "state": "equivalent enrolled submission; compare the same effective AI permission. Synthetic staff and Django Admin trial off/on/off: test_trial_summary_override_round_trip",
       "pending": "Equivalent record and redaction selectors require review before capture."
     },
     {
@@ -3727,7 +3727,7 @@
       "title": "School admin / Submission detail",
       "path": "/schools/{enroll}/admin/submissions/{submission}/",
       "role": "staff",
-      "state": "sectioned answers, tags, follow-up due today, notes",
+      "state": "sectioned answers, tags, follow-up due today, notes; AI section only when granted by plan or override",
       "fixture": "admin",
       "signedIn": "owner",
       "viewports": [

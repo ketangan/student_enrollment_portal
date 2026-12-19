@@ -49,12 +49,10 @@ def test_feature_min_plan_values_are_valid_plans():
 # default_flags_for_plan — cumulative tier logic
 # ---------------------------------------------------------------------------
 
-def test_trial_gets_all_plan_flags():
-    """Trial is full-featured — all plan-gated flags must be True. Operator-only flags
-    are not part of default_flags_for_plan output (they require explicit JSON override)."""
+def test_trial_gets_all_plan_flags_except_ai_summaries():
     flags = default_flags_for_plan(PLAN_TRIAL)
-    for flag in _FEATURE_MIN_PLAN:
-        assert flags[flag] is True, f"Trial plan should enable {flag}"
+    assert flags["ai_summary_enabled"] is False
+    assert {flag for flag, enabled in flags.items() if enabled} == set(_FEATURE_MIN_PLAN) - {"ai_summary_enabled"}
     # Operator-only flags are NOT in default_flags_for_plan output
     for flag in _OPERATOR_ONLY_FLAGS:
         assert flag not in flags, f"default_flags_for_plan should not emit operator-only flag {flag}"
@@ -96,7 +94,7 @@ def test_growth_gets_all_plan_flags():
 def test_cumulative_tiers_are_monotonically_increasing():
     """Higher paid plans should always have a superset of lower-tier features.
 
-    Trial is excluded: it is a special full-featured tier, not part of the
+    Trial is excluded: it is a preview tier, not part of the
     rank-based progression (starter < pro < growth).
     """
     ordered = [PLAN_STARTER, PLAN_PRO, PLAN_GROWTH]
@@ -113,7 +111,7 @@ def test_cumulative_tiers_are_monotonically_increasing():
 def test_unknown_plan_falls_back_to_rank_zero():
     """Unrecognised plan strings fall back to rank-0 (trial-tier subset only).
 
-    Note: this is NOT the same as PLAN_TRIAL, which returns all-True.
+    This is not the same as the trial preview.
     """
     flags = default_flags_for_plan("unknown-plan")
     # Rank-0 flags (trial-tier) are enabled
@@ -122,7 +120,6 @@ def test_unknown_plan_falls_back_to_rank_zero():
     # Starter-tier and above are off
     assert flags["reports_enabled"] is False
     assert flags["custom_branding_enabled"] is False
-    # Different from PLAN_TRIAL (which is all-True)
     assert flags != default_flags_for_plan(PLAN_TRIAL)
 
 

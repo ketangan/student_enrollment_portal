@@ -139,7 +139,7 @@ class TestSubscriptionUpdatedIsActive:
 class TestFeatureFlagsByPlan:
     """Verify the plan hierarchy maps flags correctly (no DB required)."""
 
-    def test_trial_has_all_flags_enabled(self):
+    def test_trial_previews_non_ai_plan_features(self):
         school = SchoolFactory.build(plan="trial")
         flags = school.features
         assert flags.leads_enabled is True
@@ -148,7 +148,7 @@ class TestFeatureFlagsByPlan:
         assert flags.csv_export_enabled is True
         assert flags.custom_branding_enabled is True
         assert flags.save_resume_enabled is True
-        assert flags.ai_summary_enabled is True
+        assert flags.ai_summary_enabled is False
 
     def test_starter_has_correct_flags(self):
         """Starter: has leads, reports, email, csv; missing pro/growth features."""
@@ -187,7 +187,7 @@ class TestFeatureFlagsByPlan:
         assert flags.custom_branding_enabled is True
 
     def test_unknown_plan_falls_back_to_trial_rank(self):
-        """Unknown plan string defaults to trial-rank (all flags True)."""
+        """Unknown plan strings get only rank-zero flags."""
         school = SchoolFactory.build(plan="unknown_plan_xyz")
         # Unrecognised plan → PLAN_RANK fallback is 0 (trial equivalent)
         # default_flags_for_plan returns flags based on rank ≥ 0 which is True for all
