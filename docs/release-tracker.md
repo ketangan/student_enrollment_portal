@@ -2,7 +2,7 @@
 
 ### December 19 · Payment continuity (Phase 1f)
 
-- [Verification and open decisions](roadmaps/configuration-consolidation.md#phase-1f-review-record).
+- [PR #42](https://github.com/ketangan/student_enrollment_portal/pull/42) · [Verification and open decisions](roadmaps/configuration-consolidation.md#phase-1f-review-record).
   Local verification and independent review complete. Require green PR and main CI
   and verify both demo services. No migration, live payments or production approval.
   Demo session-based trials show the current fee before booking; existing holds retain their quote.
@@ -106,7 +106,7 @@
   (including school SMTP), pause workers and reconcile in-flight messages. Leave additive fields in place.
   Older code does not enforce the new cutoffs. Do not resume until pending delivery has been reviewed.
 
-**Preference follow-up, not on demo.** The read-only settings review found that an existing demo booking stream would be blocked by the school pause. Preserve Leads access. No switch change, merge or activation is approved by the review. Keep tenant-specific values outside the public record.
+**Initial preference review (resolved on demo only).** A paused school had an active booking stream. The approved demo transition preserved booking confirmations and Leads access. Review production separately. Keep tenant-specific values outside the public record.
 
 Before an authorized transition:
 
@@ -134,6 +134,34 @@ Before an authorized transition:
   Existing summaries, paid plan defaults and billing copy are unchanged.
   No activation, migration or real provider validation. Keep the key unset through review and any rollback.
 
+### December 18, 2026: Production security release
+
+- Owner authorized only `31c6351e7f9e4e9ec581189c9a5c75ca835b1630`
+  (1a and corrected 1b; [five checks passed](https://github.com/ketangan/student_enrollment_portal/actions/runs/50350115809)).
+  Both services started at `d1fc16e`; no migrations in the interval. Owner
+  confirmed no workshop cutover. Times below are Pacific (UTC-8).
+- **Release error:** Manual Build ran on production maintenance
+  while its source was main. It built `fc7e367` including unapproved 1c
+  (`dep-dcisphek1f9s73djbirg`, live 16:16:51 to 16:19:06). Reported to owner.
+  Web stayed on the old revision until the approved release. No maintenance
+  run is recorded between the successful 16:15 and 16:20 runs. This is not
+  a record-level audit or proof of zero effects. The configured build only
+  installs dependencies. Independent code review found imports of changed
+  modules, but no call to the changed placement logic from booking maintenance.
+- **Corrected and verified live:** maintenance `dep-dcisqljl550s73ctqk4g`
+  at 16:19:06 from `codex/release-31c6351`; web `dep-dcisr0jncjis73a2ngh0`
+  at 16:20:49 by exact commit. Both at the authorized SHA, automatic
+  deployments off. GitHub confirmed the exact branch tip but no branch
+  protection. [Preserve the maintenance branch](demo-production-separation.md#production-revision-check).
+  No rollback to the previous security posture without owner approval.
+- Health, login form, enrollment and inquiry entry returned 200. Anonymous
+  booking entry, Team, calendar, workshop and Ops requests redirected to login.
+  **Not verified in production:** sign-in completion, masked Ops history,
+  authorized Team permissions or calendar/workshop contents. No customer
+  records opened, live payments tested or test mail sent. Render showed
+  30/30 successful maintenance runs including 16:20 and no HTTP 5xx in
+  available aggregate samples 16:05-16:23 (low traffic).
+
 ### December 18 · Enrollment approval and placement (Phase 1c, demo verified)
 
 - [Scope, evidence and rollback](roadmaps/configuration-consolidation.md#phase-1c-review-record):
@@ -148,7 +176,8 @@ Before an authorized transition:
   [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50359389713)
   passed all five checks. Demo web and maintenance confirmed at that SHA.
   Synthetic staff and family journeys passed on the deployed service.
-  Excluded from the security promotion. No production approval.
+  Not approved for production. Absent from both final builds; see the
+  brief maintenance exception in the security release record above.
 
 ### December 18 · Team identity safeguards (Phase 1b, demo verified)
 
@@ -161,7 +190,35 @@ Before an authorized transition:
   including paused local memberships or inactive instructor links, to
   Pontora support for verified Ops assistance.
 - Owners retain authorized names, local membership, role, location and removal
-  actions. Instructor contact details remain separate. Demo visual checks pending.
+  actions. Instructor contact details remain separate.
+- Dec 18 hosted Team comparison: demo `17d3634` vs retained `c23353d`.
+  Four synthetic owners signed in and out. All 12 dialogs opened and closed,
+  showed the support guidance and expected name permissions, omitted the
+  login email input and fit without horizontal overflow. Verified fixture
+  cleanup. Chromium 143 emulation: desktop 1280x900, phone 390x844; workshop
+  also 768x1024 and 1024x768. Physical devices not tested.
+- **Differences, not approved:** 9/12 hosted control comparisons matched,
+  0/12 JPEG crops were pixel-identical. Both mixed-school captures used the
+  default booking shell rather than the reference school layout. Local
+  reproduction identified Close minimum height and Apply width differences.
+  Workshop co-owner phone showed a different Save role hover state.
+  Exact-profile local replay with demo assets matched 12/12 control lists,
+  10/12 images on the first named-member run. Enrollment desktop edge and
+  phone last-name border differed. A separate local diagnostic targeting the
+  same member matched both images on opening. Moving the pointer changed the
+  phone border without focus; this does not establish the cause of all prior
+  differences. Replace the unstable first-row selector with a named fixture
+  in a separate test change.
+  Existing references retained. Repeat mixed-school verification in the
+  equivalent school layout. Neither the hosted differences nor the two
+  remaining Enrollment replay differences are accepted baselines.
+- Independent review found no code blocker. Support procedure clarified
+  locally after review: a reply starts a request, not identity verification;
+  never share a password. Reviewer accepted the revised wording. Three local
+  checks passed on `c23353d` (identical tree to `31c6351`): two sign-in link
+  expiry cases and a synthetic recovery rehearsal covering old reset tokens,
+  session continuity, authorized reset, corrected destination and sign-in.
+  Delivery mocked; not independently rerun or verified in production.
 - **Support only, including self and typos:** [verify independently](demo-production-separation.md#login-email-corrections)
   via a known phone number or another verified owner, never the disputed
   mailbox. Confirm the intended account and address. Escalate disputed
@@ -173,7 +230,9 @@ Before an authorized transition:
   merged as `31c6351`. All five checks passed before and after each merge.
   Verified #37 alone on demo before refreshing #36. Security-only production
   candidate: `31c6351e7f9e4e9ec581189c9a5c75ca835b1630` for web and maintenance,
-  not latest main. Requires separate owner approval naming this SHA and window.
+  not latest main. [Support procedure merged](https://github.com/ketangan/student_enrollment_portal/pull/38)
+  as `fc7e367` after all five checks passed. Main CI passed and both demo
+  services reached that revision before the production release above.
 
 ### December 17 · School credential safeguards (Phase 1a, demo verified)
 
@@ -185,8 +244,7 @@ Before an authorized transition:
 - [Phase 1a record](roadmaps/configuration-consolidation.md#phase-1a-review-record):
   PR #33 merged as `ed87a62`. CI passed before and after merge. Demo web and
   maintenance revisions verified; read-only smoke checks passed.
-  Production promotion requires separate approval. Exclude from
-  the pending production promotion. Hold edits or correct forward rather than
+  Promoted with corrected 1b on Dec 18. Hold edits or correct forward rather than
   restoring unsafe logging.
 
 ### Separate security task · Credential remediation (open, deferred)

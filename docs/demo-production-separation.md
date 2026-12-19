@@ -118,6 +118,19 @@ requires passing checks; failed or missing checks do not trigger deployment.
 Deploying a specific demo commit can turn automatic deployment off, so recheck
 the demo web and maintenance settings after emergency rollbacks.
 
+## Production revision check
+
+Keep automatic deployment off for both production services. Check the live
+revisions and cutover status before starting. Select the approved commit
+explicitly for web. Render's [deploy API](https://api-docs.render.com/reference/create-deploy)
+does not support commit selection for cron jobs. **Manual Build starts a
+build of the configured branch tip immediately.** For maintenance, use a
+dedicated release branch pointing at the approved commit. Verify its full
+remote SHA and the configured branch before building. Never advance or delete
+the branch while it is in use. A build is not a request to run the job.
+Check both live revisions and the next scheduled run. Stop and notify the
+owner on any mismatch.
+
 ## Login email corrections
 
 Pontora support handles every login email change, including the user's own
@@ -130,11 +143,14 @@ correct the login. Do not create a second account as a workaround.
    escalate disputed ownership to the product owner.
 2. After verification, correct the address only in Ops > Users. Check the
    recorded change without copying sensitive information into support notes.
-3. An email change invalidates previous reset and sign-in links, not active
-   sessions. If misuse is suspected, escalate immediately and also perform an
-   authorized Ops password reset to end existing sessions on their next request.
-4. Never reuse an original sign-in link. Issue fresh access only through an
-   approved channel and confirm the intended user can sign in.
+3. An email correction invalidates previous reset and sign-in links, not active
+   sessions. If misuse is suspected, escalate immediately. Only with separate
+   authorization, use Ops to set a long random password to end existing sessions
+   on their next request. Never record or share that password.
+4. For password recovery, have the verified user select **Forgot your password?**
+   on the sign-in page using the corrected address. If delivery is unavailable,
+   stop and escalate. Never forward a password or reuse an old sign-in link.
+   Confirm the intended user can sign in.
 
 ## Customer Go-Live Process
 
