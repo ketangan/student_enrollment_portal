@@ -115,7 +115,8 @@ class ImmediateThread:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("email_enabled", [False, True])
-def test_hosted_forms_persist_and_deliver_actual_confirmations(client, mailoutbox, email_enabled):
+def test_hosted_forms_persist_and_deliver_actual_confirmations(
+        client, mailoutbox, email_enabled, django_capture_on_commit_callbacks):
     school = provision(enable_email=email_enabled, notification_email="staff@example.com")
     connection = EmailBackend(host="smtp.example.invalid")
     def capture(messages):
@@ -127,8 +128,9 @@ def test_hosted_forms_persist_and_deliver_actual_confirmations(client, mailoutbo
             patch.object(connection, "send_messages", side_effect=capture), \
             patch("core.views_public.threading.Thread", ImmediateThread), \
             patch("core.views_public.close_old_connections"):
-        inquiry = client.post(f"/schools/{SLUG}/lead/", {
-            "name": "Prospect Review", "email": "inquiry@example.com", "interested_in_value": "french_1"})
+        with django_capture_on_commit_callbacks(execute=True):
+            inquiry = client.post(f"/schools/{SLUG}/lead/", {
+                "name": "Prospect Review", "email": "inquiry@example.com", "interested_in_value": "french_1"})
         registration = client.post(f"/schools/{SLUG}/apply/?embed=1", {
             "student_first_name": "Registration", "student_last_name": "Review", "student_group": "adult",
             "interested_in": "french_1", "french_level": "beginner", "contact_email": "registration@example.com"})

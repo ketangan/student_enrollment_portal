@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from django.core import mail
+from django.db import transaction
 from django.urls import reverse
 
 from core.models import BroadcastMessage, BroadcastRecipient, Lead, School
@@ -106,12 +107,27 @@ def test_delivery_rechecks_access(at_capture, at_delivery, confirm, staff):
     assert recipients == (["office@example.invalid"] if staff else []) + ([lead.email] if confirm else [])
 
 
-def test_published_embed_and_restoration(client):
+def test_rolled_back_inquiry_never_starts_delivery(client, django_capture_on_commit_callbacks):
+    school = SchoolFactory(slug="enrollment-request-demo", plan="pro")
+    with patch("core.views_public.threading.Thread") as thread:
+        with django_capture_on_commit_callbacks(execute=True), transaction.atomic():
+            client.post(reverse("school_lead_form", args=[school.slug]),
+                        {"name": "Test Inquiry", "email": "family@example.invalid"})
+            assert Lead.objects.filter(school=school).exists()
+            transaction.set_rollback(True)
+        thread.assert_not_called()
+    assert not Lead.objects.filter(school=school).exists()
+
+
+def test_published_embed_and_restoration(client, django_capture_on_commit_callbacks):
     school = SchoolFactory(slug="enrollment-request-demo", plan="pro", feature_flags={"leads_enabled": False})
     LeadFactory()
     url = reverse("school_lead_form", args=[school.slug]) + "?embed=1"
     with patch("core.views_public.threading.Thread") as thread:
-        response = client.post(url, {"name": "Test Inquiry", "email": "family@example.invalid"})
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(url, {"name": "Test Inquiry", "email": "family@example.invalid"})
+            thread.assert_not_called()
+        thread.return_value.start.assert_called_once_with()
     receipt = load_school_config(school.slug).raw["leads"]["success_message"]
     assert response.context["success_message"] == receipt
     _send_lead_notifications_async(*thread.call_args.kwargs["args"])

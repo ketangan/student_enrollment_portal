@@ -1748,11 +1748,13 @@ def school_lead_form_view(request, school_slug, form_key=None):
             )
 
             if school.features.email_notifications_enabled:
-                threading.Thread(
+                # The worker reads the school on a separate connection. Never
+                # start delivery for data that is uncommitted or rolled back.
+                transaction.on_commit(lambda: threading.Thread(
                     target=_send_lead_notifications_async,
                     args=(school, lead, raw, lead_cfg, config.display_name),
                     daemon=True,
-                ).start()
+                ).start())
 
             redirect_url = lead_cfg.get("redirect_url", "")
             redirect_url_map = lead_cfg.get("redirect_url_map", {})
