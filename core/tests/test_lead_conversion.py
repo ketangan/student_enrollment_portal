@@ -228,10 +228,11 @@ def test_apply_view_no_conversion_when_no_lead(client, monkeypatch, settings):
 
 
 @pytest.mark.django_db
-def test_apply_view_conversion_skipped_for_starter_plan(client, monkeypatch, settings):
-    """Starter school: lead exists but conversion is skipped."""
+@pytest.mark.parametrize("plan,flags", [("starter", {}), ("pro", {"leads_enabled": False})])
+def test_apply_view_conversion_requires_pipeline_and_conversion(client, monkeypatch, settings, plan, flags):
+    """Enrollment works independently of pipeline access."""
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
-    school = SchoolFactory(plan="starter", slug="conv-test-starter")
+    school = SchoolFactory(plan=plan, feature_flags=flags, slug="conv-test-starter")
     lead = LeadFactory(school=school, email="starter@example.com")
     monkeypatch.setattr("core.views_public.load_school_config", lambda slug: _make_apply_config(school))
 
@@ -240,6 +241,7 @@ def test_apply_view_conversion_skipped_for_starter_plan(client, monkeypatch, set
         data={"contact_email": "starter@example.com", "first_name": "Starter"},
     )
 
+    assert Submission.objects.filter(school=school).count() == 1
     lead.refresh_from_db()
     assert lead.converted_submission_id is None
 

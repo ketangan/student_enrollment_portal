@@ -137,7 +137,10 @@ def test_unknown_variant_returns_404(client, school):
 
 # ── 4. Records retain form_key on creation ────────────────────────────────────
 
-def test_lead_record_retains_form_key(client, school):
+@pytest.mark.parametrize("enabled", [True, False])
+def test_lead_record_retains_form_key(client, school, enabled):
+    school.feature_flags = {"leads_enabled": enabled}
+    school.save(update_fields=["feature_flags"])
     with patch("core.views_public.load_school_config") as mock_cfg, \
          patch("core.views_public.send_lead_admin_notification"), \
          patch("core.views_public.send_lead_confirmation"):

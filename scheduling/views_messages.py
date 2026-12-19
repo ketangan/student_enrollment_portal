@@ -96,7 +96,7 @@ def detail(request, school_slug, public_id):
     grant = VisitAccessGrant.objects.select_related("booking").filter(delivery=message).first()
     private_link = bool(grant)
     may_open = role == "owner" and (not private_link or not (grant.booking.lead_id or grant.booking.admission_case_id)
-        or enrollment_access(request.user, profile, owner=True))
+        or (profile.school.features.leads_enabled and enrollment_access(request.user, profile, owner=True)))
     context.update(item=message, attempts=message.delivery_attempts.all(), error=error, blocker=blocker,
         history_preview=request.GET.get("history") == "1")
     context["message_body"] = message.body if not private_link or may_open else "Private access link hidden. Only the authorized owner can inspect this local email."

@@ -129,7 +129,7 @@ def detail(request, school_slug, public_id):
     profile, role = visits.access(request.user, school_slug)
     item = get_object_or_404(visits.bookings(profile), public_id=public_id)
     context = _context(request, profile, role, "visits")
-    context.update(item=item, can_view_lead=visits.enrollment_access(request.user, profile),
+    context.update(item=item, can_view_lead=profile.school.features.leads_enabled and visits.enrollment_access(request.user, profile),
         attendance_available=item.slot.session.starts_at <= timezone.now(), alternatives=change_slots(profile, item))
     return render(request, "scheduling/visits/detail.html", context)
 

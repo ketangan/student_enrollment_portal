@@ -141,6 +141,19 @@ def test_changed_or_closed_slot_rejected_at_commit(tour, change):
         visits.book(tour.host.profile.school.slug, tour.pk, data, "browser-a")
 
 
+def test_new_lead_connection_requires_pipeline_even_for_dual_owner(tour):
+    profile, user = tour.host.profile, tour.host.user
+    user.is_staff = True
+    user.save()
+    SchoolAdminMembership.objects.create(school=profile.school, user=user, role="owner")
+    profile.school.feature_flags = {"leads_enabled": False}
+    profile.school.save()
+    data = post_data(visits.program_form(profile, pk=tour.program_id), capture_leads=True)
+    assert "capture_leads" in visits.save_program(user, profile.school.slug, data, tour.program_id).errors
+    tour.program.refresh_from_db()
+    assert not tour.program.capture_leads
+
+
 def test_program_bridge_requires_both_roles_and_preserves_stale_edits(tour):
     profile, user = tour.host.profile, tour.host.user
     form = visits.program_form(profile, pk=tour.program_id)

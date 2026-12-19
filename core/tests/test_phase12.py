@@ -266,10 +266,12 @@ def test_resend_confirmation_flag_disabled(client):
 
 
 @pytest.mark.django_db
-def test_lead_send_message_flag_disabled(client):
-    """email_notifications_enabled=False → error flash for send-message view."""
+@pytest.mark.parametrize("leads_enabled", [False, True])
+def test_lead_send_message_flag_disabled(client, mailoutbox, leads_enabled):
+    """Pipeline access comes before the email preference, and neither state sends."""
     from core.tests.factories import SchoolFactory as SF
-    school = SF(plan="free")
+    school = SF(plan="free", feature_flags={"leads_enabled": leads_enabled,
+                                            "email_notifications_enabled": False})
     user = _school_admin(school)
     lead = LeadFactory(school=school, email="parent@example.com")
     client.force_login(user)
@@ -278,6 +280,10 @@ def test_lead_send_message_flag_disabled(client):
         _lead_msg_url(school, lead.id),
         {"message": "Hello", "next": ""},
     )
+    assert not mailoutbox
+    if not leads_enabled:
+        assert resp.status_code == 403
+        return
     assert resp.status_code == 302
     msgs = list(resp.wsgi_request._messages)
     assert any("not enabled" in str(m).lower() or "email" in str(m).lower() for m in msgs)

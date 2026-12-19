@@ -43,6 +43,15 @@
     <a class="pt-link home-kpi-link" href="{{ leads_url }}">View all leads{% pt_icon "arrow-right" "sm" %}</a>
     {% endif %}
   </div>
+  {% elif restricted_inquiries %}
+  <div class="pt-stat">
+    <span class="pt-overline">Inquiries</span>
+    <span class="pt-stat__value">{{ restricted_inquiries }}</span>
+    <span class="pt-stat__meta">Lead Management is off</span>
+    {% if is_owner %}
+    <a class="pt-link home-kpi-link" href="{% url 'school_billing' school_slug=school_slug %}">Review plan{% pt_icon "arrow-right" "sm" %}</a>
+    {% endif %}
+  </div>
   {% endif %}
 
 </div>

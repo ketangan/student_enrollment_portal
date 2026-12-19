@@ -434,6 +434,7 @@ def school_dashboard_view(request, school_slug: str):
             "leads_enabled": leads_enabled,
             "broadcast_enabled": school.features.broadcast_enabled,
             "new_leads_count": new_leads_count,
+            "restricted_inquiries": 0 if leads_enabled else Lead.objects.filter(school=school).count(),
             "needs_attention_count": needs_attention_count,
             "followups_today_count": followups_today_count,
             "sub_overdue_count": sub_overdue_count,
@@ -846,13 +847,14 @@ def school_settings_view(request, school_slug: str):
 
         # Default lead form (/lead/) — shown if the school has a leads: section
         _leads_cfg = _raw.get("leads") or {}
-        if _leads_cfg:
+        if school.features.leads_enabled and _leads_cfg:
             _default_title = _leads_cfg.get("form_title") or "Lead Form"
             _default_url = app_reverse("school_lead_form", kwargs={"school_slug": school_slug})
             lead_form_variants.append({"key": "_default", "title": _default_title, "url": _default_url})
 
         # Named variants (/lead/<form_key>/) from lead_forms:
-        for _key, _form_cfg in (_raw.get("lead_forms") or {}).items():
+        variants = _raw.get("lead_forms") if school.features.leads_enabled else None
+        for _key, _form_cfg in (variants or {}).items():
             _url = app_reverse("school_lead_form_variant", kwargs={"school_slug": school_slug, "form_key": _key})
             lead_form_variants.append({
                 "key": _key,

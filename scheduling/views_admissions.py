@@ -46,7 +46,7 @@ def policy(request, school_slug):
 @require_http_methods(["GET", "POST"])
 def case_detail(request, school_slug, lead_pk):
     profile, role = visits.access(request.user, school_slug)
-    if not visits.enrollment_access(request.user, profile):
+    if not profile.school.features.leads_enabled or not visits.enrollment_access(request.user, profile):
         raise Http404
     with transaction.atomic():
         SchedulingProfile.objects.select_for_update().get(pk=profile.pk)

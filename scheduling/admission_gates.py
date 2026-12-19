@@ -88,12 +88,12 @@ def application_gate(view):
 def lead_application_gate(view):
     @wraps(view)
     def guarded(request, school_slug, lead_id, *args, **kwargs):
-        from core.views_school_common import _get_accessible_school_for_admin
+        from core.views_school_leads import _lead_school
         from core.models import Lead
         policy = AdmissionPolicy.objects.filter(profile__school__slug=school_slug, enabled=True).first()
         if policy is None:
             return view(request, school_slug, lead_id, *args, **kwargs)
-        school = _get_accessible_school_for_admin(request, school_slug)
+        school = _lead_school(request, school_slug)
         with transaction.atomic():
             SchedulingProfile.objects.select_for_update().get(pk=policy.profile_id)
             lead = get_object_or_404(Lead, pk=lead_id, school=school)
