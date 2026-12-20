@@ -56,6 +56,47 @@ def test_sbmc_enrollment_persists_exact_family_and_settings_stay_isolated(live_s
     assert_fits(page)
 
 
+@pytest.mark.parametrize("width,branded", [(1440, False), (390, True)])
+def test_inquiry_alert_uses_staff_saved_route(live_server, browser_page, mailoutbox, monkeypatch, width, branded):
+    from threading import Event
+    from core import views_public
+
+    # Let the actual post-commit worker finish before examining the in-memory mailbox.
+    finished = Event()
+    send = views_public._send_lead_notifications_async
+
+    def observe(*args):
+        try:
+            send(*args)
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(views_public, "_send_lead_notifications_async", observe)
+    school = db_call(lambda: SchoolFactory(slug="kidworks-childrens-center", plan="pro",
+        feature_flags={"enable_email_branding": branded, "email_notifications_enabled": True, "leads_enabled": True},
+        automatic_email_preferences={"inquiry_alert": True, "inquiry_reply": False}))
+    owner = db_call(lambda: SchoolAdminMembershipFactory(school=school, role="owner").user)
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 900})
+    sign_in(page, live_server, owner)
+    settings = live_server.url + reverse("school_settings", args=[school.slug]) + "?tab=email&email_tab=delivery"
+    page.goto(settings)
+    page.locator("#notif-to").fill("applications@example.invalid")
+    page.locator("#notif-leads-to").fill("tours@example.invalid")
+    with page.expect_navigation():
+        page.get_by_role("button", name="Save Recipients").click()
+    page.goto(settings)
+    expect(page.locator("#notif-leads-to")).to_have_value("tours@example.invalid")
+    page.goto(live_server.url + reverse("school_lead_form", args=[school.slug]))
+    fill_fields(page, {"name": "Example Parent", "email": "guest@example.invalid",
+                       "phone": "3105550123", "tour_slot": "2026-10-06T09:30:00-07:00"})
+    page.get_by_role("button", name="Schedule Tour", exact=True).click()
+    expect(page.get_by_text("Your demo tour is scheduled", exact=False)).to_be_visible()
+    assert finished.wait(5)
+    assert [msg.recipients() for msg in mailoutbox] == [["tours@example.invalid"]]
+    assert db_call(lambda: Lead.objects.filter(school=school, email="guest@example.invalid").exists())
+
+
 @pytest.mark.parametrize('width', [1440, 390])
 def test_kidworks_tour_request_then_staff_reads_same_family(live_server, browser_page, width, monkeypatch):
     # Background delivery is covered separately; this journey verifies the actual form and staff screen.

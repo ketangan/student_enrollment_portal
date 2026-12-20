@@ -272,6 +272,10 @@ def prepare_communications(placeholders):
     school.save(update_fields=["feature_flags", "use_email_branding"])
     with transaction.atomic():
         seed_defaults(booking.profile)
+    inactive = school.email_templates.get(purpose="bookings", booking_event="workshop_confirmation")
+    inactive.is_active = False
+    inactive.save(update_fields=["is_active"])
+    placeholders["inactive_event"] = inactive.pk
     BookingMessage.objects.create(
         profile=booking.profile, reservation=booking, recipient="jordan@example.test",
         event_key="visual-failed", group_key="visual-failed", subject="Workshop details",

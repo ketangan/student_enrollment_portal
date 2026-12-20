@@ -9,7 +9,8 @@ from core.models import SchoolEmailTemplate
 
 def templates(profile, event, kind):
     return SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings',
-        booking_kind__in=[kind, 'both']).filter(Q(booking_event=event) | Q(booking_event='')).order_by('name', 'pk')
+        booking_kind__in=[kind, 'both']).filter(
+            Q(booking_event=event, is_active=True) | Q(booking_event='')).order_by('name', 'pk')
 
 
 def selected_template(profile, event, kind, selection):
@@ -51,9 +52,8 @@ def configure(form, profile, event, kind, field):
         widget=forms.Textarea(attrs={'rows': 3})))
     form.fields['customer_message'].label = 'Your message'
     from .notification_preferences import enabled
-    if event in profile.notification_preferences:
-        choice = enabled(profile, event)
-        form.initial[field] = ('1' if choice else '0') if field == 'notify_customers' else choice
+    choice = enabled(profile, event)
+    form.initial[field] = ('1' if choice else '0') if field == 'notify_customers' else choice
     form.notification = {'field': field, 'event': event, 'kind': kind,
         'default_message': plain_text(next((template for template in available if template.booking_event == event),
             default_template(profile.school, event)).body),

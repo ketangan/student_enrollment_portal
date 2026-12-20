@@ -186,6 +186,9 @@ def template_edit(request, school_slug, pk=None):
         template = SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings', booking_event=event).first() or booking_templates.default_template(profile.school, event)
     workspace = uses_template_workspace(profile) or bool(template.booking_event)
     action = request.POST.get("action", "save")
+    if request.method == 'POST' and template.booking_event and not template.is_active:
+        if len(request.POST.getlist('action')) != 1:
+            return HttpResponseBadRequest("Choose a template action.")
     if request.method == 'POST' and action == 'delete':
         if not pk or template.booking_event or request.POST.get('confirm_delete') != 'yes':
             return HttpResponseBadRequest('Only saved messages can be deleted. Confirm the deletion first.')
@@ -209,9 +212,15 @@ def template_edit(request, school_slug, pk=None):
             return JsonResponse({"errors": form.errors}, status=400)
         return JsonResponse(booking_templates.preview(profile, form.instance))
     if request.method == "POST" and form.is_valid():
+        # Activate wording only. Delivery preferences and captured messages are independent.
+        existing = bool(template.pk)
+        changes = {}
+        if template.booking_event and not template.is_active:
+            template.is_active = True
+            changes['is_active'] = {'from': False, 'to': True}
         form.save()
-        log_admin_audit(request=request, action="change" if pk else "add", obj=template, changes={},
-            extra={"name": "email_template_updated" if pk else "email_template_created", "template_name": template.name})
+        log_admin_audit(request=request, action="change" if existing else "add", obj=template, changes=changes,
+            extra={"name": "email_template_updated" if existing else "email_template_created", "template_name": template.name})
         messages.success(request, "Email template saved.")
         path = reverse('scheduling:email_settings', kwargs={'school_slug': school_slug})
         return redirect(path + f'?tab=templates&template={template.pk}' if workspace else path)

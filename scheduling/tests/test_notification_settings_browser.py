@@ -172,6 +172,61 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     assert_fits(page)
 
 
+@pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_event_save_and_notification_toggle_are_independent(notifications, live_server, browser_page,
+                                                             mailoutbox, width, height):
+    from scheduling import messaging, party_notifications
+    from scheduling.tests.test_session_changes import booked
+
+    s, page = notifications, browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    record = db_call(lambda: template(s, booking_kind='workshop', booking_event='workshop_confirmation',
+                                     is_active=False))
+    sign_in(page, live_server, s.user)
+    path = live_server.url + url(s, 'guest_communication')
+    toggle = page.locator('[name=workshop_confirmation]')
+
+    def switch():
+        toggle.tap()
+        with page.expect_navigation():
+            page.get_by_role('button', name='Save notifications').tap()
+
+    page.goto(path)
+    expect(toggle).to_be_checked()
+    switch()
+    expect(toggle).not_to_be_checked()
+    page.get_by_role('link', name='Edit Workshop confirmation', exact=True).tap()
+    notice = page.get_by_text('Standard wording is in use.', exact=False)
+    expect(notice).to_be_visible()
+    expect(page.locator('[contenteditable]')).to_be_visible()
+    preview = page.frame_locator('[data-preview-frame]').locator('body')
+    expect(preview).to_contain_text('Saved body')
+    assert_fits(page)
+    snapshot(page, f'inactive-event-{width}x{height}')
+    page.locator('[name=subject]').fill('Studio confirmation')
+    page.locator('[contenteditable]').fill('See you in the studio')
+    expect(preview).to_contain_text('See you in the studio')
+    assert not db_call(lambda: SchoolEmailTemplate.objects.get(pk=record.pk).is_active)
+    with page.expect_navigation():
+        page.get_by_role('button', name='Save template', exact=True).tap()
+    expect(notice).to_have_count(0)
+    assert db_call(lambda: SchoolEmailTemplate.objects.get(pk=record.pk).is_active)
+    page.goto(path)
+    expect(toggle).not_to_be_checked()
+
+    def confirm_booking():
+        item = booked(s)
+        party_notifications.capture_for_reservation(item.pk)
+        return messaging.process_batch(s.profile.pk)
+
+    assert db_call(confirm_booking) == 0 and not mailoutbox
+    switch()
+    expect(toggle).to_be_checked()
+    assert db_call(confirm_booking) == 1
+    assert [m.subject for m in mailoutbox] == ['Studio confirmation']
+    assert 'See you in the studio' in mailoutbox[0].body
+
+
 @pytest.mark.parametrize('branded', [False, True])
 def test_enrollment_template_keeps_existing_controls_without_booking_delete(live_server, browser_page, branded):
     from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory

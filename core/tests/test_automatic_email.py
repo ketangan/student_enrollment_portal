@@ -118,6 +118,20 @@ def test_schedule_alert_uses_current_school_recipients_only(mailoutbox):
     assert [message.to for message in mailoutbox] == [["staff@example.invalid"]]
 
 
+@pytest.mark.parametrize("event", ["schedule_alert", "playdate_alert"])
+def test_schedule_alerts_recheck_to_only(event, mailoutbox):
+    from core.tests.factories import SubmissionFactory
+    from core.views_public import _notify_schedule_change
+    school = SchoolFactory(slug="enrollment-request-demo", notification_to_emails="staff@example.invalid",
+                           notification_cc_emails="cc@example.invalid", automatic_email_preferences={event: True})
+    submission = SubmissionFactory(school=school)
+    _notify_schedule_change(school, school.slug, submission, event=event)
+    assert mailoutbox[0].recipients() == ["staff@example.invalid"]
+    School.objects.filter(pk=school.pk).update(notification_to_emails="")
+    _notify_schedule_change(school, school.slug, submission, event=event)
+    assert len(mailoutbox) == 1
+
+
 def test_preference_revoked_while_rendering(monkeypatch, mailoutbox):
     school = SchoolFactory(automatic_email_preferences={"inquiry_reply": True})
     lead = LeadFactory(school=school, email="guest@example.invalid")
