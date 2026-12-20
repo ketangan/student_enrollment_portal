@@ -26,8 +26,8 @@ def student_access(request, slug):
 def disable_historical_form(form, initial):
     # Retired resources must still be visible on historical sessions.
     for name in ('service', 'teacher', 'room', 'location', 'student'):
-        field = form.fields[name]
-        if initial.get(name):
+        if name in form.fields and initial.get(name):
+            field = form.fields[name]
             field.queryset = field.queryset.model.objects.filter(pk=initial[name])
             field.widget.choices = field.choices
     for field in form.fields.values():
@@ -116,7 +116,7 @@ def editor(request, school_slug, session_format, pk=None):
         if not service or not service.program_id:
             return JsonResponse({"count": 0, "students": [], "next_page": None})
         try:
-            result = editor_student_choices(profile, service.program, query=request.GET.get("q", ""), page=int(request.GET.get("page", "1")))
+            result = editor_student_choices(profile, service.program, directory=False, query=request.GET.get("q", ""), page=int(request.GET.get("page", "1")))
             return JsonResponse(result)
         except (ValueError, ValidationError):
             return JsonResponse({"error": "Choose a valid search and page."}, status=400)

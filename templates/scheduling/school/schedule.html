@@ -4,7 +4,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'vendor/event-calendar/event-calendar.min.css' %}">
 <link rel="stylesheet" href="{% static 'scheduling/calendar.css' %}?v=20261216-calendar">
-{% if school_policy.compact_schedule %}<link rel="stylesheet" href="{% static 'scheduling/schedule-compact.css' %}?v=20261210-6c">{% endif %}
+{% if school_policy.compact_schedule %}<link rel="stylesheet" href="{% static 'scheduling/schedule-compact.css' %}?v=20261220-roster">{% endif %}
 {% endblock %}
 {% block content %}
 {% include 'scheduling/school/schedule_navigation.html' with section='calendar' %}
@@ -14,7 +14,7 @@
     <div class="actions">
       {% if journey_features.workshops and school_workflows.class_setup == 'requests' %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:requests' school_slug=business.slug %}">Class requests</a>{% endif %}
       {% if journey_features.lessons and not school_policy.schedule_sections %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=teachers">{{ staff_terms.plural }} &amp; availability</a>{% endif %}
-      {% if family_management_enabled %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=students">Students</a>{% endif %}
+      {% if journey_features.lessons and family_management_enabled %}<a class="pt-btn pt-btn--secondary"{% if school_workflows.group_roster == 'directory' and journey_features.group_editor %} data-student-directory-link{% endif %} href="{% url 'scheduling:lesson_setup' school_slug=business.slug %}?section=students">Students</a>{% endif %}
       {% if calendar_available %}<nav class="calendar-segment school-schedule-views" aria-label="Schedule view">
         <a href="{{ schedule_calendar_url }}" data-calendar-view="calendar"{% if schedule_view == 'calendar' %} aria-current="page"{% endif %}><i data-lucide="calendar-days" aria-hidden="true"></i>Calendar</a>
         <a href="{{ schedule_list_url }}" data-calendar-view="list" data-calendar-list{% if schedule_view == 'list' %} aria-current="page"{% endif %}><i data-lucide="list" aria-hidden="true"></i>List</a>

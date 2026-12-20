@@ -66,7 +66,7 @@ def school_policy(school):
     workflows = scheduling.get("workflows", {})
     if not isinstance(workflows, dict):
         raise ValidationError("Scheduling workflows must be a mapping.")
-    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "reschedule_reason_required", "lesson_self_booking", "demo_trial_checkout", "demo_trial_emails", "session_editor", "open_trial_booking"}
+    allowed = {*WORKFLOW_FLAGS, "optional_features", "lesson_changes", "class_setup", "group_roster", "reschedule_reason_required", "lesson_self_booking", "demo_trial_checkout", "demo_trial_emails", "session_editor", "open_trial_booking"}
     if set(workflows) - allowed:
         raise ValidationError("Choose supported scheduling workflow settings.")
     if "workflows" in scheduling and allowed.intersection(raw):
@@ -130,6 +130,11 @@ def school_policy(school):
         if value not in choices:
             raise ValidationError(f"Scheduling workflow {key} must be {' or '.join(choices)}.")
         workflow[key] = value
+    workflow["group_roster"] = workflows.get("group_roster", "enrolled")
+    if workflow["group_roster"] not in ("enrolled", "directory"):
+        raise ValidationError("Scheduling workflow group_roster must be enrolled or directory.")
+    if workflow["group_roster"] == "directory" and (workflow["class_setup"] != "schedule" or not session_editor):
+        raise ValidationError("Directory rosters require scheduled classes and the session editor.")
     return {"navigation": {"layout": raw.get("layout", "bookings"), "features": features,
                            "public_page_enabled": public_page_enabled,
                            **{key: flags[key] for key in ("simplified", "single_location", "compact_schedule", "schedule_sections", "programs_in_forms")}},

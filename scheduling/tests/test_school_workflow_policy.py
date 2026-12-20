@@ -68,7 +68,8 @@ def test_explicit_workflow_defaults_are_independent_of_layout(configure, navigat
         "demo_trial_emails": False,
         "session_editor": False, "open_trial_booking": False,
         "reschedule_reason_required": True,
-        "optional_features": list(OPTIONAL_FEATURES), "lesson_changes": "series", "class_setup": "checkout"}
+        "optional_features": list(OPTIONAL_FEATURES), "lesson_changes": "series", "class_setup": "checkout",
+        "group_roster": "enrolled"}
     assert not set(policy()["workflows"]).intersection(policy()["navigation"])
 
 
@@ -99,7 +100,7 @@ def test_new_workflow_booleans_are_strict(configure, key, value):
         policy()
 
 
-@pytest.mark.parametrize("workflow", [{"lesson_changes": "all"}, {"class_setup": None},
+@pytest.mark.parametrize("workflow", [{"group_roster": "both"}, {"group_roster": "directory"}, {"lesson_changes": "all"}, {"class_setup": None},
     {"optional_features": "inventory"}, {"optional_features": ["unknown"]}, {"typo": True}])
 def test_unknown_or_invalid_workflow_options_rejected(configure, workflow):
     configure(workflows=workflow)

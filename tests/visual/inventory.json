@@ -993,7 +993,7 @@
       "title": "Shell / School schedule",
       "path": "/bookings/{school}/school/schedule/",
       "role": "staff",
-      "state": "school-layout scheduling shell",
+      "state": "school-layout scheduling shell; Students requires both lessons and family management",
       "fixture": "shell",
       "signedIn": "school_owner",
       "viewports": [
@@ -1008,7 +1008,7 @@
       "title": "Shell / School schedule messages",
       "path": "/bookings/{school}/school/schedule/",
       "role": "staff",
-      "state": "messages in the scheduling shell",
+      "state": "messages in the scheduling shell; same Students visibility as the calendar",
       "fixture": "shell",
       "signedIn": "school_owner",
       "fixtureState": [
@@ -4331,7 +4331,7 @@
       "title": "School layout / Schedule (calendar)",
       "path": "/bookings/{school}/school/schedule/",
       "role": "staff",
-      "state": "SBMC-shaped: weekly lessons, booked and open trials, a group class, rooms",
+      "state": "SBMC-shaped: weekly lessons, booked and open trials, a group class, rooms; compact Students link in directory mode covered separately by synthetic browser tests",
       "fixture": "school",
       "signedIn": "school_owner",
       "viewports": [
@@ -4346,7 +4346,7 @@
       "title": "School layout / Schedule (list)",
       "path": "/bookings/{school}/school/schedule/?view=list",
       "role": "staff",
-      "state": "agenda list of the same week",
+      "state": "agenda list of the same week; same Students visibility as the calendar",
       "fixture": "school",
       "signedIn": "school_owner",
       "viewports": [
@@ -4521,7 +4521,7 @@
       "title": "School layout / New group session",
       "path": "/bookings/{school}/lessons/sessions/group/new/",
       "role": "staff",
-      "state": "group editor with roster picker",
+      "state": "group editor with program-filtered roster picker; compare scheduling directory separately in synthetic browser tests",
       "fixture": "school",
       "signedIn": "school_owner",
       "viewports": [
@@ -4534,7 +4534,7 @@
       "title": "School layout / Edit group session",
       "path": "/bookings/{school}/lessons/sessions/group/{group_session}/edit/",
       "role": "staff",
-      "state": "group class with one student",
+      "state": "group class with one student; single-occurrence roster edits (directory covered by synthetic desktop and phone browser journey; no hosted directory fixture)",
       "fixture": "school",
       "signedIn": "school_owner",
       "viewports": [

@@ -10,6 +10,7 @@
     const search = find('#session-student-query');
     const results = find('[data-student-results]');
     const show = find('[data-show-students]');
+    const directory = show.hasAttribute('data-student-directory');
     const more = find('[data-more-students]');
     const cancelChange = find('[data-cancel-student-change]');
     const isGroup = form.dataset.format === 'group';
@@ -93,7 +94,14 @@
         const key = student.enrollment ? `e:${student.enrollment}` : `s:${student.id}`;
         if (roster.some(row => row.key === key) || roster.reduce((n, row) => n + row.quantity, 0) >= Number(field('capacity').value)) return;
         roster.push({key, name:student.name, email:student.email, quantity:1, protected:false});
-        renderRoster(); students(); resources(); return;
+        if (directory) {
+          clearTimeout(searchTimer);
+          search.value = '';
+          results.hidden = more.hidden = true;
+          show.setAttribute('aria-expanded', 'false');
+          search.focus();
+        }
+        renderRoster(); students(1, !directory); resources(); return;
       }
       field('student').value = student.id;
       field('enrollment').value = student.enrollment || '';
@@ -110,7 +118,10 @@
         const data = await request('students', {q:search.value, page});
         if (current !== studentRequest || !form.isConnected) return;
         const program = form.querySelector('[name=service]:checked')?.closest('label')?.textContent.trim() || '';
-        if (!search.value) show.textContent = `Show ${program.toLowerCase()} students${isGroup ? ' not in this class' : ''} (${data.count})`;
+        if (!search.value) {
+          const label = directory ? 'students' : `${program.toLowerCase()} students`;
+          show.textContent = `Show ${label}${isGroup ? ' not in this class' : ''} (${data.count})`;
+        }
         if (page === 1) results.replaceChildren();
         for (const student of data.students) {
           const button = document.createElement('button'), name = document.createElement('strong'), email = document.createElement('span');
@@ -118,7 +129,7 @@
           if (isGroup) button.disabled = roster.reduce((n, row) => n + row.quantity, 0) >= Number(field('capacity').value);
           button.append(name, email); button.addEventListener('click', () => choose(student)); results.append(button);
         }
-        if (!data.students.length && page === 1) results.textContent = 'No enrolled students found.';
+        if (!data.students.length && page === 1) results.textContent = directory ? 'No students found.' : 'No enrolled students found.';
         nextPage = data.next_page; more.hidden = !nextPage || !open; results.hidden = !open;
         show.setAttribute('aria-expanded', String(open));
       } catch (_) {
@@ -190,7 +201,10 @@
     }
     form.addEventListener('change', event => {
       if (event.target.name === 'service') {
-        if (isGroup) {roster = roster.filter(row => row.protected); renderRoster(); search.value = ''; students(1, false);}
+        if (isGroup) {
+          if (!directory) roster = roster.filter(row => row.protected);
+          renderRoster(); search.value = ''; students(1, false);
+        }
         else {
         field('student').value = ''; field('enrollment').value = ''; search.value = '';
         cancelChange.hidden = true;

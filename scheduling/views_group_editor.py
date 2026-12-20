@@ -1,5 +1,3 @@
-import json
-
 from django.core.exceptions import ValidationError
 from django.http import Http404, JsonResponse
 from django.shortcuts import render
@@ -12,20 +10,21 @@ from .views import _context
 from .views_session_editor import student_access, disable_historical_form, resource_options as shared_resource_options
 
 
-def resource_options(user, profile, data, session):
+def resource_options(user, profile, data, session, directory):
     initial = groups.initial_values(user, profile, session)
     values = data.copy()
     values["revision"] = initial["revision"]
     values["name"] = values.get("name") or "Group session"
     rows = groups.roster(profile, session)
     return shared_resource_options(profile, "group", values, session,
-        form_factory=lambda candidate: groups.GroupSessionForm(candidate, profile=profile,
+        form_factory=lambda candidate: groups.GroupSessionForm(candidate, profile=profile, directory=directory,
             session=session, initial=initial, roster_rows=rows), planner=groups.plan, capacity_field="capacity")
 
 
 def editor(request, school_slug, pk=None):
-    profile, role = groups.access(request.user, school_slug)
-    student_access(request, school_slug)
+    profile, role, directory = groups.access(request.user, school_slug)
+    if not directory:
+        student_access(request, school_slug)
     session = session_changes.get_session(profile, pk) if pk else None
     if session and (not session.lesson_service_id or session.camps.exists()):
         raise Http404
@@ -38,14 +37,14 @@ def editor(request, school_slug, pk=None):
         calendar_start_initial(request, initial)
     mode = request.GET.get("mode")
     if mode == "options":
-        return JsonResponse(resource_options(request.user, profile, request.GET, session))
+        return JsonResponse(resource_options(request.user, profile, request.GET, session, directory))
     if mode == "validate":
         data = request.GET.copy()
         data["revision"] = initial["revision"]
-        form = groups.GroupSessionForm(data, profile=profile, session=session, initial=initial)
+        form = groups.GroupSessionForm(data, profile=profile, directory=directory, session=session, initial=initial)
         return JsonResponse(form.validation_payload())
     form = groups.GroupSessionForm(request.POST if request.method == "POST" else None,
-        profile=profile, session=session, initial=initial)
+        profile=profile, directory=directory, session=session, initial=initial)
     if read_only:
         disable_historical_form(form, initial)
     if mode == "students":
@@ -55,13 +54,11 @@ def editor(request, school_slug, pk=None):
         if not service:
             return JsonResponse({"count": 0, "students": [], "next_page": None})
         try:
-            keys = json.loads(request.GET.get("roster") or "[]")
-            if not isinstance(keys, list) or len(keys) > 10000 or any(not isinstance(k, str) for k in keys):
-                raise ValueError
-            return JsonResponse(editor_student_choices(profile, service.program, query=request.GET.get("q", ""),
+            keys = groups.roster_keys(request.GET.get("roster"))
+            return JsonResponse(editor_student_choices(profile, service.program, directory=directory, query=request.GET.get("q", ""),
                 page=int(request.GET.get("page", "1")),
-                exclude_students=[k[2:] for k in keys if k.startswith("s:") and k[2:].isdigit()],
-                exclude_enrollments=[k[2:] for k in keys if k.startswith("e:") and k[2:].isdigit()]))
+                exclude_students=[k[2:] for k in keys if k.startswith("s:")],
+                exclude_enrollments=[k[2:] for k in keys if k.startswith("e:")]))
         except (ValueError, ValidationError):
             return JsonResponse({"error": "Choose a valid search."}, status=400)
     review = None

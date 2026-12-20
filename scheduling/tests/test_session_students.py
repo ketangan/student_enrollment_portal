@@ -95,15 +95,15 @@ def test_editor_lists_unlinked_enrolled_applications_without_merging_names(music
         data={'student_name':'Other Program'})
     Submission.objects.create(school=music['profile'].school, program=piano, status='Waitlisted',
         data={'student_name':'Waiting'})
-    result = editor_student_choices(music['profile'], piano, query='Riley family')
+    result = editor_student_choices(music['profile'], piano, directory=False, query='Riley family')
     assert result['count'] == 3
     assert len({row.get('enrollment') for row in result['students'] if row.get('enrollment')}) == 2
     assert not LessonStudentEnrollment.objects.exclude(student=music['student']).exists()
     foreign = School.objects.create(slug='foreign-editor-students')
     Submission.objects.create(school=foreign, program=piano, status='Enrolled', data={'student_name':'Leak'})
-    assert editor_student_choices(music['profile'], piano)['count'] == 3
+    assert editor_student_choices(music['profile'], piano, directory=False)['count'] == 3
     with pytest.raises(ValidationError):
-        editor_student_choices(music['profile'], SchoolProgram.objects.create(school=foreign, code='x', name='X'))
+        editor_student_choices(music['profile'], SchoolProgram.objects.create(school=foreign, code='x', name='X'), directory=False)
 
 
 def test_editor_paginates_across_linked_and_unlinked_results(music):
@@ -113,10 +113,10 @@ def test_editor_paginates_across_linked_and_unlinked_results(music):
         Submission.objects.create(school=music['profile'].school, program=piano, status='Enrolled',
             data={'student_name':f'Student {index}', 'parent_email':'family@example.invalid'})
     with CaptureQueriesContext(connection) as queries:
-        first = editor_student_choices(music['profile'], piano)
+        first = editor_student_choices(music['profile'], piano, directory=False)
     assert len(queries) <= 4
-    second = editor_student_choices(music['profile'], piano, page=2)
+    second = editor_student_choices(music['profile'], piano, directory=False, page=2)
     assert first['count'] == 31 and len(first['students']) == 25 and len(second['students']) == 6
     first_ids = {row.get('enrollment') for row in first['students'] if row.get('enrollment')}
     assert not first_ids.intersection(row.get('enrollment') for row in second['students'])
-    assert editor_student_choices(music['profile'], piano, query='Student 29')['count'] == 1
+    assert editor_student_choices(music['profile'], piano, directory=False, query='Student 29')['count'] == 1
