@@ -71,7 +71,9 @@ def test_school_restore_skips_historical_money_but_allows_new_receipt(active, te
     assert earlier.entry.amount_cents == 2000
 
 
-def test_inactive_receipt_uses_rendered_default_with_evidence(active, terminal, booking_member, monkeypatch, mailoutbox):
+@pytest.mark.parametrize('save_wording', [False, True])
+def test_inactive_receipt_uses_rendered_default_with_evidence(active, terminal, booking_member, monkeypatch,
+                                                             mailoutbox, client, save_wording):
     from scheduling.booking_email_templates import default_template
     school = active.profile.school
     school.use_email_branding = False
@@ -80,6 +82,14 @@ def test_inactive_receipt_uses_rendered_default_with_evidence(active, terminal, 
     template.is_active = False
     template.body = "<p>Archived wording</p>"
     template.save()
+    if save_wording:
+        before = (active.profile.payment_confirmations_since, active.profile.refund_confirmations_since)
+        path = reverse('scheduling:email_template_edit', args=[school.slug, template.pk])
+        client.force_login(booking_member.user)
+        assert client.post(path, {'action': 'save', 'name': template.name,
+            'subject': 'Receipt', 'body': '<p>Updated wording</p>'}).status_code == 302
+        active.profile.refresh_from_db()
+        assert (active.profile.payment_confirmations_since, active.profile.refund_confirmations_since) == before
     pay(active, terminal, booking_member, monkeypatch, "40")
     second = pay(active, terminal, booking_member, monkeypatch, "20")
     notices.capture_due(active.profile)
@@ -89,7 +99,10 @@ def test_inactive_receipt_uses_rendered_default_with_evidence(active, terminal, 
     assert "Payment received: USD 20.00" in mailoutbox[0].body
     assert "Archived wording" not in mailoutbox[0].body and "{{" not in mailoutbox[0].subject
     template.refresh_from_db()
-    assert not template.is_active and template.body == "<p>Archived wording</p>"
+    assert ('Updated wording' in mailoutbox[0].body) is save_wording
+    assert template.is_active is save_wording
+    if not save_wording:
+        assert template.body == "<p>Archived wording</p>"
 
 
 @pytest.mark.parametrize("event", notices.EVENTS)

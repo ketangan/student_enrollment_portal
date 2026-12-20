@@ -9,7 +9,8 @@ from core.models import SchoolEmailTemplate
 
 def templates(profile, event, kind):
     return SchoolEmailTemplate.objects.filter(school=profile.school, purpose='bookings',
-        booking_kind__in=[kind, 'both']).filter(Q(booking_event=event) | Q(booking_event='')).order_by('name', 'pk')
+        booking_kind__in=[kind, 'both']).filter(
+            Q(booking_event=event, is_active=True) | Q(booking_event='')).order_by('name', 'pk')
 
 
 def selected_template(profile, event, kind, selection):

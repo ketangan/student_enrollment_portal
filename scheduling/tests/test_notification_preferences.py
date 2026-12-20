@@ -64,6 +64,7 @@ def test_saved_inactive_message_visible_editable_selectable_and_deletable(stock)
         'booking_kind': 'both'}).status_code == 302
     record.refresh_from_db()
     assert record.body == '<p>Changed</p>'
+    assert not record.is_active
     assert s.client.post(path, {'action': 'delete'}).status_code == 400
     message = messaging.capture(s.profile, event_key='saved-snapshot', group_key='snapshot', recipient='guest@example.invalid',
         subject=record.subject, body=record.body)
@@ -72,6 +73,129 @@ def test_saved_inactive_message_visible_editable_selectable_and_deletable(stock)
     message.refresh_from_db()
     assert message.subject == record.subject and message.body == '<p>Changed</p>'
     assert s.client.get(path).status_code == 404
+
+
+@pytest.mark.parametrize('master', [False, True])
+@pytest.mark.parametrize('choice', [False, True, None])
+def test_event_wording_does_not_grant_delivery(notifications, mailoutbox, master, choice):
+    s = notifications
+    event = 'workshop_confirmation'
+    record = template(s, booking_event=event, booking_kind='workshop', is_active=False)
+    s.school.feature_flags = {**s.school.feature_flags, 'email_notifications_enabled': master}
+    s.school.save(update_fields=['feature_flags'])
+    if choice is None:
+        s.profile.notification_preferences.pop(event, None)
+        s.profile.save(update_fields=['notification_preferences'])
+    else:
+        assert save(s, workshop_confirmation=choice).status_code == 302
+    s.profile.refresh_from_db()
+    before = (s.profile.notification_preferences, s.profile.notification_event_since)
+    path = url(s, 'email_template_edit', pk=record.pk)
+    data = {'name': record.name, 'subject': 'New confirmation', 'body': '<p>Welcome {{first_name}}</p>'}
+    assert s.client.post(path, {**data, 'action': 'preview'}).json()['subject'] == data['subject']
+    assert s.client.post(path, {**data, 'action': 'save', 'subject': ''}).status_code == 400
+    record.refresh_from_db()
+    assert not record.is_active and record.subject == 'Saved subject'
+    assert s.client.post(path, {**data, 'action': 'save'}).status_code == 302
+    record.refresh_from_db()
+    s.profile.refresh_from_db()
+    assert record.is_active and record.subject == data['subject']
+    assert s.profile.school.allows_email() is master
+    assert (s.profile.notification_preferences, s.profile.notification_event_since) == before
+    assert not BookingMessage.objects.exists() and not mailoutbox
+
+    item = booked(s)
+    party_notifications.capture_for_reservation(item.pk)
+    messaging.process_batch(s.profile.pk)
+    if master and choice:
+        assert [mail.subject for mail in mailoutbox] == [data['subject']]
+        assert 'Welcome ' in mailoutbox[0].body and '{{' not in mailoutbox[0].body
+    else:
+        assert not mailoutbox and not BookingMessage.objects.filter(reservation=item).exists()
+
+
+def test_event_template_test_send_never_activates_wording(stock, mailoutbox):
+    from core.models import AdminAuditLog
+    record = template(stock, booking_event='party_confirmation', is_active=False)
+    path = url(stock, 'email_template_new') + '?event=party_confirmation'
+    data = {'name': record.name, 'subject': 'Draft', 'body': '<p>Test only</p>',
+            'test_recipient': 'review@example.invalid', 'action': 'send_test'}
+    assert stock.client.post(path, {'name': 'Stale', 'subject': 'Old', 'body': 'Old'}).status_code == 400
+    assert stock.client.post(path, {**data, 'action': ['preview', 'save']}).status_code == 400
+    assert stock.client.post(path, data).status_code == 200
+    assert [mail.subject for mail in mailoutbox] == ['[Test] Draft']
+    record.refresh_from_db()
+    assert not record.is_active and record.subject == 'Saved subject'
+    assert stock.client.post(path, {**data, 'action': 'save'}).status_code == 302
+    record.refresh_from_db()
+    assert record.is_active and record.subject == 'Draft'
+    assert len(mailoutbox) == 1
+    audit = AdminAuditLog.objects.get(object_id=str(record.pk), extra__name='email_template_updated')
+    assert audit.changes == {'is_active': {'from': False, 'to': True}}
+
+
+def test_wording_change_preserves_already_captured_confirmation(notifications, mailoutbox):
+    s = notifications
+    record = template(s, booking_event='workshop_confirmation', is_active=False)
+    original = booked(s)
+    workshop_notifications.capture(original)
+    queued = BookingMessage.objects.get(reservation=original)
+    digest = queued.payload_digest
+    path = url(s, 'email_template_edit', pk=record.pk)
+    assert s.client.post(path, {'action': 'save', 'name': record.name,
+        'subject': 'Fresh wording', 'body': '<p>New booking only</p>'}).status_code == 302
+    workshop_notifications.capture(original)
+    queued.refresh_from_db()
+    assert queued.payload_digest == digest and 'Fresh wording' not in queued.subject
+    assert messaging.process_batch(s.profile.pk) == 1
+    assert [m.subject for m in mailoutbox] == [queued.subject]
+    workshop_notifications.capture(booked(s))
+    assert messaging.process_batch(s.profile.pk) == 1
+    assert [m.subject for m in mailoutbox] == [queued.subject, 'Fresh wording']
+
+
+@pytest.mark.parametrize('master_pause', [False, True])
+def test_save_during_pause_never_revives_a_queued_confirmation(notifications, master_pause, mailoutbox):
+    s = notifications
+    record = template(s, booking_event='workshop_confirmation', is_active=False)
+    item = booked(s)
+    workshop_notifications.capture(item)
+
+    def toggle(on):
+        if master_pause:
+            s.school.feature_flags['email_notifications_enabled'] = on
+            s.school.save(update_fields=['feature_flags'])
+        else:
+            assert save(s, workshop_confirmation=on).status_code == 302
+
+    toggle(False)
+    path = url(s, 'email_template_edit', pk=record.pk)
+    assert s.client.post(path, {'action': 'save', 'name': record.name,
+        'subject': 'Restored', 'body': record.body}).status_code == 302
+    toggle(True)
+    assert messaging.process_batch(s.profile.pk) == 1
+    assert BookingMessage.objects.get(reservation=item).state == 'suppressed'
+    assert not mailoutbox
+    party_notifications.capture_for_reservation(booked(s).pk)
+    assert messaging.process_batch(s.profile.pk) == 1
+    assert [m.subject for m in mailoutbox] == ['Restored']
+
+
+def test_inactive_event_not_used_for_staff_defaults_or_custom_subject(notifications):
+    from scheduling import staff_notifications
+    s = notifications
+    record = template(s, booking_event='canceled', is_active=False)
+    for selection in ['default', 'custom']:
+        assert staff_notifications.selected_template(s.profile, 'canceled', 'workshop', selection).pk is None
+    with pytest.raises(ValidationError):
+        staff_notifications.selected_template(s.profile, 'canceled', 'workshop', str(record.pk))
+    booked(s)
+    form = s.client.get(url(s, 'session_cancel', pk=s.session.pk)).context['form']
+    assert 'Saved body' not in form.notification['default_message']
+    path = url(s, 'email_template_edit', pk=record.pk)
+    assert s.client.post(path, {'name': record.name, 'subject': record.subject,
+        'body': record.body, 'action': 'save'}).status_code == 302
+    assert staff_notifications.selected_template(s.profile, 'canceled', 'workshop', 'default').pk == record.pk
 
 
 def test_system_template_delete_is_rejected_and_new_event_save_is_scoped(stock):
@@ -90,8 +214,13 @@ def test_system_template_delete_is_rejected_and_new_event_save_is_scoped(stock):
     ('owner', False, True), ('owner', True, False)])
 def test_preferences_and_delete_require_schoolwide_owner(stock, role, all_locations, active):
     record = template(stock)
+    event = template(stock, booking_event='workshop_confirmation', is_active=False)
     SchedulingMembership.objects.filter(user=stock.user).update(role=role, all_locations=all_locations, is_active=active)
     assert save(stock, party_confirmation=True).status_code == 404
+    assert stock.client.post(url(stock, 'email_template_edit', pk=event.pk),
+        {'action': 'save', 'name': event.name, 'subject': 'New', 'body': event.body}).status_code == 404
+    event.refresh_from_db()
+    assert not event.is_active and event.subject == 'Saved subject'
     assert stock.client.post(url(stock, 'email_template_edit', pk=record.pk),
         {'action': 'delete', 'confirm_delete': 'yes'}).status_code == 404
     assert SchoolEmailTemplate.objects.filter(pk=record.pk).exists()
@@ -99,11 +228,14 @@ def test_preferences_and_delete_require_schoolwide_owner(stock, role, all_locati
     assert stock.profile.notification_preferences == {}
 
 
-def test_foreign_and_enrollment_templates_cannot_be_deleted(stock):
+def test_foreign_and_enrollment_templates_cannot_be_changed_or_deleted(stock):
     from core.tests.factories import SchoolFactory
-    records = [SchoolEmailTemplate.objects.create(school=SchoolFactory(), purpose='bookings', name='Foreign'),
+    records = [SchoolEmailTemplate.objects.create(school=SchoolFactory(), purpose='bookings', name='Foreign',
+                                                 booking_event='party_confirmation', is_active=False),
         SchoolEmailTemplate.objects.create(school=stock.school, purpose='enrollment', name='Enrollment')]
     for record in records:
+        assert stock.client.post(url(stock, 'email_template_edit', pk=record.pk),
+            {'action': 'save', 'name': record.name, 'subject': 'New', 'body': 'Text'}).status_code == 404
         assert stock.client.post(url(stock, 'email_template_edit', pk=record.pk),
             {'action': 'delete', 'confirm_delete': 'yes'}).status_code == 404
         assert SchoolEmailTemplate.objects.filter(pk=record.pk).exists()

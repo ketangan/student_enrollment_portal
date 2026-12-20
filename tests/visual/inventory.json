@@ -3191,6 +3191,17 @@
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
     },
     {
+      "id": "bk-email-inactive-event",
+      "title": "Bookings / Inactive workshop confirmation wording",
+      "path": "/bookings/{bookings}/settings/email/?template={inactive_event}",
+      "role": "staff",
+      "state": "Inactive event wording before an explicit save; notification preferences unchanged",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "fixtureState": ["branding"],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
       "id": "bk-email-inline-new",
       "title": "Bookings / New branded template",
       "path": "/bookings/{bookings}/settings/email/?template=new",
