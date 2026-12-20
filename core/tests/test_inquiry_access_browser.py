@@ -5,7 +5,7 @@ import pytest
 from django.urls import reverse
 from playwright.sync_api import expect
 
-from core.models import DraftSubmission, Lead
+from core.models import DraftSubmission, Lead, SchoolProgram
 from core.tests.factories import SchoolAdminMembershipFactory, SchoolFactory, UserFactory
 from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
@@ -24,6 +24,27 @@ def set_flags(page, live_server, operator, school, flags):
         page.get_by_role("button", name="Confirm changes").click()
     assert db_call(lambda: type(school).objects.get(pk=school.pk).feature_flags) == flags
     page.context.clear_cookies()
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_demo_public_form_names(live_server, browser_page, width):
+    def seed():
+        school = SchoolFactory(slug="enrollment-request-demo", plan="pro",
+                               display_name="Enrollment Request Demo", program_field_key="interested_in")
+        SchoolProgram.objects.create(school=school, name="Beginner Program", code="beginner")
+        return school
+
+    school = db_call(seed)
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 844})
+    for route in ("apply", "school_lead_form"):
+        response = page.goto(live_server.url + reverse(route, args=[school.slug]))
+        assert response.status == 200
+        assert_fits(page)
+        page.screenshot(path=f"test-results/browser/demo-{route}-{width}.png")
+        assert page.title().startswith(school.display_name + " ")
+        expect(page.get_by_role("img", name=school.display_name, exact=True)).to_be_visible()
+        expect(page.get_by_role("option", name="Beginner Program", exact=True)).to_have_count(1)
 
 
 @pytest.mark.parametrize("width,height,browser_page", [

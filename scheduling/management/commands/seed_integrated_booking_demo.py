@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from core.models import School, SchoolAdminMembership, SchoolProgram
 from core.payments.models import PaymentAccount
+from core.services.config_loader import load_school_config
 from scheduling import lessons, parties, requests, visits
 from scheduling.capabilities import CAPABILITIES
 from scheduling.lesson_forms import SeriesForm
@@ -41,7 +42,10 @@ class Command(BaseCommand):
         database = settings.DATABASES["default"]
         if not settings.DEBUG or database["NAME"] != PREVIEW_DATABASE or database.get("HOST") not in {"127.0.0.1", "localhost"}:
             raise CommandError("Only the isolated loopback Bookings preview database is allowed.")
-        school = saved(School, slug=SLUG, defaults={"display_name": "Riverside Learning Academy", "is_demo": True,
+        config = load_school_config(SLUG)
+        if config is None:
+            raise CommandError("Missing integrated demo school configuration.")
+        school = saved(School, slug=SLUG, defaults={"display_name": config.display_name, "is_demo": True,
             "plan": "custom", "program_field_key": "interested_in",
             "feature_flags": {"email_notifications_enabled": False, "ai_summary_enabled": False}})
         if not school.is_demo or school.stripe_customer_id or school.smtp_host or school.app_fee_stripe_secret_key:

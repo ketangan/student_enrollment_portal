@@ -16,7 +16,7 @@ If another demo account is already signed in, sign out first and use
 [the local login page](http://127.0.0.1:8002/login/).
 
 The existing test-school slug is `enrollment-request-demo`; its display name is
-**Riverside Learning Academy**. This is an isolated local copy on **port 8002**.
+**Enrollment Request Demo**. This is an isolated local copy on **port 8002**.
 The original enrollment database on port 8001 and all customer databases are unchanged.
 
 From the school navigation, choose **Scheduling**. To configure it, open

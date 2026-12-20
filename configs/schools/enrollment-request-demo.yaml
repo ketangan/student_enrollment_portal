@@ -15,7 +15,7 @@ scheduling:
 
 school:
   slug: "enrollment-request-demo"
-  display_name: "Riverside Learning Academy"
+  display_name: "Enrollment Request Demo"
   website_url: ""
   source_url: ""
 

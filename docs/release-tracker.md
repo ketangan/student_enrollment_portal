@@ -1,5 +1,10 @@
 # Release Tracker
 
+### Demo naming
+
+- **Enrollment Request Demo**: align the application and inquiry page titles and logo labels. New local integrated fixtures read the same configured name. Existing school records, program choices and URLs are unchanged. Hosted verification pending.
+- **Studio Booking Demo** is the companion activity-studio name for Phase 4, not a rename of an existing customer or a new tenant.
+
 ### Phase 3c booking terms and paused intake
 
 - **December 20, 2026 UTC. [PR #49](https://github.com/ketangan/student_enrollment_portal/pull/49) merged as `992e750`**, on `9f5aca8`. [Scope and decisions](roadmaps/configuration-consolidation.md#phase-3-school-admin-self-service). No schema, customer settings, default price, payment provider or messaging changes. No production authorization.
