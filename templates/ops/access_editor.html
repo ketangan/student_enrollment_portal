@@ -1,0 +1,72 @@
+<form method="post" class="pt-card pt-col">
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ form.revision }}">
+  {% if preview %}
+    <h2 class="pt-title-2">Review changes</h2>
+    {% for field in form %}{{ field.as_hidden }}{% endfor %}
+    <input type="hidden" name="approval" value="{{ form.approval }}">
+    <dl class="pt-dl">
+      {% if form.changes.plan %}<dt>Plan</dt><dd>{{ school.get_plan_display }} to {{ form.plan_label }}</dd>{% endif %}
+      {% if form.changes.scheduling_profile %}
+        <dt>Scheduling &amp; Booking</dt>
+        <dd>Create an inactive workspace. Inventory stays off. No team members, feature grants or public bookings.</dd>
+      {% endif %}
+      {% if form.changes.scheduling_enabled %}
+        <dt>Scheduling &amp; Booking</dt>
+        <dd>{% if form.changes.scheduling_enabled.new %}Off to On{% else %}On to Off{% endif %}</dd>
+        {% if form.initial_owner %}
+          <dt>Scheduling owner</dt>
+          <dd>{{ form.workspace_owner.username }} · All locations. Create the first scheduling membership.</dd>
+        {% else %}
+          <dt>Scheduling team</dt>
+          <dd>{% if form.changes.scheduling_enabled.new %}Restore existing access.{% else %}Block workspace access without removing staff.{% endif %}
+            {% for member in form.team %}
+              <div>{{ member.user.username }} · {{ member.get_role_display }} · {% if not member.is_active or not member.user.is_active %}Inactive{% elif member.all_locations %}All locations{% else %}{{ member.locations.all|join:", " }}{% endif %}</div>
+            {% endfor %}
+          </dd>
+        {% endif %}
+        <dt>Impact</dt>
+        <dd>Inventory stays off. No public bookings or notifications will start.</dd>
+      {% endif %}
+      {% if form.inventory_change %}
+        <dt>Inventory</dt>
+        <dd>{{ schedule.inventory|yesno:"On,Off" }}{% if schedule.inventory_legacy %} (existing workflow){% endif %} to {{ form.inventory_change }}.
+          {% if form.inventory_change == "Off" %}Staff cannot access catalogs or stock.{% else %}Staff access follows scheduling permissions.{% endif %}
+          Stock records and location settings stay unchanged.</dd>
+      {% endif %}
+      {% for row in form.impact %}
+        <dt>{{ row.label }}</dt>
+        <dd>{% if row.previous.enabled == row.enabled %}Stays {{ row.enabled|yesno:"on,off" }}{% else %}{{ row.previous.enabled|yesno:"On,Off" }} to {{ row.enabled|yesno:"On,Off" }}{% endif %}
+          {% if row.previous.default != row.default %}<div class="pt-caption">Default: {{ row.previous.default|yesno:"On,Off" }} to {{ row.default|yesno:"On,Off" }}</div>{% endif %}
+          {% if row.previous.override != row.override %}<div class="pt-caption">Override: {{ row.previous.override|yesno:"On,Off,None" }} to {{ row.override|yesno:"On,Off,None" }}</div>{% endif %}
+          {% if row.key == 'ai_summary_enabled' and row.override == False %}AI stays off with a saved exception.{% endif %}
+          {% if row.key == 'leads_enabled' and not row.enabled %}Staff lose pipeline and conversion access. Published inquiries can still be collected.{% endif %}
+        </dd>
+      {% endfor %}
+    </dl>
+    {% if form.changes.plan and form.cleaned_data.plan == 'trial' and not school.is_demo %}
+      <p>Trial access uses the existing trial dates or starts now if no start is recorded.</p>
+    {% endif %}
+    {% if form.changes.plan and school.stripe_subscription_id %}
+      {% include "ui/alert.html" with variant="warning" message="This school has a linked Stripe subscription. A future subscription update may replace this plan. Check the billing agreement before confirming." only %}
+    {% endif %}
+    <p class="pt-caption">Existing records, scheduling grants, email delivery and subscription prices stay unchanged. Account restrictions and team permissions still apply.</p>
+  {% else %}
+    <h2 class="pt-title-2">Plan and exceptions</h2>
+    <p class="pt-caption">Current plan: {{ school.get_plan_display }}. School email delivery, AI approval and payment setup are managed separately.</p>
+    {% if form.non_field_errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" " only %}{% endif %}
+    {% if form.workspace_hold %}<p class="pt-caption">Scheduling &amp; Booking: {{ form.workspace_hold }}</p>{% endif %}
+    <div class="pt-fields">
+      {% for field in form %}{{ field.as_field_group }}{% endfor %}
+    </div>
+    {% for row in rows %}{% if row.invalid %}<p class="pt-caption">{{ row.label }}: invalid exception retained, not editable.</p>{% endif %}{% endfor %}
+  {% endif %}
+  <div class="pt-form-actions">
+    <a class="pt-btn pt-btn--secondary" href="{% url 'ops_school_access' school.slug %}">Cancel</a>
+    {% if preview %}
+      <button type="submit" class="pt-btn pt-btn--primary" name="action" value="confirm">Confirm changes</button>
+    {% else %}
+      <button type="submit" class="pt-btn pt-btn--primary" name="action" value="preview">Review changes</button>
+    {% endif %}
+  </div>
+</form>

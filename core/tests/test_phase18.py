@@ -395,6 +395,7 @@ def test_ops_school_edit_saves_stripe_keys(client, db):
         reverse("ops_school_detail", kwargs={"slug": school.slug}),
         {
             "display_name": "Fee Test",
+            "access_revision": client.get(reverse("ops_school_detail", args=[school.slug])).context["form"].access_revision,
             "plan": "starter",
             "is_active": True,
             "feature_flags": "{}",

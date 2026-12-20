@@ -200,8 +200,15 @@ def test_invalid_contact_preserves_auto_selected_date(music, offer, client, simp
     assert not LessonBooking.objects.exists()
 
 
-def test_school_branded_paid_booking_receipt_privacy_and_retry(music, offer, client, simplified, mailoutbox):
+@pytest.mark.parametrize("enroll", [False, True])
+def test_school_branded_paid_booking_receipt_privacy_and_retry(
+        music, offer, client, simplified, mailoutbox, enroll, monkeypatch):
+    from core.services.config_loader import SchoolConfig
+
+    config = SchoolConfig({"form": {"sections": [{"fields": [{"key": "name"}]}]}}) if enroll else None
+    monkeypatch.setattr("scheduling.school_navigation.load_school_config", lambda slug: config)
     school = music["profile"].school
+    school.plan = "pro"
     school.display_name = "Example School"
     school.save()
     offer.fee_cents = 2500
@@ -221,7 +228,7 @@ def test_school_branded_paid_booking_receipt_privacy_and_retry(music, offer, cli
     assert b"Example School" in receipt.content
     assert b"Local time: America/Los_Angeles" in receipt.content
     assert b"No confirmation email was sent" in receipt.content
-    assert b"Continue to enrollment" in receipt.content
+    assert (b"Continue to enrollment" in receipt.content) is enroll
     assert b"$25.00" in receipt.content
     assert "no-store" in receipt["Cache-Control"]
     assert not mailoutbox

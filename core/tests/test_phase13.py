@@ -352,7 +352,7 @@ def test_draft_creation_is_idempotent(client):
     Second POST: draft found by select_for_update → updates prefill data → redirects.
     Result: exactly one active draft, no 500, no duplicate row.
     """
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
     lead = LeadFactory(school=school, status=LEAD_STATUS_NEW)
     client.force_login(user)

@@ -94,6 +94,7 @@ def _context(request, profile, role, active_nav):
     from .room_policy import policy as room_policy
     context['room_management'] = bool(room_policy(profile))
     context["school_workflows"] = policies["workflows"]
+    context["inventory_enabled"] = "inventory" in policies["workflows"]["optional_features"]
     context["attendance_enabled"] = "attendance" in policies["workflows"]["optional_features"]
     context["family_management_enabled"] = "family_management" in policies["workflows"]["optional_features"]
     context["simplified_school"] = policy["simplified"]
@@ -187,15 +188,18 @@ def workspace(request, school_slug):
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
-def feature_settings(request, school_slug):
+def feature_settings(request, school_slug=None, *, slug=None):
+    # Existing workspace bookmarks pass school_slug; Ops routes use slug.
+    school_slug = slug or school_slug
     from .features import feature_form, operator_profile, save_features
     profile = operator_profile(request.user, school_slug)
     form = save_features(request.user, school_slug, request.POST) if request.method == "POST" else feature_form(profile)
+    if request.method == "GET" and slug is None:
+        return redirect("ops_school_workflows", slug=school_slug)
     if request.method == "POST" and form.is_valid():
         messages.success(request, "Available features updated.")
-        return redirect("scheduling:workspace", school_slug=school_slug)
-    context = _context(request, profile, SchedulingMembership.Role.OWNER, "overview")
-    context["form"] = form
+        return redirect("ops_school_access", slug=school_slug)
+    context = {"school": profile.school, "form": form, "active_nav": "schools"}
     return render(request, "scheduling/features.html", context, status=400 if request.method == "POST" else 200)
 
 

@@ -72,6 +72,18 @@ def attempt_for(booking):
     return payment.prepare(booking, 'http://localhost:8002/return/')
 
 
+def test_workspace_hold_keeps_existing_trial_checkout_serviceable(trial):
+    from scheduling.features import workspace_hold
+
+    profile = trial.m["profile"]
+    assert "trial links" in workspace_hold(profile, {})
+    booking = reserve(trial)
+    attempt = attempt_for(booking)
+    hold = workspace_hold(profile, {})
+    assert "unfinished checkouts" in hold and "lessons and rosters" in hold
+    assert attempt_for(booking).pk == attempt.pk
+
+
 def test_trial_checkout_hold_blocks_group_teacher_until_expiry(trial):
     from scheduling.tests.test_group_classes import group
     t = trial

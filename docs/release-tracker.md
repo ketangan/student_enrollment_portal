@@ -1,14 +1,106 @@
 # Release Tracker
 
-### December 19 · Application intake (pending review)
+### Phase 2 combined release rehearsal
+
+**CI review only; no rollout approved.** The combined implementation at `70a91cbff674227a4a19a54b9f6a9db187833c34` is eight commits after the [last recorded production release](#december-19--application-intake-and-phase-1-promotion) (`46759d6`). No migration or school YAML changes. Production pins not rechecked. [Draft #44](https://github.com/ketangan/student_enrollment_portal/pull/44) passed five checks at `b730bed` only. The combined branch includes that work; do not merge both independently.
+
+- **Combined local verification:** 2,434 distinct repository cases passed (2,319 application, 112 Chromium, three migration), one failed. Targeted, not full regression. Nine additional temporary checks passed: six synthetic configuration comparisons and three workshop edits with inherited, On and Off access. No hosted reads of school settings, live provider calls or mail delivery.
+- **Approved follow-up:** keep the [form](../scheduling/forms.py) refusal when a booking arrives during editing and makes the catalog choice unavailable. The [regression test](../scheduling/tests/test_workshop_workspace.py) now checks a stale save is refused without a partial edit or audit entry, then a fresh edit saves with one change entry, preserving the booking and catalog state. No application changes. Claude reviewed the updated test; 201 targeted checks passed across workshops, setup, [Inventory access](../scheduling/tests/test_inventory_access.py), stock controls and workshop production profiles. These reruns overlap the original selection; do not add the totals.
+- **Manual, synthetic only:** public entry, required fields, submission, stale embed after closing the last program, no form, preserved history, independent booking navigation and restored submission. Exactly two accepted submissions, no duplicate draft, no messages. Two-tab Ops approval conflict, blocked Inventory pause with unfinished materials, empty scheduling On/Off/On and blocked confirmation after a location and closure arrived. Saved team and reservation retained, no new grants. Follow-up: the last refusal correctly explains servicing below a generic “Unexpected access fields” alert. Desktop and responsive emulation (390×844, 768×1024 and 1024×768 across selected journeys), not physical devices.
+
+**Promotion sequence (not authorization)**
+
+1. Review the final diff from the deployed revision, including all intervening commits, check migration drift and require green combined PR and main CI. Do not reuse these results for a changed revision. Merge to main triggers demo deployment, not production approval.
+2. Before either rollout, obtain separate permission to compare each affected school against its agreed rights using the [read-only comparison](#package-b-inventory) on the candidate. Resolve every hold, including legacy route loss, stock/catalog obligations, pending payments, exceptions and trial terms. Verify actual program/session availability, tour gates, issued links and fee servicing separately. Synthetic defaults are not live mappings. Do not change grants or activate services as part of deployment.
+3. Verify the exact build on demo web and maintenance; repeat representative enrollment, mixed and workshop journeys, visual comparisons and tablet checks. Exercise an in-progress application fee across intake closure with a sandbox callback on an approved isolated fixture. Local simulated provider tests do not establish hosted checkout or delivery.
+4. Obtain explicit production approval for an exact SHA and window outside workshop cutover/imports. Reconfirm both pins, backup readiness and environment checks. Stop on drift. Pin web and maintenance to the same approved build. Verify health, login, staff history, public and embedded intake, applicable booking entry, scheduled runs and error rates without customer writes. Record IDs, time and results here.
+5. On unexpected access, missing intake, servicing failures or notification changes, stop and escalate. Prefer a reviewed forward fix. Before an authorized rollback of both services, reconcile every saved Ops decision: older code can reopen Inventory and will not undo workspace activation. Preserve records and payment evidence.
+
+### Phase 2e public application entry
+
+Local, on top of `8355bae`. Public school and booking links (including the trial receipt), school dashboard, Settings, submission list, Django Admin shortcut, inquiry confirmation and tour approvals now reflect the usable application entry. Keep inquiry links, booking, exports, historical submissions and separately authorized staff forms. No commercial switch, migration or changes to hosted settings.
+
+- **New intake:** require a configured form after overrides, waiver and multi-step checks. When the school requires program selection, check availability across the required steps. No programs: show a notice on direct and embedded entry instead of collecting details. Respect tour-only gates. A viewer cannot prepare an enrollment draft. Editors can still prepare a link on lead detail when open.
+- **Existing work:** preserve submitted records and family answers on Start enrollment. While closed, do not create or renew lead drafts. An unexpired draft can reopen with its saved answers if the form remains; program validation still applies. Without the form, retain its contents for restoration. Existing frozen quotes retain an explicit Review payment action on resume, with no provider call on resume itself. Keep the existing payment, confirmation, webhook and reconciliation paths. Do not remove the whole school configuration. Legacy intent-only attempts without a quote still need their original confirmation route or support; do not infer completion from a webhook.
+- **Verification:** On `ea1f30f` plus app/test diff `94136a29796d`: 1,256 targeted passes, 30 Chromium browser passes and 136 separate instructor checks. Synthetic school enrollment, inquiry, tour, booking, application payment, callback, permissions and draft checks only. Claude’s independent review flagged direct entry with unavailable programs and existing draft continuity. Both resolved on re-review before the final empty-state wording, link guidance and query-order cleanup.
+- **Visual review:** Local fictional references only. On `94136a29796d`, 12 selected admin and 10 school pairs unchanged vs `7dde715`. Before final wording cleanup (`69cd9d296c2c`), 12 of 14 shell pairs unchanged vs `c701b7f`; both Settings differences show Package A’s School Email Delivery label. No auto-approval. Unselected reference pairs pending (76 admin, 82 school, 56 shell). Synthetic open/closed/restored checks at 1280×900, 390×844, 768×1024 and 1024×768 in Chromium; payment review and no-program notice at 1440×900 and 390×900.
+- **Release:** not approved for rollout. No hosted comparisons, physical-device checks or full local regression. Before rollout verify mappings, existing links, payment servicing and enrollment, booking-only and mixed profiles on the reviewed revision. Ops onboarding material and welcome mail are separate from staff intake; check their links before inviting a booking-only customer. Reverting code restores the former link and draft behavior; do not alter existing records.
+
+### Phase 2d team access and workflows
+
+Local only, extends the empty-workspace checks below. Ops > Schools > School access now previews the saved team including restricted and inactive members. Requires an active all-location manager; rechecks assignments, grants, account and commitments on confirmation. Locations and rooms are retained. Manage available features uses the existing protected writer in Ops. Old bookmarks redirect; accept authorized in-flight forms through the same writer until links migrate and tokens expire. No new entitlement, migration or provider action.
+
+- **Limits:** Off is for uncommitted workspaces, not a stop button for operating schools. Reservation or booking payment history blocks both directions, even after settlement. Pending refunds, checkout attempts, lessons, unexpired trial links, messages, other linked activity, publication or configured workflow risks also hold the change. Keep existing service available. Never delete data or switch off Inventory to force a transition.
+- **Checks:** 583 targeted passes including migration compatibility, access, trial checkout and refund tests; 22 browser passes in Chromium desktop, phone and both tablet orientations. Claude found no blocker in team and workflow changes; the old bookmark redirect was added afterward. Six local access comparisons against the prior activation reference: four unchanged, two editor differences (hold explanation, one additional phone line). No automatic approval. New grant and error states captured separately.
+- **Release:** no full regression, hosted comparison or physical device check. Keep hosted activation on hold pending approval, CI, mapping, demo and cutover review. A code rollback does not revoke saved authority. Review each change separately, preserve commitments and escalate blocked reversals.
+
+### Phase 2d empty workspace access
+
+Local only, based on `3e5a672`. No migration or hosted changes. After preparation, Ops > School access > Edit access > Scheduling & Booking. Review and confirm separately from plan and Inventory. For first activation choose an eligible local school owner; confirm the username and all-location authority. No new login, workflow grant, price, trial start, public booking or email. For a previously assigned team, require a single active all-location scheduling owner. Off retains that membership; restore uses the same account. The link on the active workspace opens the existing superuser grant form.
+
+- **Hold:** account restrictions, pending activation, implicit or active Inventory, configured workflows, linked records or a public school page affected by the switch. No override by direct request. Multiple staff, restricted or inactive managers and orphaned active workspaces require support review. Never clear history, alter publication or remove staff to qualify.
+- **Verification:** 489 targeted passes including concurrent approval, a competing cross-school affiliation, a confirmed reservation, staff access with public intake closed and migration compatibility. Claude's independent source re-review found no blocker. 18 targeted Chromium cases passed (desktop, phone, tablet portrait and landscape emulation). The six local comparison pairs against the provisioning reference showed two unchanged demo-fixture screens and four changes from the workflow setup link and hold explanation on desktop and phone. New first activation, pause and restore previews captured separately. No automatic approval. Hosted and physical checks pending. No full regression.
+- **Release:** hosted activation remains on hold. Require separate approval, green CI, customer mapping review, demo checks and a cutover check. If backing out, review each confirmed grant first. A code rollback does not undo saved authority. Only use reviewed Off on eligible empty workspaces; otherwise preserve servicing and escalate. No deletion.
+
+### Phase 2d inactive scheduling setup
+
+Local step based on Package B `7d6063b`, not activation. Ops > Schools > School access > Edit access: select a reason and Scheduling & Booking > Prepare inactive workspace, then review and confirm separately from plan or access changes. Only for active schools without a profile or a conflicting Inventory setting. No schema migration. No staff assignment, new grant, public booking, trial start, payment or email change.
+
+- [Tests](../core/tests/test_ops_access.py): 290 targeted passes including PostgreSQL concurrent confirmation (one profile and one audit), stale approvals, access, migration, school isolation, location restrictions and design checks. Independent review found no blocker for inactive setup. If authorized synthetic instructor seeding is needed, run it before preparation: the review command skips existing profiles.
+- [Chromium](../core/tests/test_ops_access_browser.py): 61 passed and four new cases failed during fixture setup. Corrected setup order; all ten Ops cases passed on rerun including the four at 1280x900, 390x844, 768x1024 and 1024x768. Local fictional Ops comparison with Package A: two matching pairs, four changed (Inventory summary text and new Inventory selector shifting the form, desktop and phone). New setup review and saved states captured separately. No automatic approval. Hosted and physical-device comparisons pending; no full regression.
+- Hold activation until initial authority, protected grants, explicit Inventory review, readiness, safe pause and restoration are covered. If backing out, leave prepared workspaces inactive; do not delete them or undo other school settings.
+
+### Package B Inventory
+
+Comparison and pause checks in `7d6063b`: 169 targeted passes, then 14 focused passes after extending the hold to bookings under payment review. Independent review found no blocking issue. This did not approve or apply any school mapping.
+
+Local only, based on Package A `b730bed`. No hosted reads or writes for this change, schema migration, or customer mappings. In Ops, review and confirm Inventory under School access. Off closes staff catalog and stock access while retaining reservation history. On restores access subject to existing permissions; neither action changes per-location stock enforcement.
+
+- Refuse Off on outstanding stock claims, unfinished manual or material bookings (including payment review), incomplete deliveries or **any** offering linked to a catalog, even unpublished. The editor cannot safely unlink catalogs with usage history. Do not detach records to force a transition. A supported way to retire these dependencies needs separate review.
+- **2c comparison:** `python manage.py compare_school_access --school <slug> --environment local --leads on --scheduling off --inventory off` illustrates one explicit proposal. Supply all three choices from the reviewed agreement. Output contains settings and counts, no customer records. Exit nonzero means hold; zero is not authorization. Before 2c, workflow omissions did not close staff routes, so some existing staff can lose access even with no settings change. Verify grants, enrollment permissions, public forms, billing terms and exceptions separately. Obtain separate authorization for each hosted environment and migration. No automatic conversion.
+- PostgreSQL verification: 169 targeted passes including read-only enforcement, manual stock protection and historical preservation; Claude re-reviewed in VS Code with no blockers. Additional payment-review case added after review.
+- **Before any rollout:** obtain approval for a read-only comparison per environment. Check unmapped profiles, explicit overrides and effective workflow defaults against existing catalog links, stock records, active claims and deliveries. Hold promotion for any mismatch or uncertainty until access and ongoing servicing are reconciled. Verify hosted screens after demo deployment. To restore access, review the previous value and confirm it in Ops; a code rollback alone will not restore the access decision and could ignore an explicit Off.
+- Synthetic local verification: 814 targeted passes, then a clearer dependency warning and a touch navigation assertion. Final code: 76 focused checks (including repeat coverage) and 37 Chromium scenarios passed. [Staff and Ops](../scheduling/tests/test_inventory_access.py), [history and completion](../scheduling/tests/test_completion.py), [access round trip](../scheduling/tests/test_inventory_control_browser.py). Desktop 1440x900, phone 390x844, tablet 768x1024 and 1024x768 emulation. Physical devices and hosted comparisons pending. No full regression. Independent re-review confirmed the history and markup fixes and flagged the linked-catalog limitation above.
+
+### Package A local verification
+
+All five PR checks passed at `b730bed`. Draft; not merged.
+
+19 December 2026 · Phase 2a/2b, based on `46759d6`. Ops now explains access and previews validated plan and exception changes before confirmation. No automatic conversion to the three commercial controls, scheduling activation, outbound delivery or provider setup. No migration or hosted settings changes.
+
+- [PR #44](https://github.com/ketangan/student_enrollment_portal/pull/44) review follow-up: reject already expired returns to Trial and warn about linked subscriptions. Verified a workshop plan change against actual staff report and workspace access before and after confirmation.
+- Local synthetic checks: 731 targeted passes; two browser-only skips covered by the separate 31-pass Chromium selection. One unrelated historical trial migration test excluded. No full local regression. Covered inquiry access off/on, restoration, stale edits, permissions and representative enrollment, music and workshop configurations.
+- Desktop and phone: all 14 existing comparison pairs differed (raw field removal, required plan, layout shifts and a create-error button matching the hover color). Six new captures have no earlier counterpart. Review preview captured separately. No automatic approvals. Tablet portrait and landscape were emulated for workshop; physical devices unverified.
+- Captured new trial error and subscription warning states at desktop, phone and both tablet sizes locally. Independent re-review found no remaining blocker. CI, hosted comparison and release authorization pending. Before release, recheck access parity on the reviewed revision. For rollback, retain existing school records and overrides; reverting code does not reverse confirmed access edits. Review those individually against the audit trail.
+
+### December 19 · Application intake and Phase 1 promotion
 
 - New applications require a configured form. Preserve optional answers,
   existing records, issued links and in-progress fee reconciliation. No new
-  entitlement, schema or deployment setting. Verify public, embedded, staff,
-  multi-step and payment paths before promotion.
-- Require fresh CI and demo checks for the combined revision. Recheck school
-  notification continuity, payment activity, backup and traffic controls before
-  production. Do not reverse financial records or replay deliveries on rollback.
+  entitlement, schema or deployment setting in [#43](https://github.com/ketangan/student_enrollment_portal/pull/43).
+  Independent review approved. 840 targeted and 41 browser checks passed.
+  All five checks passed on [PR](https://github.com/ketangan/student_enrollment_portal/actions/runs/50524032026)
+  and [main](https://github.com/ketangan/student_enrollment_portal/actions/runs/50526596795).
+  The merge tree matched the reviewed head. Demo web `dep-dcjdiie7bikc73evnai0`
+  and maintenance `dep-dcjdiie7bikc73evnbdg` verified, including hosted public,
+  embedded and staff intake checks and a successful scheduled run.
+- Production from `31c6351` to `46759d6e02a43e392b49bdd5a8259efee7a2ccb8`,
+  web `dep-dcjdorss728c73814i70`, maintenance `dep-dcjdp4cs728c73815cv0`
+  pinned to `codex/release-46759d6`. During the public hold the Resume service
+  link started the pinned worker build before web verification. No scheduled
+  run occurred in the migration interval. Treat Resume as an immediate action.
+  Core 0090/0091 and scheduling 0083/0084 verified. Reviewed school preferences
+  initialized once and independently checked with no change to the master switch.
+  Do not reverse financial records or replay deliveries on rollback.
+- December 19, 2026 UTC: scheduled maintenance started 19:40:33 and succeeded
+  in 49.5 s. Public access restored at approximately 19:41. The next scheduled
+  run started at 19:45:01 and succeeded in 42.3 s. Internal checks
+  returned 200 during the hold; the external maintenance response was 503.
+  All 11 post-release HTTP and form structure checks matched the baseline.
+  Chrome desktop and 390 x 844 emulation: public and embedded forms, trial
+  frame and authenticated staff intake rendered without horizontal overflow.
+  No test submissions, live charges, delivery tests or physical device checks.
+  Provider-side callback delivery and inbox receipt were not independently tested.
 
 ### December 19 · Payment continuity (Phase 1f)
 

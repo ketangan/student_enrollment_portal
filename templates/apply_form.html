@@ -90,6 +90,10 @@
         </div>
         {% endif %}
 
+        {% if intake_notice %}
+        <p class="form-notice" role="status">{{ intake_notice }}</p>
+        {% if payment_url %}<a class="btn btn-primary" href="{{ payment_url }}">Review payment</a>{% endif %}
+        {% else %}
         <form method="post"
             enctype="multipart/form-data"
             novalidate
@@ -491,6 +495,7 @@
             {% endif %}
           </div>
         </form>
+        {% endif %}
 
       </div>
     </div>

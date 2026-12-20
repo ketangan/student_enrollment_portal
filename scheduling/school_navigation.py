@@ -31,6 +31,7 @@ def schedule_return(request, school):
 OPTIONAL_FEATURES = ("recurring_lessons", "makeup_credits", "family_booking",
                      "operator_tools", "participant_choices", "inventory", "attendance", "family_management")
 WORKFLOW_FLAGS = ("teacher_self_service", "direct_enrollment", "enrollment_linking")
+INVENTORY_FLAG = "inventory_enabled"
 
 
 def school_policy(school):
@@ -113,6 +114,13 @@ def school_policy(school):
     elif legacy:
         # These controls were always available before explicit workflow settings.
         optional = list(dict.fromkeys([*optional, "attendance", "family_management"]))
+    # Unmapped profiles retain the previous workflow choice, not a new plan grant.
+    # Never edit the list from the cached school configuration in place.
+    overrides = getattr(school, "feature_flags", {})
+    if INVENTORY_FLAG in overrides:
+        optional = [feature for feature in optional if feature != "inventory"]
+        if overrides[INVENTORY_FLAG] is True:
+            optional.append("inventory")
     workflow["optional_features"] = optional
     for key, choices, old_default in (
         ("lesson_changes", ("single", "series"), "single" if flags["simplified"] else "series"),
@@ -126,6 +134,11 @@ def school_policy(school):
                            "public_page_enabled": public_page_enabled,
                            **{key: flags[key] for key in ("simplified", "single_location", "compact_schedule", "schedule_sections", "programs_in_forms")}},
             "workflows": workflow}
+
+
+def public_application_available(school):
+    from .admissions import can_share_application
+    return can_share_application(school, load_school_config(school.slug))
 
 
 def navigation_policy(school):

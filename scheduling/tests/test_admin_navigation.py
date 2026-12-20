@@ -43,7 +43,7 @@ class NavigationParser(HTMLParser):
 
 
 def context(active="overview", enabled=(), owner=True, experience=False, lessons=False, messages=False):
-    return {"business": SimpleNamespace(slug="navigation-test"),
+    return {"business": SimpleNamespace(slug="navigation-test"), "inventory_enabled": True,
             "profile": SimpleNamespace(lessons_enabled=lessons),
             "features": {key: key in enabled for key in CAPABILITIES},
             "active_nav": active, "can_view_access": owner, "can_edit_setup": owner,

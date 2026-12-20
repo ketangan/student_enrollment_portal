@@ -449,6 +449,7 @@ def test_saving_trial_settings_preserves_contracted_starter_overrides(operator):
     expected = dict(school.feature_flags)
     data = model_to_dict(school)
     data["config_overrides"] = json.dumps(school.config_overrides)
+    data.pop("feature_flags")
     data["display_name"] = "Updated school name"
     with patch.object(SchoolAdminForm, "current_user_is_superuser", True):
         form = SchoolAdminForm(data=data, instance=school)

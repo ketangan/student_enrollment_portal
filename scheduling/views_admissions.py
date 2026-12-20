@@ -52,6 +52,11 @@ def case_detail(request, school_slug, lead_pk):
         SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
         policy = get_object_or_404(AdmissionPolicy, profile=profile, enabled=True)
         lead = get_object_or_404(Lead, school=profile.school, pk=lead_pk)
+        intake_open = bool(admissions.intake_config(profile.school))
+        if request.method == "POST" and request.POST.get("action") == "release_application" and not intake_open:
+            admissions.require_editor(request.user, profile)
+            messages.error(request, "Application form unavailable.")
+            return redirect("school_lead_detail", school_slug=school_slug, lead_id=lead_pk)
         try:
             case = admissions.case_for_lead(policy, lead, create=True)
         except ValidationError as exc:
@@ -80,7 +85,9 @@ def case_detail(request, school_slug, lead_pk):
                 messages.success(request, "Approval saved.")
             return redirect("scheduling:admission_case", school_slug=school_slug, lead_pk=lead_pk)
     context = _context(request, profile, role, "visits")
-    context.update(case=case, application_reason=admissions.application_reason(case), playdate_reason=admissions.playdate_reason(case),
+    context.update(case=case, intake_open=intake_open,
+        application_reason=admissions.application_reason(case) if intake_open else "Application form unavailable.",
+        playdate_reason=admissions.playdate_reason(case),
         booking_admissions=admissions.family_context(case.submission) if case.submission_id else None,
         can_approve=request.user.is_superuser or bool(getattr(request.user, "is_staff", False) and
             admissions.get_school_membership(request.user, profile.school).has_role("editor")))
@@ -99,10 +106,10 @@ def start_application(request, school_slug, public_id):
         SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
         try:
             policy = get_object_or_404(AdmissionPolicy, profile=profile, enabled=True)
-            case = admissions.case_for_lead(policy, item.lead, create=True)
+            case = admissions.case_for_lead(policy, item.lead)
             if case.submission_id:
                 return redirect("family_status", school_slug=school_slug, token=case.submission.status_token)
-            draft = admissions.prepare_draft(case)
+            draft = admissions.prepare_lead_draft(item.lead)
         except ValidationError as exc:
             return render(request, "scheduling/admissions/blocked.html", {"business": profile.school, "reason": " ".join(exc.messages)}, status=403)
     return redirect("apply_resume", school_slug=school_slug, token=draft.token)

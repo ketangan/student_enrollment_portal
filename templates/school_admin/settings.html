@@ -100,12 +100,14 @@
       </ul>
     </section>
 
+    {% if apply_url or lead_form_variants %}
     <section class="pt-card" aria-labelledby="form-links-heading">
       <header class="st-card-head">
         <h2 class="pt-title-3" id="form-links-heading">Form Links</h2>
         <p class="pt-help">Share these links with families. Each form can also be embedded on your website.</p>
       </header>
 
+      {% if apply_url %}
       <div class="pt-field st-link-field">
         <label class="pt-label" for="apply-url-input">Enrollment Form</label>
         <div class="st-copy-row">
@@ -115,6 +117,7 @@
         </div>
       </div>
 
+      {% endif %}
       {# Named lead form variants (scheduling, trial, etc.) #}
       {% for v in lead_form_variants %}
       <div class="pt-field st-link-field">
@@ -127,6 +130,7 @@
       </div>
       {% endfor %}
 
+      {% if apply_url %}
       <div class="pt-field st-link-field">
         <label class="pt-label" for="embed-snippet-input">Embed Snippet (Enrollment Form)</label>
         <p class="pt-help" id="embed-snippet-help">Paste into your website HTML to embed the enrollment form inline. Height defaults to 700px; adjust as needed.</p>
@@ -135,7 +139,9 @@
           <button type="button" class="pt-btn pt-btn--primary" id="copy-embed-btn" data-pt-copy="embed-snippet-input">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy Snippet</span></button>
         </div>
       </div>
+      {% endif %}
     </section>
+    {% endif %}
   </div>
 
   {# ── Email: templates, delivery, notification recipients ── #}

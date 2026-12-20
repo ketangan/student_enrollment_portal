@@ -16,7 +16,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
+from django.utils.crypto import constant_time_compare
 
 from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from core.services import outreach_clicks
@@ -204,6 +205,7 @@ def ops_schools_list_view(request):
 @sensitive_post_parameters()
 def ops_school_create_view(request):
     from core.forms_ops import OpsSchoolCreateForm
+    from core.services.ops_access import plan_options
 
     if request.method == "POST":
         form = OpsSchoolCreateForm(request.POST)
@@ -224,11 +226,79 @@ def ops_school_create_view(request):
         "active_nav": "schools",
         "form": form,
         "form_title": "New school",
+        "plan_options": plan_options(),
         "submit_label": "Create school",
     })
 
 
 # ── School detail + edit ──────────────────────────────────────────────────────
+
+@ops_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def ops_school_access(request, slug):
+    from core.forms_school_flags import SchoolAccessForm
+    from core.services.ops_access import access_summary
+    from scheduling.models import SchedulingMembership, SchedulingProfile
+
+    schools = scope_schools(School.objects.all(), request)
+    posting = request.method == "POST"
+    if posting:
+        # Setup and booking writers lock the profile before the school.
+        SchedulingProfile.objects.select_for_update().filter(
+            school__in=schools.filter(slug=slug)
+        ).values_list("pk", flat=True).first()
+    school = get_object_or_404(schools.select_for_update() if posting else schools, slug=slug)
+    summary = access_summary(school)
+    form = None
+    preview = False
+    if posting or request.GET.get("edit") == "1":
+        form = SchoolAccessForm(school, request.user, request.POST if posting else None,
+                                schedule=summary["schedule"])
+    if posting:
+        action = request.POST.get("action")
+        if action not in {"preview", "confirm"}:
+            return HttpResponseBadRequest("Review changes before saving.")
+        if not constant_time_compare(request.POST.get("revision", ""), form.revision):
+            messages.error(request, "School access changed. Reopen the editor to review current settings.")
+            return redirect("ops_school_access", slug=slug)
+        if form.is_valid():
+            if not form.changes:
+                form.add_error(None, "No changes to review.")
+            elif action == "preview":
+                preview = True
+            elif not constant_time_compare(request.POST.get("approval", ""), form.approval):
+                form.add_error(None, "The proposal changed. Review changes again before saving.")
+            else:
+                school.feature_flags = form.flags
+                if "scheduling_enabled" in form.changes:
+                    profile = summary["schedule"]["profile"]
+                    if form.initial_owner:
+                        SchedulingMembership.objects.create(
+                            profile=profile, user=form.workspace_owner, created_by=request.user,
+                            role=SchedulingMembership.Role.OWNER, all_locations=True,
+                        )
+                    profile.enabled = form.changes["scheduling_enabled"]["new"]
+                    profile.save(update_fields=["enabled"])
+                elif "scheduling_profile" in form.changes:
+                    _, created = SchedulingProfile.objects.get_or_create(school=school)
+                    if not created:
+                        messages.error(request, "A scheduling workspace already exists. Review School access again.")
+                        return redirect("ops_school_access", slug=slug)
+                    school.save(update_fields=["feature_flags"])
+                else:
+                    school.plan = form.cleaned_data["plan"]
+                    school.save(update_fields=["plan", "feature_flags", "trial_started_at"])
+                _log(request, "change", "core.school", school.pk, str(school), {
+                    "name": "edit_school", "reason": form.cleaned_data["reason"], "changes": form.changes,
+                })
+                messages.success(request, "School access updated.")
+                return redirect("ops_school_access", slug=slug)
+    return render(request, "ops/school_access.html", {
+        "school": school, "active_nav": "schools", **summary,
+        "form": form, "preview": preview,
+    })
+
 
 @ops_required
 @require_POST

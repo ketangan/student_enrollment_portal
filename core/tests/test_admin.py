@@ -25,7 +25,6 @@ from core.admin import (
     SubmissionAdmin,
 )
 from core.admin.schools import SchoolAdminForm
-from core.admin.schools import PrettyJSONWidget as SchoolPrettyJSONWidget
 from core import admin as core_admin
 from core.tests.factories import (
     UserFactory,
@@ -470,197 +469,31 @@ def test_submission_admin_changeform_view_required_fields_blocks_save(monkeypatc
 
 
 # ---------------------------------------------------------------------------
-# SchoolAdminForm validation (feature_flags field)
+# School access belongs to the reviewed Ops action, not the general editor.
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_school_admin_form_valid_feature_flags():
-    """Flags matching plan defaults are stripped; only overrides are stored."""
-    school = SchoolFactory.create()
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "starter",
-            "feature_flags": json.dumps({"reports_enabled": True}),
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
-    assert form.is_valid(), form.errors
-    # reports_enabled=True IS the starter default → no override stored
-    assert form.cleaned_data["feature_flags"] == {}
-
-
-@pytest.mark.django_db
-def test_school_admin_form_empty_flags_returns_empty_dict():
-    school = SchoolFactory.create()
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "trial",
-            "feature_flags": "",
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
-    assert form.is_valid(), form.errors
-    assert form.cleaned_data["feature_flags"] == {}
-
-
-@pytest.mark.django_db
-def test_school_admin_form_rejects_invalid_json():
-    school = SchoolFactory.create()
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "trial",
-            "feature_flags": "{not valid json",
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
+@pytest.mark.parametrize("raw", [
+    "{bad", "[]", '{"reports_enabled":false}', '{"extension":{"private":"value"}}',
+    '{"reports_enabled":"yes"}', '{"email_notifications_enabled":true}',
+])
+def test_school_admin_rejects_raw_access_changes(monkeypatch, raw):
+    school = SchoolFactory(feature_flags={"reports_enabled": True, "extension": {"private": "value"}})
+    monkeypatch.setattr(SchoolAdminForm, "current_user_is_superuser", True)
+    form = SchoolAdminForm(instance=school, data={
+        "slug": school.slug, "display_name": school.display_name, "default_follow_up_days": 2,
+        "feature_flags": raw,
+    })
     assert not form.is_valid()
-    assert "feature_flags" in form.errors
+    assert "School access" in str(form.non_field_errors())
+    assert "feature_flags" not in form.fields
+    assert "private" not in form.as_p()
 
 
-@pytest.mark.django_db
-def test_school_admin_form_rejects_non_dict_json():
-    school = SchoolFactory.create()
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "trial",
-            "feature_flags": json.dumps(["not", "a", "dict"]),
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
-    assert not form.is_valid()
-    assert "feature_flags" in form.errors
-
-
-@pytest.mark.django_db
-def test_school_admin_form_rejects_non_boolean_values():
-    school = SchoolFactory.create()
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "trial",
-            "feature_flags": json.dumps({"reports_enabled": "yes"}),
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
-    assert not form.is_valid()
-    assert "feature_flags" in form.errors
-
-
-@pytest.mark.django_db
 def test_school_admin_list_display_includes_plan():
     sa = SchoolAdmin(SchoolFactory._meta.model, admin.site)
     assert "plan" in sa.list_display
-
-
-# ---------------------------------------------------------------------------
-# SchoolAdmin PrettyJSONWidget (from schools.py)
-# ---------------------------------------------------------------------------
-
-
-def test_school_pretty_json_widget_formats_dict():
-    w = SchoolPrettyJSONWidget()
-    out = w.format_value({"b": 2, "a": 1})
-    assert '"a": 1' in out
-    assert '"b": 2' in out
-
-
-def test_school_pretty_json_widget_formats_json_string():
-    w = SchoolPrettyJSONWidget()
-    out = w.format_value('{"x": true}')
-    assert "\n" in out  # pretty-printed
-    assert '"x": true' in out
-
-
-def test_school_pretty_json_widget_empty_values():
-    w = SchoolPrettyJSONWidget()
-    assert w.format_value(None) == ""
-    assert w.format_value("") == ""
-    assert w.format_value({}) == ""
-
-
-def test_school_pretty_json_widget_fallback_on_bad_input():
-    w = SchoolPrettyJSONWidget()
-    out = w.format_value(object())
-    assert out is not None  # should not crash
-
-
-# ---------------------------------------------------------------------------
-# SchoolAdminForm: non-string key validation
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.django_db
-def test_school_admin_form_rejects_non_string_keys():
-    """Feature flag keys must be strings — numeric keys should be rejected."""
-    school = SchoolFactory.create()
-    SchoolAdminForm.current_user_is_superuser = True
-    # JSON with int key "1" — json.loads will turn it to str, but we test
-    # what happens when the value is already a dict with int keys (e.g. from JSONField)
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "trial",
-            # Note: JSON spec only allows string keys, so json.dumps will stringify.
-            # We test with valid JSON that already has boolean values but test
-            # the non-string key branch via a dict directly.
-            "feature_flags": json.dumps({"reports_enabled": True}),
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
-    # Valid case should pass
-    assert form.is_valid(), form.errors
 
 
 # ---------------------------------------------------------------------------
@@ -682,94 +515,13 @@ def test_school_admin_form_hides_plan_and_flags_for_non_superuser():
 
 
 @pytest.mark.django_db
-def test_school_admin_form_shows_plan_and_flags_for_superuser():
-    """Superusers should see plan and feature_flags fields."""
-    school = SchoolFactory.create(plan="starter")
-    SchoolAdminForm.current_user_is_superuser = True
+def test_school_admin_form_existing_plan_is_read_only(monkeypatch):
+    school = SchoolFactory(feature_flags={"reports_enabled": False})
+    monkeypatch.setattr(SchoolAdminForm, "current_user_is_superuser", True)
     form = SchoolAdminForm(instance=school)
-    assert "plan" in form.fields
-    assert "feature_flags" in form.fields
-
-
-@pytest.mark.django_db
-def test_school_admin_form_initial_shows_effective_flags():
-    """__init__ should populate initial feature_flags with merged effective flags."""
-    school = SchoolFactory.create(plan="trial", feature_flags={})
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(instance=school)
-    effective = form.initial["feature_flags"]
-    assert effective["ai_summary_enabled"] is False
-    assert effective["reports_enabled"] is True
-    assert effective["status_enabled"] is True
-
-
-@pytest.mark.django_db
-def test_school_admin_form_initial_includes_overrides():
-    """Effective flags should reflect per-school overrides."""
-    school = SchoolFactory.create(
-        plan="trial", feature_flags={"reports_enabled": True}
-    )
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(instance=school)
-    assert form.initial["feature_flags"]["reports_enabled"] is True
-
-
-@pytest.mark.django_db
-def test_school_admin_form_clean_stores_overrides_only():
-    """clean_feature_flags should only store flags that differ from plan defaults."""
-    school = SchoolFactory.create(plan="trial")
-    SchoolAdminForm.current_user_is_superuser = True
-    # Trial reports default to True. Submit reports_enabled=False → override.
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "trial",
-            "feature_flags": json.dumps({
-                "reports_enabled": False,  # differs from trial default (True)
-                "status_enabled": True,    # matches trial default → stripped
-            }),
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
-    assert form.is_valid(), form.errors
-    overrides = form.cleaned_data["feature_flags"]
-    assert overrides == {"reports_enabled": False}
-
-
-@pytest.mark.django_db
-def test_school_admin_form_clean_all_defaults_returns_empty():
-    """If every submitted flag matches the plan default, overrides should be empty."""
-    school = SchoolFactory.create(plan="starter")
-    SchoolAdminForm.current_user_is_superuser = True
-    form = SchoolAdminForm(
-        instance=school,
-        data={
-            "slug": school.slug,
-            "display_name": school.display_name,
-            "website_url": school.website_url or "",
-            "source_url": school.source_url or "",
-            "plan": "starter",
-            "feature_flags": json.dumps({
-                "reports_enabled": True,
-                "status_enabled": True,
-                "csv_export_enabled": True,
-                "audit_log_enabled": True,
-            }),
-            "logo_url": "",
-            "theme_primary_color": "",
-            "theme_accent_color": "",
-            "default_follow_up_days": 2,
-        },
-    )
-    assert form.is_valid(), form.errors
-    assert form.cleaned_data["feature_flags"] == {}
+    assert form.fields["plan"].disabled
+    assert "feature_flags" not in form.fields
+    assert "reports_enabled" not in form.as_p()
 
 
 @pytest.mark.django_db
@@ -1575,7 +1327,7 @@ def test_lead_pipeline_school_admin_inline_status_edit(client):
 @pytest.mark.django_db
 def test_new_enrollment_button_visible_for_school_admin(client):
     """School admin sees 'New Enrollment' button on the submissions changelist."""
-    school = SchoolFactory(slug="ne-visible")
+    school = SchoolFactory(slug="preschool-demo")
     membership = SchoolAdminMembershipFactory(school=school)
     client.force_login(membership.user)
 
@@ -1600,7 +1352,7 @@ def test_new_enrollment_button_hidden_for_superuser(client):
 @pytest.mark.django_db
 def test_new_enrollment_button_url_points_to_school_apply(client):
     """Button href points to the logged-in school admin's /apply/ URL."""
-    school = SchoolFactory(slug="ne-url-check")
+    school = SchoolFactory(slug="preschool-demo")
     membership = SchoolAdminMembershipFactory(school=school)
     client.force_login(membership.user)
 
@@ -1609,6 +1361,14 @@ def test_new_enrollment_button_url_points_to_school_apply(client):
     assert response.status_code == 200
     expected_url = reverse("apply", kwargs={"school_slug": school.slug})
     assert expected_url.encode() in response.content
+
+
+@pytest.mark.django_db
+def test_new_enrollment_hidden_without_a_form(client):
+    membership = SchoolAdminMembershipFactory()
+    client.force_login(membership.user)
+    response = client.get(reverse("admin:core_submission_changelist"))
+    assert response.status_code == 200 and b"New Enrollment" not in response.content
 
 
 @pytest.mark.django_db

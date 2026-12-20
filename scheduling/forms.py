@@ -107,6 +107,8 @@ class OfferingForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if "inventory_catalog" not in self.fields and self.data.get(self.add_prefix("inventory_catalog")):
+            raise forms.ValidationError("Catalog selection is unavailable. Reload the workshop.")
         if "payment_at_booking" not in self.fields:
             return data
         if "payment_at_booking" not in self.data and "deposit_per_participant" not in self.data:

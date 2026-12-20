@@ -229,7 +229,7 @@ def test_lead_detail_active_lead_shows_enrollment_action(client):
     An active (new) lead's detail page offers an enrollment action — either
     'Start Enrollment' or 'Open Form' (if a draft already exists).
     """
-    school = _full_school()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin(school)
     client.force_login(user)
 

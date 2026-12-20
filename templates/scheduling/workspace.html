@@ -14,7 +14,7 @@
   <div class="pt-btn-group">
     {% if calendar_available %}{% include 'scheduling/dashboard_toggle.html' with active_view='dashboard' %}{% endif %}
     {% if features.lessons and profile.lessons_enabled %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:lessons' school_slug=business.slug %}">Open lesson calendar</a>{% endif %}
-    {% if request.user.is_superuser %}<a class="pt-link pt-link--quiet" href="{% url 'scheduling:features' school_slug=business.slug %}">Manage available features</a>{% endif %}
+    {% if request.user.is_superuser %}<a class="pt-link pt-link--quiet" href="{% url 'ops_school_workflows' business.slug %}">Manage available features</a>{% endif %}
   </div>
 </header>
 <div class="pt-stack">

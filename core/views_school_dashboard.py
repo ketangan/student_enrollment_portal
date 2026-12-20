@@ -52,6 +52,7 @@ from .models import (
     SubmissionFile,
 )
 from .services import feature_flags as ff
+from scheduling.admissions import can_share_application
 from .services.config_loader import (
     apply_overrides,
     find_email_field_key,
@@ -378,7 +379,7 @@ def school_dashboard_view(request, school_slug: str):
 
     # Apply URL and related links
     from core.services.url_builder import app_reverse
-    apply_url = app_reverse("apply", kwargs={"school_slug": school_slug})
+    apply_url = app_reverse("apply", kwargs={"school_slug": school_slug}) if can_share_application(school, config) else ""
     submissions_url = reverse("school_submissions", kwargs={"school_slug": school_slug})
     leads_url = reverse("school_leads", kwargs={"school_slug": school_slug}) if leads_enabled else ""
 
@@ -458,23 +459,6 @@ def school_dashboard_view(request, school_slug: str):
         },
     )
 
-
-_FEATURE_LABELS = {
-    "status_enabled":           "Application Status Tracking",
-    "csv_export_enabled":       "CSV Export",
-    "audit_log_enabled":        "Activity Log",
-    "reports_enabled":          "Reports & Analytics",
-    ff.SCHOOL_EMAIL_FLAG: "School Email Delivery",
-    "file_uploads_enabled":     "File Uploads",
-    "leads_enabled":            "Leads Pipeline",
-    "waiver_enabled":           "Digital Waivers",
-    "custom_branding_enabled":  "Custom Branding",
-    "multi_form_enabled":       "Multiple Forms",
-    "custom_statuses_enabled":  "Custom Statuses",
-    "leads_conversion_enabled": "Lead Conversion Tracking",
-    "save_resume_enabled":      "Save & Resume Applications",
-    "ai_summary_enabled":       "AI Application Summary",
-}
 
 _PLAN_DISPLAY = {
     ff.PLAN_TRIAL:   "Trial",
@@ -840,11 +824,6 @@ def school_settings_view(request, school_slug: str):
         return redirect(_settings_url(school_slug, "forms"))
 
     from core.services.url_builder import app_reverse
-    apply_url = app_reverse("apply", kwargs={"school_slug": school_slug})
-    embed_snippet = (
-        f'<iframe src="{apply_url}" width="100%" height="700" '
-        f'frameborder="0" style="border:none;" title="Application Form"></iframe>'
-    )
 
     # All lead/intake form links: default leads: form first, then named lead_forms: variants.
     lead_form_variants = []
@@ -905,11 +884,17 @@ def school_settings_view(request, school_slug: str):
     except Exception:
         pass
 
+    apply_url = app_reverse("apply", kwargs={"school_slug": school_slug}) if can_share_application(school, _cfg) else ""
+    embed_snippet = (
+        f'<iframe src="{apply_url}" width="100%" height="700" '
+        f'frameborder="0" style="border:none;" title="Application Form"></iframe>'
+    ) if apply_url else ""
+
     # Build feature list: enabled on current plan vs locked at a higher tier.
     current_flags = ff.merge_flags(plan=school.plan, overrides=school.feature_flags)
     school_plan_rank = ff.PLAN_RANK.get(school.plan, 0)
     features = []
-    for flag, label in _FEATURE_LABELS.items():
+    for flag, label in ff.BILLING_FEATURE_LABELS.items():
         enabled = current_flags.get(flag, False)
         min_plan = ff._FEATURE_MIN_PLAN.get(flag, ff.PLAN_TRIAL)
         required_rank = ff.PLAN_RANK.get(min_plan, 0)

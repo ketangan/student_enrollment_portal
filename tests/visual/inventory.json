@@ -48,6 +48,30 @@
       "state": "unsubmitted form"
     },
     {
+      "id": "application-between-seasons",
+      "title": "Application / No programs or payment still open",
+      "role": "public",
+      "state": "Direct and embedded entry unavailable; existing quoted payment review still reachable",
+      "viewports": ["desktop", "phone"],
+      "pending": "Synthetic intake fixtures only. No hosted school, fees or program changes."
+    },
+    {
+      "id": "staff-application-entry",
+      "title": "Staff application links and draft continuity",
+      "role": "school-admin",
+      "state": "Open, closed and restored on dashboard, Forms, submissions and lead detail. Inquiry link retained.",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_staff_intake_availability; matching hosted fixtures required."
+    },
+    {
+      "id": "booking-application-entry",
+      "title": "School home and public booking navigation",
+      "role": "public",
+      "state": "Application available, unavailable and restored on home and class pages. Trial receipt follows the same rule.",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_booking_application_entry only. Matching hosted configurations and receipt require separate review."
+    },
+    {
       "id": "enrollment-draft-email-stop",
       "title": "Enrollment draft / Email delivery off and restored",
       "role": "public",
@@ -411,6 +435,67 @@
       "path": "/ops/schools/{customer}/",
       "role": "operator",
       "state": "production customer: subscription, booking settings, members, checklist, audit; audit level selector; blank Stripe secret and SMTP password replacements",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-access",
+      "title": "Ops / School access",
+      "path": "/ops/schools/{customer}/access/",
+      "role": "operator",
+      "state": "account limits, role scope, plan defaults and saved exceptions",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-school-access-edit",
+      "title": "Ops / Review plan exceptions",
+      "path": "/ops/schools/{customer}/access/?edit=1",
+      "role": "operator",
+      "state": "validated plan and exception choices; confirm and stale states covered by browser tests",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-scheduling-prepare",
+      "title": "Ops / Scheduling workspace access",
+      "role": "operator",
+      "state": "Prepare with Inventory off, nominate an owner, pause and restore a location-scoped team",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_prepare_workspace only. Do not provision workspaces for hosted comparisons."
+    },
+    {
+      "id": "ops-scheduling-workflows",
+      "title": "Ops / Available scheduling features",
+      "role": "operator",
+      "state": "Review technical grants, dependency errors and save without activating intake",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_prepare_workspace and test_invalid_workflow_grant only. No grant changes on hosted schools."
+    },
+    {
+      "id": "ops-school-access-preview",
+      "title": "Ops / Confirm access",
+      "role": "operator",
+      "state": "review before save, cancellation, stale confirmation",
+      "pending": "Synthetic browser captures in test_access_review; no access edits on hosted schools."
+    },
+    {
+      "id": "ops-school-access-trial-error",
+      "title": "Ops / Expired trial rejected",
+      "role": "operator",
+      "state": "return to an expired trial",
+      "pending": "Synthetic test_workshop_plan_review captures only; no live school edits."
+    },
+    {
+      "id": "ops-school-access-subscription",
+      "title": "Ops / Subscription plan review",
+      "role": "operator",
+      "state": "linked subscription warning before plan confirmation",
+      "pending": "Synthetic test_workshop_plan_review captures only; no live school edits."
+    },
+    {
+      "id": "ops-school-access-demo",
+      "title": "Ops / Demo access",
+      "path": "/ops/schools/{demo}/access/",
+      "role": "operator",
+      "state": "demo account and scheduling setup",
       "fixture": "ops"
     },
     {
@@ -2401,6 +2486,14 @@
         "tablet-portrait",
         "tablet-landscape"
       ]
+    },
+    {
+      "id": "bk-inventory-access",
+      "title": "Bookings / Inventory module access",
+      "role": "operator and staff",
+      "state": "Ops access review and workshop navigation with Inventory off and restored, independent of location enforcement",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Synthetic test_inventory_access_round_trip only; no hosted setting changes."
     },
     {
       "id": "bk-materials",

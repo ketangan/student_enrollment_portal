@@ -37,6 +37,23 @@ PLAN_CHOICES = [
 # ── Feature flags: minimum plan required ─────────────────────────────────
 SCHOOL_EMAIL_FLAG = "email_notifications_enabled"
 
+BILLING_FEATURE_LABELS = {
+    "status_enabled":           "Application Status Tracking",
+    "csv_export_enabled":       "CSV Export",
+    "audit_log_enabled":        "Activity Log",
+    "reports_enabled":          "Reports & Analytics",
+    SCHOOL_EMAIL_FLAG: "School Email Delivery",
+    "file_uploads_enabled":     "File Uploads",
+    "leads_enabled":            "Leads Pipeline",
+    "waiver_enabled":           "Digital Waivers",
+    "custom_branding_enabled":  "Custom Branding",
+    "multi_form_enabled":       "Multiple Forms",
+    "custom_statuses_enabled":  "Custom Statuses",
+    "leads_conversion_enabled": "Lead Conversion Tracking",
+    "save_resume_enabled":      "Save & Resume Applications",
+    "ai_summary_enabled":       "AI Application Summary",
+}
+
 # Adding a new flag = one line here.  The plan name is the *lowest* tier
 # where the feature is enabled by default.
 _FEATURE_MIN_PLAN: dict[str, str] = {

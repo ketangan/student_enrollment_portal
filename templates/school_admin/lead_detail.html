@@ -212,6 +212,7 @@
       <!-- Enrollment -->
       {% if not scheduling_entry.simplified or not lead.converted_submission_id %}
       {% if can_mutate %}
+      {% if form_url or lead.status == "lost" or lead.converted_submission_id or booking_admissions and not scheduling_entry.simplified %}
       <div class="pt-card">
         <h2 class="pt-overline record-label">Enrollment</h2>
         <div class="pt-col">
@@ -234,8 +235,8 @@
         {% elif can_mutate and form_url %}
           {# Draft always pre-created on page load — URL is immediately available #}
           <div class="record-inline-form">
-            <a href="{{ form_url }}" target="_blank" class="pt-btn pt-btn--primary">Start Enrollment{% pt_icon "arrow-right" "sm" %}</a>
-            <span class="pt-caption">Opens the pre-filled form in a new tab.</span>
+            <a href="{{ form_url }}" target="_blank" class="pt-btn pt-btn--primary">{% if can_start_application %}Start Enrollment{% else %}Resume application{% endif %}{% pt_icon "arrow-right" "sm" %}</a>
+            <span class="pt-caption">{% if can_start_application %}Opens the pre-filled form in a new tab.{% else %}Opens the saved application in a new tab.{% endif %}</span>
           </div>
           <div class="record-tight">
             <p><strong>Enrollment link</strong></p>
@@ -258,6 +259,7 @@
         {% endif %}
         </div>
       </div>
+      {% endif %}
       {% endif %}{# can_mutate — Enrollment #}
       {% endif %}
 

@@ -137,9 +137,14 @@ def test_completion_permissions_confirmation_and_csrf(stock, role, allowed):
     assert s.client.get(f"/bookings/{s.school.slug}/reservations/{item.public_id}/materials/").status_code == 404
 
 
-def test_completed_tabs_list_filter_and_audit(stock):
+@pytest.mark.parametrize("pause_after_completion", [False, True])
+def test_completed_tabs_list_filter_and_audit(stock, pause_after_completion):
     s = stock; item = reserve(s); confirm(s, item)
     finish(s, item)
+    if pause_after_completion:
+        s.school.feature_flags = {"inventory_enabled": False}
+        s.school.save(update_fields=["feature_flags"])
+        assert s.client.get(url(s, "settings")).status_code == 404
     response = s.client.get(url(s, "reservations"), {"state": "completed", "hide_completed": "0"})
     assert list(response.context["items"]) == [item]
     detail = s.client.get(url(s, "reservation_detail", public_id=item.public_id))
@@ -186,7 +191,11 @@ def test_details_and_prep_share_participants_and_summary_without_studio_in_mater
     assert b"Payment history" in detail.content and b">Money<" not in detail.content
 
 
-def test_completed_camp_and_party_without_inventory(inventory, booking_member, camp, client):
+@pytest.mark.parametrize("inventory_on", [True, False])
+def test_completed_camp_and_party_without_inventory(inventory, booking_member, camp, client, inventory_on):
+    school = booking_member.profile.school
+    school.feature_flags = {**school.feature_flags, "inventory_enabled": inventory_on}
+    school.save(update_fields=["feature_flags"])
     sources = [register(camp).reservation, plain_reserve(booking_member, party_request(inventory, start=inventory[3].ends_at + timedelta(days=5)))]
     client.force_login(booking_member.user)
     for item in sources:

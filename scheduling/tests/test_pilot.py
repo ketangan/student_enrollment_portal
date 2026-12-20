@@ -85,7 +85,8 @@ def test_operator_view_csrf_invalid_stale_and_cross_workspace_token(operator, bo
     client = Client(enforce_csrf_checks=True)
     client.force_login(operator)
     path = url(booking_profile, "features")
-    page = client.get(path)
+    page = client.get(path, follow=True)
+    assert page.redirect_chain == [(reverse("ops_school_workflows", args=[booking_profile.school.slug]), 302)]
     token = page.context["form"]["edit_revision"].value()
     assert client.post(path, {"capabilities": []}).status_code == 403
     csrf = client.cookies["csrftoken"].value

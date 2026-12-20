@@ -31,7 +31,7 @@ from .lessons import scheduled_lessons
 from .location_filters import staff_location
 from .models import Camp, SchedulingProfile, Session
 from .requests import accepts_requests, catalogs_for
-from .school_navigation import navigation_policy, session_editor_enabled, workflow_policy
+from .school_navigation import navigation_policy, public_application_available, session_editor_enabled, workflow_policy
 from .setup import records
 from .views import _context
 
@@ -533,6 +533,7 @@ def _public_context(request, school_slug):
     features["lessons"] &= profile.lessons_enabled
     features["lessons"] &= workflow_policy(profile.school)["lesson_self_booking"]
     return {"profile": profile, "business": profile.school, "journey_features": features,
+            "application_available": public_application_available(profile.school),
             "staff_terms": staff_terms(profile.school),
             "trial_booking_available": features["lessons"] and self_booking_enabled(profile.school)}
 

@@ -2,14 +2,56 @@ import os
 from pathlib import Path
 
 import pytest
+from django.urls import reverse
 from playwright.sync_api import expect
 
 from scheduling.tests.test_inventory import stock, url, reserve
+from scheduling.tests.test_inventory_access import detached
 from scheduling.tests.test_inventory_control import switch
 from testing.browser import sign_in, db_call, assert_fits, assert_accessible
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
     pytest.mark.skipif(os.environ.get("PONTORA_BROWSER_QA") != "1", reason="Browser stage")]
+
+
+@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_inventory_access_round_trip(detached, admin_user, live_server, quiet_browser_page, width, height):
+    s, page = detached, quiet_browser_page
+    page.set_viewport_size({"width": width, "height": height})
+    ops = live_server.url + reverse("ops_school_access", args=[s.school.slug])
+    staff = live_server.url + url(s, "settings") + f"?location={s.location.pk}"
+    catalog = live_server.url + url(s, "catalogs")
+    sign_in(page, live_server, s.user)
+    assert page.goto(staff).status == 200
+    for value in ("off", "on"):
+        sign_in(page, live_server, admin_user)
+        page.goto(ops + "?edit=1")
+        page.locator("#id_reason").select_option("review")
+        page.locator("#id_inventory_enabled").select_option(value)
+        page.get_by_role("button", name="Review changes").click()
+        expect(page.locator('dt:text-is("Inventory") + dd')).to_contain_text("to " + value.title())
+        assert_accessible(page)
+        assert_fits(page)
+        page.screenshot(path=f"test-results/browser/inventory-review-{value}-{width}.png", full_page=True)
+        with page.expect_navigation():
+            page.get_by_role("button", name="Confirm changes").click()
+        sign_in(page, live_server, s.user)
+        assert page.goto(live_server.url + url(s, "workshops")).status == 200
+        assert_fits(page)
+        for route in ("catalogs", "settings"):
+            links = page.locator(f'a[href^="{url(s, route)}"]')
+            assert bool(links.count()) == (value == "on"), route
+        page.screenshot(path=f"test-results/browser/inventory-nav-{value}-{width}.png", full_page=True)
+        if value == "on":
+            with page.expect_navigation():
+                page.get_by_role("link", name="Materials Inventory", exact=True).tap()
+            assert page.url.partition("?")[0] == live_server.url + url(s, "settings")
+        for path in (catalog, staff):
+            assert page.goto(path).status == (200 if value == "on" else 404)
+        db_call(s.location.refresh_from_db)
+        db_call(s.level.refresh_from_db)
+        assert s.location.enforce_inventory and s.level.on_hand == 5
+    expect(page.get_by_role("button", name="Turn off", exact=True)).to_be_visible()
 
 
 @pytest.mark.parametrize("width,height", [(1440, 900), (390, 844), (768, 1024), (1024, 768)])

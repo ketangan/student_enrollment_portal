@@ -66,7 +66,7 @@
     </div>
 
     <div class="records-actions">
-      {% if can_mutate %}
+      {% if can_mutate and can_create_submission %}
       <a class="pt-btn pt-btn--primary pt-btn--sm" href="{% url 'school_submission_create' school_slug=school.slug %}">{% if scheduling_entry.simplified %}New application{% else %}{% pt_icon "plus" "sm" %}New Submission{% endif %}</a>
       {% endif %}
       <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ export_url }}">{% pt_icon "download" "sm" %}Export CSV</a>
@@ -222,7 +222,7 @@
           {% elif status_filter or search_q or program_filter or selected_tags %}
             No submissions match the current filters.
           {% else %}
-            No submissions yet. Share your application link to start receiving submissions.
+            No submissions yet.{% if apply_url %} Share your application link to start receiving submissions.{% endif %}
           {% endif %}
         </p>
         {% if active_filter or status_filter or search_q or program_filter or selected_tags %}<a class="pt-btn pt-btn--secondary" href="{{ submissions_url }}">Clear filters</a>{% endif %}

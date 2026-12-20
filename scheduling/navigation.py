@@ -34,9 +34,10 @@ def workspace_navigation(context):
 
     setup = [link(key, label, "party_setup" if key == "parties" else key) for key, label in
              (("workshops", "Workshop"), ("parties", "Parties"), ("camps", "Camps")) if features[key]]
-    if context.get("school_wide_access", True):
-        setup.append(link("catalog", "Catalog", "catalogs"))
-    setup.append(link("settings", "Materials Inventory", "settings"))
+    if context["inventory_enabled"]:
+        if context.get("school_wide_access", True):
+            setup.append(link("catalog", "Catalog", "catalogs"))
+        setup.append(link("settings", "Materials Inventory", "settings"))
     settings = [link("locations", "Location & rooms", "locations")]
     if (features["parties"] or features["workshops"]) and context["can_edit_setup"] and context.get("school_wide_access", True):
         settings.append(link("guest_communication", "Guest communication", "guest_communication"))

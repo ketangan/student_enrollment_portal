@@ -168,7 +168,7 @@ def test_lead_detail_reuses_expired_draft(client):
     already exists must not raise IntegrityError from unique_active_draft_per_lead.
     The view must reuse the expired draft and refresh its expiry.
     """
-    school = SchoolFactory()
+    school = SchoolFactory(slug="preschool-demo")
     user = _school_admin_user(school)
     lead = LeadFactory(school=school, status=LEAD_STATUS_NEW)
     client.force_login(user)

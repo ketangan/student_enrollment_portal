@@ -613,6 +613,7 @@ def test_lead_transition_viewer_cannot_update_status(client):
 def test_start_enrollment_creates_draft(client):
     """Admin POST to start-enrollment creates a DraftSubmission linked to the lead."""
     school = _sbmc_school()
+    _sbmc_programs(school)
     lead = _sbmc_lead(school)
     user = _owner(school)
     client.force_login(user)
@@ -630,6 +631,7 @@ def test_start_enrollment_creates_draft(client):
 def test_start_enrollment_is_idempotent(client):
     """POSTing start-enrollment twice reuses the same draft (no duplicates)."""
     school = _sbmc_school()
+    _sbmc_programs(school)
     lead = _sbmc_lead(school)
     user = _owner(school)
     client.force_login(user)
@@ -644,6 +646,7 @@ def test_start_enrollment_is_idempotent(client):
 def test_start_enrollment_draft_prefills_lead_data(client):
     """The draft created by start-enrollment contains name, email, phone from the lead."""
     school = _sbmc_school()
+    _sbmc_programs(school)
     lead = _sbmc_lead(school, instrument="violin", student_age="7")
     user = _owner(school)
     client.force_login(user)

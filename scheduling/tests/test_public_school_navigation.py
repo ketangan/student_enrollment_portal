@@ -49,14 +49,16 @@ def test_opt_in_requires_active_profile_and_reuses_shared_context():
         assert enrollment_navigation_context(school) == {}
 
 
+@pytest.mark.parametrize("enroll", [True, False])
 @pytest.mark.parametrize("trials,classes", [(False, False), (True, False), (False, True)])
-def test_shared_include_renders_only_enabled_public_links(trials, classes):
+def test_shared_include_renders_only_enabled_public_links(trials, classes, enroll):
     context = {"business": SimpleNamespace(slug="example"), "simplified_school": True,
+        "application_available": enroll,
         "trial_booking_available": trials, "journey_features": {"workshops": classes, "camps": False}}
     with patch("scheduling.templatetags.public_school_navigation.enrollment_navigation_context", return_value=context):
         html = Template("{% load public_school_navigation %}{% school_public_navigation school %}").render(Context({"school": context["business"]}))
     assert "School home" in html and "/bookings/example/school/" in html
-    assert "/schools/example/apply/" in html
+    assert ("/schools/example/apply/" in html) is enroll
     assert ("Book a trial" in html) is trials
     assert ("Classes &amp; programs" in html) is classes
     assert "/admin/" not in html

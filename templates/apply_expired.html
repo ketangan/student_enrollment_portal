@@ -40,13 +40,15 @@
           <div style="font-size:48px;margin-bottom:16px;">⏰</div>
           <h2 style="margin:0 0 12px;">This link has expired</h2>
           <p style="color:var(--muted);margin:0 0 24px;">
-            Your saved application link is no longer valid. Please start a new application.
+            Your saved application link is no longer valid. {% if can_restart %}Please start a new application.{% else %}Please contact the school.{% endif %}
           </p>
+          {% if can_restart %}
           <a href="{% url 'apply' school_slug=school.slug %}"
              class="btn btn-primary"
              style="display:inline-block;text-decoration:none;">
             Start a new application
           </a>
+          {% endif %}
         </div>
       </div>
     </div>

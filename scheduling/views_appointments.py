@@ -23,7 +23,7 @@ from .capabilities import has_capability
 from .family_access import authorized_students
 from .lessons import lesson_access
 from .public_trial_availability import TrialAvailability
-from .school_navigation import navigation_policy, workflow_policy
+from .school_navigation import navigation_policy, public_application_available, workflow_policy
 from .views import _context
 from .views_family import private_page
 
@@ -39,6 +39,7 @@ def _public_trial_context(profile, family=False):
         config = load_school_config(profile.school.slug)
         trial_css = (config.raw.get('branding', {}).get('custom_css', '') if config else '')
     return {"staff_terms": staff_terms(profile.school), "simplified_trial": simplified, 'demo_trial': demo_trial,
+        "application_available": simplified and public_application_available(profile.school),
         'trial_brand_css': trial_css,
         'public_home_url': (profile.school.website_url or reverse('school_lead_form', args=[profile.school.slug])) if demo_trial else '',
         "booking_base": "scheduling/appointments/public_base.html" if simplified else "scheduling/family_base.html",

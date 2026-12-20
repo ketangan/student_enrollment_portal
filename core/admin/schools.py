@@ -1,8 +1,6 @@
 # core/admin/schools.py
 from __future__ import annotations
 
-import json
-
 from django import forms
 from django.contrib import admin
 from django.urls import reverse
@@ -14,31 +12,15 @@ from core.admin.audit import log_admin_audit
 from core.admin.portal_scope import PortalScopedAdminMixin
 from core.admin.common import _has_school_membership, _is_superuser, _membership_school_id
 from core.forms_school_credentials import SCHOOL_CREDENTIAL_FIELDS, SchoolCredentialMixin
-from core.forms_school_flags import SchoolFlagsField, preserve_school_email
+from core.forms_school_flags import validate_access_fields
 from core.models import School
-from core.services.feature_flags import default_flags_for_plan, merge_flags
-
-
-class PrettyJSONWidget(forms.Textarea):
-    def format_value(self, value):
-        if value in (None, "", {}):
-            return ""
-        try:
-            if isinstance(value, str):
-                value = json.loads(value)
-            return json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False)
-        except Exception:
-            return super().format_value(value)
 
 
 class SchoolAdminForm(SchoolCredentialMixin, forms.ModelForm):
     class Meta:
         model = School
         fields = "__all__"
-        field_classes = {"feature_flags": SchoolFlagsField}
-        widgets = {
-            "feature_flags": PrettyJSONWidget(attrs={"rows": 10}),
-        }
+        exclude = ("feature_flags",)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -52,17 +34,11 @@ class SchoolAdminForm(SchoolCredentialMixin, forms.ModelForm):
                 if name in self.fields:
                     self.fields[name].disabled = True
 
-        # ✅ Only superusers can see/edit plan + flags
         if not self.current_user_is_superuser:
             self.fields.pop("plan", None)
-            self.fields.pop("feature_flags", None)
-            return
-
-        # ✅ Show EFFECTIVE flags in the single "Feature flags" box
-        obj = getattr(self, "instance", None)
-        if obj and getattr(obj, "pk", None):
-            effective = merge_flags(plan=obj.plan, overrides=obj.feature_flags)
-            self.initial["feature_flags"] = effective
+        elif self.instance.pk and "plan" in self.fields:
+            self.fields["plan"].disabled = True
+            self.fields["plan"].help_text = "Manage plan and exceptions in Ops under School access."
 
     # injected by ModelAdmin.get_form()
     current_user_is_superuser: bool = False
@@ -72,35 +48,9 @@ class SchoolAdminForm(SchoolCredentialMixin, forms.ModelForm):
                 or self.instance.email_brand_color
                 or School._meta.get_field("email_brand_color").get_default())
 
-    def clean_feature_flags(self):
-        v = self.cleaned_data["feature_flags"]
-
-        for k, val in v.items():
-            if not isinstance(k, str):
-                raise forms.ValidationError("Feature flag keys must be strings.")
-            if not isinstance(val, bool):
-                raise forms.ValidationError(f'Feature flag "{k}" must be true/false.')
-
-        # ✅ Convert the "effective" dict back into OVERRIDES only (diff vs plan defaults)
-        plan = self.cleaned_data.get("plan") or getattr(self.instance, "plan", "trial")
-        defaults = default_flags_for_plan(plan)
-
-        overrides: dict[str, bool] = {}
-        for key, value in v.items():
-            preserve_contract_override = (
-                self.instance.trial_requires_activation
-                and key in self.instance.feature_flags
-            )
-            if defaults.get(key) != value or preserve_contract_override:
-                overrides[key] = value
-
-        # also allow clearing an override by omitting it from JSON (we just won't store it)
-        return preserve_school_email(overrides, self.instance.feature_flags)
-
     def clean(self):
-        from core.forms_trial import validate_deferred_trial_edit
         values = super().clean()
-        validate_deferred_trial_edit(self.instance, values)
+        validate_access_fields(self, values)
         return values
 
 
@@ -132,6 +82,10 @@ class SchoolAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         "stripe_current_period_end",
     )
     list_filter = ("plan", "stripe_subscription_status")
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return (*fields, "trial_started_at", "trial_end_date") if obj else fields
 
     def get_exclude(self, request, obj=None):
         # View-only admin displays model values directly, bypassing password widgets.
@@ -168,8 +122,10 @@ class SchoolAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
             # Django wraps the change form in a transaction. Preserve intervening
             # replacements when this editor did not supply a new credential.
             keep = set(SCHOOL_CREDENTIAL_FIELDS) - replaced
+            keep.update({"trial_started_at", "trial_end_date"})
             old_values = School.objects.select_for_update().values(*_TRACKED, *keep, "feature_flags").get(pk=obj.pk)
-            preserve_school_email(obj.feature_flags, old_values.pop("feature_flags"))
+            obj.feature_flags = old_values.pop("feature_flags")
+            obj.plan = old_values["plan"]
             for name in keep:
                 setattr(obj, name, old_values.pop(name))
 

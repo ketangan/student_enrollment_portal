@@ -119,7 +119,7 @@ def test_application_enforced_before_and_after_attendance(workflow, client):
     assert Submission.objects.count() == 1
 
 
-def test_staff_application_release_and_lead_entry_points(workflow, client):
+def test_staff_application_release_and_lead_entry_points(workflow, client, monkeypatch):
     w = workflow
     case = completed_tour(w)
     w.policy.application_release = "staff"
@@ -132,6 +132,12 @@ def test_staff_application_release_and_lead_entry_points(workflow, client):
         assert client.post(core_url(w, name, lead_id=case.lead_id)).url == detail
     path = url(w.tour, "admission_case", lead_pk=case.lead_id)
     assert client.get(path).status_code == 200
+    with monkeypatch.context() as closed:
+        closed.setattr("core.services.config_loader.load_school_config", lambda slug: None)
+        assert b"Release application" not in client.get(path).content
+        assert client.post(path, {"action": "release_application", "revision": ""}).url == detail
+        case.refresh_from_db()
+        assert not case.application_released_at
     assert client.post(path, {"action": "release_application", "revision": ""}).status_code == 302
     case.refresh_from_db()
     assert case.application_released_at
@@ -142,7 +148,7 @@ def test_staff_application_release_and_lead_entry_points(workflow, client):
     assert client.post(path, {"action": "wrong"}).status_code == 404
 
 
-def test_tour_receipt_application_flow_is_browser_bound(workflow, client):
+def test_tour_receipt_application_flow_is_browser_bound(workflow, client, monkeypatch):
     w = workflow
     path = url(w.tour, "visit_book", pk=w.tour.pk)
     token = client.get(path).context["booking_token"]
@@ -155,10 +161,27 @@ def test_tour_receipt_application_flow_is_browser_bound(workflow, client):
     assert client.post(start).status_code == 403
     Session.objects.filter(pk=w.tour.session_id).update(starts_at=timezone.now()-timedelta(minutes=10))
     visits.change_state(w.user, w.school.slug, item.public_id, "attended", "booked")
+    with monkeypatch.context() as closed:
+        closed.setattr("core.services.config_loader.load_school_config", lambda slug: None)
+        before = list(AdmissionCase.objects.values())
+        assert b"Start application" not in client.get(receipt).content
+        assert client.post(start).status_code == 403
+        assert list(AdmissionCase.objects.values()) == before
+        assert not DraftSubmission.objects.exists()
     assert b"Start application" in client.get(receipt).content
     response = client.post(start)
     assert response.status_code == 302 and "/apply/resume/" in response.url
     draft = DraftSubmission.objects.get()
+    with monkeypatch.context() as closed:
+        from core.services.config_loader import SchoolConfig
+        config = SchoolConfig({"school": {"slug": w.school.slug}})
+        closed.setattr("core.services.config_loader.load_school_config", lambda slug: config)
+        closed.setattr("core.views_public.load_school_config", lambda slug: config)
+        DraftSubmission.objects.filter(pk=draft.pk).update(payment_quote={"amount_cents": 2500})
+        assert client.post(start).url == response.url
+        assert b"Review payment" in client.get(response.url).content
+        assert DraftSubmission.objects.get().token_expires_at == draft.token_expires_at
+        DraftSubmission.objects.filter(pk=draft.pk).update(payment_quote={})
     assert client.get(response.url, follow=True).status_code == 200
     client.post(core_url(w, "apply"), {"student_name": "Sam", "guardian_name": "Taylor", "contact_email": item.contact_email})
     assert client.post(start).url == core_url(w, "family_status", token=AdmissionCase.objects.get().submission.status_token)

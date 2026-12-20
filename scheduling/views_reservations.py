@@ -417,7 +417,11 @@ def reservation_complete(request, school_slug, public_id):
         except ValidationError as exc:
             error = " ".join(exc.messages)
         else:
-            messages.success(request, "Reservation completed. Materials recorded as used.")
+            from .school_navigation import workflow_policy
+            if "inventory" in workflow_policy(profile.school)["optional_features"]:
+                messages.success(request, "Reservation completed. Materials recorded as used.")
+            else:
+                messages.success(request, "Reservation completed.")
             return redirect("scheduling:reservation_detail", school_slug=school_slug, public_id=public_id)
     context = detail_context(request, _context(request, profile, role, "reservations"), item)
     context.update(error=error, completion_review=True)
