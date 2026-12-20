@@ -31,7 +31,11 @@ def event_allowed(preferences, since, event, event_at):
         return False
 
 
-def delivery_allowed(school, *, event_at=None, leads=False, broadcast=False, event=None, staff_request=None):
+SUBMISSION_RECIPIENT_FIELDS = ("notification_to_emails", "notification_cc_emails", "notification_bcc_emails")
+
+
+def delivery_allowed(school, *, event_at=None, leads=False, broadcast=False, event=None, staff_request=None,
+                     recipient_fields=()):
     """Read current delivery permissions, not cached request or worker flags."""
     from core.models import School
     schools = School.objects.filter(pk=school.pk)
@@ -50,16 +54,21 @@ def delivery_allowed(school, *, event_at=None, leads=False, broadcast=False, eve
             return False
         schools = schools.filter(Exists(active))
     current = schools.only("plan", "feature_flags", "email_notifications_since",
-        "automatic_email_preferences", "automatic_email_since").first()
-    return bool(current and current.allows_email(event_at)
+        "automatic_email_preferences", "automatic_email_since", *recipient_fields).first()
+    # If routing changed during rendering, don't send to either the old or an unreviewed new list.
+    if not current or any(getattr(school, key) != getattr(current, key) for key in recipient_fields):
+        return False
+    return bool(current.allows_email(event_at)
                 and (not event or current.allows_notification(event, event_at))
                 and (not leads or current.features.leads_enabled)
                 and (not broadcast or current.features.broadcast_enabled))
 
 
-def _send(message, school, *, leads=False, broadcast=False, event_at=None, event=None, staff_request=None):
+def _send(message, school, *, leads=False, broadcast=False, event_at=None, event=None, staff_request=None,
+          recipient_fields=()):
     if school is not None and not delivery_allowed(school, leads=leads, broadcast=broadcast, event_at=event_at,
-                                                   event=event, staff_request=staff_request):
+                                                   event=event, staff_request=staff_request,
+                                                   recipient_fields=recipient_fields):
         return False
     return message.send(fail_silently=False) == 1
 
@@ -734,7 +743,7 @@ def send_submission_notification_email(
             connection=conn,
         )
         msg.attach_alternative(html_body, "text/html")
-        return _send(msg, school, event_at=event_at, event=event)
+        return _send(msg, school, event_at=event_at, event=event, recipient_fields=SUBMISSION_RECIPIENT_FIELDS)
 
     except Exception:
         logger.exception("Failed to send submission notification email",
@@ -832,7 +841,8 @@ def send_admin_message(
         )
         msg.attach_alternative(html_body, "text/html")
         return _send(msg, school, leads=leads, broadcast=broadcast, event_at=event_at, event=event,
-                     staff_request=staff_request)
+                     staff_request=staff_request,
+                     recipient_fields=("notification_to_emails",) if event in {"schedule_alert", "playdate_alert"} else ())
     except Exception:
         logger.exception("Failed to send admin message",
                          extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})
@@ -847,7 +857,8 @@ def send_lead_admin_notification(
 ) -> bool:
     """
     Notify the school admin when a new lead arrives via the public form or webhook.
-    Recipient: lead_cfg.notify_to → leads.notify_to → submission_email.to → skipped.
+    Use the school's inquiry override, then named form, general lead and submission defaults.
+    Never inherit a school application override or its copied recipients.
 
     lead_cfg: pre-parsed config dict from get_lead_form_config(). When provided,
     used directly so named-variant context (form_title, notify_to) is included.
@@ -860,21 +871,13 @@ def send_lead_admin_notification(
         return False
     cfg = lead_cfg or {}
 
-    # DB field takes priority; YAML cascade is the fallback.
-    recipients: List[str] = []
-    if school is not None:
-        recipients = _split_emails(getattr(school, "leads_notify_to_emails", "") or "")
-
+    recipients = _split_emails(school.leads_notify_to_emails)
     if not recipients:
-        notify_to = (cfg.get("notify_to") or "").strip()
-        if not notify_to:
-            notify_to = ((raw.get("leads") or {}).get("notify_to") or "").strip()
-        if not notify_to:
-            notify_to = _get_nested(raw, ["success", "notifications", "submission_email", "to"], "") or ""
-            notify_to = notify_to.strip()
-        if notify_to:
-            recipients = [notify_to]
-
+        for destination in (cfg.get("notify_to"), (raw.get("leads") or {}).get("notify_to"),
+                            _get_nested(raw, ["success", "notifications", "submission_email", "to"])):
+            recipients = _split_emails(destination)
+            if recipients:
+                break
     if not recipients:
         return False
 
@@ -932,7 +935,8 @@ def send_lead_admin_notification(
         conn = get_school_email_connection(school)
         msg = EmailMultiAlternatives(subject, text_body, from_email, recipients, connection=conn)
         msg.attach_alternative(html_body, "text/html")
-        return _send(msg, school, leads=True, event_at=event_at, event="inquiry_alert")
+        return _send(msg, school, leads=True, event_at=event_at, event="inquiry_alert",
+                     recipient_fields=("leads_notify_to_emails",))
     except Exception:
         logger.exception("Non-blocking: lead admin notification failed for lead %s", lead.pk,
                          extra={"ops_code": "school_email_failed", "ops_school_id": getattr(school, "pk", None)})

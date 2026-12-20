@@ -83,6 +83,94 @@ def _yaml_config(to="yaml@example.com", cc="", bcc=""):
 
 # ── validate_email_list ───────────────────────────────────────────────────────
 
+@pytest.mark.parametrize("override", [True, False])
+def test_test_command_uses_same_route_as_submission(school, override, monkeypatch, mailoutbox, capsys):
+    from types import SimpleNamespace
+    from django.core.management import call_command
+    if override:
+        school.notification_to_emails = "staff@example.invalid"
+        school.notification_bcc_emails = "archive@example.invalid"
+        school.save()
+    raw = _yaml_config(to="" if override else "fallback@example.invalid")
+    monkeypatch.setattr("core.management.commands.send_test_submission_email.load_school_config",
+                        lambda slug: SimpleNamespace(raw=raw))
+    call_command("send_test_submission_email", school_slug=school.slug, student_name="Example")
+    assert len(mailoutbox) == 1
+    assert mailoutbox[0].to == (["staff@example.invalid"] if override else ["fallback@example.invalid"])
+    assert mailoutbox[0].bcc == (["archive@example.invalid"] if override else [])
+    assert "@" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("field", ["notification_to_emails", "notification_cc_emails",
+                                   "notification_bcc_emails", "leads_notify_to_emails"])
+def test_recipient_change_while_rendering_stops_old_staff_alert(school, lead, field, monkeypatch, mailoutbox):
+    from core.services import notifications
+    connection = notifications.get_school_email_connection
+
+    def reroute(target):
+        School.objects.filter(pk=school.pk).update(**{field: "new@example.invalid"})
+        return connection(target)
+
+    monkeypatch.setattr(notifications, "get_school_email_connection", reroute)
+    if field == "leads_notify_to_emails":
+        sent = send_lead_admin_notification(school=school, lead=lead, config_raw=_yaml_config())
+    else:
+        sent = send_submission_notification_email(
+            school=school, request=None, config_raw=_yaml_config(), school_name="Example",
+            submission_id=1, submission_public_id="ABC", student_name="Example", submission_data={})
+    assert not sent and not mailoutbox
+
+
+@pytest.mark.parametrize("missing", ["notification_to_emails", "leads_notify_to_emails"])
+def test_incomplete_recipient_form_does_not_restore_fallback(client, school, owner, missing):
+    school.notification_to_emails = school.leads_notify_to_emails = "existing@example.invalid"
+    school.save()
+    client.force_login(owner)
+    data = {key: "" for key in ("notification_to_emails", "notification_cc_emails",
+                                "notification_bcc_emails", "leads_notify_to_emails") if key != missing}
+    client.post(reverse("school_settings", args=[school.slug]), {"action": "update_notification_emails", **data})
+    school.refresh_from_db()
+    assert school.notification_to_emails == school.leads_notify_to_emails == "existing@example.invalid"
+
+
+@pytest.mark.parametrize("saved,named,common,expected", [
+    ("saved", "form", "common", "saved"), ("", "form", "common", "form"),
+    ("", "", "common", "common"), ("", "", "", "fallback"),
+])
+def test_inquiry_routing_order_never_inherits_application_override(school, lead, mailoutbox,
+                                                                saved, named, common, expected):
+    def address(name):
+        return name + "@example.invalid" if name else ""
+
+    school.notification_to_emails = address("application")
+    school.leads_notify_to_emails = address(saved)
+    school.save()
+    raw = _yaml_config(to=address("fallback"), cc=address("private"))
+    raw["leads"] = {"notify_to": address(common)}
+    assert send_lead_admin_notification(school=school, lead=lead, config_raw=raw,
+                                        lead_cfg={"notify_to": address(named)})
+    assert mailoutbox[0].recipients() == [address(expected)]
+
+
+def test_explicit_clear_restores_form_routes_but_not_disabled_alerts(client, school, lead, owner, mailoutbox):
+    school.notification_to_emails = school.leads_notify_to_emails = "previous@example.invalid"
+    school.save()
+    client.force_login(owner)
+    response = client.post(reverse("school_settings", args=[school.slug]), {
+        "action": "update_notification_emails", "notification_to_emails": "",
+        "notification_cc_emails": "", "notification_bcc_emails": "", "leads_notify_to_emails": ""})
+    assert response.status_code == 302
+    school.refresh_from_db()
+    raw = _yaml_config(to="one@example.invalid, two@example.invalid")
+    assert get_submission_email_config(raw, school).to == ["one@example.invalid", "two@example.invalid"]
+    assert send_lead_admin_notification(school=school, lead=lead, config_raw=raw)
+    assert mailoutbox[0].to == ["one@example.invalid", "two@example.invalid"]
+    school.automatic_email_preferences = {"inquiry_alert": False}
+    school.save(update_fields=["automatic_email_preferences"])
+    assert not send_lead_admin_notification(school=school, lead=lead, config_raw=raw)
+    assert len(mailoutbox) == 1
+
+
 def test_validate_email_list_empty():
     valid, invalid = validate_email_list("")
     assert valid == []

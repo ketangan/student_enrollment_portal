@@ -71,6 +71,56 @@ def test_school_restore_skips_historical_money_but_allows_new_receipt(active, te
     assert earlier.entry.amount_cents == 2000
 
 
+def test_inactive_receipt_uses_rendered_default_with_evidence(active, terminal, booking_member, monkeypatch, mailoutbox):
+    from scheduling.booking_email_templates import default_template
+    school = active.profile.school
+    school.use_email_branding = False
+    school.save(update_fields=["use_email_branding"])
+    template = default_template(school, "payment_received")
+    template.is_active = False
+    template.body = "<p>Archived wording</p>"
+    template.save()
+    pay(active, terminal, booking_member, monkeypatch, "40")
+    second = pay(active, terminal, booking_member, monkeypatch, "20")
+    notices.capture_due(active.profile)
+    message = messages().get()
+    assert message.email_layout["financial_evidence"]["entry"] == second.entry.pk
+    assert messaging.process_batch(active.profile_id) == 1
+    assert "Payment received: USD 20.00" in mailoutbox[0].body
+    assert "Archived wording" not in mailoutbox[0].body and "{{" not in mailoutbox[0].subject
+    template.refresh_from_db()
+    assert not template.is_active and template.body == "<p>Archived wording</p>"
+
+
+@pytest.mark.parametrize("event", notices.EVENTS)
+def test_legacy_receipt_without_evidence_is_never_replayed(active, terminal, booking_member, monkeypatch,
+                                                          mailoutbox, event):
+    school = active.profile.school
+    school.use_email_branding = False
+    school.save(update_fields=["use_email_branding"])
+    template = notices.templates.default_template(school, event)
+    template.is_active = False
+    template.save()
+    pay(active, terminal, booking_member, monkeypatch, "40")
+    if event == "refund_completed":
+        part, = approve_booking_refund(booking_member.user, school.slug, active.public_id,
+            key=uuid.uuid4(), amount_cents=1000, expected_total=10000, expected_net=4000, expected_state=active.state)
+        refunds.apply_snapshot(part, result(part))
+    else:
+        pay(active, terminal, booking_member, monkeypatch, "20")
+    notices.capture_due(active.profile)
+    message = messages().get()
+    assert message.notice_kind == event
+    assert messaging.recipient_allowed(message)
+    # Reproduce the earlier plain-text capture without modifying the underlying payment.
+    messages().filter(pk=message.pk).update(email_layout={})
+    assert messaging.process_batch(active.profile_id) == 1
+    notices.capture_due(active.profile)
+    assert messaging.process_batch(active.profile_id) == 0
+    assert messages().get().state == "suppressed"
+    assert not mailoutbox
+
+
 def test_initial_payment_excluded_additional_payment_once(active, terminal, booking_member, monkeypatch, mailoutbox):
     pay(active, terminal, booking_member, monkeypatch, "40")
     notices.capture_due(active.profile)

@@ -712,46 +712,32 @@ def school_settings_view(request, school_slug: str):
 
     if request.method == "POST" and request.POST.get("action") == "update_notification_emails":
         require_school_role(request, school, "owner")
-        from core.services.notifications import validate_email_list
+        from core.services.notifications import SUBMISSION_RECIPIENT_FIELDS, validate_email_list
 
-        fields = {
-            "notification_to_emails": request.POST.get("notification_to_emails", "").strip(),
-            "notification_cc_emails": request.POST.get("notification_cc_emails", "").strip(),
-            "notification_bcc_emails": request.POST.get("notification_bcc_emails", "").strip(),
-            "leads_notify_to_emails": request.POST.get("leads_notify_to_emails", "").strip(),
-        }
-
+        # An explicitly blank field restores form defaults. A missing field is not a clear.
+        fields = (*SUBMISSION_RECIPIENT_FIELDS, "leads_notify_to_emails")
+        if any(len(request.POST.getlist(key)) != 1 for key in fields):
+            messages.error(request, "Recipient fields changed. Refresh and try again.")
+            return redirect(_settings_url(school_slug, "email"))
+        cleaned = {}
         errors = []
-        for field_name, raw in fields.items():
-            _, invalid = validate_email_list(raw)
-            if invalid:
+        for field_name in fields:
+            raw = request.POST[field_name].strip()
+            valid, invalid = validate_email_list(raw)
+            if invalid or (raw and not valid):
                 label = field_name.replace("_", " ").replace("emails", "").strip().title()
-                errors.append(f"{label}: invalid address{'es' if len(invalid) > 1 else ''} — {', '.join(invalid)}")
-
-        # "To" is required when notifications are configured (if CC or BCC are set, To must be set too).
-        if not fields["notification_to_emails"] and (fields["notification_cc_emails"] or fields["notification_bcc_emails"]):
+                errors.append(f"{label}: invalid address list.")
+            cleaned[field_name] = ", ".join(valid)
+        if not cleaned["notification_to_emails"] and (cleaned["notification_cc_emails"] or cleaned["notification_bcc_emails"]):
             errors.append("Submission notifications: 'To' address is required when CC or BCC is set.")
-
         if errors:
             for err in errors:
                 messages.error(request, err)
             return redirect(_settings_url(school_slug, "email"))
 
-        # Normalise: re-join validated addresses so they're consistently formatted.
-        def _normalise(raw):
-            valid, _ = validate_email_list(raw)
-            return ", ".join(valid)
-
-        school.notification_to_emails = _normalise(fields["notification_to_emails"])
-        school.notification_cc_emails = _normalise(fields["notification_cc_emails"])
-        school.notification_bcc_emails = _normalise(fields["notification_bcc_emails"])
-        school.leads_notify_to_emails = _normalise(fields["leads_notify_to_emails"])
-        school.save(update_fields=[
-            "notification_to_emails",
-            "notification_cc_emails",
-            "notification_bcc_emails",
-            "leads_notify_to_emails",
-        ])
+        for field_name, value in cleaned.items():
+            setattr(school, field_name, value)
+        school.save(update_fields=fields)
         log_admin_audit(
             request=request,
             action="action",

@@ -32,18 +32,11 @@ class Command(BaseCommand):
             raise CommandError(f"School config not found for slug={school_slug}")
 
         config_raw = getattr(cfg_obj, "raw", {}) or {}
-        email_cfg = get_submission_email_config(config_raw)
+        email_cfg = get_submission_email_config(config_raw, school=school)
         if not email_cfg:
-            raise CommandError(
-                f"No notifications.submission_email configured in YAML for slug={school_slug}"
-            )
+            raise CommandError("No submission notification recipients configured.")
 
-        self.stdout.write("=== Submission email config ===")
-        self.stdout.write(f"from: {email_cfg.from_email}")
-        self.stdout.write(f"to:   {email_cfg.to}")
-        self.stdout.write(f"cc:   {email_cfg.cc}")
-        self.stdout.write(f"bcc:  {email_cfg.bcc}")
-        self.stdout.write("==============================")
+        self.stdout.write(f"Recipients: {len(email_cfg.to)} to, {len(email_cfg.cc)} cc, {len(email_cfg.bcc)} bcc")
 
         submission_data = {"program_interest": program} if program else {}
 

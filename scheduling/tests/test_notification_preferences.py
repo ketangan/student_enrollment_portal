@@ -121,6 +121,21 @@ def test_independent_preferences_and_legacy_template_state(stock):
     assert not record.is_active and record.body == '<p>Saved body</p>'
 
 
+@pytest.mark.parametrize("invalid", [
+    {"notification_preferences_version": "2", "workshop_confirmation": "on"},
+    {"notification_preferences_version": "1", "workshop_notifications_enabled": "on"},
+    {"party_confirmation": "on"},
+])
+def test_mismatched_preference_form_preserves_event_choices(stock, invalid):
+    assert save(stock, workshop_confirmation=True, party_reminder=True).status_code == 302
+    stock.profile.refresh_from_db()
+    before = stock.profile.notification_preferences.copy()
+    response = stock.client.post(url(stock, "guest_communication"), {"action": "notifications", **invalid})
+    assert response.status_code == 400
+    stock.profile.refresh_from_db()
+    assert stock.profile.notification_preferences == before
+
+
 def test_financial_activation_only_changes_on_reenable(stock):
     assert save(stock, payment_received=True).status_code == 302
     stock.profile.refresh_from_db()
@@ -199,10 +214,15 @@ def test_confirmation_off_stops_queued_but_staff_can_opt_in(notifications, mailo
 
 
 @pytest.mark.parametrize('event,route', [('canceled', 'session_cancel'), ('rescheduled', 'session_edit')])
-@pytest.mark.parametrize('choice', [False, True])
+@pytest.mark.parametrize('choice', [False, True, None])
 def test_staff_form_uses_saved_default(notifications, event, route, choice):
     booked(notifications)
-    assert save(notifications, **{event: choice}).status_code == 302
+    if choice is None:
+        notifications.profile.notification_preferences.pop(event, None)
+        notifications.profile.save()
+        choice = preferences.enabled(notifications.profile, event)
+    else:
+        assert save(notifications, **{event: choice}).status_code == 302
     response = notifications.client.get(url(notifications, route, pk=notifications.session.pk))
     field = 'email_customers' if route == 'session_cancel' else 'notify_customers'
     assert response.context['form'][field].value() in ((True, '1') if choice else (False, '0'))

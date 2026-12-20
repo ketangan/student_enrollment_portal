@@ -3,7 +3,7 @@ from django.db import transaction
 from django.db.models import Exists, OuterRef, Q, Value, CharField
 from django.db.models.functions import Cast, Concat, JSONArray
 
-from core.models import AdminAuditLog, SchoolEmailTemplate
+from core.models import AdminAuditLog
 from core.payments.models import LedgerEntry, Refund
 from core.payments.service import totals
 from . import booking_email_templates as templates, messaging
@@ -66,8 +66,7 @@ def capture(item, event, key, occurred_at, evidence, details, paragraphs=()):
             existing.save(update_fields=["state"])
         return existing
     templates.seed_defaults(item.profile, events=(event,))
-    template = SchoolEmailTemplate.objects.get(school=item.profile.school, purpose="bookings", booking_event=event)
-    data = templates.payload(item, event, template.subject, template.body,
+    data = templates.payload(item, event,
         financial={"details": details, "paragraphs": list(paragraphs), "evidence": evidence})
     message = messaging.capture(item.profile, event_key=key, group_key=key, recipient=recipient(item), **data)
     message.reservation, message.notice_kind = item, event

@@ -58,6 +58,24 @@ def capture(item):
     return BookingMessage.objects.filter(reservation=item, notice_kind=reminders.KIND).first()
 
 
+def test_inactive_reminder_uses_rendered_default(stock, booking, mailoutbox):
+    from scheduling.booking_email_templates import default_template
+    stock.school.use_email_branding = False
+    stock.school.save(update_fields=["use_email_branding"])
+    template = default_template(stock.school, "party_appointment_reminder")
+    template.is_active = False
+    template.body = "<p>Archived wording</p>"
+    template.save()
+    due = booking.starts_at - timedelta(hours=24)
+    Reservation.objects.filter(pk=booking.pk).update(created_at=due - timedelta(days=1))
+    with patch("django.utils.timezone.now", return_value=due):
+        message = capture(booking)
+        assert message.state == "queued"
+        assert messaging.process_batch(stock.profile.pk) == 1
+    assert "Balance due" in mailoutbox[0].body and "Archived wording" not in mailoutbox[0].body
+    assert "{{" not in mailoutbox[0].subject
+
+
 @pytest.mark.parametrize('kind', ['party', 'workshop'])
 def test_timing_idempotence_and_actual_delivery(stock, booking, intake, kind, mailoutbox):
     if kind == 'workshop':

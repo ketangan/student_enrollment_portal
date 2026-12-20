@@ -170,7 +170,7 @@ def facts(item, event, *, before=None, refund_requested=False, customer_message=
     return result
 
 
-def payload(item, event, subject, body, **context):
+def payload(item, event, subject=None, body=None, **context):
     from .reservation_email import variables
     selection = context.pop('notification_template', None)
     if selection:
@@ -200,7 +200,8 @@ def payload(item, event, subject, body, **context):
         template = None
     replacement = context.get('customer_message', '').strip() if event in {'canceled', 'booking_canceled'} else ''
     if template is None:
-        if not enabled(item.profile.school) and not replacement:
+        # Only callers with a complete, already rendered plain-text notice have a legacy fallback.
+        if subject is not None and body is not None and not enabled(item.profile.school) and not replacement:
             return {"subject": subject, "body": body}
         template = default_template(item.profile.school, event)
     from .reservation_email import customer_link

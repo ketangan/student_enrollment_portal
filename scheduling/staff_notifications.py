@@ -51,9 +51,8 @@ def configure(form, profile, event, kind, field):
         widget=forms.Textarea(attrs={'rows': 3})))
     form.fields['customer_message'].label = 'Your message'
     from .notification_preferences import enabled
-    if event in profile.notification_preferences:
-        choice = enabled(profile, event)
-        form.initial[field] = ('1' if choice else '0') if field == 'notify_customers' else choice
+    choice = enabled(profile, event)
+    form.initial[field] = ('1' if choice else '0') if field == 'notify_customers' else choice
     form.notification = {'field': field, 'event': event, 'kind': kind,
         'default_message': plain_text(next((template for template in available if template.booking_event == event),
             default_template(profile.school, event)).body),

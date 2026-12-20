@@ -117,8 +117,7 @@ def capture(item):
         return message
     event = EVENTS[0] if item.party_request_id else EVENTS[1]
     booking_email_templates.seed_defaults(item.profile, events=(event,))
-    template = booking_email_templates.default_template(item.profile.school, event)
-    data = booking_email_templates.payload(item, event, template.subject, template.body)
+    data = booking_email_templates.payload(item, event)
     message = messaging.capture(item.profile, event_key=key, group_key=group,
         recipient=recipient(item), **data)
     message.reservation = item
