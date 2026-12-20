@@ -1455,26 +1455,6 @@ def resume_draft_view(request, school_slug: str, token: str):
 # ---------------------------------------------------------------------------
 
 
-def school_trial_page_view(request, school_slug):
-    """Marketing-style trial page wrapper with the lead form embedded via iframe."""
-    school = get_object_or_404(School, slug=school_slug)
-    config = load_school_config(school_slug)
-    if config is None:
-        raise Http404("School configuration not found")
-    config = apply_overrides(config, school.config_overrides)
-    branding = config.raw.get("branding", {})
-    lead_cfg = config.raw.get("leads", {})
-    lead_form_url = f"/schools/{school_slug}/lead/?embed=1"
-    return render(request, "school_trial_page.html", {
-        "school": school,
-        "branding": branding,
-        "lead_cfg": lead_cfg,
-        "lead_form_url": lead_form_url,
-    })
-
-
-# ---------------------------------------------------------------------------
-
 def _send_lead_notifications_async(school, lead, raw, lead_cfg, school_display_name, event_at=None):
     """Send lead admin + confirmation emails in a background thread.
 
