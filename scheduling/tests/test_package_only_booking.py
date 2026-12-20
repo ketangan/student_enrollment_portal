@@ -380,7 +380,11 @@ def test_studio_block_masks_party_slots_and_workshop_rows(booking_member, direct
         ends_at=item.ends_at, capacity=12, is_published=True)
     later = Session.objects.create(offering=package.offering, room=package.room, starts_at=item.ends_at,
         ends_at=item.ends_at + timedelta(hours=1), capacity=12, is_published=True)
-    monkeypatch.setattr(requests, "accepts_reservations", lambda *args: True)
+    def published_session(session, catalog, *, require_intake):
+        assert require_intake is True
+        return True
+
+    monkeypatch.setattr(requests, "accepts_reservations", published_session)
     rows = {row["id"]: row for row in session_rows(booking_member.profile)}
     assert rows[session.pk]["places"] == 0 and rows[later.pk]["places"] == 12
     item.reservation.state = "canceled"
