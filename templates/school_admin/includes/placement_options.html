@@ -1,0 +1,19 @@
+{% if requires_enrollment_approval %}
+  <p class="pt-note">Staff approval required. Automatic enrollment and waitlisting are paused.{% if values.auto_enroll %} Saved preferences will apply again if approval is removed.{% endif %}</p>
+{% elif sessions %}
+  <p class="pt-note">Each session has its own capacity, enrollment and waitlist settings.</p>
+{% else %}
+  <div class="pt-field">
+    <label class="pt-check">
+      <input type="checkbox" id="id_auto_enroll" name="auto_enroll" value="1" {% if values.auto_enroll %}checked{% endif %}
+             onchange="document.getElementById('waitlist-row').hidden = !this.checked;">
+      <span>Auto-enroll on submit<small>Enroll new applicants while places are available.</small></span>
+    </label>
+    <div id="waitlist-row" {% if not values.auto_enroll %}hidden{% endif %}>
+      <label class="pt-check">
+        <input type="checkbox" id="id_waitlist_enabled" name="waitlist_enabled" value="1" {% if values.waitlist_enabled %}checked{% endif %}>
+        <span>Enable waitlist when at capacity<small>Requires a capacity limit.</small></span>
+      </label>
+    </div>
+  </div>
+{% endif %}

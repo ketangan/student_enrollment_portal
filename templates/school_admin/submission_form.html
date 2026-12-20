@@ -65,6 +65,7 @@
               {% elif field.type == "select" %}
                 <select class="pt-select" id="{{ field.key }}" name="{{ field.key }}"{{ described }}>
                   <option value="">— Select —</option>
+                  {% if field.previous_selection %}<option value="{{ field.value }}" selected>Previous selection (unavailable)</option>{% endif %}
                   {% if field.option_groups %}
                     {% for group in field.option_groups %}
                       {% if group.label %}

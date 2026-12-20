@@ -133,7 +133,7 @@
       "title": "Settings / Forms / Programs",
       "path": "/schools/{sbmc}/admin/settings/?tab=forms",
       "role": "operator",
-      "state": "Forms tab; Programs remains present before and after catalog activation; compact program and copy/open controls"
+      "state": "Forms tab; Programs remains present before and after catalog activation; program or per-session limits and effective placement"
     },
     {
       "id": "general",
@@ -257,9 +257,24 @@
       "title": "Enrollment Request Demo / Programs compatibility",
       "path": "/bookings/enrollment-request-demo/school/programs/",
       "role": "operator",
-      "state": "existing Programs navigation retained without Forms-placement opt-in",
+      "state": "Booking offerings remain accessible; enrollment editors open the canonical Forms catalog",
       "requiresScheduling": true,
       "dataDependent": true
+    },
+    {
+      "id": "enrollment-request-forms",
+      "title": "Enrollment Request Demo / Forms / Review required",
+      "path": "/schools/enrollment-request-demo/admin/settings/?tab=forms",
+      "role": "operator",
+      "state": "Review required instead of auto-placement controls. Retain counts and program edits."
+    },
+    {
+      "id": "catalog-approval-edit",
+      "title": "Forms / Program and session controls",
+      "role": "operator",
+      "viewports": ["desktop", "phone"],
+      "state": "Review required versus optional placement; edit and return to Forms",
+      "pending": "Synthetic catalog IDs only; check test_forms_catalog_placement_round_trip. Hosted edit comparison pending."
     },
     {
       "id": "booking-email-history",

@@ -344,8 +344,7 @@ def _parse_sort(request, allowed: set, default: str, default_dir: str = "desc"):
 
 
 def _settings_forms_available(school, scheduling_entry):
-    entry = scheduling_entry or {}
-    if school.program_field_key and (school.unified_program_catalog or entry.get("programs_in_forms") or not entry.get("simplified")):
+    if school.program_field_key:
         return True
     config = _safe_load_school_config(school.slug)
     groups = getattr(config, "override_slots", {}) or {}
@@ -573,21 +572,9 @@ _NAME_FIRST_KEYS = frozenset({"student_first_name", "first_name", "child_first_n
 _NAME_LAST_KEYS = frozenset({"student_last_name", "last_name", "child_last_name"})
 
 
-def _find_program_field_key(config_raw: dict) -> str | None:
-    """Return the best program field key from the YAML form.
-
-    First checks the top-level program_field_key override (e.g. "instrument"),
-    then falls back to scanning form sections for keys in PROGRAM_FIELD_KEYS.
-    """
-    explicit = (config_raw or {}).get("program_field_key")
-    if explicit and isinstance(explicit, str) and explicit.strip():
-        return explicit.strip()
-    form = (config_raw or {}).get("form") or {}
-    for section in form.get("sections", []):
-        for f in section.get("fields", []):
-            if f.get("key", "") in PROGRAM_FIELD_KEYS:
-                return f["key"]
-    return None
+def _find_program_field_key(config_raw: dict, school=None) -> str | None:
+    from core.services.config_loader import program_select
+    return getattr(school, "program_field_key", "") or program_select(config_raw or {}).get("key")
 
 
 def _find_phone_field_key(config_raw: dict) -> str | None:
@@ -644,25 +631,17 @@ def _build_lead_prefill_data(lead: Lead, config_raw: dict) -> dict:
     if lead.phone:
         prefill[phone_key] = lead.phone
 
-    if lead.interested_in_value:
-        prog_key = _find_program_field_key(config_raw)
-        if prog_key:
-            prefill[prog_key] = lead.interested_in_value
+    prog_key = _find_program_field_key(config_raw, lead.school)
+    if prog_key and lead.interested_in_value:
+        prefill[prog_key] = lead.interested_in_value
 
     prefill.update(_build_lead_name_prefill(lead.name, config_raw))
 
-    # Normalize program field value for schools that use DB-backed program options.
-    # Schools with a top-level `program_field_key` render the enrollment form's program
-    # select with "program:<code>" or "session:<pk>" values (via inject_db_program_options).
-    # Lead forms store bare codes from their own YAML options. Without this step the
-    # prefilled value ("piano") never matches any rendered option ("program:piano")
-    # so the dropdown always appears blank. This covers both the form_fields copy path
-    # and the interested_in_value path above.
-    _prog_key = _find_program_field_key(config_raw)
-    if _prog_key and (config_raw or {}).get("program_field_key") and _prog_key in prefill:
-        _val = prefill[_prog_key]
-        if isinstance(_val, str) and _val and not _val.startswith("program:") and not _val.startswith("session:"):
-            prefill[_prog_key] = f"program:{_val}"
+    # Lead values are bare codes; only a bound catalog renders namespaced choices.
+    if lead.school.program_field_key:
+        value = prefill.get(prog_key)
+        if isinstance(value, str) and value and not value.startswith(("program:", "session:")):
+            prefill[prog_key] = f"program:{value}"
 
     return prefill
 

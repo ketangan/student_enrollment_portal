@@ -1,29 +1,12 @@
 # core/services/capacity.py
-"""
-Enrollment capacity limits — YAML-gated, per-program soft caps.
-
-Activated by adding a `capacity:` block to the school's YAML config:
-
-    capacity:
-      waitlist_message: "Our primary enrollment is full — you've been added to our waitlist."
-      excluded_statuses:          # statuses that don't occupy a spot (default: Declined, Archived)
-        - Declined
-        - Archived
-      programs:                   # program field VALUE → integer max
-        ballet: 15
-        jazz: 20
-
-No feature flag — presence of the `capacity.programs` block activates the feature.
-Capacity is a soft cap: submissions are always accepted; families see a waitlist
-message on the success page when their program is at or over the limit.
-"""
+"""Bound catalogs use enrolled seats. YAML-only soft caps retain their legacy policy."""
 from __future__ import annotations
 
 from typing import Optional
 
 from django.db.models import Q
 
-from core.services.config_loader import PROGRAM_FIELD_KEYS
+from core.services.config_loader import PROGRAM_FIELD_KEYS, program_select
 
 _DEFAULT_EXCLUDED_STATUSES = ["Declined", "Archived"]
 _DEFAULT_WAITLIST_MESSAGE = (
@@ -64,33 +47,13 @@ def get_waitlist_message(capacity_cfg: dict) -> str:
 # ── Program field resolution ───────────────────────────────────────────────────
 
 
-def get_program_field_key(config_raw: dict) -> Optional[str]:
-    """
-    Return the form field key used for program selection, or None.
-    Mirrors the heuristic in config_loader.get_program_options().
-    """
+def get_program_field_key(config_raw: dict, school=None) -> Optional[str]:
+    if getattr(school, "program_field_key", ""):
+        return school.program_field_key
+    # Family and YAML-only soft caps never used the top-level catalog binding.
+    # Keep that distinction for unresolved historical or stale public selections.
     raw = config_raw or {}
-    explicit_key = (raw.get("leads") or {}).get("program_field_key")
-
-    sections: list[dict] = []
-    if isinstance(raw.get("form"), dict):
-        sections = raw["form"].get("sections") or []
-    elif isinstance(raw.get("forms"), dict):
-        for form_data in raw["forms"].values():
-            if isinstance(form_data, dict) and isinstance(form_data.get("form"), dict):
-                sections.extend(form_data["form"].get("sections") or [])
-
-    for section in sections:
-        for field in (section.get("fields") or []):
-            key = field.get("key", "")
-            ftype = (field.get("type") or "").strip().lower()
-            if ftype != "select":
-                continue
-            if explicit_key and key == explicit_key:
-                return key
-            if not explicit_key and key in PROGRAM_FIELD_KEYS:
-                return key
-    return None
+    return program_select({k: v for k, v in raw.items() if k != "program_field_key"}).get("key")
 
 
 def get_program_value(submission_data: dict, field_key: Optional[str]) -> str:
@@ -164,14 +127,40 @@ def check_waitlist(school, submission_data: dict, config_raw: dict) -> bool:
     return current >= max_cap
 
 
+def _capacity_row(name, current, limit):
+    return {
+        "name": name, "max": limit, "current": current,
+        "at_capacity": current >= limit, "near_capacity": current * 5 >= limit * 4,
+    }
+
+
 def get_capacity_summary(school, config_raw: dict) -> dict[str, dict]:
+    """Bound catalogs count enrolled seats, not the number of incoming forms."""
+    if not school.program_field_key:
+        return legacy_capacity_summary(school, config_raw)
+
+    from .programs import get_programs_summary
+    result = {}
+    for code, program in get_programs_summary(school).items():
+        options = program["sessions"] or [program]
+        for option in options:
+            limit = option["capacity"]
+            if limit is None:
+                continue
+            current = option["enrolled_count"]
+            key = f"session:{option['id']}" if program["has_sessions"] else code
+            result[key] = _capacity_row(option["name"], current, limit)
+    return result
+
+
+def legacy_capacity_summary(school, config_raw: dict) -> dict[str, dict]:
     """
     Return a dict of {program_value: {max, current, at_capacity, near_capacity}}
     for every program that has a configured capacity limit.
     Returns {} if capacity is not configured.
 
     `near_capacity` is True when current >= 80% of max.
-    Used by the admin submissions list to show capacity badges.
+    Retained for YAML-only schools and the pre-release comparison.
     """
     cap_cfg = get_capacity_config(config_raw)
     if not cap_cfg:
@@ -194,11 +183,5 @@ def get_capacity_summary(school, config_raw: dict) -> dict[str, dict]:
             continue
         pv = str(program_value)
         current = count_active_submissions(school, pv, field_key, excluded)
-        result[pv] = {
-            "name": name_map.get(pv, pv),
-            "max": max_cap,
-            "current": current,
-            "at_capacity": current >= max_cap,
-            "near_capacity": current >= int(max_cap * 0.8),
-        }
+        result[pv] = _capacity_row(name_map.get(pv, pv), current, max_cap)
     return result

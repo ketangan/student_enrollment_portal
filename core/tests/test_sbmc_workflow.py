@@ -26,6 +26,7 @@ import pytest
 import yaml
 import pathlib
 from datetime import timedelta
+from html import unescape
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -44,7 +45,7 @@ from core.models import (
     LEAD_STATUS_ENROLLED,
 )
 from core.services.admissions_workflow import requires_enrollment_approval
-from core.services.capacity import get_capacity_summary
+from core.services.capacity import get_capacity_summary, legacy_capacity_summary
 from core.tests.factories import (
     LeadFactory,
     SchoolAdminMembershipFactory,
@@ -780,24 +781,59 @@ def test_enrollment_missing_required_field_rerenders(client):
 
 
 @pytest.mark.django_db
-def test_manual_placement_at_yaml_capacity_has_no_family_waitlist_notice(client):
-    """Pin the current SBMC result pending the Phase 3 capacity decision."""
-    school = _sbmc_school()
+@pytest.mark.parametrize("code", ["piano", "violin", "viola", "cello"])
+def test_manual_unlimited_intake_above_legacy_limit(client, code):
+    school = _sbmc_school(plan="custom")
+    school.unified_program_catalog = True
+    school.feature_flags = {"email_notifications_enabled": False}
+    school.save(update_fields=["unified_program_catalog", "feature_flags"])
     _sbmc_programs(school)
+    school.programs.update(capacity=None, auto_enroll=False, waitlist_enabled=True)
+    program = school.programs.get(code=code)
     raw = _load_yaml()
+    choice = f"program:{code}"
+    for _ in range(raw["capacity"]["programs"][code] + 1):
+        Submission.objects.create(school=school, program=program, status="Enrolled",
+                                  data={"instrument": choice})
+    page = client.get(_apply_url(school))
+    assert page.status_code == 200 and choice.encode() in page.content
+    receipt = client.post(_apply_url(school), _enrollment_post_data(instrument=choice), follow=True)
+    created = Submission.objects.get(school=school, public_id=receipt.context["submission_public_id"])
+    assert (created.program, created.status) == (program, "New")
+    assert not receipt.context["on_waitlist"]
+    assert raw["capacity"]["waitlist_message"] not in unescape(receipt.content.decode())
+    program.refresh_from_db()
+    assert (program.capacity, program.auto_enroll, program.waitlist_enabled) == (None, False, True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("slug", [SBMC_SLUG, "south-bay-music-review"])
+@pytest.mark.parametrize("remaining", [0, 1])
+def test_manual_placement_at_yaml_capacity_has_no_family_waitlist_notice(client, slug, remaining):
+    """Compare both music profiles before and after reconciling the DB limit."""
+    from core.services.config_loader import load_school_config
+    school = School.objects.create(slug=slug, display_name="Synthetic school", plan="custom",
+                                   program_field_key="instrument",
+                                   feature_flags={"email_notifications_enabled": False})
+    _sbmc_programs(school)
+    raw = load_school_config(slug).raw
     assert not requires_enrollment_approval(raw)
     limits = raw["capacity"]["programs"]
     assert "program:piano" not in limits
     school.programs.update(auto_enroll=False, waitlist_enabled=True)
     program = school.programs.get(code="piano")
-    for _ in range(limits["piano"]):
+    occupied = limits["piano"] - remaining
+    for _ in range(occupied):
         Submission.objects.create(school=school, program=program, status="Enrolled",
                                   data={"instrument": "program:piano"})
-    # Count actual seats, independently of the legacy badge's field lookup.
-    assert program.submissions.filter(status="Enrolled").count() == limits["piano"] > 0
-    assert get_capacity_summary(school, raw)["piano"]["max"] == limits["piano"]
+    assert legacy_capacity_summary(school, raw)["piano"]["max"] == limits["piano"]
+    assert "piano" not in get_capacity_summary(school, raw)  # unlimited until reconciled
+    program.capacity = limits["piano"]
+    program.save(update_fields=["capacity"])
+    stats = get_capacity_summary(school, raw)["piano"]
+    assert (stats["max"], stats["current"], stats["at_capacity"]) == (limits["piano"], occupied, not remaining)
 
-    response = client.post(_apply_url(school), _enrollment_post_data(instrument="program:piano"))
+    response = client.post(reverse("apply", args=[school.slug]), _enrollment_post_data(instrument="program:piano"))
     assert response.status_code == 302
     result = client.get(response.url)
     assert result.status_code == 200
@@ -806,7 +842,27 @@ def test_manual_placement_at_yaml_capacity_has_no_family_waitlist_notice(client)
     assert created.program == program and created.status == "New"
     assert not result.context["on_waitlist"]
     assert b"Registration Received!" in result.content
-    assert raw["capacity"]["waitlist_message"] not in result.content.decode()
+    assert raw["capacity"]["waitlist_message"] not in unescape(result.content.decode())
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("slug,legacy_notice", [(SBMC_SLUG, False), ("south-bay-music-review", True)])
+def test_stale_bare_selection_retains_existing_notice_policy(client, slug, legacy_notice):
+    from core.services.config_loader import load_school_config
+    school = School.objects.create(slug=slug, display_name="Synthetic school", plan="custom",
+                                   program_field_key="instrument",
+                                   feature_flags={"email_notifications_enabled": False})
+    _sbmc_programs(school)
+    raw = load_school_config(slug).raw
+    school.programs.filter(code="piano").update(is_active=False)
+    for _ in range(raw["capacity"]["programs"]["piano"]):
+        Submission.objects.create(school=school, status="Enrolled", data={"instrument": "piano"})
+    result = client.post(reverse("apply", args=[slug]), _enrollment_post_data(instrument="piano"), follow=True)
+    created = Submission.objects.get(school=school, public_id=result.context["submission_public_id"])
+    assert created.program_id is None and created.status == "New"
+    # The review profile already has this inconsistency. Do not change family policy here.
+    assert result.context["on_waitlist"] is legacy_notice
+    assert (raw["capacity"]["waitlist_message"] in unescape(result.content.decode())) == legacy_notice
 
 
 @pytest.mark.django_db

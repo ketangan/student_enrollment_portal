@@ -20,6 +20,10 @@ def build_yaml_sections(cfg, existing_data: dict[str, Any] | None, post_data=Non
             for the matching field key.
     """
     form = form or getattr(cfg, "form", None) or {}
+    if school and school.program_field_key:
+        from .programs import catalog_form_key, inject_db_program_options
+        key = catalog_form_key(school, form_key, getattr(cfg, "raw", None))
+        form = inject_db_program_options(form, school, key)
     existing = existing_data or {}
     yaml_sections: list[dict] = []
 
@@ -60,31 +64,12 @@ def build_yaml_sections(cfg, existing_data: dict[str, Any] | None, post_data=Non
             else:
                 value = existing.get(key, "")
 
-            # 2. DB-driven program injection (session-aware) + bare-code normalization.
-            no_programs_warning = False
-            option_groups = None
-            if school and getattr(school, "program_field_key", "") and key == school.program_field_key:
-                from core.services.programs import has_enrollment_options, _get_enrollment_option_groups
-                if not has_enrollment_options(school, form_key=form_key):
-                    options = []
-                    no_programs_warning = True
-                else:
-                    groups = _get_enrollment_option_groups(school, form_key=form_key)
-                    has_named_group = any(g["label"] for g in groups)
-                    if has_named_group:
-                        option_groups = groups
-                        options = []
-                    else:
-                        flat = []
-                        for g in groups:
-                            flat.extend(g["options"])
-                        options = flat
-                    # Normalize legacy bare program codes → "program:<code>" so the
-                    # select value matches the namespaced option values.
-                    if value and isinstance(value, str) and not (
-                        value.startswith("session:") or value.startswith("program:")
-                    ):
-                        value = f"program:{value}"
+            # Preserve historical selections without offering them for new intake.
+            option_groups = f.get("option_groups")
+            no_programs_warning = f.get("no_programs_warning", False)
+            bound = school and school.program_field_key and key == school.program_field_key
+            if bound and value and isinstance(value, str) and not value.startswith(("program:", "session:")):
+                value = f"program:{value}"
 
             # 3. For select fields, resolve a human-readable display_value from options.
             #    Used by detail-page read mode; edit mode uses value directly for <option selected>.
@@ -121,6 +106,7 @@ def build_yaml_sections(cfg, existing_data: dict[str, Any] | None, post_data=Non
                     "link_text": f.get("link_text", ""),  # waiver link label
                     "checkbox_label": f.get("checkbox_label", ""),
                     "no_programs_warning": no_programs_warning,
+                    "previous_selection": bool(bound and value and not display_value),
                 }
             )
 

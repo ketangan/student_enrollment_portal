@@ -107,6 +107,32 @@ def test_placement(client, intake, route, session_level, approval, full, waitlis
     assert len(mail.outbox) == (1 if route == "multi" else 0)
 
 
+def test_multi_uses_the_program_step_for_placement_and_staff_edits(client, intake):
+    school, raw = intake
+    raw["admin"]["require_enrollment_approval"] = False
+    raw["forms"] = {
+        "course": {"form": raw.pop("form")},
+        "finish": {"form": {"sections": [{"title": "Finish", "fields": [
+            {"key": "name", "label": "Name", "type": "text"},
+        ]}]}},
+    }
+    music = SchoolProgram.objects.create(school=school, name="Music", code="music",
+                                         auto_enroll=True, form_keys=["course"])
+    SchoolProgram.objects.create(school=school, name="Other", code="other", form_keys=["finish"])
+    data = {"email": "family@example.test", "course": "program:music"}
+    assert client.post(reverse("apply_form", args=[school.slug, "course"]), data).status_code == 302
+    assert client.post(reverse("apply_form", args=[school.slug, "finish"]), {"name": "Test"}).status_code == 302
+    created = Submission.objects.get(school=school)
+    assert (created.form_key, created.program, created.status) == ("multi", music, "Enrolled")
+    client.force_login(SchoolAdminMembershipFactory(school=school, role="editor").user)
+    url = reverse("school_submission_edit", args=[school.slug, created.pk])
+    page = client.get(url).content
+    assert b"program:music" in page and b"program:other" not in page
+    assert client.post(url, {**data, "course": "program:other"}).status_code == 200
+    created.refresh_from_db()
+    assert created.program == music and not mail.outbox
+
+
 def test_approval_precedes_legacy_capacity_notice(client, intake):
     school, raw = intake
     SchoolProgram.objects.create(school=school, name="Music", code="music", auto_enroll=True)

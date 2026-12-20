@@ -31,6 +31,7 @@
       </div>
       {% endif %}
 
+      {% if not sessions %}
       <div class="pt-field">
         <label class="pt-label" for="id_capacity">Capacity</label>
         <input class="pt-input" type="number" id="id_capacity" name="capacity" value="{{ values.capacity }}" min="1" placeholder="Unlimited"
@@ -38,20 +39,9 @@
         <p class="pt-help" id="id_capacity_helptext">Leave blank for unlimited enrollment.</p>
         {% if errors.capacity %}<p class="pt-error" id="id_capacity_error">{% pt_icon "circle-alert" size="sm" %}{{ errors.capacity }}</p>{% endif %}
       </div>
+      {% endif %}
 
-      <div class="pt-field">
-        <label class="pt-check">
-          <input type="checkbox" id="id_auto_enroll" name="auto_enroll" value="1" {% if values.auto_enroll %}checked{% endif %}
-                 onchange="document.getElementById('waitlist-row').hidden = !this.checked;">
-          <span>Auto-enroll on submit<small>Submissions are automatically marked <strong>Enrolled</strong>. When at capacity with waitlist enabled, they're marked <strong>Waitlisted</strong> instead.</small></span>
-        </label>
-        <div id="waitlist-row" {% if not values.auto_enroll %}hidden{% endif %}>
-          <label class="pt-check">
-            <input type="checkbox" id="id_waitlist_enabled" name="waitlist_enabled" value="1" {% if values.waitlist_enabled %}checked{% endif %}>
-            <span>Enable waitlist when at capacity<small>Requires a capacity limit. Submissions beyond capacity are set to <strong>Waitlisted</strong>.</small></span>
-          </label>
-        </div>
-      </div>
+      {% include "school_admin/includes/placement_options.html" %}
 
       <div class="pt-form-actions">
         <a href="{{ back_url }}" class="pt-btn pt-btn--secondary">Cancel</a>
@@ -126,7 +116,8 @@
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Dates</th>
-              <th scope="col" class="is-num">Cap.</th>
+              <th scope="col" class="is-num">Enrolled / Capacity</th>
+              <th scope="col" class="is-num">Waitlisted</th>
               <th scope="col">Status</th>
               <th scope="col" class="is-actions"><span class="pt-sr-only">Actions</span></th>
             </tr>
@@ -141,7 +132,8 @@
                 {% if s.end_date %}{{ s.end_date }}{% endif %}
                 {% if not s.start_date and not s.end_date %}—{% endif %}
               </td>
-              <td class="is-num">{{ s.capacity|default:"∞" }}</td>
+              <td class="is-num">{{ s.enrolled_count }} / {{ s.capacity|default:"∞" }}</td>
+              <td class="is-num">{{ s.waitlisted_count }}</td>
               <td>{% if s.is_active %}<span class="pt-badge pt-badge--success">Active</span>{% else %}<span class="pt-badge">Inactive</span>{% endif %}</td>
               <td class="is-actions">
                 <a class="pt-link" href="{% url 'school_session_edit' school_slug=school.slug program_id=program.pk session_id=s.pk %}">Edit<span class="pt-sr-only"> {{ s.name }}</span></a>

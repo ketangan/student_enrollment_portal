@@ -906,16 +906,19 @@ def school_settings_view(request, school_slug: str):
             "is_upgrade": not enabled and required_rank > school_plan_rank,
         })
 
-    # Programs section (only when school has program_field_key configured)
+    from core.services.admissions_workflow import requires_enrollment_approval
+    from core.services.config_loader import application_entry, application_programs_available, apply_overrides
+
     programs_summary = {}
     programs_create_url = ""
     programs_no_active_warning = False
     if school.program_field_key:
         from core.services.programs import get_programs_summary as _get_programs_summary
-        from core.models import SchoolProgram as _SchoolProgram
         programs_summary = _get_programs_summary(school)
         programs_create_url = reverse("school_program_create", kwargs={"school_slug": school_slug})
-        programs_no_active_warning = not _SchoolProgram.objects.filter(school=school, is_active=True).exists()
+        if _cfg:
+            first, steps = application_entry(apply_overrides(_cfg, school.config_overrides), school)
+            programs_no_active_warning = bool(first and not application_programs_available(school, first, steps))
 
     from core.models import SchoolCustomToken, SchoolEmailTemplate
     _all_templates = SchoolEmailTemplate.objects.filter(school=school, purpose="enrollment").order_by("name")
@@ -955,6 +958,7 @@ def school_settings_view(request, school_slug: str):
         "embed_snippet": embed_snippet,
         "lead_form_variants": lead_form_variants,
         "features": features,
+        "requires_enrollment_approval": requires_enrollment_approval(_cfg.raw if _cfg else {}),
         "programs_summary": programs_summary,
         "programs_create_url": programs_create_url,
         "programs_no_active_warning": programs_no_active_warning,

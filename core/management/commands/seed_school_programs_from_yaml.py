@@ -52,32 +52,17 @@ class Command(BaseCommand):
         except Exception as exc:
             raise CommandError(f"Could not load YAML for '{slug}': {exc}")
 
-        # Determine field key
-        field_key = field_key_override or school.program_field_key
-        if not field_key:
-            # Try to auto-detect from YAML: find first select field with options
-            form = getattr(config, "form", None) or {}
-            for section in form.get("sections", []):
-                for f in section.get("fields", []):
-                    if f.get("type") == "select" and f.get("options"):
-                        field_key = f["key"]
-                        self.stdout.write(f"Auto-detected program field key: '{field_key}'")
-                        break
-                if field_key:
-                    break
+        from core.services.config_loader import program_select
 
+        # Never bind an unrelated select (for example, payment method) by position.
+        raw = getattr(config, "raw", None) or {"form": getattr(config, "form", None)}
+        if field_key_override and school.program_field_key and field_key_override != school.program_field_key:
+            raise CommandError("Cannot replace an existing catalog binding during seeding.")
+        field = program_select(raw, key=field_key_override or school.program_field_key)
+        field_key = field.get("key")
         if not field_key:
             raise CommandError("Could not determine program_field_key. Pass --field-key explicitly.")
-
-        # Extract options from YAML
-        form = getattr(config, "form", None) or {}
-        yaml_options = []
-        for section in form.get("sections", []):
-            for f in section.get("fields", []):
-                if f.get("key") == field_key and f.get("options"):
-                    yaml_options = f["options"]
-                    break
-
+        yaml_options = field.get("options")
         if not yaml_options:
             raise CommandError(f"No options found for field '{field_key}' in YAML.")
 
@@ -133,15 +118,15 @@ class Command(BaseCommand):
 
         for sub in submissions:
             code_val = str((sub.data or {}).get(field_key, "")).strip()
-            if not code_val:
+            if not code_val or sub.session_id or code_val.startswith("session:"):
                 skipped_no_match += 1
                 continue
 
             # Priority 1: exact code match
-            prog = programs.get(code_val)
+            prog = programs.get(code_val.removeprefix("program:"))
 
             # Priority 2: normalized name match (only when unambiguous)
-            if prog is None:
+            if prog is None and not code_val.startswith("program:"):
                 candidates = programs_by_name.get(code_val.lower(), [])
                 if len(candidates) == 1:
                     prog = candidates[0]
