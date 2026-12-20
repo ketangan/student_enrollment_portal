@@ -27,7 +27,10 @@
         const notify = Boolean(toggle && toggle.checked);
         if (note && !notice.querySelector('[data-staff-notification]')) note.hidden = !notify;
         const save = form.querySelector('[data-reservation-save]');
-        if (save) save.textContent = !notice.hidden && notify ? 'Save and notify' : 'Save';
+        // A reviewed price change still needs confirmation, regardless of email choice.
+        if (save && save.dataset.reservationSave !== 'confirm') {
+          save.textContent = !notice.hidden && notify ? 'Save and notify' : 'Save';
+        }
       };
       form.addEventListener('input', updateNotice);
       form.addEventListener('change', updateNotice);

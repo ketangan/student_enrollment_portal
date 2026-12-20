@@ -124,6 +124,8 @@ def test_party_booking_deposit_guest_choices_headcount_and_balance(
     page.goto(live_server.url + url(s, 'staff_booking_edit', public_id=item.public_id))
     page.locator('[name=quantity]').fill('3')
     page.locator('[data-reservation-save]').click()
+    expect(page.get_by_text('Changes are not saved yet.', exact=False)).to_be_visible()
+    expect(page.locator('[data-booking-notification]')).to_have_attribute('data-mounted', '1')
     page.get_by_role('button', name='Confirm changes', exact=True).click()
     expect(page.locator('[data-reservation-workspace]')).to_be_visible()
     db_call(item.refresh_from_db)
