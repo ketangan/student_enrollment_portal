@@ -6,7 +6,7 @@ const source = fs.readFileSync('static/scheduling/booking-edit-fields.js', 'utf8
 
 test('notification summary follows changes, preserves opt-out, and hides on revert', () => {
   const node = () => ({children:[], append(...children) {this.children.push(...children);}, replaceChildren() {this.children=[];}});
-  const rows=node(), summary={}, note={}, toggle={checked:true}, save={};
+  const rows=node(), summary={}, note={}, toggle={checked:true}, save={dataset:{reservationSave:'save'}};
   const control={value:'Maya',tagName:'INPUT'};
   const handlers={};
   const form={elements:{namedItem:()=>control},querySelector:s=>s==='[data-reservation-save]'?save:({textContent:JSON.stringify([{name:'purchaser_name',label:'Customer',value:'Maya'}])}),addEventListener:(name,fn)=>handlers[name]=fn};
@@ -23,6 +23,13 @@ test('notification summary follows changes, preserves opt-out, and hides on reve
   assert.equal(save.textContent,'Save');
   control.value='Maya';handlers.input();assert.equal(notice.hidden,true);
   control.value='Changed';handlers.input();assert.equal(toggle.checked,false);
+  save.dataset.reservationSave='confirm';
+  save.textContent='Confirm changes';
+  for (const checked of [true, false]) {
+    toggle.checked=checked;
+    handlers.change();
+    assert.equal(save.textContent,'Confirm changes');
+  }
   window.BookingEditFields.mount(root);assert.equal(notice.dataset.mounted,'1');
 });
 

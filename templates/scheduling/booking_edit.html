@@ -46,9 +46,9 @@
 <div class="session-change-highlight" data-booking-changes hidden><h3>Your changes</h3><div data-booking-change-rows></div></div>
 {% include 'scheduling/staff_notification.html' %}
 </section>
-<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{{ return_url }}">Cancel</a>{% endif %}<button class="pt-btn pt-btn--primary" type="submit" data-reservation-save>{% if preview %}Confirm changes{% else %}Save{% endif %}</button></div>
+<div class="actions">{% if calendar_editor %}<button class="pt-btn pt-btn--secondary" type="button" data-calendar-close>Cancel</button>{% else %}<a class="pt-btn pt-btn--secondary" href="{{ return_url }}">Cancel</a>{% endif %}<button class="pt-btn pt-btn--primary" type="submit" data-reservation-save="{{ preview|yesno:'confirm,save' }}">{% if preview %}Confirm changes{% else %}Save{% endif %}</button></div>
 </form>
 {% else %}<p role="status">{{ edit_unavailable }}</p><a class="pt-btn pt-btn--secondary" href="{{ return_url }}">View reservation</a>{% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'scheduling/booking-edit-fields.js' %}?v=20261214-optional-notification"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'scheduling/booking-edit-fields.js' %}?v=20261220-confirm"></script>{% endblock %}
