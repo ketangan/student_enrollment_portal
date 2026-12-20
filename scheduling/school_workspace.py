@@ -64,6 +64,8 @@ def _staff_access(request, school_slug):
     features["lessons"] &= profile.lessons_enabled and not location_restricted(profile)
     if features["lessons"]:
         require_access(request.user, school_slug, capability="lessons")
+    from .group_session_editor import can_manage_roster
+    features["group_editor"] = features["workshops"] and can_manage_roster(request.user, profile, role)
     return profile, role, features
 
 
@@ -152,7 +154,7 @@ def _agenda_sources(profile, features, location_form, *, day=None, teacher=None,
 AGENDA_PAGE_SIZE = 50
 
 
-def _agenda_page(sources, page=1, per_page=AGENDA_PAGE_SIZE, *, editable=False):
+def _agenda_page(sources, page=1, per_page=AGENDA_PAGE_SIZE, *, editable=False, group_editable=False):
     from .calendar_presentation import session_occupancy
     from .session_claim_models import TrialSessionClaim
     lessons, sessions = sources
@@ -229,8 +231,7 @@ def _agenda_page(sources, page=1, per_page=AGENDA_PAGE_SIZE, *, editable=False):
             if item.teacher_id:
                 row["detail_url"] = reverse("scheduling:calendar_detail", kwargs={
                     "school_slug": location.profile.school.slug, "kind": "session", "pk": item.pk})
-                if (editable and item.lesson_service_id and not item.is_camp
-                        and session_editor_enabled(location.profile.school)):
+                if group_editable and item.lesson_service_id and not item.is_camp:
                     row["editor_url"] = reverse("scheduling:session_editor_edit", args=[location.profile.school.slug, "group", item.pk])
         row.update(id=f'{key["event_kind"]}-{item.pk}', starts_at=item.starts_at, ends_at=item.ends_at, location=location)
         rows.append(row)
@@ -339,7 +340,8 @@ def _school_calendar_context(request, context, profile, features):
                 action("staff_lesson_trials", labels["trial"], "user-plus")
                 if editor_enabled:
                     actions[-1].update(url=reverse("scheduling:session_editor_new", args=[profile.school.slug, "trial"]), editor=True)
-    if features["workshops"] and has_capability(profile, "group_lessons") and context["can_edit_setup"]:
+    if (features["workshops"] and has_capability(profile, "group_lessons") and context["can_edit_setup"]
+            and (not editor_enabled or context["school_workflows"]["class_setup"] != "schedule" or features["group_editor"])):
         action("workshop_new", labels["group_class"], "users")
         from .group_lessons import scheduling_only
         actions[-1]["editor"] = scheduling_only(profile)
@@ -391,7 +393,8 @@ def school_calendar_events(request, school_slug):
         window = date_window(request.GET)
         sources = _agenda_sources(profile, features, location, teacher=form.cleaned_data["teacher"], window=window,
             room=form.cleaned_data.get('room'), include_canceled=True)
-        page = _agenda_page(sources, per_page=MAX_EVENTS, editable=has_permission(role, "sessions.edit"))
+        page = _agenda_page(sources, per_page=MAX_EVENTS, editable=has_permission(role, "sessions.edit"),
+                            group_editable=features["group_editor"])
         if page.has_next():
             from .terminology import staff_message
             raise ValidationError(staff_message(profile.school, "Too many events. Choose a shorter date range or a teacher."))
@@ -422,7 +425,8 @@ def school_schedule(request, school_slug):
         sources = _agenda_sources(profile, features, context["location_filter"],
             day=form.cleaned_data["date"], teacher=form.cleaned_data["teacher"], window=window, room=form.cleaned_data.get('room'), include_canceled=True)
         if context["calendar_available"] and window and request.GET.get("static") != "1":
-            page = _agenda_page(sources, per_page=MAX_EVENTS, editable=context["can_edit_sessions"])
+            page = _agenda_page(sources, per_page=MAX_EVENTS, editable=context["can_edit_sessions"],
+                                group_editable=features["group_editor"])
             if page.has_next():
                 form.add_error(None, "Too many events. Choose a shorter date range or a teacher.")
                 valid = False
@@ -518,7 +522,7 @@ def school_dashboard_agenda(request, school, *, limit=6):
         return {}
     location = staff_location(request, profile)["location_filter"]
     page = _agenda_page(_agenda_sources(profile, features, location), per_page=limit,
-                       editable=has_permission(role, "sessions.edit")) if location.is_valid() else []
+                       editable=has_permission(role, "sessions.edit"), group_editable=features["group_editor"]) if location.is_valid() else []
     return {"school_agenda": page, "school_agenda_available": True,
             "school_agenda_editor": any(row.get("editor_url") for row in page),
             "school_agenda_location_error": not location.is_valid(),

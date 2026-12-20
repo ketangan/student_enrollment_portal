@@ -135,7 +135,7 @@ def test_group_rejects_capacity_below_selected_roster_and_reused_payload(group):
         groups.save(s.user, s.slug, values(s, start_time='12:00',
             roster=json.dumps([f's:{s.student.pk}', f'e:{submission.pk}'])))
     form = groups.GroupSessionForm(values(s, capacity='1',
-        roster=json.dumps([f's:{s.student.pk}', f'e:{submission.pk}'])), profile=s.profile)
+        roster=json.dumps([f's:{s.student.pk}', f'e:{submission.pk}'])), profile=s.profile, directory=False)
     assert not form.is_valid() and 'capacity' in form.errors
 
 

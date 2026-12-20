@@ -1,7 +1,5 @@
-"""Program-filtered students from verified enrollment relationships only.
+"""Shared student search. Callers authorize each source before querying it."""
 
-Callers must authorize enrollment and scheduling access before exposing results.
-"""
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, Paginator
 from django.db.models import Exists, OuterRef, Q
@@ -52,26 +50,25 @@ def assign_enrollment(profile, submission, user, program):
     return student
 
 
-def editor_student_choices(profile, program, *, query="", page=1, exclude_students=(), exclude_enrollments=()):
-    """Include enrolled applications not yet assigned a scheduling identity."""
+def roster_students(profile, program, *, directory):
+    if not directory:
+        return enrolled_students(profile, program)
+    if program.school_id != profile.school_id:
+        raise ValidationError("Choose a program in this school.")
+    return LessonStudent.objects.filter(household__profile=profile).select_related("household")
+
+
+def editor_student_choices(profile, program, *, directory, query="", page=1, exclude_students=(), exclude_enrollments=()):
+    """Search exactly one roster source. Only admissions can supply unlinked applications."""
     from core.models import Submission
     if not isinstance(query, str) or len(query) > 100 or type(page) is not int or page < 1:
         raise ValidationError("Choose a valid student search and page.")
-    # Keep the existing verified identities, including historical explicit links.
-    linked = enrolled_students(profile, program).exclude(pk__in=exclude_students)
+    linked = roster_students(profile, program, directory=directory).exclude(pk__in=exclude_students)
     for word in query.strip().split():
         linked = linked.filter(Q(name__icontains=word) | Q(household__email__icontains=word))
-    links = LessonStudentEnrollment.objects.filter(submission_id=OuterRef("pk"))
-    bookings = LessonBooking.objects.filter(enrollment_submission_id=OuterRef("pk")).filter(
-        Q(series__student__isnull=False) | Q(claim__student__isnull=False))
-    unlinked = Submission.objects.filter(school_id=profile.school_id, program=program, status="Enrolled").exclude(pk__in=exclude_enrollments).alias(
-        has_link=Exists(links), has_booking=Exists(bookings)).filter(has_link=False, has_booking=False)
-    for word in query.strip().split():
-        match = Q()
-        for key in ("student_first_name", "first_name", "child_first_name", "student_last_name",
-                    "last_name", "child_last_name", "applicant_name", "student_name", *Submission._SEARCH_EMAIL_KEYS):
-            match |= Q(**{f"data__{key}__icontains": word})
-        unlinked = unlinked.filter(match)
+    unlinked = Submission.objects.none()
+    if not directory:
+        unlinked = _unlinked_enrollments(profile, program, query, exclude_enrollments)
     linked_count, unlinked_count = linked.count(), unlinked.count()
     total, offset = linked_count + unlinked_count, (page - 1) * 25
     if offset >= total and page != 1:
@@ -84,6 +81,22 @@ def editor_student_choices(profile, program, *, query="", page=1, exclude_studen
         rows.append({"id": "", "enrollment": submission.pk, "name": details.name,
                      "email": details.household.email})
     return {"count": total, "page": page, "next_page": page + 1 if offset + 25 < total else None, "students": rows}
+
+
+def _unlinked_enrollments(profile, program, query, exclude_enrollments):
+    from core.models import Submission
+    links = LessonStudentEnrollment.objects.filter(submission_id=OuterRef("pk"))
+    bookings = LessonBooking.objects.filter(enrollment_submission_id=OuterRef("pk")).filter(
+        Q(series__student__isnull=False) | Q(claim__student__isnull=False))
+    unlinked = Submission.objects.filter(school_id=profile.school_id, program=program, status="Enrolled").exclude(pk__in=exclude_enrollments).alias(
+        has_link=Exists(links), has_booking=Exists(bookings)).filter(has_link=False, has_booking=False)
+    for word in query.strip().split():
+        match = Q()
+        for key in ("student_first_name", "first_name", "child_first_name", "student_last_name",
+                    "last_name", "child_last_name", "applicant_name", "student_name", *Submission._SEARCH_EMAIL_KEYS):
+            match |= Q(**{f"data__{key}__icontains": word})
+        unlinked = unlinked.filter(match)
+    return unlinked
 
 
 def enrolled_students(profile, program):

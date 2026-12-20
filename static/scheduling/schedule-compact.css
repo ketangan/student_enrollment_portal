@@ -2,7 +2,7 @@
 .schedule-compact #calendar-session-tooltip {position:fixed;left:var(--tip-x);top:var(--tip-y);z-index:1000;max-width:min(380px,calc(100vw - 16px));max-height:45vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;padding:8px 10px;border-radius:4px;background:var(--pt-ink);color:var(--pt-surface);font-size:13px;line-height:1.5;box-shadow:var(--pt-shadow-menu);}
 .schedule-compact #calendar-session-tooltip[hidden] {display:none;}
 .booking-admin:has(.schedule-compact) main {padding:24px 24px 48px;}
-.schedule-compact .calendar-compact-heading .actions > :not(.school-schedule-views) {display:none;}
+.schedule-compact .calendar-compact-heading .actions > :not(.school-schedule-views, [data-student-directory-link]) {display:none;}
 .booking-admin .schedule-compact .calendar-create-actions {margin-left:0;}
 .booking-admin .schedule-compact .calendar-toolbar {padding:14px 16px;gap:8px;}
 .booking-admin .schedule-compact .calendar-toolbar h2 {font-size:18px;font-weight:700;}

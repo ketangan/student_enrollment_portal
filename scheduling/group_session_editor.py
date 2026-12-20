@@ -16,31 +16,44 @@ from django.urls import reverse
 from core.models import AdminAuditLog, Submission
 from core.payments.models import PaymentOrder
 from . import cancellation, reservations, session_changes
-from .access import require_location_access
+from .access import has_permission, location_restricted, require_access
 from .group_lessons import scheduling_only
 from .lesson_models import LessonStudent
 from .lessons import SlotCalendar, digest, plan_dates
 from .models import Offering, RequestParticipant, SchedulingProfile, Session, WorkshopRequest
-from .session_editor import require_editor
 from .session_editor_forms import SessionEditorForm
-from .session_students import assign_enrollment, enrolled_students, submission_student
+from .school_navigation import session_editor_enabled, workflow_policy
+from .session_students import assign_enrollment, roster_students
 
 SALT = "scheduling.group-editor.v1"
 
 
+def can_manage_roster(user, profile, role):
+    # Households have no location, so the roster requires school-wide setup access.
+    if location_restricted(profile) or not has_permission(role, "setup.edit"):
+        return False
+    school = profile.school
+    if not (session_editor_enabled(school) and scheduling_only(profile)
+            and profile.native_reservations_enabled and profile.lessons_enabled):
+        return False
+    workflow = workflow_policy(school)
+    if workflow["group_roster"] == "directory":
+        return "family_management" in workflow["optional_features"]
+    if user.is_superuser:
+        return True
+    from core.services.school_permissions import get_school_membership
+    membership = get_school_membership(user, school)
+    return bool(user.is_staff and membership and membership.has_role("editor"))
+
+
 def access(user, slug, locked=False):
-    profile, role = require_location_access(user, slug, "setup.edit", capability="workshops")
+    profile, role = require_access(user, slug, "setup.edit", capability="workshops")
     if locked:
         SchedulingProfile.objects.select_for_update().get(pk=profile.pk)
-        profile, role = require_location_access(user, slug, "setup.edit", capability="workshops")
-    require_editor(profile)
-    from core.services.school_permissions import get_school_membership
-    membership = get_school_membership(user, profile.school)
-    if not user.is_superuser and (not membership or not membership.has_role("editor")):
+        profile, role = require_access(user, slug, "setup.edit", capability="workshops")
+    if not can_manage_roster(user, profile, role):
         raise Http404
-    if not scheduling_only(profile) or not profile.native_reservations_enabled or not profile.lessons_enabled:
-        raise Http404
-    return profile, role
+    return profile, role, workflow_policy(profile.school)["group_roster"] == "directory"
 
 
 def roster(profile, session):
@@ -51,7 +64,7 @@ def roster(profile, session):
     payment_history = set(PaymentOrder.objects.filter(pk__in=[i.order_id for i in items])
         .filter(attempts__isnull=False).values_list("pk", flat=True).distinct())
     participants = {p.request_id: p for p in RequestParticipant.objects.filter(
-        request_id__in=[i.workshop_request_id for i in items], student__isnull=False
+        request_id__in=[i.workshop_request_id for i in items], student__household__profile=profile
     ).select_related("student__household")}
     for item in items:
         participant = participants.get(item.workshop_request_id)
@@ -73,6 +86,25 @@ def revision(user, profile, session=None):
         "key": str(uuid.uuid4())}, salt=SALT)
 
 
+def roster_keys(raw):
+    """Parse the same bounded IDs for picker exclusions and saves."""
+    try:
+        keys = json.loads(raw or "[]")
+        if not isinstance(keys, list) or len(keys) > 10000:
+            raise ValueError
+        for key in keys:
+            if not isinstance(key, str) or key[:2] not in {"s:", "e:", "r:"}:
+                raise ValueError
+            pk = key[2:]
+            if not pk.isascii() or not pk.isdigit() or len(pk) > 19 or not 0 < int(pk) < 2**63:
+                raise ValueError
+    except (ValueError, TypeError, RecursionError):
+        raise ValidationError("Choose a valid roster.") from None
+    if len(set(keys)) != len(keys):
+        raise ValidationError("Choose each student only once.")
+    return keys
+
+
 class GroupSessionForm(SessionEditorForm):
     name = forms.CharField(max_length=100, label="Class name")
     capacity = forms.IntegerField(min_value=1, max_value=10000, initial=8, label="Max students")
@@ -80,7 +112,8 @@ class GroupSessionForm(SessionEditorForm):
     review_token = forms.CharField(required=False, widget=forms.HiddenInput)
     change_token = forms.CharField(required=False, widget=forms.HiddenInput)
 
-    def __init__(self, *args, profile, session=None, roster_rows=None, **kwargs):
+    def __init__(self, *args, profile, directory, session=None, roster_rows=None, **kwargs):
+        self.directory = directory
         self.session = session
         self.roster_rows = roster(profile, session) if roster_rows is None else roster_rows
         if args and args[0] is not None and session:
@@ -91,7 +124,8 @@ class GroupSessionForm(SessionEditorForm):
             args = (data, *args[1:])
         super().__init__(*args, profile=profile, session_format="group",
             current_service=session.lesson_service if session else None, **kwargs)
-        self.fields["student"].required = self.fields["enrollment"].required = False
+        # Groups accept identities only through the validated roster.
+        del self.fields["student"], self.fields["enrollment"]
         if session:
             from .program_catalog import choices
             self.fields["service"].queryset = choices(profile, session.lesson_service)
@@ -102,6 +136,8 @@ class GroupSessionForm(SessionEditorForm):
 
     def clean(self):
         data = super().clean()
+        if self.data.get("student") or self.data.get("enrollment"):
+            raise ValidationError("Choose students using the group roster.")
         if not data.get("service"):
             return data
         capacity = data.get("capacity")
@@ -112,14 +148,7 @@ class GroupSessionForm(SessionEditorForm):
             self.add_error("room", exc)
         if data.get("room") and capacity and capacity > data["room"].capacity:
             self.add_error("capacity", "The class exceeds this room's student capacity.")
-        try:
-            keys = json.loads(data.get("roster") or "[]")
-            if not isinstance(keys, list) or len(keys) > 10000 or any(not isinstance(k, str) for k in keys):
-                raise ValueError
-            if len(set(keys)) != len(keys):
-                raise ValueError
-        except (ValueError, TypeError):
-            raise ValidationError("Choose each student only once.") from None
+        keys = roster_keys(data.get("roster"))
         prior = {r["key"]: r for r in self.roster_rows}
         if any(r["protected"] and r["key"] not in keys for r in self.roster_rows):
             raise ValidationError("Use the existing booking cancellation process for protected bookings.")
@@ -131,18 +160,23 @@ class GroupSessionForm(SessionEditorForm):
             if key.startswith("r:") and key in prior:
                 continue
             kind, _, identifier = key.partition(":")
-            if kind not in {"s", "e"} or not identifier.isdigit():
-                raise ValidationError("Choose a student from this program.")
+            if kind == "r":
+                raise ValidationError("Choose an existing booking.")
             (student_ids if kind == "s" else enrollment_ids).append(int(identifier))
+        if enrollment_ids and self.directory:
+            raise ValidationError("Choose students from the scheduling directory.")
         current_ids = [int(r["key"][2:]) for r in self.roster_rows if r["key"].startswith("s:")]
         students = LessonStudent.objects.filter(household__profile=self.profile).filter(
-            Q(pk__in=enrolled_students(self.profile, data["service"].program).values("pk")) | Q(pk__in=current_ids)
+            Q(pk__in=roster_students(self.profile, data["service"].program, directory=self.directory).values("pk")) | Q(pk__in=current_ids)
         ).filter(pk__in=student_ids).select_related("household")
         enrollments = Submission.objects.filter(pk__in=enrollment_ids, school_id=self.profile.school_id,
             program_id=data["service"].program_id, status="Enrolled")
-        if students.count() != len(student_ids) or enrollments.count() != len(enrollment_ids):
+        students, enrollments = list(students), list(enrollments)
+        if len(students) != len(student_ids) or len(enrollments) != len(enrollment_ids):
+            if self.directory:
+                raise ValidationError("A selected student is unavailable. Refresh the list.")
             raise ValidationError("A selected student is no longer enrolled in this program. Refresh the list.")
-        data.update(roster_keys=keys, roster_students=list(students), roster_enrollments=list(enrollments))
+        data.update(roster_keys=keys, roster_students=students, roster_enrollments=enrollments)
         return data
 
 
@@ -182,7 +216,7 @@ def _add_student(user, profile, session, student, key):
 
 @transaction.atomic
 def save(user, slug, data, session_pk=None):
-    profile, _ = access(user, slug, locked=True)
+    profile, _, directory = access(user, slug, locked=True)
     session = session_changes.get_session(profile, session_pk) if session_pk else None
     try:
         token = signing.loads(data.get("revision", ""), salt=SALT, max_age=7200)
@@ -202,7 +236,7 @@ def save(user, slug, data, session_pk=None):
     if session and token["version"] != session_changes.revision(session, session_changes.affected(profile, session)):
         raise ValidationError("This session or roster changed. Reopen it before saving.")
     initial = initial_values(user, profile, session)
-    form = GroupSessionForm(data, profile=profile, session=session, initial=initial)
+    form = GroupSessionForm(data, profile=profile, directory=directory, session=session, initial=initial)
     if not form.is_valid():
         raise ValidationError([msg for errors in form.errors.values() for msg in errors])
     values = form.cleaned_data

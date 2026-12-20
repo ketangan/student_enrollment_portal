@@ -14,14 +14,14 @@
       {% if session_format == 'group' %}
       <div><label for="{{ form.name.id_for_label }}">Class name</label>{{ form.name }}{% include 'scheduling/school/session_field_error.html' with field=form.name %}</div>
       <section class="session-student">
-        <h3>Enrolled students <span data-group-count>{% if read_only %}{{ readonly_occupied }} of {{ form.capacity.value }}{% endif %}</span></h3>
+        <h3>{% if form.directory %}Class roster{% else %}Enrolled students{% endif %} <span data-group-count>{% if read_only %}{{ readonly_occupied }} of {{ form.capacity.value }}{% endif %}</span></h3>
         {% include 'scheduling/school/session_field_error.html' with field=form.roster %}
         <progress data-group-capacity value="{% if read_only %}{{ readonly_occupied }}{% else %}0{% endif %}" max="{% if read_only %}{{ form.capacity.value }}{% else %}1{% endif %}" aria-label="Occupied places"></progress>
         <div data-group-roster aria-live="polite"></div>
         {% if read_only %}{% for student in group_roster %}<p><strong>{{ student.name }}</strong> {{ student.email }}</p>{% empty %}<p>No students assigned.</p>{% endfor %}{% endif %}
         <label for="session-student-query">Add students</label>
         <input type="search" id="session-student-query" placeholder="Search name or email" autocomplete="off" aria-controls="session-student-results">
-        <button type="button" class="session-text-action" data-show-students>Show students</button>
+        <button type="button" class="session-text-action" data-show-students{% if form.directory %} data-student-directory{% endif %}>Show students</button>
         <div id="session-student-results" data-student-results hidden aria-live="polite"></div>
         <button class="pt-btn pt-btn--secondary" type="button" data-more-students hidden>Load more</button>
       </section>

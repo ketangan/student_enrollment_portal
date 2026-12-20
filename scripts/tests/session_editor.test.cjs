@@ -4,9 +4,10 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('static/scheduling/session-editor.js', 'utf8');
 
-function editor(group = false, validation = false) {
+function editor(group = false, validation = false, directory = false) {
   const node = () => ({hidden:false, value:'', textContent:'', children:[], handlers:{},
     attrs:{}, addEventListener(key, fn) {const previous=this.handlers[key]; this.handlers[key]=previous ? event=>{previous(event);return fn(event);} : fn;},
+    hasAttribute(key) {return Object.hasOwn(this.attrs, key);},
     setAttribute(key,value) {this.attrs[key]=value;}, getAttribute(key) {return this.attrs[key] || null;}, focus() {},
     replaceChildren(...children) {this.children=children;}, append(...children) {this.children.push(...children);},
     add(child) {this.children.push(child);}});
@@ -24,6 +25,7 @@ function editor(group = false, validation = false) {
     '[data-save-session]','[data-finish-time]','[data-change-student]', '#group-roster-data',
     '[data-group-roster]', '[data-group-count]', '[data-group-capacity]'];
   const nodes = Object.fromEntries(selectors.map(key=>[key,node()]));
+  if (directory) nodes['[data-show-students]'].setAttribute('data-student-directory','');
   nodes['[data-student-name]'].textContent='Original Student';
   nodes['[data-student-email]'].textContent='original@example.invalid';
   nodes['#group-roster-data'].textContent = '[]';
@@ -55,6 +57,7 @@ function editor(group = false, validation = false) {
         teacher:fields.teacher.value ? [] : [{message:'This field is required.'}],
         start_time:fields.first_date.value==='2026-12-04' && fields.start_time.value==='10:00' ? [{message:'Choose a time in the future.'}] : []}} :
       url.searchParams.get('mode')==='students' ?
+      directory ? {count:1,students:[{id:7,name:'Class Student',email:'family@example.invalid'}]} :
       {count:1,students:[{id:'',enrollment:39,name:'Enrolled Student',email:'parent@example.invalid'}]} :
       {teachers:[{id:3,name:'Selected',available:false,reason:'Busy'}, {id:4,name:'Other',available:false,reason:'Busy'}],rooms:[],dates:[]}})
   });
@@ -149,6 +152,28 @@ test('group selections are staged, deduplicated and removable without changing s
   e.nodes['[data-group-roster]'].children[0].children[1].handlers.click();
   assert.equal(e.fields.roster.value,'[]');
   await new Promise(resolve=>setImmediate(resolve));
+});
+
+test('only directory rosters retain students when the program changes',async()=>{
+  for (const directory of [false, true]) {
+    const e=editor(true,false,directory);
+    await new Promise(resolve=>setImmediate(resolve));
+    const search=e.nodes['#session-student-query'];
+    const results=e.nodes['[data-student-results]'];
+    search.value='student';
+    results.hidden=false;
+    results.children[0].handlers.click();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(e.fields.roster.value,directory ? '["s:7"]' : '["e:39"]');
+    if (directory) {
+      assert.equal(search.value,'');
+      assert.equal(results.hidden,true);
+      assert.equal(e.nodes['[data-show-students]'].textContent,'Show students not in this class (1)');
+    }
+    e.form.handlers.change({target:{name:'service'}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(e.fields.roster.value,directory ? '["s:7"]' : '[]');
+  }
 });
 
 test('group picker stops selecting students at capacity',async()=>{
