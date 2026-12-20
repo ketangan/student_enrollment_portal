@@ -24,6 +24,9 @@
 {% include 'scheduling/payment_choice.html' %}
 <div class="bottom-actions" data-booking-review-actions>{% if customer_edit_url %}<a class="pt-btn pt-btn--secondary" href="{{ customer_edit_url }}">Edit details</a>{% endif %}<button class="pt-btn pt-btn--primary" type="submit">Continue to payment</button></div>
 </form>
+{% elif customer_edit_url and payment_paused %}
+<p role="status">Online payment is paused. Changes do not extend your hold.</p>
+<a class="pt-btn pt-btn--secondary" href="{{ customer_edit_url }}">Edit details</a>
 {% elif amounts.outstanding_cents > 0 and item.state != 'canceled' and item.state != 'review' %}<p role="status">Online payment is unavailable. Please contact the studio about the remaining balance.</p>{% endif %}
 {% endif %}
 </section><aside class="summary">

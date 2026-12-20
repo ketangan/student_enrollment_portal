@@ -25,6 +25,14 @@
   },
   "screens": [
     {
+      "id": "paused-booking-edit",
+      "title": "Existing unpaid workshop or party during intake pause",
+      "role": "public",
+      "state": "Signed receipt, review and save on an eligible unpaid hold; no payment action; normal checkout returns on resume",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "pending": "Requires matching synthetic unpaid holds and paused intake. No hosted studio changes for comparison."
+    },
+    {
       "id": "scheduling-profile-add",
       "title": "Scheduling profile / create inactive",
       "path": "/{admin}/scheduling/schedulingprofile/add/",

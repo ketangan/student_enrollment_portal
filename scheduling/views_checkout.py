@@ -51,6 +51,7 @@ def customer_payment(request, school_slug, token):
                "confirmed": item.state in ("confirmed", "completed"),
                "payment_requirement_met": payment_requirement_met}
     context["payment_requested"] = payment_requested
+    context["payment_paused"] = item.state == "held" and not item.profile.native_reservations_enabled
     if item.party_request_id and item.state == "confirmed" and item.profile.enabled:
         context["calendar_url"] = reverse("scheduling:customer_calendar", kwargs={"school_slug": school_slug, "token": token})
     if context["payment_requested"]:
@@ -73,7 +74,7 @@ def customer_payment(request, school_slug, token):
     context["review_due"] = context["payment_active_amount"] or context["payment_minimum"]
     context["review_later"] = max(Decimal(0), amounts["outstanding"] - context["review_due"])
     template = "scheduling/party_payment.html" if context.get("party_experience") else "scheduling/customer_payment.html"
-    if context.get("workshop_experience") and editable(item):
+    if context.get("workshop_experience") and context.get("customer_edit_url"):
         from .workshop_experience import context as experience_context, offering_config
         from .experience import service as experience_service
         profile, config = experience_context(request, school_slug)

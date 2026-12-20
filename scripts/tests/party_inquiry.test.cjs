@@ -48,6 +48,14 @@ function mount({packageOnly = true, staff = false, calendar = false, capacity = 
   return {nodes,wrappers,custom,customInput,events,choose:value => {nodes.id_package.value=value;events['package:change']();}, date:day => pickerOptions.onChange([],day)};
 }
 
+test('a paused direct booking can save without extending the hold or offering payment', () => {
+  const ui = mount();
+  ui.nodes['party-request-form'].dataset.paymentPaused = 'true';
+  ui.choose('1');
+  assert.equal(ui.nodes['party-submit'].textContent, 'Save changes');
+  assert.match(ui.nodes['party-next-step'].textContent, /do not extend your hold/);
+});
+
 test('calendar party capacity warns before customer submission and resets between packages', () => {
   const ui = mount({staff:true,capacity:{3:2,4:0,5:1}});
   ui.choose('1');

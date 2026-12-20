@@ -146,24 +146,31 @@ def day_slots(offer, day, student=None, *, calendar=None):
 
 def quote(offer, row, student, grant, browser):
     selection = str(offer.public_id)
+    slot = offer
     if row.get('session_series') and row['session_series'] != selection:
-        from .session_trial_catalog import get
-        offer = get(offer.profile, row['session_series'])
-    data = slot_data(offer, student)
-    return signing.dumps({"offer": str(offer.public_id), "selection": selection, "profile": offer.profile_id,
+        from .session_trial_catalog import SessionTrial
+        series = next((s for s in offer.alternatives if str(s.public_id) == row['session_series']
+                       and s.profile_id == offer.profile_id), None)
+        if series is None:
+            raise ValidationError(PREVIEW_ERROR)
+        slot = SessionTrial(series, offer.last_day)
+    data = slot_data(slot, student)
+    return signing.dumps({"offer": str(slot.public_id), "selection": selection, "profile": offer.profile_id,
         "start": row["starts_at"].isoformat(), "key": str(uuid.uuid4()), "browser": secret_hash(browser),
         "student": student.pk if student else None, "grant": grant.pk if grant else None,
-        "revision": preview_revision(data, [row]), "offer_revision": offer_revision(offer),
+        "revision": preview_revision(data, [row]), "offer_revision": offer_revision(offer, slot=slot),
         "occurrence": row.get('occurrence_id')}, salt=SALT)
 
 
-def offer_revision(offer):
+def offer_revision(offer, *, slot=None):
     from .session_trial_catalog import SessionTrial
     if isinstance(offer, SessionTrial):
-        return digest({'series': str(offer.public_id), 'fee_cents': offer.fee_cents,
-            'service': offer.series.service_id, 'teacher': offer.series.teacher_id,
-            'room': offer.series.room_id, 'location': offer.series.location_id,
-            'duration': offer.lesson_duration})
+        # The calendar displays one fee even when slots span several rooms.
+        slot = slot or offer
+        return digest({'series': str(slot.public_id), 'fee_cents': offer.fee_cents,
+            'service': slot.series.service_id, 'teacher': slot.series.teacher_id,
+            'room': slot.series.room_id, 'location': slot.series.location_id,
+            'duration': slot.lesson_duration})
     return digest({field.attname: field.value_from_object(offer) for field in offer._meta.concrete_fields})
 
 

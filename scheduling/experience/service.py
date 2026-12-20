@@ -42,7 +42,7 @@ def sessions(profile, *, online=False):
         offering__is_published=True, offering__visit_program__isnull=True, is_published=True,
         starts_at__gt=booking_cutoff(online=online), camps__isnull=True).select_related("offering__location__profile", "room").prefetch_related("camps").order_by("starts_at", "pk")
 
-def session_rows(profile, *, online=False, exclude=None):
+def session_rows(profile, *, online=False, exclude=None, require_intake=True):
 
     result = []
     catalogs = {}
@@ -52,7 +52,7 @@ def session_rows(profile, *, online=False, exclude=None):
         key = ("catalog", session.offering.inventory_catalog_id) if session.offering.inventory_catalog_id else ("workshop", session.offering_id)
         if key not in catalogs:
             catalogs[key] = requests.catalog_for(session.offering)
-        if not requests.accepts_reservations(session, catalogs[key]):
+        if not requests.accepts_reservations(session, catalogs[key], require_intake=require_intake):
             continue
         location = session.offering.location
         local = timezone.localtime(session.starts_at, ZoneInfo(location.timezone_name))

@@ -135,6 +135,29 @@ def test_manual_still_rejects_inactive_variants_and_bad_choices(stock):
         inventory.check_selections(s.offering, [{"selections": []}])
 
 
+def test_switch_preserves_consumption_and_payment_history(stock):
+    from scheduling import completion
+    item = reserve(stock, 2)
+    confirm(stock, item)
+    completion.complete(stock.user, stock.school.slug, item.public_id)
+    item.refresh_from_db()
+    used = item.stock_allocations.get()
+    assert used.consumed_at and used.quantity == 2
+    adjustment = StockAdjustment.objects.get()
+    assert adjustment.delta == -2
+    snapshot = item.snapshot
+    entries = list(item.order.entries.values())
+    assert entries
+    for enabled in (False, True):
+        switch(stock, enabled)
+        item.refresh_from_db()
+        stock.level.refresh_from_db()
+        assert item.snapshot == snapshot and item.state == "completed"
+        assert stock.level.on_hand == 3 and StockAdjustment.objects.get().pk == adjustment.pk
+        assert item.stock_allocations.get(pk=used.pk).consumed_at == used.consumed_at
+        assert list(item.order.entries.values()) == entries
+
+
 def test_manual_completion_never_deducts_stock_and_is_not_reallocated(stock):
     from scheduling import completion
     s = stock
