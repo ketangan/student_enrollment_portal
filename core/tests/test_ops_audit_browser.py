@@ -61,6 +61,38 @@ def test_diagnostics_school_selection(live_server, browser_page, width, settings
         assert_fits(page)
 
 
+@pytest.mark.parametrize("browser_page", [True], indirect=True)
+def test_first_tap_with_slow_disclosure_script(live_server, browser_page):
+    operator, _ = db_call(lambda: seed(True))
+    page = browser_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    sign_in(page, live_server, operator)
+    # Hold only the shared handler. Its controls must not be clickable before it runs.
+    pending = []
+    script = live_server.url + "/static/pontora/disclosure.js"
+    page.route(script, lambda route: pending.append(route))
+    with page.expect_request(script):
+        page.goto(live_server.url + reverse("ops_errors"), wait_until="commit")
+    loader = page.locator('script[src$="/pontora/disclosure.js"]')
+    try:
+        expect(loader).to_have_count(1)
+        assert not loader.evaluate("node => node.defer || node.async")
+        expect(page.locator("[data-pt-toggle]")).to_have_count(0)
+    finally:
+        for route in pending:
+            route.continue_()
+    details = page.get_by_role("button", name="Details for Request failed")
+    details.tap()
+    expect(details).to_have_attribute("aria-expanded", "true")
+    expect(page.get_by_text("Latest reference")).to_be_visible()
+    menu = page.get_by_role("button", name="Open navigation")
+    menu.tap()
+    expect(menu).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Escape")
+    expect(menu).to_have_attribute("aria-expanded", "false")
+    expect(menu).to_be_focused()
+
+
 @pytest.mark.parametrize("width,height,demo,browser_page", [
     (1440, 900, False, False), (390, 844, True, True),
     (768, 1024, True, True), (1024, 768, False, True),
