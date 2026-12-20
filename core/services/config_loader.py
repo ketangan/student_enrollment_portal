@@ -212,50 +212,37 @@ class SchoolConfig:
 PROGRAM_FIELD_KEYS = {"interested_in", "program", "program_interest", "dance_style"}
 
 
+def program_select(raw, *, key=None):
+    """Enrollment select, including named forms. An explicit binding beats a guess."""
+    leads = raw.get("leads")
+    explicit = key or raw.get("program_field_key") or (
+        leads.get("program_field_key") if isinstance(leads, dict) else None
+    )
+    forms = [raw.get("form")]
+    if isinstance(raw.get("forms"), dict):
+        forms.extend(item.get("form") for item in raw["forms"].values() if isinstance(item, dict))
+    for form in forms:
+        if not isinstance(form, dict):
+            continue
+        for section in form.get("sections") or []:
+            if not isinstance(section, dict):
+                continue
+            for field in section.get("fields") or []:
+                if not isinstance(field, dict) or str(field.get("type")).strip().lower() != "select":
+                    continue
+                name = field.get("key")
+                if (name == explicit if explicit else name in PROGRAM_FIELD_KEYS):
+                    return field
+    return {}
+
+
 def get_program_options(config: "SchoolConfig") -> list[dict]:
-    """
-    Returns [{label, value}, ...] for the first program-like select field
-    found in the school's form config.
-
-    Lookup order:
-    1. Explicit YAML override: leads.program_field_key
-    2. Heuristic: first type=select field whose key is in PROGRAM_FIELD_KEYS
-
-    Returns [] if nothing found.
-    """
-    raw = getattr(config, "raw", None) or {}
-    explicit_key = raw.get("leads", {}).get("program_field_key")
-
-    # Gather all form sections across single-form and multi-form configs
-    sections: list[dict] = []
-    if isinstance(raw.get("form"), dict):
-        sections = raw["form"].get("sections") or []
-    elif isinstance(raw.get("forms"), dict):
-        for form_data in raw["forms"].values():
-            if isinstance(form_data, dict) and isinstance(form_data.get("form"), dict):
-                sections.extend(form_data["form"].get("sections") or [])
-
-    for section in sections:
-        for field in section.get("fields") or []:
-            ftype = (field.get("type") or "").strip().lower()
-            key = field.get("key", "")
-            if ftype != "select":
-                continue
-            if explicit_key and key != explicit_key:
-                continue
-            if not explicit_key and key not in PROGRAM_FIELD_KEYS:
-                continue
-            options = field.get("options") or []
-            return [
-                {
-                    "label": opt.get("label", ""),
-                    "value": opt.get("value", opt.get("label", "")),
-                }
-                for opt in options
-                if isinstance(opt, dict)
-            ]
-
-    return []
+    """YAML options only. Bound catalogs use services.programs.get_program_options."""
+    field = program_select(getattr(config, "raw", None) or {})
+    return [
+        {"label": opt.get("label", ""), "value": opt.get("value", opt.get("label", ""))}
+        for opt in field.get("options") or [] if isinstance(opt, dict)
+    ]
 
 
 def get_lead_form_config(config_raw: dict, form_key: str | None = None) -> dict | None:

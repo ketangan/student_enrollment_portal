@@ -1,6 +1,8 @@
 <div class="school-journeys">
   {% if location_filter.errors %}<p class="pt-alert pt-alert--success" role="alert">Choose a valid location. <a href="?location=">Reset location</a></p>{% else %}
-  {% if enrollment_available %}
+  {% if can_edit_enrollment and business.program_field_key %}
+  <a class="pt-link" href="{% url 'school_settings' business.slug %}?tab=forms#programs">Manage enrollment programs in Forms</a>
+  {% elif enrollment_available %}
   <section class="location-section" id="enrollment-programs" aria-labelledby="enrollment-title">
     <header class="section-heading"><h2 id="enrollment-title">Enrollment programs</h2>{% if can_edit_enrollment %}<a class="pt-btn pt-btn--primary" href="{% url 'school_program_create' school_slug=business.slug %}">Add enrollment program</a>{% endif %}</header>
     <div class="table-wrap" role="region" aria-labelledby="enrollment-title" tabindex="0">

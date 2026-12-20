@@ -23,8 +23,10 @@ No push, deployment, record deletion, or legacy capacity-policy change authorize
   snapshots or settled orders when mapping or renaming a program.
 - Trial intake currently maps a form value to a configured subject. Replace this
   identity translation with a school-scoped program reference for opted-in flows.
-- Enrollment capacity and legacy YAML soft caps remain unchanged. Neither becomes
-  a group session's seat limit.
+- This original scheduling rollout did not change enrollment capacity. The later
+  [Phase 3a enrollment changes](roadmaps/configuration-consolidation.md#phase-3-school-admin-self-service)
+  use DB limits for bound catalogs and retain YAML for unbound forms. Neither
+  determines a group session's seat limit.
 
 ## Stages
 
@@ -211,8 +213,8 @@ teacher filtering, validation, cancellation, safe defaults, legacy-page redirect
 and reachable table/actions with no page overflow. No physical-device or real
 payment verification is claimed. No full regression was run.
 
-Enrollment program capacity and auto-enrollment are unchanged. They do not become
-group-class seats. Production YAML legacy warning thresholds remain piano/violin
+At this earlier checkpoint, enrollment capacity and auto-enrollment were unchanged.
+They do not determine group-class seats. The legacy YAML thresholds were piano/violin
 15 and viola/cello 10, excluding Archived/Declined applications. Those warnings
 are not booking reservations and were not changed here.
 

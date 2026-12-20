@@ -290,18 +290,18 @@
   {% if has_forms_settings %}
   <div class="settings-panel pt-stack" data-tab="forms"{% if active_tab != 'forms' %} hidden{% endif %}>
 
-    {% if program_field_key and not scheduling_entry.simplified or program_field_key and school.unified_program_catalog or program_field_key and scheduling_entry.programs_in_forms %}
+    {% if program_field_key %}
     <section class="pt-card" id="programs" aria-labelledby="programs-heading">
       <header class="st-card-head st-card-head--action">
         <div>
           <h2 class="pt-title-3" id="programs-heading">Programs</h2>
-          <p class="pt-help">These are the options shown in the <strong>{{ program_field_key }}</strong> field on your enrollment form.</p>
+          <p class="pt-help">{% if requires_enrollment_approval %}Staff approval required. Automatic enrollment and waitlisting are paused.{% else %}These are the options shown in the <strong>{{ program_field_key }}</strong> field on your enrollment form.{% endif %}</p>
         </div>
         <a href="{{ programs_create_url }}" class="pt-btn pt-btn--primary">{% pt_icon "plus" "sm" %}Add Program</a>
       </header>
 
       {% if programs_no_active_warning %}
-      <div class="pt-alert pt-alert--warning st-gap" role="status">{% pt_icon "triangle-alert" %}<p>No active programs — new submissions won't have program options until you add one.</p></div>
+      <div class="pt-alert pt-alert--warning st-gap" role="status">{% pt_icon "triangle-alert" %}<p>No active programs are available for one or more application steps. Check visibility, form assignments and active sessions.</p></div>
       {% endif %}
 
       {% if programs_summary %}
@@ -314,7 +314,7 @@
               <th scope="col">Capacity</th>
               <th scope="col" class="is-num">Enrolled</th>
               <th scope="col" class="is-num">Waitlisted</th>
-              <th scope="col">Auto-Enroll</th>
+              {% if not requires_enrollment_approval %}<th scope="col">Auto-Enroll</th>{% endif %}
               <th scope="col">Status</th>
               <th scope="col"><span class="pt-sr-only">Actions</span></th>
             </tr>
@@ -323,10 +323,12 @@
             {% for code, p in programs_summary.items %}
             <tr{% if not p.is_active %} data-inactive="1" hidden{% endif %}>
               <th scope="row">{{ p.name }}<span class="pt-cell-sub">{{ p.code }}</span></th>
-              <td>{% if p.capacity %}{{ p.capacity }}{% else %}Unlimited{% endif %}</td>
+              <td>{% if p.has_sessions %}Per session{% elif p.capacity %}{{ p.capacity }}{% else %}Unlimited{% endif %}</td>
               <td class="is-num">{{ p.enrolled_count }}</td>
               <td class="is-num">{{ p.waitlisted_count }}</td>
-              <td>{% if p.auto_enroll %}<span class="pt-badge pt-badge--success">On{% if p.waitlist_enabled %} + Waitlist{% endif %}</span>{% else %}<span class="pt-badge">Off</span>{% endif %}</td>
+              {% if not requires_enrollment_approval %}
+              <td>{% if p.has_sessions %}Per session{% elif p.auto_enroll %}<span class="pt-badge pt-badge--success">On{% if p.waitlist_enabled %} + Waitlist{% endif %}</span>{% else %}<span class="pt-badge">Off</span>{% endif %}</td>
+              {% endif %}
               <td>{% if p.is_active %}<span class="pt-badge pt-badge--success">Active</span>{% else %}<span class="pt-badge">Inactive</span>{% endif %}</td>
               <td class="is-actions">
                 <a href="{% url 'school_program_edit' school.slug p.id %}" class="pt-btn pt-btn--secondary pt-btn--sm" aria-label="Edit {{ p.name }}">Edit</a>

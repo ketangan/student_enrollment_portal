@@ -474,7 +474,7 @@ def school_programs(request, school_slug):
                    trial_booking_available=features["lessons"] and self_booking_enabled(profile.school))
     if location.is_valid():
         groups = []
-        if enrollment:
+        if enrollment and not (edit_enrollment and profile.school.program_field_key):
             groups.append(("enrollment_programs", SchoolProgram.objects.filter(school=profile.school, is_deleted=False)))
         if features["lessons"]:
             offers = LessonBookingOffer.objects.filter(profile=profile).select_related("service", "teacher", "location")

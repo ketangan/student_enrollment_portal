@@ -124,3 +124,59 @@ def test_auto_enroll_reveals_waitlist_option(live_server, browser_page, route):
     expect(waitlist).to_be_hidden()
     assert_fits(page)
     assert_accessible(page, 'main')
+
+
+@pytest.mark.parametrize('width,height', [(1440, 900), (390, 844)])
+@pytest.mark.parametrize('approval', [True, False])
+def test_forms_catalog_placement_round_trip(live_server, browser_page, width, height, approval):
+    from core.models import SchoolProgram, Submission
+
+    def seed():
+        school = SchoolFactory(plan='custom',
+            slug='enrollment-request-demo' if approval else 'south-bay-music',
+            unified_program_catalog=not approval,
+            program_field_key='interested_in' if approval else 'instrument')
+        user = SchoolAdminMembershipFactory(school=school, role='editor').user
+        program = SchoolProgram.objects.create(school=school, name='Practice', code='practice',
+                                               capacity=2 if approval else None, auto_enroll=approval,
+                                               waitlist_enabled=True)
+        pending = Submission.objects.create(school=school, program=program, status='New')
+        return school, user, program, pending
+
+    school, user, program, pending = db_call(seed)
+    page = browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    sign_in(page, live_server, user)
+    forms = live_server.url + reverse('school_settings', args=[school.slug]) + '?tab=forms'
+    page.goto(forms)
+    section = page.locator('#programs')
+    expect(section).to_be_visible()
+    expect(section.get_by_text('Staff approval required.', exact=False)).to_have_count(int(approval))
+    expect(section.get_by_role('link', name='Practice', exact=True)).to_have_count(0)
+    if not approval:
+        expect(section).to_contain_text('These are the options shown in the instrument field on your enrollment form.')
+        expect(section.get_by_role('cell', name='Unlimited')).to_be_visible()
+        expect(section.get_by_role('cell', name='Off', exact=True)).to_be_visible()
+    assert_fits(page)
+    edit = section.get_by_role('link', name='Edit Practice', exact=True)
+    edit.scroll_into_view_if_needed()
+    expect(edit).to_be_in_viewport()
+    edit.tap()
+    expect(page.locator('#id_auto_enroll')).to_have_count(int(not approval))
+    if approval:
+        expect(page.get_by_text('Staff approval required.', exact=False)).to_be_visible()
+    else:
+        expect(page.locator('#id_auto_enroll')).not_to_be_checked()
+        expect(page.locator('main')).to_contain_text("Submissions are automatically marked Enrolled.")
+        page.locator('#id_auto_enroll').check()
+        expect(page.locator('#id_waitlist_enabled')).to_be_checked()
+        page.locator('#id_auto_enroll').uncheck()
+    page.locator('#id_capacity').fill('3')
+    assert_fits(page)
+    page.get_by_role('button', name='Save Changes', exact=True).tap()
+    expect(page).to_have_url(forms)
+    expect(section.get_by_role('cell', name='3', exact=True)).to_be_visible()
+    db_call(program.refresh_from_db)
+    db_call(pending.refresh_from_db)
+    assert (program.capacity, program.auto_enroll, program.waitlist_enabled) == (3, approval, True)
+    assert pending.status == 'New'

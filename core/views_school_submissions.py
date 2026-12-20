@@ -83,7 +83,7 @@ from .services.notifications import (
     _resolve_from_email,
 )
 from .services.lead_conversion import try_convert_lead
-from .services.programs import place_new_submission
+from .services.programs import catalog_form_key, place_new_submission, resolve_submission_program_and_session
 from .services.integrations import get_export_configs, normalize_csv_value, resolve_export_row
 from .services.ai_summary import generate_ai_summary
 from .services.capacity import get_capacity_summary, get_program_field_key, get_program_value
@@ -289,7 +289,7 @@ def school_submissions_view(request, school_slug: str):
     build_sub_url = partial(_build_list_url, sub_base, tags=selected_tag_ids)
     clear_tags_url = _build_list_url(sub_base, active_filter=active_filter, status_filter=status_filter,
                                     program_filter=program_filter, search_q=search_q, sort=sort_key, sort_dir=sort_dir)
-    show_program_filter = bool(config_raw.get("program_field_key"))
+    show_program_filter = bool(school.program_field_key)
     program_options = (
         list(
             SchoolProgram.objects.filter(school=school, is_deleted=False)
@@ -787,7 +787,7 @@ def school_submission_detail_view(request, school_slug: str, submission_id: int)
     # build_yaml_sections populates value from submission.data for each field.
     # school= enables DB program injection (options + value normalization) for the
     # inline edit mode on this page.
-    yaml_sections = build_yaml_sections(config, submission.data, form=form_dict, school=school) if config else []
+    yaml_sections = build_yaml_sections(config, submission.data, form=form_dict, school=school, form_key=submission.form_key or "default") if config else []
 
     # Find a lead linked to this submission (reverse of lead.converted_submission).
     linked_lead = None
@@ -1082,7 +1082,7 @@ def school_submission_create_view(request, school_slug: str):
     booking_context = {"enrollment_booking": enrollment_booking}
 
     if request.method == "GET":
-        yaml_sections = build_yaml_sections(config, existing_data={}, form=raw_form_cfg, school=school)
+        yaml_sections = build_yaml_sections(config, existing_data={}, form=raw_form_cfg, school=school, form_key=form_key)
         for section in yaml_sections:
             for field in section.get("fields", []):
                 field["error"] = ""
@@ -1114,7 +1114,7 @@ def school_submission_create_view(request, school_slug: str):
 
     if errors:
         post_values = _plain_post_values(request.POST, raw_form_cfg)
-        yaml_sections = build_yaml_sections(config, existing_data=post_values, form=raw_form_cfg, school=school)
+        yaml_sections = build_yaml_sections(config, existing_data=post_values, form=raw_form_cfg, school=school, form_key=form_key)
         for section in yaml_sections:
             for field in section.get("fields", []):
                 field["error"] = errors.get(field.get("key", ""), "")
@@ -1193,7 +1193,7 @@ def school_submission_edit_view(request, school_slug: str, submission_id: int):
     )
 
     if request.method == "GET":
-        yaml_sections = build_yaml_sections(config, existing_data=submission.data, form=raw_form_cfg, school=school)
+        yaml_sections = build_yaml_sections(config, existing_data=submission.data, form=raw_form_cfg, school=school, form_key=form_key)
         for section in yaml_sections:
             for field in section.get("fields", []):
                 field["error"] = ""
@@ -1214,10 +1214,28 @@ def school_submission_edit_view(request, school_slug: str, submission_id: int):
 
     # POST
     cleaned, errors = validate_submission(form_cfg, request.POST, files_data={})
+    field_key = school.program_field_key
+    destination = cohort = None
+    if field_key and field_key in cleaned:
+        old = get_program_value(submission.data, field_key)
+        new = get_program_value(cleaned, field_key)
+        if old.removeprefix("program:") == new.removeprefix("program:"):
+            # Do not rewrite a legacy code or detach an archived program on a notes edit.
+            cleaned.pop(field_key)
+        elif new:
+            key = catalog_form_key(school, form_key, config_raw)
+            # Allow staff to finish a move if intake closed while the edit form was open.
+            destination, cohort = resolve_submission_program_and_session(
+                school, cleaned, strict=False, form_key=key,
+            )
+            if not destination or destination.is_deleted or (
+                not cohort and destination.sessions.filter(is_deleted=False).exists()
+            ):
+                errors[field_key] = "Choose a valid program or session."
 
     if errors:
         post_values = _plain_post_values(request.POST, raw_form_cfg)
-        yaml_sections = build_yaml_sections(config, existing_data=post_values, form=raw_form_cfg, school=school)
+        yaml_sections = build_yaml_sections(config, existing_data=post_values, form=raw_form_cfg, school=school, form_key=form_key)
         for section in yaml_sections:
             for field in section.get("fields", []):
                 field["error"] = errors.get(field.get("key", ""), "")
@@ -1254,14 +1272,17 @@ def school_submission_edit_view(request, school_slug: str, submission_id: int):
 
     cap_summary = get_capacity_summary(school, config_raw)
     if cap_summary:
-        field_key = get_program_field_key(config_raw)
+        field_key = get_program_field_key(config_raw, school)
         new_program = get_program_value(cleaned, field_key)
         old_program = get_program_value(submission.data, field_key)
+        if school.program_field_key:
+            new_program = new_program.removeprefix("program:")
+            old_program = old_program.removeprefix("program:")
         if new_program and new_program != old_program and cap_summary.get(new_program, {}).get("at_capacity"):
             stats = cap_summary[new_program]
             if not capacity_override:
                 post_values = _plain_post_values(request.POST, raw_form_cfg)
-                yaml_sections = build_yaml_sections(config, existing_data=post_values, form=raw_form_cfg, school=school)
+                yaml_sections = build_yaml_sections(config, existing_data=post_values, form=raw_form_cfg, school=school, form_key=form_key)
                 for section in yaml_sections:
                     for field in section.get("fields", []):
                         field["error"] = ""
@@ -1278,7 +1299,7 @@ def school_submission_edit_view(request, school_slug: str, submission_id: int):
                     "notes_value": request.POST.get("internal_notes", ""),
                     "has_file_fields": has_file_fields,
                     "capacity_override_pending": True,
-                    "capacity_conflict_program": new_program,
+                    "capacity_conflict_program": stats["name"] if school.program_field_key else new_program,
                     "capacity_conflict_current": stats["current"],
                     "capacity_conflict_max": stats["max"],
                 })
@@ -1299,7 +1320,11 @@ def school_submission_edit_view(request, school_slug: str, submission_id: int):
     if capacity_override_info:
         extra["capacity_override"] = capacity_override_info
     with transaction.atomic():
-        submission.save(update_fields=["data", "internal_notes", "updated_at"])
+        fields = ["data", "internal_notes", "updated_at"]
+        if school.program_field_key and school.program_field_key in changed_fields:
+            submission.program, submission.session = destination, cohort
+            fields.extend(["program", "session"])
+        submission.save(update_fields=fields)
         log_admin_audit(
             request=request,
             action="change",
@@ -1307,14 +1332,6 @@ def school_submission_edit_view(request, school_slug: str, submission_id: int):
             changes={},
             extra=extra,
         )
-
-    # Update program + session FKs if the program field changed.
-    if school.program_field_key and school.program_field_key in changed_fields:
-        from core.services.programs import resolve_submission_program_and_session
-        program, session = resolve_submission_program_and_session(school, new_data, strict=False)
-        submission.program = program
-        submission.session = session
-        submission.save(update_fields=["program", "session"])
 
     messages.success(request, "Submission updated successfully.")
     return redirect(detail_url)

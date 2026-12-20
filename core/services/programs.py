@@ -14,6 +14,7 @@ import copy
 import re
 
 from django.db import transaction
+from django.db.models import Count, Prefetch, Q
 
 from .admissions_workflow import requires_enrollment_approval
 
@@ -178,6 +179,7 @@ def inject_db_program_options(form_cfg: dict, school, form_key: str = "default")
                 continue
             if not has_options:
                 field["options"] = []
+                field.pop("option_groups", None)
                 field["no_programs_warning"] = True
             else:
                 groups = _get_enrollment_option_groups(school, form_key=form_key)
@@ -221,7 +223,20 @@ def inject_db_opts_into_lead_fields(fields: list, school) -> list:
 # Submission resolver
 # ---------------------------------------------------------------------------
 
-def resolve_submission_program_and_session(school, data: dict, strict: bool = True):
+def catalog_form_key(school, form_key, raw):
+    """Draft completion records 'multi', not the step whose answer was saved."""
+    if form_key != "multi" or not school.program_field_key:
+        return form_key or "default"
+    from .config_loader import program_select
+    # Step values are merged in order. The last occurrence supplies the stored answer.
+    forms = (raw or {}).get("forms") or {}
+    for step, meta in reversed(forms.items()):
+        if isinstance(meta, dict) and program_select(meta, key=school.program_field_key):
+            return step
+    return form_key
+
+
+def resolve_submission_program_and_session(school, data: dict, strict: bool = True, *, form_key=None):
     """
     Parse Submission.data[program_field_key] and return (program, session).
 
@@ -246,12 +261,14 @@ def resolve_submission_program_and_session(school, data: dict, strict: bool = Tr
         return None, None
 
     raw = (data or {}).get(key, "")
-    if not raw:
+    if not isinstance(raw, str) or not raw:
         return None, None
 
     if raw.startswith("session:"):
         try:
             session_pk = int(raw.split(":", 1)[1])
+            if not 0 < session_pk < 2**63:
+                return None, None
         except (ValueError, IndexError):
             return None, None
         filters = {"pk": session_pk, "program__school": school, "is_deleted": False}
@@ -263,6 +280,8 @@ def resolve_submission_program_and_session(school, data: dict, strict: bool = Tr
                 filters["program__public_forms_enabled"] = True
         try:
             session = SchoolSession.objects.select_related("program").get(**filters)
+            if form_key and session.program.form_keys and form_key not in session.program.form_keys:
+                return None, None
             return session.program, session
         except SchoolSession.DoesNotExist:
             return None, None
@@ -280,6 +299,8 @@ def resolve_submission_program_and_session(school, data: dict, strict: bool = Tr
             filters["public_forms_enabled"] = True
     try:
         program = SchoolProgram.objects.get(**filters)
+        if form_key and program.form_keys and form_key not in program.form_keys:
+            return None, None
         return program, None
     except SchoolProgram.DoesNotExist:
         return None, None
@@ -300,13 +321,32 @@ def place_new_submission(submission, *, config_raw):
     school = submission.school
     if not school.program_field_key or config_raw is None:
         return
-    program, session = resolve_submission_program_and_session(school, submission.data or {})
+    program, session = resolve_submission_program_and_session(
+        school, submission.data or {}, form_key=catalog_form_key(school, submission.form_key, config_raw),
+    )
     if program is None:
         return
     submission.program = program
     submission.session = session
     submission.save(update_fields=["program", "session"])
     apply_auto_enrollment(school, submission, program, session=session, config_raw=config_raw)
+
+
+def enrolled_seats(school):
+    """One occupancy rule for placement (under lock) and staff summaries."""
+    from core.views_school_common import STATUS_ENROLLED
+    return Q(submissions__school=school, submissions__status=STATUS_ENROLLED)
+
+
+def with_seat_counts(options, school):
+    from core.views_school_common import STATUS_WAITLISTED
+    return options.annotate(
+        enrolled_count=Count("submissions", filter=enrolled_seats(school)),
+        waitlisted_count=Count("submissions", filter=Q(
+            submissions__school=school, submissions__status=STATUS_WAITLISTED,
+        )),
+        total_count=Count("submissions", filter=Q(submissions__school=school)),
+    )
 
 
 def apply_auto_enrollment(school, submission, program, session=None, *, config_raw) -> None:
@@ -346,6 +386,9 @@ def apply_auto_enrollment(school, submission, program, session=None, *, config_r
         ).first()
         if not locked_program or (school.unified_program_catalog and not locked_program.public_forms_enabled):
             return
+        if (locked_program.form_keys
+                and catalog_form_key(school, submission.form_key, config_raw) not in locked_program.form_keys):
+            return
         option = locked_session or locked_program
         if not option.auto_enroll:
             return
@@ -353,7 +396,9 @@ def apply_auto_enrollment(school, submission, program, session=None, *, config_r
             return  # A bare program code cannot bypass session capacity.
         capacity = option.capacity
         waitlist_enabled = option.waitlist_enabled
-        enrolled_count_before = option.submissions.filter(status=STATUS_ENROLLED).count()
+        enrolled_count_before = type(option).objects.filter(
+            enrolled_seats(school), pk=option.pk,
+        ).count()
 
         slots_available = capacity is None or enrolled_count_before < capacity
 
@@ -412,34 +457,36 @@ def get_programs_summary(school) -> dict:
             display_order, has_sessions, sessions: [...]}}
     """
     from core.models import SchoolProgram, SchoolSession
-    from core.views_school_common import STATUS_ENROLLED, STATUS_WAITLISTED
 
-    programs = SchoolProgram.objects.filter(school=school, is_deleted=False).order_by("display_order", "name")
+    from core.views_school_common import STATUS_WAITLISTED
+
+    sessions = with_seat_counts(
+        SchoolSession.objects.filter(is_deleted=False).order_by("display_order", "name"), school,
+    )
+    programs = with_seat_counts(
+        SchoolProgram.objects.filter(school=school, is_deleted=False), school,
+    ).annotate(
+        direct_enrolled=Count("submissions", filter=enrolled_seats(school) & Q(submissions__session=None)),
+        direct_waitlisted=Count("submissions", filter=Q(
+            submissions__school=school, submissions__session=None, submissions__status=STATUS_WAITLISTED,
+        )),
+    ).order_by("display_order", "name").prefetch_related(Prefetch("sessions", queryset=sessions))
+
     result = {}
     for p in programs:
-        # Total across all submissions (including session submissions).
-        enrolled = p.submissions.filter(status=STATUS_ENROLLED).count()
-        waitlisted = p.submissions.filter(status=STATUS_WAITLISTED).count()
-        # Program-level only: submissions with no session (pre-sessions or no-session schools).
-        pl_enrolled = p.submissions.filter(status=STATUS_ENROLLED, session__isnull=True).count()
-        pl_waitlisted = p.submissions.filter(status=STATUS_WAITLISTED, session__isnull=True).count()
-
-        sessions_qs = SchoolSession.objects.filter(program=p, is_deleted=False).order_by("display_order", "name")
         session_rows = []
-        for s in sessions_qs:
-            s_enrolled = s.submissions.filter(status=STATUS_ENROLLED).count()
-            s_waitlisted = s.submissions.filter(status=STATUS_WAITLISTED).count()
+        for s in p.sessions.all():
             session_rows.append({
                 "id": s.pk,
                 "name": s.name,
                 "code": s.code,
                 "capacity": s.capacity,
-                "enrolled_count": s_enrolled,
-                "waitlisted_count": s_waitlisted,
+                "enrolled_count": s.enrolled_count,
+                "waitlisted_count": s.waitlisted_count,
                 "is_active": s.is_active,
                 "auto_enroll": s.auto_enroll,
                 "waitlist_enabled": s.waitlist_enabled,
-                "has_submissions": s_enrolled > 0 or s_waitlisted > 0 or s.submissions.exists(),
+                "has_submissions": s.total_count > 0,
                 "start_date": s.start_date,
                 "end_date": s.end_date,
             })
@@ -449,16 +496,16 @@ def get_programs_summary(school) -> dict:
             "name": p.name,
             "code": p.code,
             "capacity": p.capacity,
-            "enrolled_count": enrolled,
-            "waitlisted_count": waitlisted,
+            "enrolled_count": p.enrolled_count,
+            "waitlisted_count": p.waitlisted_count,
             # Submissions with no session FK (program-level or pre-sessions).
-            "program_level_enrolled": pl_enrolled,
-            "program_level_waitlisted": pl_waitlisted,
+            "program_level_enrolled": p.direct_enrolled,
+            "program_level_waitlisted": p.direct_waitlisted,
             "is_active": p.is_active,
             "display_order": p.display_order,
             "auto_enroll": p.auto_enroll,
             "waitlist_enabled": p.waitlist_enabled,
-            "has_submissions": enrolled > 0 or waitlisted > 0 or p.submissions.exists(),
+            "has_submissions": p.total_count > 0,
             "has_sessions": len(session_rows) > 0,
             "sessions": session_rows,
         }

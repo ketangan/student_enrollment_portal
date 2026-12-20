@@ -116,7 +116,11 @@ def test_simplified_settings_reuse_admin_components(integrated, client):
     assert response.status_code == 200
     assert b'pt-table school-settings-table' in response.content
     assert b'class="pt-tab" href="' + path("school_programs").encode() in response.content
-    assert b'id="programs"' not in response.content
+    assert response.context["has_forms_settings"]
+    assert response.content.count(b'id="programs"') == 1
+    offerings = client.get(path("school_programs"))
+    assert b'?tab=forms#programs' in offerings.content
+    assert b'Add enrollment program' not in offerings.content
     assert b'Open family booking page' not in response.content
     assert [item["label"] for item in response.context["scheduling_entry"]["links"]] == ["Rooms", "Staff access"]
     for item in response.context["scheduling_entry"]["links"]:
@@ -163,15 +167,17 @@ def test_child_pages_have_top_back_arrow_and_valid_destination(integrated, clien
 
 
 @pytest.mark.django_db
-def test_enrollment_program_save_returns_to_settings_programs(integrated, client):
+def test_enrollment_program_save_returns_to_settings_forms(integrated, client):
     profile, user = integrated
     client.force_login(user)
     endpoint = reverse("school_program_create", kwargs={"school_slug": profile.school.slug})
     response = client.get(endpoint)
-    assert response.context["back_url"] == path("school_programs")
+    forms = reverse("school_settings", args=[profile.school.slug]) + "?tab=forms"
+    assert response.context["back_url"] == forms
     response = client.post(endpoint, {"name": "New elective", "capacity": 12})
     assert response.status_code == 302
-    assert response.url == path("school_programs")
+    assert response.url == forms
+    assert b"New elective" in client.get(forms).content
 
 
 @pytest.mark.django_db

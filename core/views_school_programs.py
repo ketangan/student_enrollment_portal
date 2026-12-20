@@ -11,13 +11,28 @@ from django.contrib import messages
 
 from core.admin.audit import log_admin_audit
 from core.models import SchoolProgram, SchoolSession, Submission
-from core.services.programs import _auto_session_code
+from core.services.admissions_workflow import requires_enrollment_approval
+from core.services.config_loader import load_school_config
+from core.services.programs import _auto_session_code, with_seat_counts
 from core.services.school_permissions import require_school_role
 from core.views_school_common import (
     STATUS_ENROLLED,
     _get_accessible_school_for_admin,
     _school_admin_base_context,
 )
+
+
+def _approval_required(school):
+    config = load_school_config(school.slug)
+    return requires_enrollment_approval(config.raw if config else {})
+
+
+def _placement_options(post, approval_required, existing=None):
+    # Approval takes precedence. Neither an omitted nor a forged checkbox may
+    # change stored preferences while they are ineligible.
+    if approval_required:
+        return (existing.auto_enroll, existing.waitlist_enabled) if existing else (False, False)
+    return post.get("auto_enroll") == "1", post.get("waitlist_enabled") == "1"
 
 
 def _auto_code(school, name: str) -> str:
@@ -39,8 +54,7 @@ def _next_display_order(school) -> int:
 
 
 def _settings_url(school) -> str:
-    from scheduling.school_navigation import programs_in_forms
-    if programs_in_forms(school):
+    if school.program_field_key:
         return reverse("school_settings", kwargs={"school_slug": school.slug}) + "?tab=forms"
     from scheduling.school_navigation import navigation_policy
     from scheduling.models import SchedulingProfile
@@ -64,14 +78,14 @@ def school_program_create_view(request, school_slug: str):
     require_school_role(request, school, "editor")
     settings_url = _settings_url(school)
 
+    approval_required = _approval_required(school)
     errors = {}
     values = {"name": "", "capacity": "", "auto_enroll": False, "waitlist_enabled": False, "public_forms_enabled": False}
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         capacity_raw = request.POST.get("capacity", "").strip()
-        auto_enroll = request.POST.get("auto_enroll") == "1"
-        waitlist_enabled = request.POST.get("waitlist_enabled") == "1"
+        auto_enroll, waitlist_enabled = _placement_options(request.POST, approval_required)
 
         values = {
             "name": name,
@@ -125,6 +139,7 @@ def school_program_create_view(request, school_slug: str):
 
     ctx = _school_admin_base_context(request, school, "settings")
     ctx.update({
+        "requires_enrollment_approval": approval_required,
         "form_heading": "Add Program",
         "form_action": request.path,
         "back_url": settings_url,
@@ -143,6 +158,7 @@ def school_program_edit_view(request, school_slug: str, program_id: int):
     program = get_object_or_404(SchoolProgram, id=program_id, school=school, is_deleted=False)
     settings_url = _settings_url(school)
 
+    approval_required = _approval_required(school)
     errors = {}
     values = {
         "name": program.name,
@@ -155,8 +171,10 @@ def school_program_edit_view(request, school_slug: str, program_id: int):
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         capacity_raw = request.POST.get("capacity", "").strip()
-        auto_enroll = request.POST.get("auto_enroll") == "1"
-        waitlist_enabled = request.POST.get("waitlist_enabled") == "1"
+        per_session = program.sessions.filter(is_deleted=False).exists()
+        if per_session:
+            capacity_raw = str(program.capacity) if program.capacity is not None else ""
+        auto_enroll, waitlist_enabled = _placement_options(request.POST, approval_required or per_session, program)
 
         values = {
             "name": name,
@@ -272,10 +290,11 @@ def school_program_edit_view(request, school_slug: str, program_id: int):
     enrolled_count = program.submissions.filter(status=STATUS_ENROLLED).count()
     can_delete = not program.is_active and not program.has_submissions()
 
-    sessions = SchoolSession.objects.filter(program=program, is_deleted=False).order_by("display_order", "name")
+    sessions = with_seat_counts(SchoolSession.objects.filter(program=program, is_deleted=False), school).order_by("display_order", "name")
 
     ctx = _school_admin_base_context(request, school, "settings")
     ctx.update({
+        "requires_enrollment_approval": approval_required,
         "form_heading": f"Edit: {program.name}",
         "form_action": request.path,
         "back_url": settings_url,
@@ -412,6 +431,7 @@ def school_session_create_view(request, school_slug: str, program_id: int):
     program = get_object_or_404(SchoolProgram, id=program_id, school=school, is_deleted=False)
     back_url = _program_edit_url(school_slug, program_id)
 
+    approval_required = _approval_required(school)
     errors = {}
     values = {
         "name": "", "code": "", "capacity": "",
@@ -425,8 +445,7 @@ def school_session_create_view(request, school_slug: str, program_id: int):
         capacity_raw = request.POST.get("capacity", "").strip()
         start_date_raw = request.POST.get("start_date", "").strip()
         end_date_raw = request.POST.get("end_date", "").strip()
-        auto_enroll = request.POST.get("auto_enroll") == "1"
-        waitlist_enabled = request.POST.get("waitlist_enabled") == "1"
+        auto_enroll, waitlist_enabled = _placement_options(request.POST, approval_required)
 
         values = {
             "name": name, "code": code_raw, "capacity": capacity_raw,
@@ -499,6 +518,7 @@ def school_session_create_view(request, school_slug: str, program_id: int):
 
     ctx = _school_admin_base_context(request, school, "settings")
     ctx.update({
+        "requires_enrollment_approval": approval_required,
         "form_heading": f"Add Session — {program.name}",
         "form_action": request.path,
         "back_url": back_url,
@@ -521,6 +541,7 @@ def school_session_edit_view(request, school_slug: str, program_id: int, session
 
     code_locked = session.has_submissions()
 
+    approval_required = _approval_required(school)
     errors = {}
     values = {
         "name": session.name,
@@ -538,8 +559,7 @@ def school_session_edit_view(request, school_slug: str, program_id: int, session
         capacity_raw = request.POST.get("capacity", "").strip()
         start_date_raw = request.POST.get("start_date", "").strip()
         end_date_raw = request.POST.get("end_date", "").strip()
-        auto_enroll = request.POST.get("auto_enroll") == "1"
-        waitlist_enabled = request.POST.get("waitlist_enabled") == "1"
+        auto_enroll, waitlist_enabled = _placement_options(request.POST, approval_required, session)
 
         values = {
             "name": name, "code": code_raw, "capacity": capacity_raw,
@@ -670,6 +690,7 @@ def school_session_edit_view(request, school_slug: str, program_id: int, session
 
     ctx = _school_admin_base_context(request, school, "settings")
     ctx.update({
+        "requires_enrollment_approval": approval_required,
         "form_heading": f"Edit Session — {session.name}",
         "form_action": request.path,
         "back_url": back_url,
@@ -784,6 +805,7 @@ def school_session_generate_view(request, school_slug: str, program_id: int):
     program = get_object_or_404(SchoolProgram, id=program_id, school=school, is_deleted=False)
     back_url = _program_edit_url(school_slug, program_id)
 
+    approval_required = _approval_required(school)
     errors = {}
     values = {
         "day_of_week": "",
@@ -801,8 +823,7 @@ def school_session_generate_view(request, school_slug: str, program_id: int):
         start_date_raw = request.POST.get("start_date", "").strip()
         end_date_raw = request.POST.get("end_date", "").strip()
         capacity_raw = request.POST.get("capacity", "").strip()
-        auto_enroll = request.POST.get("auto_enroll") == "1"
-        waitlist_enabled = request.POST.get("waitlist_enabled") == "1"
+        auto_enroll, waitlist_enabled = _placement_options(request.POST, approval_required)
 
         values = {
             "day_of_week": day_of_week_raw,
@@ -922,6 +943,7 @@ def school_session_generate_view(request, school_slug: str, program_id: int):
 
     ctx = _school_admin_base_context(request, school, "settings")
     ctx.update({
+        "requires_enrollment_approval": approval_required,
         "form_heading": f"Generate Recurring Sessions — {program.name}",
         "form_action": request.path,
         "back_url": back_url,
