@@ -53,8 +53,8 @@
     const tax = Math.floor((subtotal * taxRateThousandths + 50000) / 100000);
     const total = subtotal + tax, due = p.deposit_cents || total;
     const reviewButton = form.querySelector('[data-party-next="3"]');
-    reviewButton.textContent = p.direct ? 'Review & pay' : 'Review request';
-    text('party-review-step', p.direct ? 'Review & pay' : 'Review request');
+    reviewButton.textContent = form.dataset.paymentPaused ? 'Review changes' : p.direct ? 'Review & pay' : 'Review request';
+    text('party-review-step', reviewButton.textContent);
     text('party-later-label', p.direct ? 'At the party' : 'After approval');
     text('party-summary-name', p.name);
     const date = slot ? new Date(`${slot.date}T12:00:00`).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}) : '';

@@ -9,8 +9,8 @@
 <p id="party-loading" role="status" hidden></p>
 {% if not offerings %}<p role="status">No party packages are currently available. Please contact the studio.</p>{% endif %}
 {% if form %}
-<form method="post" id="party-request-form" data-packages-only="true" data-customer-steps="true" action="{% if party_form_url %}{{ party_form_url }}{% else %}{% url 'scheduling:party_start' school_slug=business.slug %}?offering={{ offering.pk }}{% endif %}" novalidate>
-{% if editing_booking %}<input type="hidden" name="edit_revision" value="{{ edit_revision }}"><input type="hidden" name="start_payment" value="1">{% endif %}
+<form method="post" id="party-request-form" data-packages-only="true" data-customer-steps="true"{% if payment_paused %} data-payment-paused="true"{% endif %} action="{% if party_form_url %}{{ party_form_url }}{% else %}{% url 'scheduling:party_start' school_slug=business.slug %}?offering={{ offering.pk }}{% endif %}" novalidate>
+{% if editing_booking %}<input type="hidden" name="edit_revision" value="{{ edit_revision }}">{% if not payment_paused %}<input type="hidden" name="start_payment" value="1">{% endif %}{% endif %}
 {% csrf_token %}<input type="hidden" name="request_token" value="{{ request_token }}"><input type="hidden" name="customer_flow" value="three-step">
 <div id="party-form-errors" role="alert">{% if error %}<p>{{ error }}</p>{% endif %}{{ form.non_field_errors }}</div>
 <fieldset data-party-panel="1"><legend class="skip">Your party</legend>
@@ -69,10 +69,10 @@
 <div><dt>Subtotal</dt><dd id="party-subtotal">—</dd></div>
 <div><dt>Tax</dt><dd id="party-tax">—</dd></div>
 <div class="price-total"><dt>Total</dt><dd id="party-total">—</dd></div>
-<div class="price-due"><dt>Pay today</dt><dd id="party-due">—</dd></div>
+<div class="price-due"><dt>{% if payment_paused %}Due before confirmation{% else %}Pay today{% endif %}</dt><dd id="party-due">—</dd></div>
 <div><dt id="party-later-label">At the party</dt><dd id="party-later">—</dd></div>
 </dl>
 </aside></div></div>
 {% endblock %}
 {% block scripts %}{{ form.package_details|json_script:'party-package-details' }}{{ form.slot_packages|json_script:'party-slot-packages' }}{{ form.slot_dates|json_script:'party-slot-dates' }}
-<script defer src="{% static 'scheduling/party-inquiry.js' %}?v=20261029-party-compact"></script><script defer src="{% static 'scheduling/party-experience.js' %}?v=20261210-steps"></script>{% endblock %}
+<script defer src="{% static 'scheduling/party-inquiry.js' %}?v=20261220-paused"></script><script defer src="{% static 'scheduling/party-experience.js' %}?v=20261220-paused"></script>{% endblock %}

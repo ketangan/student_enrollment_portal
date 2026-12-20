@@ -11,12 +11,19 @@ from django.utils import timezone
 from core.models import School
 from core.payments.models import PaymentOrder, PaymentAttempt
 from . import reservations, requests, inventory
+from .capabilities import has_capability
 from .models import Reservation, SchedulingProfile, RequestParticipant
 
 SALT = "booking-unpaid-edit"
 
 
 def editable(item):
+    if not item.profile.enabled or not has_capability(item.profile, "reservations"):
+        return False
+    # A paused studio can service a live hold, not revive it or interrupt payment.
+    if not item.profile.native_reservations_enabled and (
+            item.hold_until <= timezone.now() or item.order.attempts.filter(state__in=PaymentAttempt.ACTIVE).exists()):
+        return False
     return (item.state == "held" and bool(item.order.account_id) and not item.order.entries.exists()
             and not item.stock_allocations.filter(consumed_at__isnull=False).exists()
             and not item.order.attempts.filter(state="paid").exists())
@@ -112,7 +119,8 @@ def finish(item, total, deposit, description, token, digest):
     before = {"total_cents": item.order.total_cents, "deposit_cents": item.order.deposit_cents,
               "snapshot": Reservation.objects.get(pk=item.pk).snapshot}
     item.stock_allocations.all().delete()
-    item.hold_until = min(timezone.now() + timedelta(minutes=30), item.starts_at)
+    deadline = timezone.now() + timedelta(minutes=30) if item.profile.native_reservations_enabled else item.hold_until
+    item.hold_until = min(deadline, item.starts_at)
     item.snapshot["customer_edit_revision"] = revision(item) + 1
     item.snapshot["customer_edit_receipt"] = {"token": token, "digest": digest}
     if total == 0:
@@ -135,7 +143,7 @@ def already_saved(item, token, data):
 
 def save_party(item, offering, data, token):
     from .party_forms import PartyInquiryForm
-    from .parties import inquiry_digest, TOKEN_SALT
+    from .parties import inquiry_digest, offering_for_inquiry, TOKEN_SALT
     if already_saved(item, token, data):
         return item
     if offering.location.profile_id != item.profile_id:
@@ -147,9 +155,12 @@ def save_party(item, offering, data, token):
             return item
         require_editable(item)
         check_token(item, token)
+        # Checkout recovery releases the lock; re-read publication and location tax.
+        offering = offering_for_inquiry(item.profile.school.slug, offering.pk)
         try:
             reviewed = signing.loads(data.get("request_token", ""), salt=TOKEN_SALT, max_age=7200)
-            if reviewed.get("offering") != offering.pk or reviewed.get("configuration") != inquiry_digest(offering):
+            if (not offering.is_published or not offering.accepts_party_requests
+                    or reviewed.get("offering") != offering.pk or reviewed.get("configuration") != inquiry_digest(offering)):
                 raise signing.BadSignature
         except signing.BadSignature:
             raise ValidationError("The package details changed. Reopen Edit details to review the updated options.") from None
@@ -197,7 +208,7 @@ def save_workshop(item, session, data, token, config, *, review_token, browser):
                 raise signing.BadSignature
         except signing.BadSignature:
             raise ValidationError("The workshop price or policies changed. Review your booking again.") from None
-        if (not valid or not requests.accepts_reservations(session, catalog)
+        if (not valid or not requests.accepts_reservations(session, catalog, require_intake=False)
                 or session.starts_at <= service.booking_cutoff(online=True)):
             raise ValidationError("The workshop or selections changed. Review your details again.")
         if reservations.booking_account(item.profile, True, session.offering.location).pk != item.order.account_id:

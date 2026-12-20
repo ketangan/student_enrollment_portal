@@ -42,6 +42,15 @@ function mount(response, {countModes = false, direct = true} = {}) {
   return {panels,next,root,wrapper,nodes,calls:() => calls,click:() => next.listeners.click()};
 }
 
+test('editing during an intake pause reviews changes instead of promising checkout', () => {
+  const ui = mount();
+  const form = ui.nodes['party-request-form'];
+  form.dataset.paymentPaused = 'true';
+  form.listeners.change();
+  assert.equal(ui.next.textContent, 'Review changes');
+  assert.equal(ui.nodes['party-review-step'].textContent, 'Review changes');
+});
+
 test('server field errors prevent review and keep the relevant step editable', async () => {
   const ui = mount(async () => ({ok:true,json:async () => ({errors:{organizer_phone:[{message:'Enter a valid phone.'}]}})}));
   await ui.click();

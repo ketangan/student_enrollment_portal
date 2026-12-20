@@ -93,6 +93,45 @@ def test_setup_renders_price_in_payment_section(client, booking_member, catalog)
     assert b"$0.00" in client.get(setup_url("workshop_detail", booking_member.profile, pk=catalog[2].pk)).content
 
 
+@pytest.mark.parametrize("rate", [None, Decimal("0")])
+def test_workshop_blank_and_zero_tax_agree_at_review_and_booking(demo, browser, rate):
+    session, data = form_data(browser, demo, count=1)
+    location = session.offering.location
+    location.default_tax_rate = rate
+    location.save(update_fields=["default_tax_rate"])
+    path = url("choose", pk=session.pk)
+    review = browser.post(path, data)
+    assert review.context["subtotal"] == review.context["total"] == Decimal("65")
+    assert review.context["tax"] == 0
+    data.update(action="checkout", review_token=review.context["review_token"])
+    assert browser.post(path, data).status_code == 302
+    item = Reservation.objects.get()
+    breakdown = item.workshop_request.session_snapshot["price_breakdown"]
+    assert Decimal(breakdown["tax_rate"]) == breakdown["tax_cents"] == 0
+    assert breakdown["total_cents"] == item.order.total_cents == 6500
+
+
+@pytest.mark.parametrize("change", ["location_tax", "deposit", "unpublish_session", "unpublish_workshop"])
+def test_checkout_rechecks_reviewed_workshop_terms(demo, browser, change):
+    session, data = form_data(browser, demo, count=1)
+    path = url("choose", pk=session.pk)
+    review = browser.post(path, data)
+    data.update(action="checkout", review_token=review.context["review_token"])
+    if change == "location_tax":
+        location = session.offering.location
+        location.default_tax_rate = Decimal("9")
+        location.save(update_fields=["default_tax_rate"])
+    elif change == "deposit":
+        Offering.objects.filter(pk=session.offering_id).update(deposit_per_participant=15)
+    else:
+        target = session if change == "unpublish_session" else session.offering
+        target.is_published = False
+        target.save(update_fields=["is_published"])
+    response = browser.post(path, data)
+    assert response.status_code == (404 if change.startswith("unpublish") else 400)
+    assert not Reservation.objects.exists()
+
+
 def test_review_uses_workshop_price_and_preserves_saved_quote(demo, browser, monkeypatch):
     session, data = form_data(browser, demo, count=2)
     Offering.objects.filter(pk=session.offering_id).update(price_per_participant="72.50", deposit_per_participant=25)
@@ -114,8 +153,14 @@ def test_review_uses_workshop_price_and_preserves_saved_quote(demo, browser, mon
     item = Reservation.objects.get()
     assert (item.order.total_cents, item.order.deposit_cents) == (15696, 5000)
     assert item.workshop_request.session_snapshot["experience_demo"]["price_cents"] == 7250
-    Offering.objects.filter(pk=session.offering_id).update(price_per_participant=90)
-    assert browser.get(response.url).context["total"] == Decimal("156.96")
+    Offering.objects.filter(pk=session.offering_id).update(price_per_participant=90, is_published=False)
+    location.default_tax_rate = Decimal("11")
+    location.save(update_fields=["default_tax_rate"])
+    receipt = browser.get(response.url)
+    assert receipt.context["total"] == Decimal("156.96")
+    assert receipt.context["saved_price_breakdown"] == {"subtotal": "$145.00", "tax": "$11.96"}
+    assert not any(row["id"] == session.pk for row in service.session_rows(demo))
+    assert browser.get(url("choose", pk=session.pk)).status_code == 404
     item.order.refresh_from_db()
     assert item.order.total_cents == 15696 and not item.order.entries.exists()
 
