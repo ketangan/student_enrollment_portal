@@ -781,6 +781,50 @@ def test_enrollment_missing_required_field_rerenders(client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("closed", ["is_active", "public_forms_enabled"])
+@pytest.mark.parametrize("slug", [SBMC_SLUG, "south-bay-music-review"])
+def test_manual_instrument_change_after_intake_closes(client, closed, slug):
+    from django.core import mail
+    from core.services.config_loader import load_school_config
+
+    school = School.objects.create(
+        slug=slug, display_name="Synthetic school", plan="custom", program_field_key="instrument",
+        unified_program_catalog=True, feature_flags={"email_notifications_enabled": False},
+    )
+    _sbmc_programs(school)
+    school.programs.update(capacity=None, auto_enroll=False, waitlist_enabled=True)
+    limit = load_school_config(slug).raw["capacity"]["programs"]["cello"]
+    cello = school.programs.get(code="cello")
+    Submission.objects.bulk_create([
+        Submission(school=school, program=cello, status="Enrolled", data={"instrument": "cello"})
+        for _ in range(limit + 1)
+    ])
+    submission = Submission.objects.create(
+        school=school, data=_enrollment_post_data(instrument="piano"),
+        program=school.programs.get(code="piano"), status="New",
+    )
+    client.force_login(_editor(school))
+    url = reverse("school_submission_edit", args=[school.slug, submission.pk])
+    notes = {**_enrollment_post_data(instrument="piano"), "internal_notes": "Staff note"}
+    assert client.post(url, notes).status_code == 302
+    submission.refresh_from_db()
+    assert submission.internal_notes == "Staff note" and submission.data["instrument"] == "piano"
+    option = b'value="program:cello"'
+    assert option in client.get(url).content
+    school.programs.filter(code="cello").update(**{closed: False})
+    assert option not in client.get(url).content
+    assert option not in client.get(_apply_url(school)).content
+
+    response = client.post(url, {**notes, "instrument": "program:cello"})
+    assert response.status_code == 302
+    submission.refresh_from_db()
+    assert submission.data["instrument"] == "program:cello"
+    assert submission.program == cello
+    assert submission.session_id is None and submission.status == "New"
+    assert not mail.outbox
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("code", ["piano", "violin", "viola", "cello"])
 def test_manual_unlimited_intake_above_legacy_limit(client, code):
     school = _sbmc_school(plan="custom")

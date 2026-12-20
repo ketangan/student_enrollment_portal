@@ -1224,9 +1224,14 @@ def school_submission_edit_view(request, school_slug: str, submission_id: int):
             cleaned.pop(field_key)
         elif new:
             key = catalog_form_key(school, form_key, config_raw)
-            destination, cohort = resolve_submission_program_and_session(school, cleaned, form_key=key)
-            if not destination or (not cohort and destination.sessions.filter(is_deleted=False).exists()):
-                errors[field_key] = "Choose an available program or session."
+            # Allow staff to finish a move if intake closed while the edit form was open.
+            destination, cohort = resolve_submission_program_and_session(
+                school, cleaned, strict=False, form_key=key,
+            )
+            if not destination or destination.is_deleted or (
+                not cohort and destination.sessions.filter(is_deleted=False).exists()
+            ):
+                errors[field_key] = "Choose a valid program or session."
 
     if errors:
         post_values = _plain_post_values(request.POST, raw_form_cfg)

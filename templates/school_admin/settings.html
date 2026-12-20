@@ -295,7 +295,7 @@
       <header class="st-card-head st-card-head--action">
         <div>
           <h2 class="pt-title-3" id="programs-heading">Programs</h2>
-          <p class="pt-help">{% if requires_enrollment_approval %}Staff approval required. Automatic enrollment and waitlisting are paused.{% else %}Manage enrollment options for <strong>{{ program_field_key }}</strong>.{% endif %}</p>
+          <p class="pt-help">{% if requires_enrollment_approval %}Staff approval required. Automatic enrollment and waitlisting are paused.{% else %}These are the options shown in the <strong>{{ program_field_key }}</strong> field on your enrollment form.{% endif %}</p>
         </div>
         <a href="{{ programs_create_url }}" class="pt-btn pt-btn--primary">{% pt_icon "plus" "sm" %}Add Program</a>
       </header>
@@ -322,12 +322,12 @@
           <tbody>
             {% for code, p in programs_summary.items %}
             <tr{% if not p.is_active %} data-inactive="1" hidden{% endif %}>
-              <th scope="row"><a class="pt-link" href="{% url 'school_program_edit' school.slug p.id %}">{{ p.name }}</a><span class="pt-cell-sub">{{ p.code }}</span></th>
+              <th scope="row">{{ p.name }}<span class="pt-cell-sub">{{ p.code }}</span></th>
               <td>{% if p.has_sessions %}Per session{% elif p.capacity %}{{ p.capacity }}{% else %}Unlimited{% endif %}</td>
               <td class="is-num">{{ p.enrolled_count }}</td>
               <td class="is-num">{{ p.waitlisted_count }}</td>
               {% if not requires_enrollment_approval %}
-              <td>{% if p.has_sessions %}Per session{% elif p.auto_enroll %}<span class="pt-badge pt-badge--success">On{% if p.capacity and p.waitlist_enabled %} + Waitlist{% endif %}</span>{% else %}<span class="pt-badge">Off</span>{% endif %}</td>
+              <td>{% if p.has_sessions %}Per session{% elif p.auto_enroll %}<span class="pt-badge pt-badge--success">On{% if p.waitlist_enabled %} + Waitlist{% endif %}</span>{% else %}<span class="pt-badge">Off</span>{% endif %}</td>
               {% endif %}
               <td>{% if p.is_active %}<span class="pt-badge pt-badge--success">Active</span>{% else %}<span class="pt-badge">Inactive</span>{% endif %}</td>
               <td class="is-actions">

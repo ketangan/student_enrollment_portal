@@ -7,12 +7,12 @@
     <label class="pt-check">
       <input type="checkbox" id="id_auto_enroll" name="auto_enroll" value="1" {% if values.auto_enroll %}checked{% endif %}
              onchange="document.getElementById('waitlist-row').hidden = !this.checked;">
-      <span>Auto-enroll on submit<small>Enroll new applicants while places are available.</small></span>
+      <span>Auto-enroll on submit<small>{% if generating %}Submissions are automatically marked Enrolled.{% elif for_program %}Submissions are automatically marked <strong>Enrolled</strong>. When at capacity with waitlist enabled, they're marked <strong>Waitlisted</strong> instead.{% else %}Submissions for this session are automatically marked <strong>Enrolled</strong>. Overrides the program-level setting.{% endif %}</small></span>
     </label>
     <div id="waitlist-row" {% if not values.auto_enroll %}hidden{% endif %}>
       <label class="pt-check">
         <input type="checkbox" id="id_waitlist_enabled" name="waitlist_enabled" value="1" {% if values.waitlist_enabled %}checked{% endif %}>
-        <span>Enable waitlist when at capacity<small>Requires a capacity limit.</small></span>
+        <span>Enable waitlist when at capacity<small>Requires a capacity limit{% if generating %} above.{% else %}. Submissions beyond capacity are set to <strong>Waitlisted</strong>.{% endif %}</small></span>
       </label>
     </div>
   </div>

@@ -133,7 +133,7 @@
       "title": "Settings / Forms / Programs",
       "path": "/schools/{sbmc}/admin/settings/?tab=forms",
       "role": "operator",
-      "state": "Forms tab; Programs remains present before and after catalog activation; program or per-session limits and effective placement"
+      "state": "Forms tab; Programs remains present before and after catalog activation; plain names, existing Edit actions, program or per-session limits and effective placement"
     },
     {
       "id": "general",

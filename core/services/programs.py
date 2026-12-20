@@ -470,7 +470,7 @@ def get_programs_summary(school) -> dict:
         direct_waitlisted=Count("submissions", filter=Q(
             submissions__school=school, submissions__session=None, submissions__status=STATUS_WAITLISTED,
         )),
-    ).prefetch_related(Prefetch("sessions", queryset=sessions))
+    ).order_by("display_order", "name").prefetch_related(Prefetch("sessions", queryset=sessions))
 
     result = {}
     for p in programs:

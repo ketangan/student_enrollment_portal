@@ -110,6 +110,15 @@ def test_forms_warning_obeys_actual_visibility_and_session_rules(client, catalog
     assert not warning()
 
 
+def test_forms_retains_display_order_then_name(client, catalog):
+    school, _, program = catalog
+    SchoolProgram.objects.create(school=school, code="music", name="Music", display_order=1)
+    SchoolProgram.objects.create(school=school, code="acting", name="Acting")
+    SchoolProgram.objects.create(school=school, code="voice", name="Voice")
+    page = client.get(reverse("school_settings", args=[school.slug]) + "?tab=forms")
+    assert list(page.context["programs_summary"]) == ["acting", program.code, "voice", "music"]
+
+
 def test_session_capacity_and_query_count(catalog, django_assert_num_queries):
     school, raw, program = catalog
     raw["capacity"] = {"programs": {"art": 2000}}
@@ -140,7 +149,7 @@ def test_capacity_override_is_for_real_moves_only(client, catalog, session_level
     old = SchoolProgram.objects.create(school=school, code="old", name="Old", is_active=False)
     moved = Submission.objects.create(school=school, program=old, status="Enrolled", data={"course": "old"})
     url = reverse("school_submission_edit", args=[school.slug, moved.pk])
-    assert b"Previous selection" in client.get(url).content
+    assert b'value="program:old"' not in client.get(url).content
     assert client.post(url, {"course": "program:old", "internal_notes": "review"}).status_code == 302
     moved.refresh_from_db()
     assert moved.program == old and moved.data["course"] == "old"
@@ -162,6 +171,51 @@ def test_capacity_override_is_for_real_moves_only(client, catalog, session_level
     assert client.post(url, {"course": choice, "capacity_override": "1"}).status_code == 302
     moved.refresh_from_db()
     assert (moved.program, moved.session, moved.status) == (program, cohort, "Enrolled")
+
+
+@pytest.mark.parametrize("closed", ["program", "session", "parent", "public"])
+def test_closing_intake_does_not_block_staff_reassignment(client, catalog, closed):
+    school, _, program = catalog
+    school.unified_program_catalog = True
+    school.save()
+    old = SchoolProgram.objects.create(school=school, code="old", name="Old")
+    item = Submission.objects.create(school=school, program=old, status="New", data={"course": "program:old"})
+    url = reverse("school_submission_edit", args=[school.slug, item.pk])
+    cohort = None
+    if closed in ("session", "parent"):
+        cohort = SchoolSession.objects.create(program=program, name="June", code="june")
+    choice = f"session:{cohort.pk}" if cohort else "program:art"
+    assert choice.encode() in client.get(url).content
+    if closed == "session":
+        cohort.is_active = False
+        cohort.save()
+    elif closed == "public":
+        program.public_forms_enabled = False
+        program.save()
+    else:
+        program.is_active = False
+        program.save()
+    # A fresh form no longer offers this choice. An editor with the form open
+    # can still finish the move without triggering automatic placement.
+    assert choice.encode() not in client.get(url).content
+    assert client.post(url, {"course": choice}).status_code == 302
+    item.refresh_from_db()
+    assert (item.program, item.session, item.status) == (program, cohort, "New")
+    assert item.data["course"] == choice and not mail.outbox
+
+
+def test_staff_move_rejects_invalid_destinations_even_with_override(client, catalog):
+    school, _, old = catalog
+    item = Submission.objects.create(school=school, program=old, status="New", data={"course": "program:art"})
+    url = reverse("school_submission_edit", args=[school.slug, item.pk])
+    SchoolProgram.objects.create(school=SchoolFactory(), code="foreign", name="Foreign")
+    deleted = SchoolProgram.objects.create(school=school, code="deleted", name="Deleted", is_deleted=True)
+    cohort = SchoolSession.objects.create(program=deleted, name="June", code="june")
+    for choice in ("program:missing", "program:foreign", "program:deleted", f"session:{cohort.pk}"):
+        response = client.post(url, {"course": choice, "capacity_override": "1"})
+        assert response.status_code == 200 and b"Choose a valid program or session." in response.content
+        item.refresh_from_db()
+        assert (item.program, item.session, item.data["course"]) == (old, None, "program:art")
 
 
 def test_comparison_holds_mismatches_and_never_changes_data(catalog, write_config):

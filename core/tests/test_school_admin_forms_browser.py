@@ -134,10 +134,12 @@ def test_forms_catalog_placement_round_trip(live_server, browser_page, width, he
     def seed():
         school = SchoolFactory(plan='custom',
             slug='enrollment-request-demo' if approval else 'south-bay-music',
+            unified_program_catalog=not approval,
             program_field_key='interested_in' if approval else 'instrument')
         user = SchoolAdminMembershipFactory(school=school, role='editor').user
         program = SchoolProgram.objects.create(school=school, name='Practice', code='practice',
-                                               capacity=2, auto_enroll=True, waitlist_enabled=True)
+                                               capacity=2 if approval else None, auto_enroll=approval,
+                                               waitlist_enabled=True)
         pending = Submission.objects.create(school=school, program=program, status='New')
         return school, user, program, pending
 
@@ -150,9 +152,13 @@ def test_forms_catalog_placement_round_trip(live_server, browser_page, width, he
     section = page.locator('#programs')
     expect(section).to_be_visible()
     expect(section.get_by_text('Staff approval required.', exact=False)).to_have_count(int(approval))
-    expect(section.get_by_text('On + Waitlist')).to_have_count(int(not approval))
+    expect(section.get_by_role('link', name='Practice', exact=True)).to_have_count(0)
+    if not approval:
+        expect(section).to_contain_text('These are the options shown in the instrument field on your enrollment form.')
+        expect(section.get_by_role('cell', name='Unlimited')).to_be_visible()
+        expect(section.get_by_role('cell', name='Off', exact=True)).to_be_visible()
     assert_fits(page)
-    edit = section.get_by_role('link', name='Practice' if width < 500 else 'Edit Practice', exact=True)
+    edit = section.get_by_role('link', name='Edit Practice', exact=True)
     edit.scroll_into_view_if_needed()
     expect(edit).to_be_in_viewport()
     edit.tap()
@@ -160,6 +166,10 @@ def test_forms_catalog_placement_round_trip(live_server, browser_page, width, he
     if approval:
         expect(page.get_by_text('Staff approval required.', exact=False)).to_be_visible()
     else:
+        expect(page.locator('#id_auto_enroll')).not_to_be_checked()
+        expect(page.locator('main')).to_contain_text("Submissions are automatically marked Enrolled.")
+        page.locator('#id_auto_enroll').check()
+        expect(page.locator('#id_waitlist_enabled')).to_be_checked()
         page.locator('#id_auto_enroll').uncheck()
     page.locator('#id_capacity').fill('3')
     assert_fits(page)

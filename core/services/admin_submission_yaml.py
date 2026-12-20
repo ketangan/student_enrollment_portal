@@ -64,7 +64,7 @@ def build_yaml_sections(cfg, existing_data: dict[str, Any] | None, post_data=Non
             else:
                 value = existing.get(key, "")
 
-            # Preserve historical selections without offering them for new intake.
+            # Match legacy bare codes to the namespaced select options.
             option_groups = f.get("option_groups")
             no_programs_warning = f.get("no_programs_warning", False)
             bound = school and school.program_field_key and key == school.program_field_key
@@ -106,7 +106,6 @@ def build_yaml_sections(cfg, existing_data: dict[str, Any] | None, post_data=Non
                     "link_text": f.get("link_text", ""),  # waiver link label
                     "checkbox_label": f.get("checkbox_label", ""),
                     "no_programs_warning": no_programs_warning,
-                    "previous_selection": bool(bound and value and not display_value),
                 }
             )
 

@@ -41,7 +41,7 @@
       </div>
       {% endif %}
 
-      {% include "school_admin/includes/placement_options.html" %}
+      {% include "school_admin/includes/placement_options.html" with for_program=True %}
 
       <div class="pt-form-actions">
         <a href="{{ back_url }}" class="pt-btn pt-btn--secondary">Cancel</a>
