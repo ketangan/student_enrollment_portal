@@ -48,6 +48,7 @@ def path(name, **kwargs):
 
 def test_setup_is_scoped_repeatable_and_password_works(integrated):
     profile, user = integrated
+    assert profile.school.display_name == "Enrollment Request Demo"
     other = School.objects.create(slug="south-bay-music", feature_flags={"keep": True})
     before = {model: model.objects.count() for model in [School, Location, Offering, Session, VisitBooking, WorkshopRequest, LessonSeries, Camp]}
     call_command("seed_integrated_booking_demo", password="admin")

@@ -139,7 +139,7 @@ Current checks and remaining audit items are recorded in the product audit.
 Username: **demo_admin**. Password: **admin**. This deliberately simple password
 is for this local demo only. Sign out of another school's account before testing.
 
-The existing Enrollment Request Demo is displayed as **Riverside Learning Academy**
+The test school is **Enrollment Request Demo**
 (`enrollment-request-demo`). One school-owner account can use enrollment and
 Scheduling. No superuser access is needed. The existing local server uses port
 8002 and database `pontora_bookings_m1a_preview`; no additional database or server

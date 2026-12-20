@@ -252,6 +252,22 @@
       "dataDependent": true
     },
     {
+      "id": "enrollment-request-apply",
+      "title": "Enrollment Request Demo / Application",
+      "path": "/schools/enrollment-request-demo/apply/",
+      "role": "public",
+      "state": "Blank application; title and logo label match the inquiry form",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "enrollment-request-lead",
+      "title": "Enrollment Request Demo / Inquiry",
+      "path": "/schools/enrollment-request-demo/lead/",
+      "role": "public",
+      "state": "Blank inquiry; title and logo label match the application form",
+      "viewports": ["desktop", "phone"]
+    },
+    {
       "id": "enrollment-request-submissions",
       "title": "Enrollment Request Demo / Shared admin actions",
       "path": "/schools/enrollment-request-demo/admin/submissions/",
