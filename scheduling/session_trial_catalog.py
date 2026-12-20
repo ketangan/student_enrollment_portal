@@ -108,7 +108,7 @@ def open_occurrences(profile):
 
 def choices(profile, *, program_id=None, subject=None, teacher=None, locations=None):
     items = open_occurrences(profile).select_related('series__profile__school',
-        'series__service__program', 'series__teacher', 'series__location', 'series__room'
+        'series__service__program', 'series__teacher', 'series__location', 'series__room__location'
     ).order_by('starts_at', 'pk')
     if program_id is not None:
         items = items.filter(series__service__program_id=program_id)

@@ -65,11 +65,11 @@ def party(request, item, review_url, edit_revision):
                 return JsonResponse({"errors": errors})
             if form.is_valid():
                 try:
-                    customer_edits.save_party(item, offering, request.POST, edit_revision)
+                    saved = customer_edits.save_party(item, offering, request.POST, edit_revision)
                 except ValidationError as exc:
                     error = " ".join(exc.messages)
                 else:
-                    if request.POST.get("start_payment") == "1":
+                    if saved.profile.native_reservations_enabled and request.POST.get("start_payment") == "1":
                         from .views_checkout import customer_payment
                         from .checkout import payment_token
                         return customer_payment(request, item.profile.school.slug, payment_token(item))
@@ -77,6 +77,7 @@ def party(request, item, review_url, edit_revision):
         return render(request, "scheduling/party_experience.html", {**presentation,
             "business": item.profile.school, "offering": offering, "offerings": offerings,
             "form": form, "step": 1, "error": error, "editing_booking": True,
+            "payment_paused": not item.profile.native_reservations_enabled,
             "edit_revision": edit_revision, "party_location_url": request.path,
             "request_token": request.POST.get("request_token", "") if request.method == "POST" else inquiry_token(offering, requests.browser_key(request, create=True)),
             "party_form_url": request.path + f"?offering={offering.pk}"},
@@ -90,10 +91,11 @@ def workshop(request, item, review_url, edit_revision):
     profile, config = context(request, item.profile.school.slug)
     browser = requests.browser_key(request, create=True)
     shared = {"editing_booking": True, "edit_revision": edit_revision,
+              "payment_paused": not profile.native_reservations_enabled,
               "payment_review_url": review_url, "change_workshop_url": request.path + "?change_workshop=1"}
     if request.method == "GET" and request.GET.get("change_workshop") == "1":
         return page(request, "start", profile, config, {**shared, "step": 1,
-            "sessions": service.session_rows(profile, online=True, exclude=item.pk),
+            "sessions": service.session_rows(profile, online=True, exclude=item.pk, require_intake=False),
             "edit_session_url": request.path})
     session = get_object_or_404(service.sessions(profile, online=True),
         pk=request.GET.get("session") or item.session_id)
@@ -109,14 +111,14 @@ def workshop(request, item, review_url, edit_revision):
                 actual = signing.loads(request.POST.get("review_token", ""), salt=service.REVIEW_SALT, max_age=900)
                 if actual != expected:
                     raise signing.BadSignature
-                customer_edits.save_workshop(item, session, body, edit_revision, config,
+                saved = customer_edits.save_workshop(item, session, body, edit_revision, config,
                     review_token=request.POST.get("review_token", ""), browser=browser)
             except signing.BadSignature:
                 error = "Your review expired or changed. Review the booking again before continuing."
             except ValidationError as exc:
                 error = " ".join(exc.messages)
             else:
-                if request.POST.get("start_payment") == "1":
+                if saved.profile.native_reservations_enabled and request.POST.get("start_payment") == "1":
                     from .views_checkout import customer_payment
                     from .checkout import payment_token
                     return customer_payment(request, item.profile.school.slug, payment_token(item))

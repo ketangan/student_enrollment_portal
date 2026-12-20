@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -9,7 +10,7 @@ from core.payments import checkout
 from core.payments.models import PaymentAttempt, PaymentOrder
 from scheduling import customer_edits
 from scheduling.checkout import payment_token, prepare_booking_checkout
-from scheduling.models import Reservation, PartyRequest, WorkshopRequest, InventoryCatalog
+from scheduling.models import Reservation, PartyRequest, PartySlot, WorkshopRequest, InventoryCatalog
 from scheduling.square_checkout import submit
 from scheduling.tests.test_parties import party_offering
 from scheduling.tests.test_party_packages import package, direct_party, package_data, send
@@ -80,6 +81,38 @@ def test_party_edit_retains_identity_closes_old_card_and_retries_once(client, di
     new_attempt = prepare_booking_checkout(item, attempt.cancel_url)
     assert new_attempt.pk != attempt.pk
     assert item.snapshot["customer_edit_revision"] == 1
+
+
+@pytest.mark.parametrize("change", ["location_tax", "unpublish", "pause_requests"])
+def test_party_edit_rechecks_terms_after_closing_checkout(client, direct_party, policy, monkeypatch, change):
+    package = direct_party.package
+    offering = package.offering
+    location = offering.location
+    location.default_tax_rate = Decimal("5")
+    location.save(update_fields=["default_tax_rate"])
+    package.tax_rate = None
+    package.save(update_fields=["tax_rate"])
+    item, data = party_booking(client, direct_party)
+    data = edit_party_data(client, item, data)
+    original = (item.order.total_cents, item.order.deposit_cents, item.snapshot, item.party_request.organizer_name)
+    close_checkout = customer_edits.close_checkout
+
+    def change_during_edit(*args):
+        close_checkout(*args)
+        if change == "location_tax":
+            location.default_tax_rate = Decimal("8")
+            location.save(update_fields=["default_tax_rate"])
+        else:
+            field = "is_published" if change == "unpublish" else "accepts_party_requests"
+            setattr(offering, field, False)
+            offering.save(update_fields=[field])
+
+    monkeypatch.setattr(customer_edits, "close_checkout", change_during_edit)
+    response = client.post(route(item), data)
+    assert response.status_code == 400 and b"package details changed" in response.content
+    item.refresh_from_db()
+    assert original == (item.order.total_cents, item.order.deposit_cents, item.snapshot, item.party_request.organizer_name)
+    assert not item.order.attempts.exists() and not item.order.entries.exists()
 
 
 def test_party_edit_processing_payment_blocks_changes(client, direct_party, policy, settings, monkeypatch):
@@ -176,6 +209,81 @@ def workshop_booking(browser, stripe_demo):
     return Reservation.objects.get(), data
 
 
+@pytest.mark.parametrize("kind", ["party", "workshop"])
+def test_paused_intake_allows_live_hold_edits_without_new_checkout(request, kind):
+    if kind == "party":
+        browser = request.getfixturevalue("client")
+        request.getfixturevalue("policy")
+        slot = request.getfixturevalue("direct_party")
+        other = PartySlot.objects.create(package=slot.package, starts_at=slot.starts_at + timedelta(days=1))
+        item, data = party_booking(browser, slot)
+    else:
+        browser = request.getfixturevalue("browser")
+        item, data = workshop_booking(browser, request.getfixturevalue("stripe_demo"))
+    profile = item.profile
+    original_deadline = item.hold_until
+    profile.native_reservations_enabled = False
+    profile.save(update_fields=["native_reservations_enabled"])
+    receipt = route(item, "customer_payment")
+    edit = route(item)
+    page = browser.get(receipt)
+    assert edit in page.content.decode() and b"Online payment is paused" in page.content
+    assert b"Continue to payment" not in page.content
+    if kind == "party":
+        data = edit_party_data(browser, item, data)
+        data["party_slot"] = other.pk
+        new_request = send(browser, slot.package.offering, data)
+        assert new_request.status_code == 400 and b"Party bookings are not available" in new_request.content
+        assert PartyRequest.objects.count() == 1
+    else:
+        assert browser.get(edit + "?change_workshop=1").context["sessions"]
+        assert browser.get(url("choose", pk=item.session_id)).status_code == 200
+        assert browser.post(url("choose", pk=item.session_id), data).status_code == 409
+        data.update(action="review", edit_revision=browser.get(edit).context["edit_revision"])
+        data["participants-0-name"] = "Edited guest"
+        review = browser.post(edit, data)
+        assert b"Save changes" in review.content
+        data.update(action="checkout", review_token=review.context["review_token"])
+    response = browser.post(edit, {**data, "start_payment": "1"})
+    assert response.status_code == 302 and response.url == receipt
+    item.refresh_from_db()
+    if kind == "party":
+        assert item.starts_at == item.party_request.starts_at == other.starts_at
+    assert item.hold_until == original_deadline and item.state == "held"
+    assert item.snapshot["customer_edit_revision"] == 1
+    assert PaymentOrder.objects.count() == Reservation.objects.count() == 1
+    assert not item.order.entries.exists() and not PaymentAttempt.objects.exists()
+    assert browser.post(receipt, {}).status_code == 400
+    assert not PaymentAttempt.objects.exists()
+    profile.native_reservations_enabled = True
+    profile.save(update_fields=["native_reservations_enabled"])
+    assert b"Continue to payment" in browser.get(receipt).content
+
+
+@pytest.mark.parametrize("block", ["expired", "active_checkout", "disabled", "no_reservations"])
+def test_paused_edit_never_reopens_an_ineligible_hold(client, direct_party, policy, settings, block):
+    item, data = party_booking(client, direct_party)
+    data = edit_party_data(client, item, data)
+    if block == "expired":
+        item.hold_until = timezone.now()
+        item.save(update_fields=["hold_until"])
+    elif block == "active_checkout":
+        attempt = square_attempt(item, settings)
+    profile = item.profile
+    profile.native_reservations_enabled = False
+    if block == "disabled":
+        profile.enabled = False
+    elif block == "no_reservations":
+        profile.capabilities = ["workshops", "parties"]
+    profile.save()
+    assert client.post(route(item), data).status_code == 302
+    item.refresh_from_db()
+    assert item.quantity == 6 and "customer_edit_revision" not in item.snapshot
+    if block == "active_checkout":
+        attempt.refresh_from_db()
+        assert not attempt.close_requested
+
+
 def test_paid_workshop_keeps_customer_layout_and_navigation(browser, stripe_demo):
     import uuid
     from core.payments.models import LedgerEntry
@@ -254,9 +362,14 @@ def test_party_payment_wins_edit_race(client, direct_party, policy, settings, mo
     assert item.state == "confirmed" and item.quantity == 6
 
 
-def test_workshop_change_session_retains_booking(browser, stripe_demo):
+@pytest.mark.parametrize("paused", [False, True])
+def test_workshop_change_session_retains_booking(browser, stripe_demo, paused):
     from scheduling.experience import service
     item, data = workshop_booking(browser, stripe_demo)
+    original_deadline = item.hold_until
+    if paused:
+        stripe_demo.native_reservations_enabled = False
+        stripe_demo.save(update_fields=["native_reservations_enabled"])
     other = service.sessions(stripe_demo, online=True).filter(offering=item.session.offering).exclude(pk=item.session_id).first()
     edit_url = route(item) + f"?session={other.pk}"
     edit = browser.get(edit_url)
@@ -269,6 +382,8 @@ def test_workshop_change_session_retains_booking(browser, stripe_demo):
     item.refresh_from_db()
     assert item.session_id == item.workshop_request.session_id == other.pk
     assert item.starts_at == other.starts_at
+    if paused:
+        assert item.hold_until == original_deadline and not item.order.attempts.exists()
     assert Reservation.objects.count() == 1
 
 

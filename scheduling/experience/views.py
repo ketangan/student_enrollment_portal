@@ -217,6 +217,7 @@ def booking(request, school_slug, public_id):
             "customer_edit_url": reverse("scheduling:customer_edit_booking", kwargs={"school_slug": school_slug, "token": payment_token(item.reservation)}) if editable(item.reservation) else "",
             "followup_token": followup_token,
             "saved_price_breakdown": {"subtotal": money(breakdown[0]), "tax": money(breakdown[1])} if breakdown is not None else None,
+            "payment_paused": stripe_checkout and item.reservation.state == "held" and not profile.native_reservations_enabled,
             "total": service.money(amounts["total_cents"]), "error": error, "step": 4,
             "amounts": amounts, "due_now": service.money(amount_due(item.reservation.order)),
             "due_later": service.money(max(0, amounts["outstanding_cents"] - amount_due(item.reservation.order))),
