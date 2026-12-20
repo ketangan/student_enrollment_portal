@@ -2,13 +2,13 @@
 from io import StringIO
 
 import pytest
+import yaml
 from django.core import mail
 from django.core.management import call_command, CommandError
 from django.urls import reverse
 
 from core.models import SchoolProgram, SchoolSession, Submission
 from core.services.capacity import get_capacity_summary
-from core.services.config_loader import SchoolConfig
 from core.tests.factories import LeadFactory, SchoolAdminMembershipFactory, SchoolFactory
 from core.views_school_common import _build_lead_prefill_data
 
@@ -16,33 +16,39 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def catalog(client, monkeypatch):
+def write_config(settings, tmp_path):
+    # Use the real loader so a lazily imported command never retains a mock.
+    settings.BASE_DIR = tmp_path
+    directory = tmp_path / "configs" / "schools"
+    directory.mkdir(parents=True)
+
+    def save(raw):
+        path = directory / (raw["school"]["slug"] + ".yaml")
+        path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+
+    return save
+
+
+@pytest.fixture
+def catalog(client, write_config):
     school = SchoolFactory(plan="custom", program_field_key="course",
                            feature_flags={"email_notifications_enabled": False})
-    config = SchoolConfig({
+    raw = {
         "school": {"slug": school.slug, "display_name": school.display_name},
         "admin": {"require_enrollment_approval": True},
         "form": {"sections": [{"title": "Application", "fields": [
             {"key": "course", "type": "select", "label": "Course", "required": True},
         ]}]},
-    })
-    for target in (
-        "core.views_school_submissions._safe_load_school_config",
-        "core.views_school_programs.load_school_config",
-        "core.services.config_loader.load_school_config",
-        "core.views_public.load_school_config",
-        "core.management.commands.compare_program_capacity.load_school_config",
-        "core.management.commands.seed_school_programs_from_yaml.load_school_config",
-    ):
-        monkeypatch.setattr(target, lambda slug: config if slug == school.slug else None)
+    }
+    write_config(raw)
     client.force_login(SchoolAdminMembershipFactory(school=school, role="editor").user)
     program = SchoolProgram.objects.create(school=school, code="art", name="Art", capacity=2,
                                            auto_enroll=True, waitlist_enabled=True)
-    return school, config.raw, program
+    return school, raw, program
 
 
 @pytest.mark.parametrize("forged", [False, True])
-def test_review_wins_on_every_settings_writer(client, catalog, forged):
+def test_review_wins_on_every_settings_writer(client, catalog, write_config, forged):
     school, raw, program = catalog
     program.auto_enroll = program.waitlist_enabled = not forged
     program.save()
@@ -75,6 +81,7 @@ def test_review_wins_on_every_settings_writer(client, catalog, forged):
     pending.refresh_from_db()
     assert pending.status == "New"
     raw["admin"]["require_enrollment_approval"] = False
+    write_config(raw)
     assert b'id_auto_enroll' in client.get(reverse("school_session_edit", args=[*args, session.pk])).content
     assert b'id_auto_enroll' not in client.get(reverse("school_program_edit", args=args)).content
 
@@ -157,11 +164,13 @@ def test_capacity_override_is_for_real_moves_only(client, catalog, session_level
     assert (moved.program, moved.session, moved.status) == (program, cohort, "Enrolled")
 
 
-def test_comparison_holds_mismatches_and_never_changes_data(catalog):
+def test_comparison_holds_mismatches_and_never_changes_data(catalog, write_config):
     school, raw, program = catalog
     raw["capacity"] = {"programs": {"art": 3}}
     raw["leads"] = {"program_field_key": "course"}
+
     def compare():
+        write_config(raw)
         output = StringIO()
         call_command("compare_program_capacity", school=school.slug, stdout=output)
         return output.getvalue()
@@ -189,9 +198,10 @@ def test_comparison_holds_mismatches_and_never_changes_data(catalog):
     assert school.programs.count() == 1
 
 
-def test_seed_preview_matches_only_known_program_codes(catalog):
+def test_seed_preview_matches_only_known_program_codes(catalog, write_config):
     school, raw, program = catalog
     raw["form"]["sections"][0]["fields"][0]["options"] = [{"value": "art", "label": "Art"}]
+    write_config(raw)
     for answer in ("art", "program:art", "session:1", "program:unknown"):
         Submission.objects.create(school=school, data={"course": answer})
     output = StringIO()
@@ -201,7 +211,7 @@ def test_seed_preview_matches_only_known_program_codes(catalog):
     assert not Submission.objects.filter(school=school, program=program).exists()
 
 
-def test_seed_refuses_unrelated_field_or_rebinding(catalog):
+def test_seed_refuses_unrelated_field_or_rebinding(catalog, write_config):
     school, raw, program = catalog
     with pytest.raises(CommandError, match="replace"):
         call_command("seed_school_programs_from_yaml", school=school.slug, field_key="other", dry_run=True)
@@ -210,6 +220,7 @@ def test_seed_refuses_unrelated_field_or_rebinding(catalog):
     raw["form"]["sections"][0]["fields"] = [
         {"key": "payment_method", "type": "select", "options": [{"value": "cash"}]},
     ]
+    write_config(raw)
     with pytest.raises(CommandError, match="determine"):
         call_command("seed_school_programs_from_yaml", school=school.slug, dry_run=True)
 
