@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.test import RequestFactory, override_settings
@@ -29,6 +30,7 @@ from core.services.billing_stripe import (
     is_stripe_configured,
     price_to_plan,
 )
+from core.services.url_builder import app_reverse
 from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory, UserFactory
 
 
@@ -618,6 +620,23 @@ class TestBillingView:
 # ---------------------------------------------------------------------------
 
 
+def _check_billing_return(client, url, school, *, expected_url=None, support=False, status=None):
+    target = urlsplit(url)
+    assert target._replace(query="").geturl() == (expected_url or app_reverse("admin:billing"))
+    expected = {"school": [school.slug]} if support else {}
+    if status:
+        expected["status"] = [status]
+    assert parse_qs(target.query, keep_blank_values=True) == expected
+
+    # A browser return is navigation, not payment evidence.
+    record = School.objects.filter(pk=school.pk)
+    before = record.values().get()
+    response = client.get(url, HTTP_HOST=target.netloc, secure=target.scheme == "https")
+    assert response.status_code == 200
+    assert response.context["school"] == school
+    assert record.values().get() == before
+
+
 @pytest.mark.django_db
 class TestBillingCheckout:
     def _url(self):
@@ -661,6 +680,9 @@ class TestBillingCheckout:
         args, kwargs = mock_checkout.call_args
         assert kwargs.get("customer_email") == membership.user.email
         assert "customer_creation" not in kwargs
+        assert kwargs["school"] == school
+        _check_billing_return(client, kwargs["success_url"], school, status="success")
+        _check_billing_return(client, kwargs["cancel_url"], school, status="canceled")
 
     @patch("core.views_billing.is_stripe_configured", return_value=True)
     @patch("core.views_billing.get_pricing_options")
@@ -681,7 +703,8 @@ class TestBillingCheckout:
     def test_superuser_checkout_with_school_param(self, mock_checkout, mock_pricing, mock_is_configured, client):
         mock_pricing.return_value = self._valid_pricing()
         mock_checkout.return_value = "https://checkout.stripe.com/test"
-        school = SchoolFactory()
+        SchoolFactory(display_name="First school")
+        school = SchoolFactory(display_name="Selected school")
         user = UserFactory(is_staff=True, is_superuser=True)
         client.force_login(user)
         resp = client.post(self._url(), {"price_id": "price_123", "school": school.slug})
@@ -691,6 +714,9 @@ class TestBillingCheckout:
         args, kwargs = mock_checkout.call_args
         assert kwargs.get("customer_email") == user.email
         assert "customer_creation" not in kwargs
+        assert kwargs["school"] == school
+        _check_billing_return(client, kwargs["success_url"], school, support=True, status="success")
+        _check_billing_return(client, kwargs["cancel_url"], school, support=True, status="canceled")
 
     def test_invalid_price_id_redirects_with_error(self, client):
         """Submitting a price_id not in configured pricing returns an error."""
@@ -757,20 +783,30 @@ class TestBillingPortal:
         resp = client.post(self._url())
         assert resp.status_code == 302
 
+    @pytest.mark.parametrize("actor", ["staff", "staff_with_foreign_selector", "support"])
     @patch("core.views_billing.create_portal_session")
-    def test_portal_redirects_to_stripe(self, mock_portal, client):
+    def test_portal_redirects_to_stripe(self, mock_portal, client, actor):
         mock_portal.return_value = "https://billing.stripe.com/portal"
+        other = SchoolFactory(display_name="First school")
         school = SchoolFactory(
+            display_name="Selected school",
             plan="starter",
             stripe_customer_id="cus_test",
             stripe_subscription_id="sub_test",
             stripe_subscription_status="active",
         )
-        membership = SchoolAdminMembershipFactory(school=school)
-        client.force_login(membership.user)
-        resp = client.post(self._url())
+        support = actor == "support"
+        if support:
+            client.force_login(UserFactory(is_staff=True, is_superuser=True))
+            data = {"school": school.slug}
+        else:
+            client.force_login(SchoolAdminMembershipFactory(school=school).user)
+            data = {"school": other.slug} if actor == "staff_with_foreign_selector" else {}
+        resp = client.post(self._url(), data)
         assert resp.status_code == 302
         assert "billing.stripe.com" in resp.url
+        assert mock_portal.call_args.kwargs["school"] == school
+        _check_billing_return(client, mock_portal.call_args.kwargs["return_url"], school, support=support)
 
     @patch("core.views_billing.create_portal_session")
     def test_portal_error_redirects_back(self, mock_portal, client):
@@ -1463,22 +1499,21 @@ class TestExpiredTrialUpgradeFlow:
         assert school.stripe_customer_id == "cus_idem"
         assert school.stripe_subscription_id == "sub_idem"
 
-    # ── Test 3: canceled checkout leaves school untouched ───────────────────
-
-    def test_canceled_checkout_leaves_school_unchanged(self, client):
-        """Hitting ?status=canceled redirect does not unlock or change school state."""
+    @pytest.mark.parametrize("status", ["success", "canceled"])
+    def test_checkout_return_leaves_expired_school_unchanged(self, client, status):
+        """The return link alone cannot unlock a school."""
         school = SchoolFactory(plan="trial")
         _force_expired_trial(school)
         assert school.is_trial_expired is True
 
         membership = SchoolAdminMembershipFactory(school=school)
         client.force_login(membership.user)
-        resp = client.get(reverse("admin:billing") + "?status=canceled")
+        resp = client.get(reverse("admin:billing"), {"status": status})
         assert resp.status_code == 200
 
         school.refresh_from_db()
         assert school.plan == "trial"
-        assert school.is_trial_expired is True  # Still locked — no unlock from cancel redirect
+        assert school.is_trial_expired is True
 
     # ── Test 4: unknown price in webhook payload leaves plan unchanged ───────
 
@@ -1741,18 +1776,39 @@ class TestSchoolBillingCheckoutGuards:
 
     # ── Pass-through: standard plan + standard price_id → reaches Stripe ─────
 
-    def test_standard_plan_standard_price_id_reaches_stripe(self, client):
+    def _login_billing_owner(self, client, school, namespace, settings):
+        settings.APP_BASE_URL = "https://app.example.test"
+        settings.ALLOWED_HOSTS = ["app.example.test"]
+        if namespace == "scheduling:":
+            from scheduling.models import SchedulingMembership, SchedulingProfile
+
+            profile = SchedulingProfile.objects.create(school=school, enabled=True)
+            user = UserFactory(is_staff=False)
+            SchedulingMembership.objects.create(profile=profile, user=user, role="owner")
+            client.force_login(user)
+        else:
+            client.force_login(SchoolAdminMembershipFactory(school=school).user)
+        return settings.APP_BASE_URL + reverse(namespace + "school_billing", args=[school.slug])
+
+    @pytest.mark.parametrize("namespace", ["", "scheduling:"])
+    def test_standard_plan_standard_price_id_reaches_stripe(self, client, namespace, settings):
         """The happy path: a non-managed plan with a valid price_id creates a checkout session."""
         school = SchoolFactory(plan="starter")
-        membership = SchoolAdminMembershipFactory(school=school)
-        client.force_login(membership.user)
+        expected = self._login_billing_owner(client, school, namespace, settings)
         with patch("core.services.billing_stripe.is_stripe_configured", return_value=True), \
              patch("core.services.billing_stripe.get_pricing_options", return_value=self._pricing()), \
              patch("core.services.billing_stripe.create_checkout_session", return_value="https://checkout.stripe.com/ok") as mock_checkout:
-            resp = client.post(self._checkout_url(school), {"price_id": self._STANDARD_PRICE_ID})
+            resp = client.post(
+                reverse(namespace + "school_billing_checkout", args=[school.slug]),
+                {"price_id": self._STANDARD_PRICE_ID}, HTTP_HOST=urlsplit(expected).netloc, secure=True,
+            )
         assert resp.status_code == 302
         assert "checkout.stripe.com" in resp.url
         mock_checkout.assert_called_once()
+        kwargs = mock_checkout.call_args.kwargs
+        assert kwargs["school"] == school
+        _check_billing_return(client, kwargs["success_url"], school, expected_url=expected, status="success")
+        _check_billing_return(client, kwargs["cancel_url"], school, expected_url=expected, status="canceled")
 
     # ── Guard 1 (portal): custom plan → portal is blocked ────────────────────
 
@@ -1769,7 +1825,8 @@ class TestSchoolBillingCheckoutGuards:
 
     # ── Pass-through (portal): standard plan → portal proceeds ───────────────
 
-    def test_standard_plan_portal_reaches_stripe(self, client):
+    @pytest.mark.parametrize("namespace", ["", "scheduling:"])
+    def test_standard_plan_portal_reaches_stripe(self, client, namespace, settings):
         """A non-managed plan can open the billing portal."""
         school = SchoolFactory(
             plan="starter",
@@ -1777,12 +1834,16 @@ class TestSchoolBillingCheckoutGuards:
             stripe_subscription_id="sub_test",
             stripe_subscription_status="active",
         )
-        membership = SchoolAdminMembershipFactory(school=school)
-        client.force_login(membership.user)
-        with patch("core.services.billing_stripe.create_portal_session", return_value="https://billing.stripe.com/portal"):
-            resp = client.post(self._portal_url(school))
+        expected = self._login_billing_owner(client, school, namespace, settings)
+        with patch("core.services.billing_stripe.create_portal_session", return_value="https://billing.stripe.com/portal") as portal:
+            resp = client.post(
+                reverse(namespace + "school_billing_portal", args=[school.slug]),
+                HTTP_HOST=urlsplit(expected).netloc, secure=True,
+            )
         assert resp.status_code == 302
         assert "billing.stripe.com" in resp.url
+        assert portal.call_args.kwargs["school"] == school
+        _check_billing_return(client, portal.call_args.kwargs["return_url"], school, expected_url=expected)
 
     def test_trial_with_stale_stripe_ids_cannot_open_school_portal(self, client):
         school = SchoolFactory(
