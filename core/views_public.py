@@ -1895,18 +1895,8 @@ def lead_capture_view(request, school_slug):
         if not errors:
             normalized = email.lower().strip()
 
-            # ── Race-condition-safe dedup ─────────────────────────────────
-            # Dedup key: school + normalized_email (no time window).
-            # Tradeoff: a parent using one email for two children appears as
-            # a single lead. Acceptable for Feature 3.
-            #
-            # Strategy:
-            #   1. Wrap in atomic() so select_for_update locks any found row,
-            #      preventing two concurrent UPDATES from racing.
-            #   2. If no row exists, attempt CREATE. The DB-level
-            #      UniqueConstraint on (school, normalized_email) guarantees
-            #      only one concurrent INSERT wins; the loser gets an
-            #      IntegrityError, which we catch and handle as an update.
+            # Legacy behavior only. The lock covers an existing row, not
+            # concurrent first submissions. Migration 0049 removed uniqueness.
             def _apply_merge(lead):
                 lead.name = name
                 if phone:
@@ -1945,9 +1935,6 @@ def lead_capture_view(request, school_slug):
                             utm_campaign=utm_campaign,
                         )
             except IntegrityError:
-                # Two concurrent requests both saw no existing row and both
-                # tried to INSERT. We lost the race — fetch the winner's row
-                # and apply our data on top of it.
                 existing = Lead.objects.filter(
                     school=school, normalized_email=normalized
                 ).order_by("-created_at").first()

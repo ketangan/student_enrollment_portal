@@ -2,6 +2,7 @@
 import csv
 from copy import deepcopy
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 import pytest
 from django.core import mail
@@ -136,6 +137,52 @@ def test_rolled_back_inquiry_never_starts_delivery(client, django_capture_on_com
             transaction.set_rollback(True)
         thread.assert_not_called()
     assert not Lead.objects.filter(school=school).exists()
+
+
+def test_copied_interest_link_and_configured_form(client, django_capture_on_commit_callbacks, mailoutbox):
+    school = SchoolFactory(slug="enrollment-request-demo", plan="pro", feature_flags={"leads_enabled": True},
+                           automatic_email_preferences={"inquiry_reply": True, "inquiry_alert": True},
+                           leads_notify_to_emails="office@example.invalid")
+    client.force_login(SchoolAdminMembershipFactory(school=school).user)
+    page = client.get(reverse("school_leads", args=[school.slug]))
+    assert b"copy-lead-form-btn" in page.content
+    copied = urlsplit(page.context["lead_capture_url"]).path
+    assert copied == reverse("lead_capture", args=[school.slug])
+    client.logout()
+
+    email = "family@example.invalid"
+    with patch("core.views_public.threading.Thread") as worker:
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(copied, {"name": "First", "email": email})
+        assert response.url == reverse("lead_capture_success", args=[school.slug])
+        first = Lead.objects.get(school=school)
+        worker.assert_not_called()
+        assert not mailoutbox
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(reverse("school_lead_form", args=[school.slug]) + "?embed=1",
+                                   {"name": "Second", "email": email})
+        assert response.status_code == 200
+        worker.return_value.start.assert_called_once_with()
+    first.refresh_from_db()
+    assert first.name == "First"
+    second = Lead.objects.filter(school=school).exclude(pk=first.pk).get()
+    assert second.name == "Second"
+    assert worker.call_args.kwargs["args"][1] == second
+    _send_lead_notifications_async(*worker.call_args.kwargs["args"])
+    assert sorted(m.to for m in mailoutbox) == [[email], ["office@example.invalid"]]
+
+
+def test_saved_interest_link_respects_pipeline_pause(client, django_capture_on_commit_callbacks, mailoutbox):
+    school = SchoolFactory(slug="enrollment-request-demo", plan="pro", feature_flags={"leads_enabled": False},
+                           automatic_email_preferences={"inquiry_reply": True, "inquiry_alert": True})
+    url = reverse("lead_capture", args=[school.slug])
+    with patch("core.views_public.threading.Thread") as worker, django_capture_on_commit_callbacks(execute=True):
+        assert client.get(url).status_code == 404
+        assert client.post(url, {"name": "Test", "email": "family@example.invalid"}).status_code == 404
+    worker.assert_not_called()
+    assert not Lead.objects.filter(school=school).exists()
+    assert not mailoutbox
 
 
 def test_published_embed_and_restoration(client, django_capture_on_commit_callbacks):

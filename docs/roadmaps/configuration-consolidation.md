@@ -11,7 +11,7 @@
 | 2 Ops consolidation | Released on `94f149c`; [verification and remaining hosted check](../release-tracker.md#december-20-2026-utc-phase-2-production-release) | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | 3a-3d in production at `7e5306b`; 3e deferred | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
 | 4 Product validation | Merged in #52; production pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
-| 5 Legacy retirement | 5A reviewed; 5B, 5C and 5D merged (#53-55); 5E booking notification form protection prepared for CI | Verified disuse, support parity, rollback and explicit retirement approval |
+| 5 Legacy retirement | 5A reviewed; 5B through 5E merged (#53-56); 5F Inventory verification in #57; 5G inquiry review local | Verified disuse, support parity, rollback and explicit retirement approval |
 
 ## Release order and cutover check
 
@@ -256,6 +256,10 @@ Verify every temporary path's removal condition, old callers, saved links, backg
 
 - **Summary fields:** keep until the [access guard](../../scheduling/features.py), [demo setup guard](../../core/management/commands/seed_configured_school_demo.py), [Admin display](../../scheduling/admin.py) and rollback readers are covered independently. Preserve [financial cutoffs](../../scheduling/financial_notifications.py). No schema or delivery changes.
 - **Verification:** 423 targeted checks passed (four historical migrations excluded). After shortening the alert, 72 affected checks passed (one migration excluded) plus 16 visual inventory checks. Reviewed [Chromium recovery](../../scheduling/tests/test_notification_settings_browser.py) at 1440x900, 390x844, 768x1024 and 1024x768. Claude reviewed the protection in VS Code. Hosted comparison and physical devices pending; no external sends.
+
+**5G inquiry compatibility, 21 December 2026 UTC.** Verification only, base `8bef5f2`. The [Leads page](../../core/views_school_leads.py) still offers the generic interest link on an empty list unless an appointment field selects the configured form. The [two forms](../../core/views_public.py) differ in availability, record handling, completion and automatic mail. Keep existing links, including embeds, separate. No redirects or changes to customer behavior. Before consolidating, review repeat inquiries and notification expectations separately, verify existing link usage with authorization, and test both routes with Leads on and off. Preserve historical records and a way back to the existing links.
+
+- [Targeted checks](../../core/tests/test_inquiry_access.py) cover the copied link, configured embed, delivery and a saved link when Leads is off. 214 distinct local tests passed: 212 initially; both [Chromium checks](../../core/tests/test_inquiry_access_browser.py) at 1280 and 390 CSS pixels passed in an 18-test retry after resolving a missing local Playwright dependency. Synthetic data and captured mail only. Claude reviewed the changes in VS Code. No hosted usage or real records inspected.
 
 ## Incremental regression and compatibility
 
