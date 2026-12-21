@@ -134,9 +134,9 @@ def test_owner_notification_toggle_and_missing_download(client, stock):
     download = reverse("scheduling:design_guide", kwargs={"school_slug": stock.school.slug})
     assert client.get(download).status_code == 404
     for enabled in (True, False):
-        data = {"action": "notifications"}
+        data = {"action": "notifications", "notification_preferences_version": "1"}
         if enabled:
-            data["party_notifications_enabled"] = "on"
+            data.update(party_confirmation="on", party_reminder="on")
         assert client.post(page, data).status_code == 302
         stock.profile.refresh_from_db()
         assert stock.profile.party_notifications_enabled is enabled
@@ -155,9 +155,10 @@ def test_communication_settings_preserve_guide_history_and_other_preferences(cli
     assert 'notification-settings.js' in page
     assert '<details class="email-default"><summary>Upload history</summary>' in page
     assert 'Guide upload history' in page and 'design-guide/versions/' in page
-    data = {"action": "notifications", "appointment_reminders_enabled": "on", "appointment_reminder_hours": 36}
+    data = {"action": "notifications", "notification_preferences_version": "1", "party_appointment_reminder": "on"}
     assert client.post(path, data).status_code == 302
-    assert client.post(path, {"action": "notifications", "workshop_notifications_enabled": "on"}).status_code == 302
+    assert client.post(path, {"action": "notifications", "notification_preferences_version": "1",
+                              "workshop_confirmation": "on"}).status_code == 302
     stock.profile.refresh_from_db()
     assert not stock.profile.appointment_reminders_enabled
     assert not hasattr(stock.profile, 'appointment_reminder_hours')

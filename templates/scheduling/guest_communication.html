@@ -11,10 +11,14 @@
 <a class="pt-tab" href="?notification_tab=automatic#notification-heading" {% if notification_tab == 'automatic' %}aria-current="page"{% endif %}>Preferences <span class="pt-count">{{ notification_rows|length }}</span></a>
 <a class="pt-tab" href="?notification_tab=saved#notification-heading" {% if notification_tab == 'saved' %}aria-current="page"{% endif %}>Saved messages <span class="pt-count">{{ saved_templates|length }}</span></a>
 </nav>
-{% if notification_tab == 'automatic' %}
+{% if notification_form.non_field_errors %}
+<div class="pt-card__body">
+{% url 'scheduling:guest_communication' business.slug as settings_url %}
+{% include "ui/alert.html" with variant="danger" message=notification_form.non_field_errors.0 action_url=settings_url action_label="Reload" only %}
+</div>
+{% elif notification_tab == 'automatic' %}
 <form method="post" class="communication-notifications" data-notification-settings>{% csrf_token %}<input type="hidden" name="action" value="notifications">
 <input type="hidden" name="notification_preferences_version" value="1">
-{{ notification_form.non_field_errors }}
 <div class="pt-card__body">
 {% for row in notification_rows %}
 {% ifchanged row.group %}<h3 class="pt-title-3">{{ row.group }}</h3>{% endifchanged %}

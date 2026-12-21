@@ -12,10 +12,11 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.mark.parametrize('hours', ['36', '0', ''])
-def test_reminder_settings_have_no_timing_control_and_ignore_stale_posts(stock, hours):
+def test_reminder_settings_have_no_timing_control_and_ignore_extra_hours(stock, hours):
     path = reverse('scheduling:guest_communication', args=[stock.school.slug])
     response = stock.client.post(path, {'action': 'notifications',
-        'appointment_reminders_enabled': 'on', 'appointment_reminder_hours': hours}, follow=True)
+        'notification_preferences_version': '1', 'workshop_appointment_reminder': 'on',
+        'appointment_reminder_hours': hours}, follow=True)
     assert response.status_code == 200
     nodes = list(elements(parse_html(response.content.decode())))
     assert not any(dict(node.attributes).get('name') == 'appointment_reminder_hours' for node in nodes)

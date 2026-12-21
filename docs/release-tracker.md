@@ -1,5 +1,10 @@
 # Release Tracker
 
+### Phase 5E booking notification preferences
+
+- **21 December 2026 UTC, prepared for CI on `33dc490`.** Settings pages opened before individual booking notification choices were introduced must reload before saving. The [form](../scheduling/notification_preferences.py) rejects outdated submissions without changing saved preferences or sending mail. The current page still allows switching everything off. No migration, delivery or tenant configuration changes.
+- **Local verification:** 423 targeted checks passed, then 72 overlapping checks after the text change and 16 visual inventory tests. Migration tests excluded. Desktop, phone and both tablet layouts reviewed in Chromium; [recovery](../scheduling/tests/test_notification_settings_browser.py) uses synthetic data. Hosted comparison and physical devices pending. Prefer a forward fix: reverting restores the risk of older forms overwriting newer choices. No data rollback needed.
+
 ### Phase 5B school record links
 
 - **20 December 2026, prepared for CI on `f74f48c` after Phase 4 (#52).** The 5A source review found no consumer for Django Admin URLs in school Leads and Submissions rows or detail contexts. The [row builders](../core/views_school_common.py) now require the school already supplied by both list views. No displayed link, route, access rule, email or record changed. Restore the removed context values and helper signatures together if needed; no data rollback.

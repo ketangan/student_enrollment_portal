@@ -5,9 +5,10 @@ import uuid
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections
+from django.test import Client
 from django.utils import timezone
 
-from core.models import SchoolEmailTemplate
+from core.models import AdminAuditLog, SchoolEmailTemplate
 from scheduling import messaging, notification_preferences as preferences, party_notifications, workshop_notifications
 from scheduling.message_models import BookingMessage
 from scheduling.models import SchedulingMembership, SchedulingProfile
@@ -253,7 +254,48 @@ def test_independent_preferences_and_legacy_template_state(stock):
     assert not record.is_active and record.body == '<p>Saved body</p>'
 
 
+def test_legacy_two_checkbox_save_cannot_replace_individual_choices(stock, mailoutbox):
+    path = url(stock, 'guest_communication')
+    old_client = Client(enforce_csrf_checks=True)
+    old_client.force_login(stock.user)
+    assert old_client.get(path).status_code == 200
+    token = old_client.cookies['csrftoken'].value
+
+    assert save(stock, party_reminder=True, party_appointment_reminder=True,
+                workshop_appointment_reminder=True, payment_received=True,
+                refund_completed=True, canceled=True, booking_canceled=True).status_code == 302
+    stock.profile.refresh_from_db()
+    before = stock.profile.notification_preferences.copy()
+    assert {key for key in preferences.AUTOMATIC if before[key]} == {
+        'party_reminder', 'party_appointment_reminder', 'workshop_appointment_reminder',
+        'payment_received', 'refund_completed',
+    }
+
+    # The old page had neither receipt nor appointment controls.
+    profile = SchedulingProfile.objects.filter(pk=stock.profile.pk)
+    saved = profile.values().get()
+    audits = AdminAuditLog.objects.count()
+    templates = SchoolEmailTemplate.objects.filter(school=stock.school)
+    template_ids = set(templates.values_list('pk', flat=True))
+    response = old_client.post(path, {
+        'csrfmiddlewaretoken': token,
+        'action': 'notifications', 'party_notifications_enabled': 'on', 'workshop_notifications_enabled': 'on',
+    })
+    assert response.status_code == 400
+    assert b'Nothing was saved' in response.content
+    assert b'data-notification-settings' not in response.content
+    assert profile.values().get() == saved
+    assert AdminAuditLog.objects.count() == audits
+    assert set(templates.values_list('pk', flat=True)) == template_ids
+    assert not BookingMessage.objects.filter(profile=stock.profile).exists()
+    assert not mailoutbox
+
+
 @pytest.mark.parametrize("invalid", [
+    {},
+    {"notification_preferences_version": ""},
+    {"notification_preferences_version": ["2", "1"]},
+    {"appointment_reminders_enabled": "on", "payment_confirmations_enabled": "on"},
     {"notification_preferences_version": "2", "workshop_confirmation": "on"},
     {"notification_preferences_version": "1", "workshop_notifications_enabled": "on"},
     {"party_confirmation": "on"},
@@ -266,6 +308,13 @@ def test_mismatched_preference_form_preserves_event_choices(stock, invalid):
     assert response.status_code == 400
     stock.profile.refresh_from_db()
     assert stock.profile.notification_preferences == before
+
+
+def test_current_form_can_explicitly_disable_every_choice(stock):
+    assert save(stock, workshop_confirmation=True, payment_received=True, canceled=True).status_code == 302
+    assert save(stock).status_code == 302
+    stock.profile.refresh_from_db()
+    assert stock.profile.notification_preferences == dict.fromkeys((*preferences.AUTOMATIC, *preferences.STAFF), False)
 
 
 def test_financial_activation_only_changes_on_reenable(stock):
