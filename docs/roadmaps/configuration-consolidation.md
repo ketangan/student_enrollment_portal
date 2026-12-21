@@ -11,7 +11,7 @@
 | 2 Ops consolidation | Released on `94f149c`; [verification and remaining hosted check](../release-tracker.md#december-20-2026-utc-phase-2-production-release) | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | 3a-3d in production at `7e5306b`; 3e deferred | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
 | 4 Product validation | Merged in #52; production pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
-| 5 Legacy retirement | 5A reviewed; 5B school record links in review | Verified disuse, support parity, rollback and explicit retirement approval |
+| 5 Legacy retirement | 5A reviewed; 5B school record links merged in #53; 5C program labels in #54; 5D compatibility checks only | Verified disuse, support parity, rollback and explicit retirement approval |
 
 ## Release order and cutover check
 
@@ -246,6 +246,11 @@ Only after evidence, review and separate authorization, create a stable, indepen
 Verify every temporary path's removal condition, old callers, saved links, background jobs, callbacks and recovery access. Replace demo-specific routing only after proving isolation and equivalent behavior. Confirm existing staff deep links and legitimate workflows have permission-correct alternatives before retiring routine Django Admin functionality. Retire each proven unused path individually with an approved recovery route. No history deletion.
 
 **Proposed first review, not retirement approval.** The [old scheduling setup address](../../scheduling/views.py) redirects reads to Ops but still accepts protected saves. [Workspace links](../../templates/scheduling/workspace.html) point to Ops. Check remaining callers, bookmarks and the [24-hour edit lifetime](../../scheduling/editing.py) before considering redirect-only support. Exercise both addresses, permissions and stale submissions in the [access tests](../../core/tests/test_ops_access.py). Keep the shared Ops writer. Review [older notification submissions](../../scheduling/notification_preferences.py) and [unmapped Inventory defaults](../../scheduling/school_navigation.py) separately; neither is proven unused.
+
+**5D verification only, 21 December 2026 UTC.** The [old address](../../scheduling/urls.py) still accepts authorized in-flight forms through the [same writer](../../scheduling/features.py) as [Ops](../../core/urls_ops.py). Current workspace and Ops links use Ops. Keep the protected bookmark redirect. The redirect arrived in `8355bae`, included in [the Phase 2 release](../release-tracker.md#december-20-2026-utc-phase-2-production-release) but not in its previous rollback version. The recorded production verification at 02:53 UTC on 20 December was less than 24 hours before this review.
+
+- Local base `f74f48c`: 172 targeted PostgreSQL and Chromium checks passed (one historical migration excluded). [Old-tab tests](../../core/tests/test_ops_access.py) cover expiry and a conflicting Ops save; [existing tests](../../scheduling/tests/test_pilot.py) cover a still-valid submission, permissions and rollback on audit failure. Claude reviewed the new tests. No change to runtime behavior.
+- Before refusing old saves, verify the deployed versions and supported rollback versions, allow the full edit lifetime after the last old form could have been served, and confirm no remaining callers with separately authorized aggregate request counts. Recheck the window after a rollback. No hosted usage was inspected. Require separate retirement approval; retain the shared writer and restore only the compatibility handler if needed.
 
 ## Incremental regression and compatibility
 
