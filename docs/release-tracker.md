@@ -1,5 +1,11 @@
 # Release Tracker
 
+### Phase 5B school record links
+
+- **20 December 2026, prepared for CI on `f74f48c` after Phase 4 (#52).** The 5A source review found no consumer for Django Admin URLs in school Leads and Submissions rows or detail contexts. The [row builders](../core/views_school_common.py) now require the school already supplied by both list views. No displayed link, route, access rule, email or record changed. Restore the removed context values and helper signatures together if needed; no data rollback.
+- **Verification:** [converted lead and submission links](../core/tests/test_school_admin.py), Admin scoping, inquiry access, notification URLs and [record pages](../core/tests/test_record_pages_browser.py): 101 targeted tests passed, including Chromium at 1280 and 390 CSS pixels with mouse and touch emulation. Claude reviewed the code and strengthened regression test in VS Code. No hosted checks or full regression.
+- **Deferred after 5A:** verify old scheduling and notification form callers, deployed versions and rollback support before refusing old saves. Preserve Inventory defaults until mapped. Keep inquiry entry points separate pending a record-handling and delivery decision. Preserve Django Admin deep links, billing returns and recovery access until equivalent workflows are verified. No other retirement approved.
+
 ### Demo naming
 
 - **Enrollment Request Demo**: align the application and inquiry page titles and logo labels. New local integrated fixtures read the same configured name. Existing school records, program choices and URLs are unchanged. Hosted verification pending.
