@@ -386,7 +386,7 @@ not changes to the booking domain or arbitrary executable configuration from a s
 M4a supplies only draft settings and offline destination previews. It cannot change inventory
 authority, activate checkout, sync customer data or assert that credentials work. OAuth,
 schema discovery, durable delivery, provider identity reconciliation and explicit activation
-remain M4 work. Read the [M4a implementation and verification](scheduling-m4a-verification.md)
+remain M4 work. Read the [M4a implementation and verification](history/scheduling-m4a-verification.md)
 for the extension contract, current limitations, official authentication research and key handling.
 
 ### Wix adapter

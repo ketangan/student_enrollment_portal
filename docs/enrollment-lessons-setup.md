@@ -332,8 +332,7 @@ verify this follow-up. The new detached full run is recorded under
 Reviewed November 8: failed with one Studio Prep overlapping-starts test failure;
 5,455 application tests and 23 migration tests passed, with unchanged source.
 Coverage/JavaScript gates were not reached. Do not release on this result.
-See the [November 8 product audit](enrollment-demo-product-audit.md) for the approved
-three-journey demo scope, remaining functional gaps and proposed simplification.
+For the subsequent validation scope, see the [configuration roadmap](roadmaps/configuration-consolidation.md#phase-4-product-validation-and-sales-demos).
 
 ## November 8 Navigation and Calendar Update
 

@@ -163,6 +163,6 @@ for multi-day events. Regression tests cover both. This step intentionally stops
 activation; outstanding provider implementation is not disguised as a credential-only blocker.
 
 Manual steps and local-only credentials are in the M4a row of the
-[implementation tracker](scheduling-implementation-tracker.md). The real Wix/Notion contract,
+[implementation tracker](../scheduling-implementation-tracker.md). The real Wix/Notion contract,
 network delivery, OAuth lifecycle, customer data schema, production monitoring/redaction and
 deployment are explicitly unverified and unimplemented here, not waived by high local coverage.

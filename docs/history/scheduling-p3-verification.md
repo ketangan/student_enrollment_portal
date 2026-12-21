@@ -137,8 +137,8 @@ for usability but assembles tenant stock in memory; load testing and database-si
 are needed before claiming large-catalog scale. Coverage measures Python statements/branches,
 not visual correctness, JavaScript execution coverage or real provider behavior.
 
-See P3's expandable [manual steps](scheduling-implementation-tracker.md) and
-[working demo guide](scheduling-plushumi-demo.md).
+See P3's expandable [manual steps](../scheduling-implementation-tracker.md) and
+[working demo guide](../scheduling-plushumi-demo.md).
 
 ## October 6 Visual Parity Correction
 

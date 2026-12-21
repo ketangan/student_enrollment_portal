@@ -37,7 +37,7 @@ Keep one milestone active.
 | M1a | Medium-high: security | 6-10 hours | Standalone access works |
 | M9 | High: shared-code and release risk | 12-24 hours | Pilot verified |
 
-[Verification](scheduling-m1a-verification.md)
+[Verification](history/scheduling-m1a-verification.md)
 '''
 
 
@@ -87,7 +87,7 @@ def test_full_documents_render_tables_code_and_local_links(source):
     assert 'href="#effort-and-major-checkpoints"' in html
     html = viewer.render_document("[Tracker](docs/scheduling-implementation-tracker.md#milestones)", "PROJECT.md")
     assert 'href="/tracker#milestones"' in html
-    html = viewer.render_document("[M1b verification](scheduling-m1b-verification.md)", "docs/scheduling-implementation-tracker.md")
+    html = viewer.render_document("[M1b verification](history/scheduling-m1b-verification.md)", "docs/scheduling-implementation-tracker.md")
     assert 'href="/verification-m1b"' in html
 
 
@@ -129,11 +129,13 @@ def test_alignment_review_is_linked_and_keeps_release_findings_visible():
 
 
 def test_inventory_verification_and_manual_steps_are_browsable():
-    html = viewer.render_document("[Inventory](scheduling-p3-verification.md)", "docs/scheduling-implementation-tracker.md")
+    html = viewer.render_document("[Inventory](history/scheduling-p3-verification.md)", "docs/scheduling-implementation-tracker.md")
     assert 'href="/verification-p3"' in html
     status, _, body = viewer.response("/verification-p3")
     assert status == 200
     assert b"Wix/Notion stock ownership" in body
+    assert b'href="/tracker"' in body
+    assert b'href="/plushumi-demo"' in body
     source = (viewer.ROOT / "docs/scheduling-implementation-tracker.md").read_text()
     assert "Studio stock" in viewer.manual_steps(source)["P3"]
     assert any(row["ID"] == "P3" for row in viewer.milestone_records(source))
@@ -153,7 +155,7 @@ def test_stripe_followup_is_planned_and_browsable_with_acceptance_checks():
 
 
 def test_m9a_verification_is_browsable_without_claiming_m9_complete():
-    html = viewer.render_document("[Tours](scheduling-m9a-verification.md)", "docs/scheduling-implementation-tracker.md")
+    html = viewer.render_document("[Tours](history/scheduling-m9a-verification.md)", "docs/scheduling-implementation-tracker.md")
     assert 'href="/verification-m9a"' in html
     status, _, body = viewer.response("/verification-m9a")
     assert status == 200
@@ -161,7 +163,7 @@ def test_m9a_verification_is_browsable_without_claiming_m9_complete():
 
 
 def test_m9b_verification_is_browsable_and_keeps_rollout_limits_visible():
-    html = viewer.render_document("[Admissions](scheduling-m9b-verification.md)", "docs/scheduling-implementation-tracker.md")
+    html = viewer.render_document("[Admissions](history/scheduling-m9b-verification.md)", "docs/scheduling-implementation-tracker.md")
     assert 'href="/verification-m9b"' in html
     status, _, body = viewer.response("/verification-m9b")
     assert status == 200

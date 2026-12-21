@@ -156,7 +156,7 @@ Subscription management, checkout, Stripe webhooks, plan lifecycle.
 |---|---|
 | **Key files** | `core/services/billing_stripe.py` · `core/views_billing.py` (Stripe webhook handler) · `core/views_school_dashboard.py` (`school_billing_view`, `school_billing_checkout_view`, `school_billing_portal_view`) · `templates/school_admin/billing.html` |
 | **Config source** | Env vars: `STRIPE_PRICE_STARTER_MONTHLY_*`, `STRIPE_PRICE_PRO_MONTHLY_*`, `STRIPE_PRICE_GROWTH_MONTHLY_*`, `STRIPE_PRICE_CUSTOM_MONTHLY_*` (`_LIVE` / `_TEST` suffix) · `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` |
-| **Also check** | Feature flags (plan change in webhook → feature access changes immediately) · Trial expiry enforcement (public forms show expired page; school admin pages show locked page) · Billing page back-link (must go to school dashboard, not `/admin/`) · Webhook handler (`views_billing.py`) handles subscription lifecycle: `customer.subscription.created/updated/deleted`, `checkout.session.completed` · Custom/founder plan: private `STRIPE_PRICE_CUSTOM_*` env vars; shown only to schools with `feature_flags.founder_pricing_enabled=true`; hidden from general self-serve pricing · TODO in `OPERATIONS.md`: split demo/staging billing from production billing instead of relying on one service-wide `STRIPE_MODE` |
+| **Also check** | Feature flags (plan change in webhook → feature access changes immediately) · Trial expiry enforcement (public forms show expired page; school admin pages show locked page) · Billing page back-link (must go to school dashboard, not `/admin/`) · Webhook handler (`views_billing.py`) handles subscription lifecycle: `customer.subscription.created/updated/deleted`, `checkout.session.completed` · Custom/founder plan: private `STRIPE_PRICE_CUSTOM_*` env vars; shown only to schools with `feature_flags.founder_pricing_enabled=true`; hidden from general self-serve pricing · Verify the correct environment and Stripe mode under [demo and production separation](demo-production-separation.md) |
 | **Test files** | `test_billing.py` · `test_trial_expiry.py` · `test_no_django_admin_exposure.py` |
 
 ---
@@ -182,7 +182,7 @@ Login, logout, school admin membership, role enforcement across all school admin
 |---|---|
 | **Key files** | `core/views_login.py` · `core/views_school_common.py` (`require_school_role`, `_can_view_school_admin_page`) · `core/services/school_permissions.py` · `config/urls.py` (`/admin/login/` intercept → `/login/`) · `core/middleware.py` (`SchoolAdminRedirectMiddleware`) |
 | **Roles** | `owner` — full access + team management · `editor` — all except team management · `viewer` — read-only (no status changes, no mutations) |
-| **Also check** | All school admin views (role enforcement via `require_school_role`) · Login redirect chain (`?next=` preserved through login; must land on school dashboard, not Django admin) · Last-owner invariant (cannot remove or demote the sole owner) · Demo access / magic link flow (single-use token, bug H3) · Password change (`school_password_change_view`) |
+| **Also check** | All school admin views (role enforcement via `require_school_role`) · Login redirect chain (`?next=` preserved through login; must land on school dashboard, not Django admin) · Last-owner invariant (cannot remove or demote the sole owner) · Demo access / magic link flow (recipient, school, expiry and destination) · Password change (`school_password_change_view`) |
 | **Test files** | `test_login_auth.py` · `test_role_based_access.py` · `test_notification_url_fix.py` · `test_no_django_admin_exposure.py` · `test_admin_scoping.py` |
 
 ---
@@ -202,12 +202,12 @@ Plan-based feature gating. Plan hierarchy: trial → starter → pro → growth 
 
 ## 16. Demo System
 
-Demo schools and magic-link access at `demo.mypontora.com`. Separate subdomain, same DB.
+Demo schools use `demo.mypontora.com`. See [environment separation](demo-production-separation.md) for deployment and database boundaries.
 
 | | |
 |---|---|
 | **Key files** | `core/views_login.py` (`demo_access_view`) · `core/views_demo.py` (`demo_index`, `demo_detail`) · `core/management/commands/seed_*_demo.py` · `core/management/commands/retire_school_rows.py` (dry-run-first removal of demo rows whose YAML was retired) · `core/models.py` (`School.is_demo = BooleanField`) |
-| **Also check** | Ops portal (demo schools currently appear in all ops views — pending task: filter by `is_demo=False` by default with toggle) · School admin (demo session banner displayed) · Authentication (magic link single-use enforcement — bug H3 open) · URL routing: `demo.mypontora.com` → demo views; `app.mypontora.com` → customer views (same code, host-based routing) |
+| **Also check** | Ops school and account scoping · Demo session banner · Active recipient and membership in the intended workspace · Link expiry, extension and replacement · Demo vs. production host routing |
 | **Test files** | `test_login_auth.py` (magic link tests) · `test_onboarding.py` · `test_retire_school_rows.py` |
 
 ---

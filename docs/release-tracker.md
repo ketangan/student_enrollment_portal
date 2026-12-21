@@ -485,7 +485,7 @@ Before an authorized transition:
 
 ### December 17 · Rollback writer compatibility (production pending)
 
-- [Promotion gates and SBMC baseline](production-promotion-review-20261217.md).
+- December 17 promotion gates and SBMC baseline (historical review).
   Payments 0020 and scheduling 0082 set PostgreSQL defaults for writes from
   rollback pin `115960a`. No change to tenant settings or notification defaults.
 - Verify exact merge on demo and in regression, refresh SBMC and backup evidence,
@@ -1002,7 +1002,7 @@ Before an authorized transition:
 ### December 12 · Production promotion preparation, not deployment authorization
 
 - Initial candidate `83ae97f671263cf74fee8596d1b5f7a6fe228953`; 52 commits from last verified production pin `6ebf7fe`. Exact candidate CI failed ([run 49032407725](https://github.com/ketangan/student_enrollment_portal/actions/runs/49032407725)); see the correction above. Full local regression passed as recorded below, including explicit SBMC historical-upgrade preservation and desktop/phone enrollment-isolation cases, but does not replace exact-revision CI.
-- Refreshed the [promotion checklist](production-promotion-review-20261211.md#december-12-promotion-preparation): scheduling stays absent/disabled; preserve existing data/templates/SMTP/preferences, application fees off and MakeMusic redirect; no demo seeding/import/activation. Reviewed application delta since the December 11 assessment and confirmed SBMC YAML unchanged from production.
+- Refreshed the December 12 promotion checklist: scheduling stays absent/disabled; preserve existing data/templates/SMTP/preferences, application fees off and MakeMusic redirect; no demo seeding/import/activation. Reviewed application delta since the December 11 assessment and confirmed SBMC YAML unchanged from production.
 - Historical backup/restore evidence remains valid evidence of that rehearsal, not a current baseline. Fresh production pins/settings/data hashes, export/PITR check, exact-SHA demo verification and an approved maintenance window remain gates. No fresh hosted production read, manual UI check, backup, migration, settings change or deployment occurred in this preparation pass. No automatic promotion when CI turns green.
 
 ### December 12 · Full regression passed; Plushie coverage push approved
@@ -1068,7 +1068,7 @@ Before an authorized transition:
 - Verification: 614 targeted tests passed, then 81 additional historical-schema upgrade/access/program/legacy-email checks passed. Run logs and unchanged within-run source fingerprints: `test-results/participant-promotion-final-20261211` and `test-results/sbmc-upgrade-final-20261211`. No migration drift. The subsequent full regression passed as recorded above.
 - UI: manually saved choices on desktop, phone and tablet portrait; checked tablet landscape editing. Eight existing booking and 18 enrollment/admin visual comparisons unchanged. Four new editor captures are unpaired; other unselected states and physical-device checks remain pending. SBMC email settings/editor inspected locally on desktop and phone.
 - Read-only production inspection: SBMC has no scheduling profile; ten templates, 61 submissions and 32 leads. Production web/maintenance remain pinned to `6ebf7fe`; no production records, settings or templates changed. Synthetic upgrade tests preserve all existing fixture fields and leave scheduling/branding/catalog unactivated.
-- Promotion assessment: [December 11 review](production-promotion-review-20261211.md). Subsequent regression and recovery rehearsal passed; remaining gates include this fix reaching demo, exact-candidate CI, fresh cutover backup and in-flight payment checks. Removal of the old `AdminPreference` table means code-only rollback is unsafe. Production promotion remains unapproved.
+- Promotion assessment: December 11 review. Subsequent regression and recovery rehearsal passed; remaining gates include this fix reaching demo, exact-candidate CI, fresh cutover backup and in-flight payment checks. Removal of the old `AdminPreference` table means code-only rollback is unsafe. Production promotion remains unapproved.
 
 ### December 11 · Phone/tablet table headers line up, scroll hint on wide staff tables, one back-link style
 
@@ -3113,7 +3113,7 @@ Reverted approval-driven portal styling locally. The 18 saved decisions and scre
 - Before Emily: fix review setup ordering and verify scheduling-off fallback;
   approve hosted rollout, migrate/seed a few open Trials, check actual sandbox
   payment/email/calendar and access link, then communications smoke checks.
-- No push, deployment or full regression. See `docs/sbmc-demo-readiness.md` for
+- No push, deployment or full regression. At this checkpoint, the plan for
   deployment/rollback: disable the flag to stop this new path, retain schema/code
   for existing claims; do not reverse 0077 after multiple bookings share a series.
   Production remains pinned. Preserve unrelated audit/Square local changes.
@@ -3137,7 +3137,7 @@ Reverted approval-driven portal styling locally. The 18 saved decisions and scre
 - Desktop Chrome and phone-emulated instructor/calendar/editor labels checked;
   no physical-device or fresh Plushie tablet check. Prior template syntax mistakes
   fixed and all-template compilation coverage added. No push or deployment.
-- See `docs/sbmc-demo-readiness.md` for evidence, remaining acceptance checks,
+- The local readiness review recorded evidence, outstanding checks,
   exact run fingerprints and rollback. Hosted rollout remains approval-gated;
   production stays pinned. This is not a declaration of demo readiness.
 
@@ -3386,7 +3386,7 @@ Reverted approval-driven portal styling locally. The 18 saved decisions and scre
   after restart. New modal desktop/mobile verification remains pending because the
   editor, recurring writer, public booking/checkout integration and claim settlement
   are not yet implemented. This is NOT a feature-completion or release approval.
-- Continue from `docs/session-editor-local-plan.md`. No push, deployment or full
+- This was a local session editor proposal. No push, deployment or full
   regression. Rollback must retain schema if any new assignments/claims are created;
   currently no new workflow is enabled and existing data remains on legacy paths.
 
@@ -3404,7 +3404,7 @@ Reverted approval-driven portal styling locally. The 18 saved decisions and scre
   enrollment-to-scheduling identity is not universal. This requires model/service
   extensions, not presentation changes alone.
 - Proposed staged extension, migration concerns and verification checklist recorded
-  in `docs/session-editor-local-plan.md`. Awaiting owner approval under the command's
+  in the local session editor plan. Awaiting owner approval under the command's
   explicit requirement to explain meaningful model changes before implementing.
 - No application edits, schema/data changes, tests, push or deployment in this step.
 
@@ -3768,7 +3768,7 @@ Reverted approval-driven portal styling locally. The 18 saved decisions and scre
   YAML already has blank external redirects and shows inquiry success when its
   scheduling is disabled. Enrollment capacity/legacy warning behavior unchanged.
 - Deployment/rollback instructions and explicit local mapping:
-  `docs/unified-school-programs.md`, `docs/sbmc-local-program-mapping.json`.
+  [the local program mapping record](unified-school-programs.md).
   Hosted rollout needs a new inventory/mapping and separate approval. Disabling
   the switch is not a complete rollback after new adapters are created; review
   compatibility names/durations first. Never drop history or reverse migrations.
@@ -5297,7 +5297,7 @@ Reverted approval-driven portal styling locally. The 18 saved decisions and scre
 ### December 1: Modular Workspace Part 1 Baseline (Local Audit Only)
 
 - Completed the bounded screen/configuration inventory in
-  `docs/enrollment-demo-ui-baseline-20261201.md`; updated the phased plan's status.
+  the December 1 UI baseline; updated the phased plan's status.
   No application code, feature activation, business-form save, email, payment,
   password reset or hosted access. Normal local login/page-view logging remains.
 - Recorded 212 unique route/viewport checks: 208 successful page loads and four
@@ -5319,8 +5319,8 @@ Reverted approval-driven portal styling locally. The 18 saved decisions and scre
 ### December 1: Modular Workspace Plan (Documentation Only)
 
 - Recorded the product goal, source-audit findings, client compatibility rules
-  and seven work packages in `docs/pontora-modular-workspace-plan.md`.
-- Next step is a local screen/configuration baseline for Enrollment Request Demo,
+  and seven work packages in the former modular workspace proposal.
+- Next step at that time was a local screen/configuration baseline for Enrollment Request Demo,
   SBMC and Plushie, followed by scoped presentation fixes for the demo. Behavioral
   changes, new capability controls and navigation restructuring require separate
   review; this plan does not authorize live-client activation or deployment.

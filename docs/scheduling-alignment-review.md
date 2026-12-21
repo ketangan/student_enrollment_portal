@@ -4,7 +4,7 @@ Reviewed October 3, 2026 against the original customer requirements, the design,
 the current uncommitted implementation and official competitor documentation.
 
 October 4 update: P1 implements native selective capabilities and portable test gates, with a
-focused daily workspace. See [P1 verification](scheduling-p1-verification.md) and the tracker.
+focused daily workspace. See [P1 verification](history/scheduling-p1-verification.md) and the tracker.
 A4 is addressed for native grants; provider authority remains a pre-connection requirement.
 A6 now has repository-owned gates and local evidence; remote CI execution is not claimed.
 A3/A5 and the connected Jasmine journey remain open. Original findings below are retained

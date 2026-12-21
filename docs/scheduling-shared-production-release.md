@@ -1,6 +1,7 @@
 # Shared Production Release: Plushumi Demo
 
-October 10, 2026 (Pacific). Released and verified on the existing shared service.
+Historical record of the October 10, 2026 (Pacific) shared-service release.
+For current hosting and promotion, use [demo and production separation](demo-production-separation.md).
 
 October 12 access update: the hosted demo-only account now has the
 user-requested password and has been verified through https://demo.mypontora.com/login/.

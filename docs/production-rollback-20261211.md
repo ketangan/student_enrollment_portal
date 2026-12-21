@@ -1,4 +1,7 @@
-# Production recovery checklist
+# December 11, 2026 recovery rehearsal
+
+Historical evidence only. Do not reuse these revisions, backup dates or approvals.
+Check the [release tracker](release-tracker.md) and [current release procedure](demo-production-separation.md#production-revision-check) before planning recovery.
 
 ## Scope
 

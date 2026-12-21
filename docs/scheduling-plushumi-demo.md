@@ -1,13 +1,12 @@
 # Plushumi Working Demo
 
-Status: the working demo is hosted on the existing shared service. Shared sandbox Stripe
-checkout is enabled and verified for Plushumi (see below). Wix/Notion remain off. This is not a finished
-self-service workshop product.
+Use the hosted demo for review. The dated checkout and integration checks below
+describe earlier builds, not current provider settings or production readiness.
 
 ## Portal Access and Environment Separation
 
-`app.mypontora.com` is production; `demo.mypontora.com` is demo. They share hosting
-and database storage, but that does not make their portal views interchangeable.
+`app.mypontora.com` is production; `demo.mypontora.com` is demo. They use
+[separate services and databases](demo-production-separation.md).
 Always share the demo domain for Plushumi's current fictional workspace.
 
 Staff login: https://demo.mypontora.com/login/ (username `plushie_admin`).
@@ -748,7 +747,7 @@ inventory modules have **98.64% combined statement/branch coverage**; every meas
 passes 90%. Additional tracker checks passed. Browser checks covered workshop consumption,
 party materials, sold-out choices, protected adjustments, desktop/mobile layouts and restart
 persistence. Existing SBMC/Kid Works forms were checked without submission or configuration
-changes. Read [P3 verification](scheduling-p3-verification.md) for scope and boundaries.
+changes. Read [P3 verification](history/scheduling-p3-verification.md) for scope and boundaries.
 
 The following figures describe the earlier P2 delivery, before inventory was added:
 

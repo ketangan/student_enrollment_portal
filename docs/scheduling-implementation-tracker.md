@@ -148,7 +148,7 @@ JavaScript gates were not reached; this is not release-ready. No push.
 November 8 product audit: owner approved enrollment, teacher-availability trial
 booking, and one-off classes/seasonal programs as the three demo journeys. Tours,
 playdates, make-up credits and recurring lesson administration should be optional
-and hidden. See the [screen-by-screen audit and configuration backlog](enrollment-demo-product-audit.md).
+and hidden. See the [subsequent configuration roadmap](roadmaps/configuration-consolidation.md).
 Audit only: no application/configuration changes. It identifies the blocked public
 enrollment entry, locked availability, missing teacher self-service permissions,
 disconnected trial/enrollment records and school-navigation class/camp gap.
@@ -3149,21 +3149,21 @@ now a launch requirement and the completed online balance feature does not repla
 
 - October 6: **Catalog / Materials Inventory / Workshop Prep replacement is Ready for your test.** Catalog designs/colors no longer carry finished-product stock. Per-color recipes expand into shared, per-studio raw-material holds; saved reservations preserve their original recipe. Preparing does not consume stock; completion consumes once and cancellation releases unused holds. **3,434 full tests**, **141 final focused checks**, **16 JavaScript checks** and **64 tracker checks** passed. Changed inventory modules have **96.27-100% combined coverage**. Desktop/390px mobile and customer-to-prep/completion browser checks passed. Local Plushumi data is backed up and reset to 15 fresh reservations; other-school fingerprints are unchanged. Scheduling migration 0022 is isolated-preview-only. Shared payments/enrollment are unchanged; no push or deployment. [Current walkthrough and verification](scheduling-plushumi-demo.md#catalog-materials-inventory-and-workshop-prep).
 
-- October 6: **New workshop bookability is Ready for your test.** Customer booking no longer depends on the removed unpaid-request checkbox. The studio/workshop picker separates named workshops and their dates, with actual session duration. Young Horizons' two Charlotte sessions are available without changing their saved setup. **3,397 regression tests passed**, 12 JavaScript checks and 64 tracker checks. Every measured module exceeds 90% combined statement/branch coverage (99.51% overall). New coverage creates/publishes through admin, completes simulated booking and verifies preparation. Unpaid intake stays disabled; camps stay on their own registration path. Desktop/mobile checks passed. No enrollment/SBMC edits, new migration, provider call or push. P3 step 40 has the walkthrough; [verification](scheduling-p3-verification.md#october-6-new-workshop-bookability).
+- October 6: **New workshop bookability is Ready for your test.** Customer booking no longer depends on the removed unpaid-request checkbox. The studio/workshop picker separates named workshops and their dates, with actual session duration. Young Horizons' two Charlotte sessions are available without changing their saved setup. **3,397 regression tests passed**, 12 JavaScript checks and 64 tracker checks. Every measured module exceeds 90% combined statement/branch coverage (99.51% overall). New coverage creates/publishes through admin, completes simulated booking and verifies preparation. Unpaid intake stays disabled; camps stay on their own registration path. Desktop/mobile checks passed. No enrollment/SBMC edits, new migration, provider call or push. P3 step 40 has the walkthrough; [verification](history/scheduling-p3-verification.md#october-6-new-workshop-bookability).
 
-- October 6: **Workshop start + duration is Ready for your test.** Add/Edit uses one local start datetime and a duration in minutes; the server derives the end. Fields and Save/Cancel fit one row at 1024/1280px and stack on phones. Existing booked timestamps, room conflicts, capacity, stale-edit and tenant protections remain. Preschool tour/playdate forms retain their original start/end fields. **3,387 regression tests passed**, seven JavaScript checks; forms are **100% statement/branch covered**, overall measured coverage **99.51%**, with every measured module above 90%. No new migration, provider call, push or production change. P3 step 39 has the walkthrough. A separate interactive inventory concept was researched from Plushumi's public site, not the existing inventory UI; it is a proposal, not an implemented replacement. [Verification](scheduling-p3-verification.md#october-6-workshop-duration-and-inventory-concept).
+- October 6: **Workshop start + duration is Ready for your test.** Add/Edit uses one local start datetime and a duration in minutes; the server derives the end. Fields and Save/Cancel fit one row at 1024/1280px and stack on phones. Existing booked timestamps, room conflicts, capacity, stale-edit and tenant protections remain. Preschool tour/playdate forms retain their original start/end fields. **3,387 regression tests passed**, seven JavaScript checks; forms are **100% statement/branch covered**, overall measured coverage **99.51%**, with every measured module above 90%. No new migration, provider call, push or production change. P3 step 39 has the walkthrough. A separate interactive inventory concept was researched from Plushumi's public site, not the existing inventory UI; it is a proposal, not an implemented replacement. [Verification](history/scheduling-p3-verification.md#october-6-workshop-duration-and-inventory-concept).
 
-- October 6: **Workshop setup cleanup is Ready for your test.** Workshop pages now have focused headings, Enrollment-style session grids, inline Add/Edit, and inventory links scoped to the workshop's catalog and location. Removed public-schedule/preparation/catalog-edit links, workshop submenus, participant heading and request/inquiry setup switches. Materials Catalog is required for catalog-using businesses; existing non-material and historical bookings are preserved. **3,370 full tests passed**, seven JavaScript checks; every measured module exceeds 90% coverage (99.53% overall). Desktop, tablet and phone browser checks passed, including an inline validation/save and mobile anchor correction. No enrollment/SBMC edits, new migration, live provider call or push in this change. Expand P3 steps 35-38; [verification](scheduling-p3-verification.md#october-6-workshop-setup-cleanup).
+- October 6: **Workshop setup cleanup is Ready for your test.** Workshop pages now have focused headings, Enrollment-style session grids, inline Add/Edit, and inventory links scoped to the workshop's catalog and location. Removed public-schedule/preparation/catalog-edit links, workshop submenus, participant heading and request/inquiry setup switches. Materials Catalog is required for catalog-using businesses; existing non-material and historical bookings are preserved. **3,370 full tests passed**, seven JavaScript checks; every measured module exceeds 90% coverage (99.53% overall). Desktop, tablet and phone browser checks passed, including an inline validation/save and mobile anchor correction. No enrollment/SBMC edits, new migration, live provider call or push in this change. Expand P3 steps 35-38; [verification](history/scheduling-p3-verification.md#october-6-workshop-setup-cleanup).
 
-- October 6: **Seven-day sample trial and Enrollment grid refinement are Ready for your test.** Location's visible caption is hidden accessibly. Side-by-side inspection found narrower content, taller rows/buttons and heavier dividers/text in scheduling. Those are aligned with Enrollment, preserving read-only reservation statuses and scroll containment. **3,340 full tests passed** (281.83 seconds), 134 focused checks, seven JavaScript checks and 64 tracker checks. Every measured Python module remains above 90%. Live browser checks covered five viewport sizes, sorting, keyboard scrolling, location persistence, Inventory and dark theme. No shared Enrollment/SBMC edits, new migration, integration call or push. Expand P3 steps 32-34; [comparison evidence](scheduling-p3-verification.md#october-6-enrollment-grid-comparison).
+- October 6: **Seven-day sample trial and Enrollment grid refinement are Ready for your test.** Location's visible caption is hidden accessibly. Side-by-side inspection found narrower content, taller rows/buttons and heavier dividers/text in scheduling. Those are aligned with Enrollment, preserving read-only reservation statuses and scroll containment. **3,340 full tests passed** (281.83 seconds), 134 focused checks, seven JavaScript checks and 64 tracker checks. Every measured Python module remains above 90%. Live browser checks covered five viewport sizes, sorting, keyboard scrolling, location persistence, Inventory and dark theme. No shared Enrollment/SBMC edits, new migration, integration call or push. Expand P3 steps 32-34; [comparison evidence](history/scheduling-p3-verification.md#october-6-enrollment-grid-comparison).
 
-- October 6: **Reservation layout and demo branding are Ready for your test.** Prep's participant selections now collapse inside Reservation details. The reservations grid has explicit column sizing and wrapping. Plushumi's local demo alone gets its logo and sample/trial strips; the trial is hardcoded text, not functionality. Navigation matches Enrollment's 60px row plus border. **3,340 regression tests passed**, seven JavaScript checks and 64 final tracker checks. Python coverage is **99.53%**, with every measured module above 90%; the changed context module is 100%. Live browser checks at 390/901/1024/1280/1440px found no cell or page overflow. No migration, shared Enrollment/SBMC edits, live calls, push or deployment. Expand P3 steps 29, 32-33; [verification](scheduling-p3-verification.md#october-6-grid-and-demo-header-polish).
+- October 6: **Reservation layout and demo branding are Ready for your test.** Prep's participant selections now collapse inside Reservation details. The reservations grid has explicit column sizing and wrapping. Plushumi's local demo alone gets its logo and sample/trial strips; the trial is hardcoded text, not functionality. Navigation matches Enrollment's 60px row plus border. **3,340 regression tests passed**, seven JavaScript checks and 64 final tracker checks. Python coverage is **99.53%**, with every measured module above 90%; the changed context module is 100%. Live browser checks at 390/901/1024/1280/1440px found no cell or page overflow. No migration, shared Enrollment/SBMC edits, live calls, push or deployment. Expand P3 steps 29, 32-33; [verification](history/scheduling-p3-verification.md#october-6-grid-and-demo-header-polish).
 
-- October 6: **Participants and workshop completion are Ready for your test.** Both tabs show saved choices in separate columns. Payment summary replaces Money; Prep's shared reservation summary collapses; materials omit Studio but remain location-scoped. Workshop completed replaces the stock-use checkbox/button and atomically records Completed, stock use and audit history. Retries do not consume twice or reopen payment. **3,327 full regression tests passed**, then **412 final focused checks** and seven JavaScript tests. Completion/participant/preparation/checkout modules have **100% statement/branch coverage**; every measured module exceeds 90%. Desktop/mobile, a new fictional booking, stock/payment invariance and restart persistence verified. Scheduling migration 0021 is test/isolated-preview-only; no shared Enrollment/SBMC changes, live calls, push or deployment. Port 8002 refreshed. Expand P3 steps 28-31; [verification](scheduling-p3-verification.md#october-6-completion-and-participants).
+- October 6: **Participants and workshop completion are Ready for your test.** Both tabs show saved choices in separate columns. Payment summary replaces Money; Prep's shared reservation summary collapses; materials omit Studio but remain location-scoped. Workshop completed replaces the stock-use checkbox/button and atomically records Completed, stock use and audit history. Retries do not consume twice or reopen payment. **3,327 full regression tests passed**, then **412 final focused checks** and seven JavaScript tests. Completion/participant/preparation/checkout modules have **100% statement/branch coverage**; every measured module exceeds 90%. Desktop/mobile, a new fictional booking, stock/payment invariance and restart persistence verified. Scheduling migration 0021 is test/isolated-preview-only; no shared Enrollment/SBMC changes, live calls, push or deployment. Port 8002 refreshed. Expand P3 steps 28-31; [verification](history/scheduling-p3-verification.md#october-6-completion-and-participants).
 
-- October 6: **Reservation workspace changes are Ready for your test.** Workshop Prep is inside each booking only; list rows show readiness. Details use compact times, a separate ordered Money section, explicit cancel with/without-refund choices and a paginated Audit log. Room, saved choices, notes and materials are in the booking's Prep tab. Removed the manual offline-settlement form/handler, preserving shared ledger/history and internal demo simulation. **3,304 full regression tests passed** (two existing warnings, 259.03 seconds), followed by **262 final focused checks** after the contact/accessibility cleanup. **Seven JavaScript tests passed** at 100% coverage. New cancellation, audit and workspace modules are **100% statement/branch covered**; all measured modules exceed 90% (99.54% overall). Desktop/mobile, dark theme, prep/reopen and local simulated cancellation/refund were exercised. No new migration, shared Enrollment/SBMC edit, provider call, push or deployment. Port 8002 refreshed. See P3 steps 25-27 and [verification](scheduling-p3-verification.md#october-6-reservation-workspace).
+- October 6: **Reservation workspace changes are Ready for your test.** Workshop Prep is inside each booking only; list rows show readiness. Details use compact times, a separate ordered Money section, explicit cancel with/without-refund choices and a paginated Audit log. Room, saved choices, notes and materials are in the booking's Prep tab. Removed the manual offline-settlement form/handler, preserving shared ledger/history and internal demo simulation. **3,304 full regression tests passed** (two existing warnings, 259.03 seconds), followed by **262 final focused checks** after the contact/accessibility cleanup. **Seven JavaScript tests passed** at 100% coverage. New cancellation, audit and workspace modules are **100% statement/branch covered**; all measured modules exceed 90% (99.54% overall). Desktop/mobile, dark theme, prep/reopen and local simulated cancellation/refund were exercised. No new migration, shared Enrollment/SBMC edit, provider call, push or deployment. Port 8002 refreshed. See P3 steps 25-27 and [verification](history/scheduling-p3-verification.md#october-6-reservation-workspace).
 
-- October 6: **Visual parity correction is Ready for your test.** The previous pass did not achieve the claimed Enrollment parity: header alignment varied, location did not persist across sections, grids used different structure, and Recent Activity was missing. The correction reuses Enrollment's greeting, KPI, avatar and table conventions, stabilizes header alignment, persists location per workspace/session and adds real reservation activity. **3,272 regression tests passed**, two existing warnings, 251.80 seconds; **seven JavaScript tests passed** with 100% line/branch/function coverage. New activity, location, workspace and reservation-query code has **100% statement/branch coverage**; overall measured Python coverage is **99.54%**, with every module above 90%. Compared actual Enrollment and Bookings at desktop 1280px and checked the native 362px mobile panel, filters, keyboard scrolling, themes, location persistence and prep-count drilldowns. No shared Enrollment asset/runtime edits, schema change, provider calls, push or deployment in this correction. Port 8002 refreshed. Expand P3 steps 19-24 and read the [corrective evidence](scheduling-p3-verification.md#october-6-visual-parity-correction). Earlier "uniform" claims below are superseded by this correction.
+- October 6: **Visual parity correction is Ready for your test.** The previous pass did not achieve the claimed Enrollment parity: header alignment varied, location did not persist across sections, grids used different structure, and Recent Activity was missing. The correction reuses Enrollment's greeting, KPI, avatar and table conventions, stabilizes header alignment, persists location per workspace/session and adds real reservation activity. **3,272 regression tests passed**, two existing warnings, 251.80 seconds; **seven JavaScript tests passed** with 100% line/branch/function coverage. New activity, location, workspace and reservation-query code has **100% statement/branch coverage**; overall measured Python coverage is **99.54%**, with every module above 90%. Compared actual Enrollment and Bookings at desktop 1280px and checked the native 362px mobile panel, filters, keyboard scrolling, themes, location persistence and prep-count drilldowns. No shared Enrollment asset/runtime edits, schema change, provider calls, push or deployment in this correction. Port 8002 refreshed. Expand P3 steps 19-24 and read the [corrective evidence](history/scheduling-p3-verification.md#october-6-visual-parity-correction). Earlier "uniform" claims below are superseded by this correction.
 
 - October 6: **Admin components and Dashboard location filtering are Ready for your test.** Tables, badges, forms, buttons, numeric columns, empty states and pagination follow enrollment styling. Dashboard location is beside date/avatar, moves to a separate header row on phones, and scopes attention counts and upcoming events. Drilldowns/review tabs/pagination preserve it; invalid and foreign locations fail closed. Setup checklist stays explicitly All locations. Fixed local-day end-date formatting and mobile inventory overflow. **3,251 regression tests passed**, two existing warnings, 249.57 seconds; final template checks and six JavaScript tests also pass. Seven changed Python modules and admin JavaScript are **100% statement/branch covered**; every measured Python module exceeds 90% (99.53% overall). Desktop/mobile/901px boundary, keyboard scrolling, filters, form errors and Midnight theme verified. No enrollment asset changes, migration, provider calls, push or deployment. Port 8002 refreshed; expand P3 steps 21-23.
 
@@ -3177,33 +3177,33 @@ now a launch requirement and the completed online balance feature does not repla
 
 - October 5: **P3 admin usability cleanup verified.** Reservation availability is separated from filters; inventory uses one Manage catalog action and expandable studio assignments; option editing is aligned; stock saves preserve the studio. Latest regression: **3,145 passed**, two existing warnings, 243.95 seconds. Inventory coverage remains **98.64%**, every measured module above 90%. Desktop/mobile and keyboard checks passed. No new migration, enrollment changes or push. Expand P3 for updated manual steps and navigation/filter follow-ups.
 
-- October 5: **P3 inventory/settings is Ready for your test.** Shared catalogs and per-studio physical stock are connected to workshops, parties, camps and preparation. Staff/settings styling reuses the enrollment design tokens without editing enrollment assets. Final application regression: **3,138 passed**, two existing warnings, 237.18 seconds; five new inventory modules have **98.64% combined statement/branch coverage**, every measured module above 90%. Additional tracker checks passed. Browser checks covered sold-out blocking, reserved-count protection, saved party choices, material consumption, mobile layouts and restart persistence. Migration 0019 is local-preview-only; no provider integration, push or deployment. Expand P3 below and read [verification](scheduling-p3-verification.md).
+- October 5: **P3 inventory/settings is Ready for your test.** Shared catalogs and per-studio physical stock are connected to workshops, parties, camps and preparation. Staff/settings styling reuses the enrollment design tokens without editing enrollment assets. Final application regression: **3,138 passed**, two existing warnings, 237.18 seconds; five new inventory modules have **98.64% combined statement/branch coverage**, every measured module above 90%. Additional tracker checks passed. Browser checks covered sold-out blocking, reserved-count protection, saved party choices, material consumption, mobile layouts and restart persistence. Migration 0019 is local-preview-only; no provider integration, push or deployment. Expand P3 below and read [verification](history/scheduling-p3-verification.md).
 
 - October 5: **P2 Plushumi working demo is Ready for your test.** The six shared concept screens now connect to saved local bookings, shared test-payment settlement and staff preparation. Guided/group entry share the same fields. Final regression: **3,119 passed**, two existing warnings, 207.94 seconds; new Python code **99.58% combined statement/branch coverage**, every measured module above 90%. Desktop/mobile, failed/canceled/successful checkout, saved preparation/mapping and restart persistence passed. Wix checkout, email delivery and Notion sync remain explicitly simulated, awaiting customer input; M4 is not complete. Enrollment Request Demo remains unchanged. [Open the walkthrough](scheduling-plushumi-demo.md).
 
 - October 5: **M9d integrated school demo is Ready for your test**. Enrollment Request Demo / Riverside Learning Academy has all implemented local capabilities, an ordinary school-owner login, permission-aware navigation and a Scheduling settings tab. See [the school walkthrough](scheduling-integrated-demo.md). Final regression: **3,076 passed**, two existing warnings, 198.94 seconds. Every measured module meets 90% combined statement/branch coverage; new navigation/tag modules are 100% and the guarded seed command is 94.57%. Manual admissions and simulated deposit journeys, lesson reschedule preview, public assets, desktop/mobile settings and restart persistence passed. Port 8002 only; original enrollment database, SBMC and Kid Works unchanged. No new migration or push.
 
-- October 4: **M9c is Ready for your test**. Complete local preschool walkthrough, private family return links, local notification recovery, atomic rescheduling, attendance corrections, weekly/biweekly schedules, editable closures and optional host/music-teacher conflict mapping. **3,055 tests passed**, two existing warnings, 202.43 seconds. Six new runtime modules have **98.92% combined statement/branch coverage**; every measured module exceeds 90% (99.75% combined). Desktop/mobile, restart and existing-school form checks passed. Expand M9c for steps/login; two untouched practice families are prepared. Read [M9c impact and verification](scheduling-m9c-verification.md). Real email/provider verification and paid rollout remain open gates. Existing schools remain off. No push/deployment.
+- October 4: **M9c is Ready for your test**. Complete local preschool walkthrough, private family return links, local notification recovery, atomic rescheduling, attendance corrections, weekly/biweekly schedules, editable closures and optional host/music-teacher conflict mapping. **3,055 tests passed**, two existing warnings, 202.43 seconds. Six new runtime modules have **98.92% combined statement/branch coverage**; every measured module exceeds 90% (99.75% combined). Desktop/mobile, restart and existing-school form checks passed. Expand M9c for steps/login; two untouched practice families are prepared. Read [M9c impact and verification](history/scheduling-m9c-verification.md). Real email/provider verification and paid rollout remain open gates. Existing schools remain off. No push/deployment.
 
-- October 4: **M9b is Ready for your test**. Configurable tour/application release and eligibility-protected playdates are connected to the same child/application. **3,007 tests passed**, two existing warnings, 183.81 seconds. Five new admissions modules have **99.03% combined statement/branch coverage**; every measured module passes 90% (99.86% combined across scheduling/shared payments/test safeguards). Desktop/mobile parent and staff journeys, cancellation/rebooking, restart persistence and existing-school public forms were checked. Only the fictional preschool preview is enabled. Expand M9b for steps/login and read [M9b impact and verification](scheduling-m9b-verification.md). No push or deployment; M9 production release gates remain open.
-- M9a is **Accepted for progression** by the M9b request. Its original verification was 2,960 tests and 100% coverage across the four tour modules; see [M9a verification](scheduling-m9a-verification.md) for that historical slice. The application gates and playdates are delivered by M9b, not silently added to existing customer flows.
+- October 4: **M9b is Ready for your test**. Configurable tour/application release and eligibility-protected playdates are connected to the same child/application. **3,007 tests passed**, two existing warnings, 183.81 seconds. Five new admissions modules have **99.03% combined statement/branch coverage**; every measured module passes 90% (99.86% combined across scheduling/shared payments/test safeguards). Desktop/mobile parent and staff journeys, cancellation/rebooking, restart persistence and existing-school public forms were checked. Only the fictional preschool preview is enabled. Expand M9b for steps/login and read [M9b impact and verification](history/scheduling-m9b-verification.md). No push or deployment; M9 production release gates remain open.
+- M9a is **Accepted for progression** by the M9b request. Its original verification was 2,960 tests and 100% coverage across the four tour modules; see [M9a verification](history/scheduling-m9a-verification.md) for that historical slice. The application gates and playdates are delivered by M9b, not silently added to existing customer flows.
 - Connected **M4 is deferred pending Plushumi's workflow, field ownership and authorized provider access**. M4a remains ready for testing; no vendor integration is claimed to work. This supersedes the earlier next-sequence note below.
 
-- October 4: **M4a configurable integration foundation is Ready for your test**. Separate booking sources and destinations, per-business settings, encrypted credentials and offline field-mapping previews. Wix/Notion are initial providers, not a required pair. **2,901 tests passed**; new integration Python code has **100% statement/branch coverage**, and every measured module passes the 90% gate (99.92% combined). Desktop/mobile source selection, invalid mapping rejection and restart persistence passed. See [M4a verification](scheduling-m4a-verification.md). No provider calls, activation or push; P1 remains available for review.
+- October 4: **M4a configurable integration foundation is Ready for your test**. Separate booking sources and destinations, per-business settings, encrypted credentials and offline field-mapping previews. Wix/Notion are initial providers, not a required pair. **2,901 tests passed**; new integration Python code has **100% statement/branch coverage**, and every measured module passes the 90% gate (99.92% combined). Desktop/mobile source selection, invalid mapping rejection and restart persistence passed. See [M4a verification](history/scheduling-m4a-verification.md). No provider calls, activation or push; P1 remains available for review.
 - October 4: **P1 usable-pilot foundation is Ready for your test**. Operator-granted features, a focused staff home/setup path and repository-owned local-only test/coverage gates are implemented. This is the first reviewable slice toward a usable Jasmine pilot, not the finished connected pilot. No customer connections or deployment are authorized.
-- P1 final verification: **2,861 tests passed**, two existing warnings, 135.94 seconds. Scheduling/shared-payments/test-safety code has **99.91% combined statement/branch coverage**; every measured module passes the 90% gate. The four new product modules are **100%**. Desktop/mobile customer-to-staff review, feature-removal protection and restart persistence passed. See [P1 verification](scheduling-p1-verification.md); expand P1 below for manual steps and local credentials. No push.
+- P1 final verification: **2,861 tests passed**, two existing warnings, 135.94 seconds. Scheduling/shared-payments/test-safety code has **99.91% combined statement/branch coverage**; every measured module passes the 90% gate. The four new product modules are **100%**. Desktop/mobile customer-to-staff review, feature-removal protection and restart persistence passed. See [P1 verification](history/scheduling-p1-verification.md); expand P1 below for manual steps and local credentials. No push.
 - Current next sequence: user tests M9d's integrated school demo, then verify real delivery and agree customer policy/onboarding before any client pilot. Connected M4 resumes after Plushumi input and authorized test access; its connection health/recovery work is not waived. P1/M4a remain available for testing. Existing music demos stay available and unfinished M7c2/M8 remain deferred.
 - October 3 audit corrections: A1/A2 fixed and verified locally. Pausing new bookings no longer blocks a confirmed booking's balance checkout. Signed edit snapshots prevent stale overwrites across all 13 setup form types; a reload link restores the saved settings. Read the [requirements and rollout review](scheduling-alignment-review.md).
 - Final corrective verification: **2,557 tests passed**, 2 warnings, 94.33 seconds; scheduling/shared-payments combined line/branch coverage **99.95%**. The edit-protection helper and affected checkout modules are **100%**. Real two-tab conflict/reload and paused-intake balance checkout were verified in the browser. No new migrations, paid APIs, production changes or push. Preview refreshed on port 8002; original demonstration text/intake setting restored.
 - Client rollout remains NOT ready: mixed online-deposit/offline-balance settlement, scoped staff access, provider authority, Wix/Notion delivery and onboarding remain unfinished. P1 now implements selective native feature grants and portable coverage gates; remote CI and real provider verification are not claimed. No local milestone acceptance authorizes deployment.
 - Design and 19-screen walkthrough: available for review; not implemented functionality.
 - Functional Bookings implementation: M1a, M1b, M2 and M3 accepted; no production enablement or deployment.
-- Deferred milestone: **M7c2; local booking slice implemented**. M7c1 is accepted for progression. Published offers, bounded teacher/student/room availability, atomic single-lesson booking, separate guardian booking permission, saved confirmations and shared-ledger pay-at-studio test quotes are implemented. Existing grants stay read-only. Trials only receive make-up credits when the offer explicitly opted in at booking time and the studio policy permits it. See [M7c2 verification](scheduling-m7c2-verification.md).
-- Previous M7c2 step: **local confirmation queue and recovery verified; retained for later review**. Local simulation captures messages transactionally, retries definitive failures, blocks uncertain outcomes and replaces stale pending confirmations. **2,793 tests passed in 133.74 seconds**; five new message modules have **100% Python statement/branch coverage** (310 statements, 60 branches). Browser checks covered restart persistence, recovery, duplicate prevention and desktop/mobile layouts. See [message verification](scheduling-m7c2-messages-verification.md).
+- Deferred milestone: **M7c2; local booking slice implemented**. M7c1 is accepted for progression. Published offers, bounded teacher/student/room availability, atomic single-lesson booking, separate guardian booking permission, saved confirmations and shared-ledger pay-at-studio test quotes are implemented. Existing grants stay read-only. Trials only receive make-up credits when the offer explicitly opted in at booking time and the studio policy permits it. See [M7c2 verification](history/scheduling-m7c2-verification.md).
+- Previous M7c2 step: **local confirmation queue and recovery verified; retained for later review**. Local simulation captures messages transactionally, retries definitive failures, blocks uncertain outcomes and replaces stale pending confirmations. **2,793 tests passed in 133.74 seconds**; five new message modules have **100% Python statement/branch coverage** (310 statements, 60 branches). Browser checks covered restart persistence, recovery, duplicate prevention and desktop/mobile layouts. See [message verification](history/scheduling-m7c2-messages-verification.md).
 - M7c2 remaining engineering: real provider delivery/monitoring, verified guest re-entry, and online trial checkout/settlement. This is not merely waiting for credentials. Family cancellation/rescheduling/credit redemption still go through staff. All new customer booking routes are local-preview-only, not approved for rollout. No SBMC enablement, enrollment/payment runtime changes, external calls or push.
 - M7c2 local verification: **2,747 tests passed**, two existing warnings, 124.86 seconds. Four new booking modules: **100% Python statement/branch coverage** (402 statements, 80 branches). Scheduling/shared-payments runtime: **99.94% combined**, excluding migrations. Desktop and 390px mobile public/family journeys, room availability, payment/refund, cancellation policy, saved confirmations and restart persistence checked. The overall milestone is now deferred with remaining engineering tracked, not accepted as complete.
-- Final M7c1 verification: **2,677 tests passed**, two existing warnings, 111.46 seconds. New access Python code **100% line/branch covered** (279 statements, 40 branches); scheduling/shared-payments runtime code **99.96%** combined (excluding migrations). Real desktop/mobile checks covered scope, non-consuming preview, opening, past attendance, filtering, revocation and restart persistence. Browser CSRF compatibility and form/email length defects were fixed before handoff. See [M7c1 verification](scheduling-m7c1-verification.md).
-- Final M7b2 verification: **2,623 tests passed**, two existing warnings, 107.78 seconds. New credit Python code: **100% line/branch covered** (336 statements, 72 branches); scheduling/shared-payments combined coverage **99.95%**. Includes added race/rollback checks, cancellation-form cleanup and the new tracker route. See [M7b2 verification](scheduling-m7b2-verification.md). Desktop cancellation/credit/redemption/rescheduling/restoration, conflict and expiry rejection, mobile layout and restart persistence verified. No provider or customer-system calls were made.
+- Final M7c1 verification: **2,677 tests passed**, two existing warnings, 111.46 seconds. New access Python code **100% line/branch covered** (279 statements, 40 branches); scheduling/shared-payments runtime code **99.96%** combined (excluding migrations). Real desktop/mobile checks covered scope, non-consuming preview, opening, past attendance, filtering, revocation and restart persistence. Browser CSRF compatibility and form/email length defects were fixed before handoff. See [M7c1 verification](history/scheduling-m7c1-verification.md).
+- Final M7b2 verification: **2,623 tests passed**, two existing warnings, 107.78 seconds. New credit Python code: **100% line/branch covered** (336 statements, 72 branches); scheduling/shared-payments combined coverage **99.95%**. Includes added race/rollback checks, cancellation-form cleanup and the new tracker route. See [M7b2 verification](history/scheduling-m7b2-verification.md). Desktop cancellation/credit/redemption/rescheduling/restoration, conflict and expiry rejection, mobile layout and restart persistence verified. No provider or customer-system calls were made.
 - Preview: [Open local Bookings](http://127.0.0.1:8002/bookings/) (isolated database, no external API calls).
 - Initial working demonstration target: Tuesday, October 6, 2026, not a production commitment.
 - Scope and architecture: [scheduling-module-design.md](scheduling-module-design.md).
@@ -3732,7 +3732,7 @@ its history demonstrates preparation completion/reopening and cancellation witho
 `Inventory Party QA` is withdrawn and holds no stock or capacity. Existing walkthrough
 bookings and Enrollment Request Demo data are preserved. Real stock transfers, purchasing,
 automatic supplier replenishment and provider stock synchronization are not in this slice.
-See [P3 impact and verification](scheduling-p3-verification.md) for evidence and limitations.
+See [P3 impact and verification](history/scheduling-p3-verification.md) for evidence and limitations.
 
 ### P2
 
@@ -3854,7 +3854,7 @@ The setup page shows contact details, the family-change deadline and current rea
 prospective child; accompanying attendees consume places, not extra applications. Policy is per
 school. Closing visit access leaves existing enrollment status/draft links unchanged. Recurring
 tuition, real merchant/email onboarding and customer migration are not part of M9c.
-Read [M9c impact and verification](scheduling-m9c-verification.md). No push or deployment.
+Read [M9c impact and verification](history/scheduling-m9c-verification.md). No push or deployment.
 
 ### M4
 
@@ -3932,7 +3932,7 @@ and enrollment-owner access in the isolated preview only. Use fictional contact 
 Verified: 2,960 tests passed, 2 existing warnings, 167.47 seconds. Four new tour modules have
 100% statement/branch coverage (367 statements, 64 branches). Shared measured modules meet
 the 90% gate individually; combined coverage is 99.92%. Database schema check is clean.
-See [M9a impact and verification](scheduling-m9a-verification.md).
+See [M9a impact and verification](history/scheduling-m9a-verification.md).
 
 **M9a-only limitations (application gates/playdates are now delivered by M9b):** paid tours, outgoing email,
 verified cross-browser family re-entry, recurring availability, self-service rescheduling or
@@ -3991,7 +3991,7 @@ or charges. This account has booking-owner and enrollment-owner access.
 
 Only the fictional preschool preview is configured. SBMC and Kid Works are not enabled.
 Shared enrollment hooks are default-off, not absent: see the
-[M9b impact and verification](scheduling-m9b-verification.md) for changed boundaries and evidence.
+[M9b impact and verification](history/scheduling-m9b-verification.md) for changed boundaries and evidence.
 No production migration, deployment or push. Free visits only; notifications, paid enrollment
 certification, recurrence/rescheduling and client onboarding remain M9 release work.
 
@@ -4025,7 +4025,7 @@ Owners/operators may edit connections. Viewer/scheduler access and businesses wi
 capability are denied even through direct URLs (automated tests cover these boundaries).
 New providers require an adapter and contract tests, not just another URL. Provider authorization,
 remote schema discovery, webhook processing and actual delivery are not yet implemented.
-The [M4a verification report](scheduling-m4a-verification.md) records research, security, impact,
+The [M4a verification report](history/scheduling-m4a-verification.md) records research, security, impact,
 automated results, agent-performed checks and the remaining connected-pilot work.
 
 ### P1
@@ -4059,7 +4059,7 @@ with `bookings-owner` / `admin`. These credentials and records are isolated loca
 
 Verified: **2,861 tests**, **99.91%** combined scoped coverage, every measured module above
 90%, four new product modules at 100%, real browser request/review, mobile layout, protected
-feature removal and restart persistence. [Full verification](scheduling-p1-verification.md).
+feature removal and restart persistence. [Full verification](history/scheduling-p1-verification.md).
 Only the isolated preview database received the additive migration. SBMC/enrollment runtime
 was not changed. No external API calls, charges, emails, deployment or push.
 
@@ -4083,7 +4083,7 @@ with `bookings-owner` / `admin`. `bookings-viewer` / `admin` may read history on
 6. To test a historical confirmation, open its booking's Confirmation history and explicitly
    queue the latest confirmation. Old updates cannot be queued. No real email is ever sent.
 
-See [message verification](scheduling-m7c2-messages-verification.md) for exact limits and remaining
+See [message verification](history/scheduling-m7c2-messages-verification.md) for exact limits and remaining
 real-delivery work. These controls are local preview only; no customer SMTP settings are used.
 
 **Local booking slice is available; remaining milestone work is deferred for P1/M4.** Use
@@ -4124,7 +4124,7 @@ staff or record money. These are isolated local credentials, not real customer c
 
 Do not enable this on SBMC or send these local links to real families. Guest receipts are
 restricted to their originating browser; durable verified access/email delivery is still to build.
-See [M7c2 verification](scheduling-m7c2-verification.md) for impact, tests and remaining work.
+See [M7c2 verification](history/scheduling-m7c2-verification.md) for impact, tests and remaining work.
 
 ### M7c1
 
@@ -4163,7 +4163,7 @@ Automated checks also cover tenant/role/email isolation, real simultaneous opens
 expiry boundaries, forged form keys, CSRF, migration preservation, pagination and rollback.
 Emily's unresolved policy questions remain in M7a's notes; they do not block this read-only
 fictional demo, but they do block enabling self-service for SBMC.
-See [M7c1 verification](scheduling-m7c1-verification.md).
+See [M7c1 verification](history/scheduling-m7c1-verification.md).
 
 ### M7b2
 
@@ -4205,7 +4205,7 @@ by the deadline, not merely be booked before it.
 holidays and self-booking policy. The ready-to-send question is in M7a's expanded notes below.
 Do not enable SBMC or promise policy parity yet. Owner exception grants for past absences,
 term caps, transferable credits and family self-booking are not included in this slice.
-See [M7b2 verification](scheduling-m7b2-verification.md) for impact, migration and test evidence.
+See [M7b2 verification](history/scheduling-m7b2-verification.md) for impact, migration and test evidence.
 
 ### M7b1
 
@@ -4238,7 +4238,7 @@ that exception and the closed date. A fictional October 1 lesson was added for a
 It is marked Absent after a tested correction from Present. Desktop and 390-pixel mobile
 layout checks passed; read-only staff cannot change dates or attendance. No paid API calls.
 Make-up credits, automatic family notices and tuition are not implemented here.
-See [M7b1 verification](scheduling-m7b1-verification.md).
+See [M7b1 verification](history/scheduling-m7b1-verification.md).
 
 ### M7a
 
@@ -4281,7 +4281,7 @@ is there a notice deadline or expiry date? A screenshot of those settings, with 
 student/payment details hidden, would be perfect. No changes to your current setup are needed.
 Thanks! Ketan
 
-Engineering evidence: [M7a verification](scheduling-m7a-verification.md).
+Engineering evidence: [M7a verification](history/scheduling-m7a-verification.md).
 
 ### M6
 
@@ -4309,7 +4309,7 @@ Owner username **`bookings-owner`**, password **`admin`**. Real Stripe is not co
 7. Owner can edit/setup/cancel; `bookings-viewer` / `admin` can view the roster without these
    controls. Enrollment-only school accounts do not gain Bookings access.
 
-Engineering evidence and remaining paid-pilot gates: [M6 verification](scheduling-m6-verification.md).
+Engineering evidence and remaining paid-pilot gates: [M6 verification](history/scheduling-m6-verification.md).
 
 ### M1a
 
@@ -4398,7 +4398,7 @@ These credentials and records are local preview only.
 The seeded Alex Party Demo intentionally overlaps Room 1's October 6 workshop, demonstrating
 the warning. Use a new future date if those sample dates have passed. No room is held and no
 money is collected in M3. Wix/Notion, external availability, customer quote delivery and
-per-attendee party rosters are not implemented here. See [M3 verification](scheduling-m3-verification.md).
+per-attendee party rosters are not implemented here. See [M3 verification](history/scheduling-m3-verification.md).
 
 ### M5a
 
@@ -4422,7 +4422,7 @@ Use future dates if the October samples have passed. Quotes are USD only. The 30
 is a local offline prototype policy, not yet configurable and not a Stripe payment expiry rule.
 Cancellation and refund are separate actions. No online checkout, recurring charges, Notion,
 Wix, automatic messages, customer quote acceptance or automatic enrollment is included.
-See [M5a verification](scheduling-m5a-verification.md) for concurrency/expiry tests and limitations.
+See [M5a verification](history/scheduling-m5a-verification.md) for concurrency/expiry tests and limitations.
 
 ### M5b
 
@@ -4453,7 +4453,7 @@ do not manually clear an uncertain payment to free a place. Recurring billing re
 No actual Stripe cards, account connection, payout, webhook delivery or refund has been tested.
 The simulation harness is temporary local-only under `/tmp/pontora_m5b_*`; it is not a shipped
 payment backend and no fake-payment endpoint is added to the application's normal URL config.
-See [M5b verification](scheduling-m5b-verification.md) for impact and external verification gates.
+See [M5b verification](history/scheduling-m5b-verification.md) for impact and external verification gates.
 
 ### M5c
 
@@ -4477,7 +4477,7 @@ Normal refunds require cancellation. A confirmed booking can retain its place wh
 only the verified excess above its quote, less pending refunds. Automatic refund policies,
 disputes and dashboard-originated adjustments need later review. Real sandbox verification,
 reliable scheduler/monitoring and deployment approval are
-still required before a paid pilot. See [M5c verification](scheduling-m5c-verification.md).
+still required before a paid pilot. See [M5c verification](history/scheduling-m5c-verification.md).
 
 ## Effort and Major Checkpoints
 
@@ -4623,21 +4623,21 @@ Complete for each push candidate; do not mark an unrun check as passed.
 - Remaining failures or blockers; ready to push yes/no:
 - User acceptance and push authorization, recorded separately:
 
-Current record: [M4a impact and verification](scheduling-m4a-verification.md).
-Historical records: [P1 impact and verification](scheduling-p1-verification.md),
-[M7c2 impact and verification](scheduling-m7c2-verification.md),
-[M7c1 impact and verification](scheduling-m7c1-verification.md),
-[M7b2 impact and verification](scheduling-m7b2-verification.md),
-[M7b1 impact and verification](scheduling-m7b1-verification.md),
-[M7a impact and verification](scheduling-m7a-verification.md),
-[M6 impact and verification](scheduling-m6-verification.md),
-[M5c impact and verification](scheduling-m5c-verification.md),
-[M5b impact and verification](scheduling-m5b-verification.md),
-[M5a impact and verification](scheduling-m5a-verification.md),
-[M3 impact and verification](scheduling-m3-verification.md),
-[M2 impact and verification](scheduling-m2-verification.md),
-[M1b impact and verification](scheduling-m1b-verification.md),
-[M1a impact and verification](scheduling-m1a-verification.md).
+Current record: [M4a impact and verification](history/scheduling-m4a-verification.md).
+Historical records: [P1 impact and verification](history/scheduling-p1-verification.md),
+[M7c2 impact and verification](history/scheduling-m7c2-verification.md),
+[M7c1 impact and verification](history/scheduling-m7c1-verification.md),
+[M7b2 impact and verification](history/scheduling-m7b2-verification.md),
+[M7b1 impact and verification](history/scheduling-m7b1-verification.md),
+[M7a impact and verification](history/scheduling-m7a-verification.md),
+[M6 impact and verification](history/scheduling-m6-verification.md),
+[M5c impact and verification](history/scheduling-m5c-verification.md),
+[M5b impact and verification](history/scheduling-m5b-verification.md),
+[M5a impact and verification](history/scheduling-m5a-verification.md),
+[M3 impact and verification](history/scheduling-m3-verification.md),
+[M2 impact and verification](history/scheduling-m2-verification.md),
+[M1b impact and verification](history/scheduling-m1b-verification.md),
+[M1a impact and verification](history/scheduling-m1a-verification.md).
 M1a, M1b, M2, M3, M5a and M5b accepted by the user's instructions to proceed.
 M5c and M6 have verified local builds. M6, M7a, M7b1, M7b2 and M7c1 are accepted. M7c2's local booking slice and message queue/recovery slice are verified;
 real paid-pilot gates remain uncleared.

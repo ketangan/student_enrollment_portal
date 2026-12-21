@@ -138,17 +138,9 @@ acceptance checks are reviewed.
   inquiries retain stable program codes; Broadcast retains its existing school-
   scoped program/name filters. No parallel list or messaging pipeline was added.
 
-The explicit local manifest is `docs/sbmc-local-program-mapping.json`.
-Run with the existing preview settings, not the default shell database:
-
-```sh
-export PYTHONPATH=/Users/njulka/.codex/visualizations/2026/08/07/019fd9a2-8b5e-7f93-84ef-ac4e38c58723/plushumi-integration-preview:/Users/njulka/code/student_enrollment_portal
-export DJANGO_SETTINGS_MODULE=preview_settings
-venv/bin/python manage.py migrate --plan
-venv/bin/python manage.py migrate --noinput
-venv/bin/python manage.py map_lesson_programs --mapping docs/sbmc-local-program-mapping.json
-venv/bin/python manage.py map_lesson_programs --mapping docs/sbmc-local-program-mapping.json --apply --activate-local
-```
+The December 4 mapping belonged only to the local preview database. Do not
+reuse its IDs or environment. Prepare a fresh mapping for the intended school
+and verify the dry run before any separately approved activation.
 
 The local apply linked exactly four services; repeating the dry run reported zero
 changes. `--activate-local` requires explicit apply, DEBUG and a non-hosted

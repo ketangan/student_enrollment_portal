@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import datetime
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from os.path import normpath
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
@@ -15,32 +16,32 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = {
     "/payment-recovery": ("Stripe alerts and recovery follow-up", "docs/payment-alerts-and-recovery.md"),
-    "/verification-p3": ("Shared inventory and staff settings", "docs/scheduling-p3-verification.md"),
+    "/verification-p3": ("Shared inventory and staff settings", "docs/history/scheduling-p3-verification.md"),
     "/plushumi-demo": ("Plushumi working demo", "docs/scheduling-plushumi-demo.md"),
     "/integrated-demo": ("School demo walkthrough", "docs/scheduling-integrated-demo.md"),
-    "/verification-m9c": ("M9c usable preschool demo", "docs/scheduling-m9c-verification.md"),
-    "/verification-m9b": ("M9b admissions verification", "docs/scheduling-m9b-verification.md"),
-    "/verification-m9a": ("M9a tour verification", "docs/scheduling-m9a-verification.md"),
-    "/verification-m4a": ("Configurable integration foundation", "docs/scheduling-m4a-verification.md"),
-    "/verification-p1": ("Pilot foundation verification", "docs/scheduling-p1-verification.md"),
+    "/verification-m9c": ("M9c usable preschool demo", "docs/history/scheduling-m9c-verification.md"),
+    "/verification-m9b": ("M9b admissions verification", "docs/history/scheduling-m9b-verification.md"),
+    "/verification-m9a": ("M9a tour verification", "docs/history/scheduling-m9a-verification.md"),
+    "/verification-m4a": ("Configurable integration foundation", "docs/history/scheduling-m4a-verification.md"),
+    "/verification-p1": ("Pilot foundation verification", "docs/history/scheduling-p1-verification.md"),
     "/tracker": ("Implementation tracker", "docs/scheduling-implementation-tracker.md"),
     "/project": ("Project reference", "PROJECT.md"),
     "/design": ("Architecture", "docs/scheduling-module-design.md"),
     "/review": ("Requirements and rollout review", "docs/scheduling-alignment-review.md"),
-    "/verification": ("M1a verification", "docs/scheduling-m1a-verification.md"),
-    "/verification-m1b": ("M1b verification", "docs/scheduling-m1b-verification.md"),
-    "/verification-m2": ("M2 verification", "docs/scheduling-m2-verification.md"),
-    "/verification-m3": ("M3 verification", "docs/scheduling-m3-verification.md"),
-    "/verification-m5a": ("M5a verification", "docs/scheduling-m5a-verification.md"),
-    "/verification-m5b": ("M5b verification", "docs/scheduling-m5b-verification.md"),
-    "/verification-m5c": ("M5c verification", "docs/scheduling-m5c-verification.md"),
-    "/verification-m6": ("M6 verification", "docs/scheduling-m6-verification.md"),
-    "/verification-m7a": ("M7a verification", "docs/scheduling-m7a-verification.md"),
-    "/verification-m7b1": ("M7b1 verification", "docs/scheduling-m7b1-verification.md"),
-    "/verification-m7b2": ("M7b2 verification", "docs/scheduling-m7b2-verification.md"),
-    "/verification-m7c1": ("M7c1 verification", "docs/scheduling-m7c1-verification.md"),
-    "/verification-m7c2": ("M7c2 verification", "docs/scheduling-m7c2-verification.md"),
-    "/verification-m7c2-messages": ("M7c2 message verification", "docs/scheduling-m7c2-messages-verification.md"),
+    "/verification": ("M1a verification", "docs/history/scheduling-m1a-verification.md"),
+    "/verification-m1b": ("M1b verification", "docs/history/scheduling-m1b-verification.md"),
+    "/verification-m2": ("M2 verification", "docs/history/scheduling-m2-verification.md"),
+    "/verification-m3": ("M3 verification", "docs/history/scheduling-m3-verification.md"),
+    "/verification-m5a": ("M5a verification", "docs/history/scheduling-m5a-verification.md"),
+    "/verification-m5b": ("M5b verification", "docs/history/scheduling-m5b-verification.md"),
+    "/verification-m5c": ("M5c verification", "docs/history/scheduling-m5c-verification.md"),
+    "/verification-m6": ("M6 verification", "docs/history/scheduling-m6-verification.md"),
+    "/verification-m7a": ("M7a verification", "docs/history/scheduling-m7a-verification.md"),
+    "/verification-m7b1": ("M7b1 verification", "docs/history/scheduling-m7b1-verification.md"),
+    "/verification-m7b2": ("M7b2 verification", "docs/history/scheduling-m7b2-verification.md"),
+    "/verification-m7c1": ("M7c1 verification", "docs/history/scheduling-m7c1-verification.md"),
+    "/verification-m7c2": ("M7c2 verification", "docs/history/scheduling-m7c2-verification.md"),
+    "/verification-m7c2-messages": ("M7c2 message verification", "docs/history/scheduling-m7c2-messages-verification.md"),
 }
 STATUSES = {
     "Planned": "planned",
@@ -155,7 +156,7 @@ def render_document(source, filename):
             url = urlsplit(href)
             if href.startswith("#") or url.scheme in {"https", "http", "mailto"}:
                 continue
-            path = str(Path(filename).parent / unquote(url.path))
+            path = normpath(Path(filename).parent / unquote(url.path))
             if path in routes and not url.netloc:
                 child.attrSet("href", routes[path] + ("#" + url.fragment if url.fragment else ""))
             else:
