@@ -56,7 +56,7 @@ def test_program_display_name_dancemaker_combines_style_and_level():
 
 @pytest.mark.django_db
 def test_program_display_name_tsca_and_empty_cases():
-    # TSCA school slug should return Student Exchange
+    # The checked-in single-form configuration retains its historical display.
     tsca = SchoolFactory(slug="torrance-sister-city-association")
     sub = SubmissionFactory(school=tsca, data={})
     assert sub.program_display_name() == "Student Exchange"
@@ -65,6 +65,33 @@ def test_program_display_name_tsca_and_empty_cases():
     other = SchoolFactory(slug="some-other-school")
     sub2 = SubmissionFactory(school=other, data={})
     assert sub2.program_display_name() == ""
+
+
+@pytest.mark.django_db
+def test_fixed_program_label_depends_on_form_and_preserves_precedence(monkeypatch):
+    from core.models import SchoolProgram
+    from core.services.config_loader import SchoolConfig
+
+    config = SchoolConfig({"form": {"fixed_program_label": "  Studio pass  "}})
+    monkeypatch.setattr("core.models.load_school_config", lambda slug: config)
+    school = SchoolFactory(slug="sample-studio")
+    sub = SubmissionFactory(school=school, data={"interested_in": "Legacy"})
+    assert sub.program_display_name() == "Studio pass"
+    sub.data["dance_style"] = "Dance"
+    assert sub.program_display_name() == "Dance"
+    sub.data["class_name"] = "Class"
+    assert sub.program_display_name() == "Class"
+    sub.program = SchoolProgram.objects.create(school=school, code="saved", name="Saved")
+    assert sub.program_display_name() == "Saved"
+
+    original = SchoolFactory(slug="torrance-sister-city-association")
+    legacy = SubmissionFactory(school=original, data={"interested_in": "Legacy"})
+    for invalid in (None, "  ", False, ["invalid"], {"label": "invalid"}):
+        config = SchoolConfig({"form": {"fixed_program_label": invalid}})
+        assert legacy.program_display_name() == "Legacy"
+    config = SchoolConfig({"forms": {"default": {"form": {"fixed_program_label": "Wrong"}}}})
+    assert legacy.program_display_name() == "Legacy"
+
 
 @pytest.mark.django_db
 def test_submissionfile_str_includes_school_slug_submission_and_field_key():

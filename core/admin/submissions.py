@@ -6,6 +6,8 @@ import json
 import logging
 from collections import Counter
 
+import yaml
+
 logger = logging.getLogger(__name__)
 
 from django import forms
@@ -39,7 +41,7 @@ from core.services.admin_submission_yaml import (
     validate_required_fields,
 )
 from core.services.ai_summary import generate_ai_summary
-from core.services.config_loader import load_school_config
+from core.services.config_loader import fixed_program_label, load_school_config
 from core.services.form_utils import build_option_label_map
 
 
@@ -93,6 +95,7 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
     # yaml_form is rendered HTML (readonly method), data is readonly (still shown collapsed)
     readonly_fields = ("application_number", "public_id", "school_display", "created_at_pretty", "yaml_form", "data", "attachments", "ai_summary_display")
     search_fields = ("public_id", "school__slug", "school__display_name")
+    list_select_related = ("school", "program")
     list_filter = ("school",)
 
     def get_list_filter(self, request):
@@ -111,10 +114,14 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         return tuple(base)
 
     def get_list_display(self, request):
-        if _is_superuser(request.user):
-            return ("application_number", "status", "school_display", "student_name", "program_name", "created_at_pretty")
+        @admin.display(description="Program")
+        def program_name(obj):
+            return self.program_name(obj, request=request)
 
-        cols = ["application_number", "student_name", "program_name", "created_at_pretty"]
+        if _is_superuser(request.user):
+            return ("application_number", "status", "school_display", "student_name", program_name, "created_at_pretty")
+
+        cols = ["application_number", "student_name", program_name, "created_at_pretty"]
 
         school_id = _membership_school_id(request.user)
         if school_id:
@@ -380,14 +387,21 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
 
     student_name.short_description = "Student / Applicant"
 
-    def program_name(self, obj: Submission) -> str:
-        config = load_school_config(obj.school.slug)
-        if not config:
-            return obj.program_display_name()
-        label_map = build_option_label_map(config.form)
-        return obj.program_display_name(label_map=label_map)
-
-    program_name.short_description = "Program"
+    def program_name(self, obj: Submission, *, request=None, for_search=False) -> str:
+        # Search and rendering can span schools. Never cache on the shared ModelAdmin.
+        slug = obj.school.slug
+        labels = vars(request).setdefault("_submission_program_labels", {}) if request is not None else {}
+        if slug not in labels:
+            try:
+                config = load_school_config(slug)
+                labels[slug] = (build_option_label_map(config.form) if config else {}, fixed_program_label(config))
+            except (OSError, UnicodeError, yaml.YAMLError, AttributeError, TypeError):
+                # One unreadable or malformed form must not break multi-school search.
+                logger.warning("Could not read submission labels for school %s", slug)
+                labels[slug] = ({}, "")
+        label_map, fixed_label = labels[slug]
+        # Search historically matches raw answers, not translated select-option labels.
+        return obj.program_display_name(None if for_search else label_map, fixed_label=fixed_label)
 
     # ----------------------------
     # YAML form rendering
@@ -573,12 +587,12 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
                             return True
             return False
 
-        candidates = list(base_qs.order_by("-created_at")[:5000])
+        candidates = base_qs.prefetch_related("school", "program").order_by("-created_at")[:5000]
         matched_ids = [
             s.id
             for s in candidates
             if term in (s.student_display_name() or "").lower()
-            or term in (s.program_display_name() or "").lower()
+            or term in self.program_name(s, request=request, for_search=True).lower()
             or _data_matches(s.data or {}, term)
         ]
 

@@ -53,6 +53,7 @@ from .services.config_loader import (
     application_available,
     valid_form_structure,
     find_email_field_key,
+    fixed_program_label,
     get_forms,
     has_application_fields,
     get_program_options,
@@ -222,7 +223,11 @@ def school_submissions_view(request, school_slug: str):
     display_rows, display_cap_hit = fetch_queryset_with_cap(qs, 200)
     result_count = qs.count() if display_cap_hit else len(display_rows)
 
-    submissions = [_build_submission_row(s, label_map, school_slug=school_slug) for s in display_rows]
+    fixed_label = fixed_program_label(config)
+    submissions = [
+        _build_submission_row(s, label_map, school_slug=school_slug, fixed_label=fixed_label)
+        for s in display_rows
+    ]
     if tags_enabled:
         for row, submission in zip(submissions, display_rows):
             row["tags"] = submission.display_tags
@@ -831,7 +836,7 @@ def school_submission_detail_view(request, school_slug: str, submission_id: int)
     )
 
     # Program/class for the snapshot card.
-    program_display = submission.program_display_name()
+    program_display = submission.program_display_name(fixed_label=fixed_program_label(config))
 
     submissions_url = reverse("school_submissions", kwargs={"school_slug": school_slug})
     detail_url = request.path
@@ -1689,6 +1694,7 @@ def school_submission_bulk_print_view(request, school_slug: str):
     submissions = list(
         Submission.objects
         .filter(id__in=ids, school=school)
+        .select_related("program")
         .prefetch_related("files")
         .order_by("school_submission_number")
     )
@@ -1701,6 +1707,7 @@ def school_submission_bulk_print_view(request, school_slug: str):
     config_raw = getattr(config, "raw", {}) or {}
     forms = get_forms(config) if config else {}
 
+    fixed_label = fixed_program_label(config)
     rows = []
     for submission in submissions:
         form_key = submission.form_key or "default"
@@ -1712,7 +1719,7 @@ def school_submission_bulk_print_view(request, school_slug: str):
             "yaml_sections": yaml_sections,
             "parent_email": _extract_contact_field(submission.data, _PARENT_EMAIL_KEYS),
             "parent_phone": _extract_contact_field(submission.data, _PARENT_PHONE_KEYS),
-            "program_display": submission.program_display_name(),
+            "program_display": submission.program_display_name(fixed_label=fixed_label),
             "files": list(submission.files.all()),
         })
 

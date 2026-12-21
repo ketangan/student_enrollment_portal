@@ -7,6 +7,7 @@ school:
   source_url: "https://www.torrancesistercity.org/programs_exchange.html"
 
 form:
+  fixed_program_label: "Student Exchange"
   title: "Student Cultural Exchange Program Application"
   description: "Complete this application online. File uploads may be enabled in a later phase."
   submit_button_text: "Submit Application"
@@ -186,4 +187,3 @@ form:
           label: "I understand TSCA accepts the application by email per the program instructions."
           type: "checkbox"
           required: true
-          
