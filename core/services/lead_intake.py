@@ -1,5 +1,6 @@
 """
-Shared lead creation/deduplication logic used by:
+Shared inquiry intake used by:
+- lead_capture_view (public /interest/ form)
 - school_lead_form_view (public /lead/ form)
 - webhook_lead_intake_view (external webhook intake)
 """

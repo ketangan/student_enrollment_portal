@@ -133,6 +133,38 @@ def test_automatic_email_choices(live_server, browser_page, mailoutbox, width, b
 
 
 @pytest.mark.parametrize("width", [1280, 390])
+def test_separate_interest_requests_for_one_family(live_server, browser_page, mailoutbox, width):
+    school = db_call(lambda: SchoolFactory(slug="enrollment-request-demo", plan="pro",
+                                           feature_flags={"leads_enabled": True}))
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 844})
+    form = live_server.url + reverse("lead_capture", args=[school.slug])
+    receipt = live_server.url + reverse("lead_capture_success", args=[school.slug])
+    for name in ("First", "Second"):
+        page.goto(form)
+        page.locator("[name=name]").fill(name)
+        page.locator("[name=email]").fill("family@example.invalid")
+        # Observe the button after the form's submit handler, before navigation.
+        page.evaluate("""
+            sessionStorage.removeItem('submitDisabled');
+            document.addEventListener('submit', e => {
+                sessionStorage.setItem('submitDisabled', String(e.submitter.disabled));
+            });
+        """)
+        submit = page.locator("button[type=submit]")
+        expect(submit).to_be_enabled()
+        if width == 390:
+            submit.tap()
+        else:
+            submit.click()
+        expect(page).to_have_url(receipt)
+        assert page.evaluate("sessionStorage.getItem('submitDisabled')") == "true"
+    assert db_call(lambda: list(Lead.objects.filter(school=school).order_by("pk")
+                                .values_list("name", flat=True))) == ["First", "Second"]
+    assert not mailoutbox
+
+
+@pytest.mark.parametrize("width", [1280, 390])
 def test_restricted_inquiries(live_server, browser_page, width):
     def seed():
         school = SchoolFactory(slug="enrollment-request-demo", plan="pro", feature_flags={

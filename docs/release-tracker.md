@@ -1,5 +1,10 @@
 # Release Tracker
 
+### Phase 5G separate Interest Form submissions
+
+- **21 December 2026 UTC, prepared for CI.** The [Interest Form](../core/views_public.py) uses the [shared inquiry service](../core/services/lead_intake.py). Staff see one New inquiry per accepted submission even when a family uses the same email. Existing records, statuses and notes stay intact. The existing button disables during submission; separate successful requests, including intentional repeats, are distinct. Links, permissions, automatic mail, configured forms and authorized trial resumes are unchanged.
+- **Local checks:** 347 passed with synthetic data and captured mail, including [two submissions](../core/tests/test_inquiry_access_browser.py) in desktop and phone Chromium (1280 and 390 CSS pixels). Historical trial migration excluded. No hosted checks or schema changes. Verify repeat inquiries and the saved link on demo before release. Prefer a forward fix; reverting would restore the old record-handling behavior. Do not combine or delete existing inquiries.
+
 ### Phase 5E booking notification preferences
 
 - **21 December 2026 UTC, prepared for CI on `33dc490`.** Settings pages opened before individual booking notification choices were introduced must reload before saving. The [form](../scheduling/notification_preferences.py) rejects outdated submissions without changing saved preferences or sending mail. The current page still allows switching everything off. No migration, delivery or tenant configuration changes.
