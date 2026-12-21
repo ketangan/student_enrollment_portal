@@ -312,6 +312,39 @@ def test_grants_do_not_restore_intake_or_bypass_account_hold(prepared, admin_cli
     assert profile.capabilities == []
 
 
+@pytest.mark.parametrize("reason", ["expired", "superseded"])
+def test_old_workflow_form_cannot_overwrite_ops(prepared, admin_client, mailoutbox, reason):
+    from unittest.mock import patch
+    from scheduling.editing import EDIT_ERROR, EDIT_MAX_AGE
+    from scheduling.features import feature_form
+
+    profile, _ = prepared
+    profile.enabled = True
+    profile.save(update_fields=["enabled"])
+    slug = profile.school.slug
+    old = reverse("scheduling:features", args=[slug])
+    ops = reverse("ops_school_workflows", args=[slug])
+    logs = AdminAuditLog.objects.filter(model_label=profile._meta.label_lower, object_id=str(profile.pk))
+
+    # Simulate a tab opened before the redirect, without publishing a second form.
+    age = EDIT_MAX_AGE + 1 if reason == "expired" else 0
+    issued = timezone.now().timestamp() - age
+    with patch("django.core.signing.time.time", return_value=issued):
+        token = feature_form(profile)["edit_revision"].value()
+    if reason == "superseded":
+        current = admin_client.get(ops).context["form"]["edit_revision"].value()
+        assert admin_client.post(ops, {"edit_revision": current, "capabilities": ["lessons"]}).status_code == 302
+
+    response = admin_client.post(old, {"edit_revision": token, "capabilities": ["workshops"]})
+    assert response.status_code == 400
+    assert EDIT_ERROR.encode() in response.content
+    assert f'href="{ops}">Reload saved settings</a>'.encode() in response.content
+    profile.refresh_from_db()
+    assert profile.capabilities == (["lessons"] if reason == "superseded" else [])
+    assert logs.count() == (1 if reason == "superseded" else 0)
+    assert not mailoutbox
+
+
 def test_workspace_round_trip(prepared, admin_client, client, mailoutbox):
     from scheduling.message_models import BookingMessage
 
