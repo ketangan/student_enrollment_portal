@@ -11,7 +11,7 @@
 | 2 Ops consolidation | Released on `94f149c`; [verification and remaining hosted check](../release-tracker.md#december-20-2026-utc-phase-2-production-release) | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | 3a-3d in production at `7e5306b`; 3e deferred | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
 | 4 Product validation | Merged in #52; production pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
-| 5 Legacy retirement | 5A reviewed; 5B through 5E merged (#53-56); 5F Inventory verification in #57; 5G separate inquiries prepared for CI | Verified disuse, support parity, rollback and explicit retirement approval |
+| 5 Legacy retirement | 5A reviewed; 5B through 5F merged (#53-57); 5G separate inquiries and family matching in #58 | Verified disuse, support parity, rollback and explicit retirement approval |
 
 ## Release order and cutover check
 
@@ -261,6 +261,8 @@ Verify every temporary path's removal condition, old callers, saved links, backg
 
 - Local base `8bef5f2`: [record preservation](../../core/tests/test_lead_flow.py) and [desktop and phone](../../core/tests/test_inquiry_access_browser.py) tests reproduced the prior behavior before the fix. 347 targeted checks passed after the change, including trial resume, contact fields, enrollment conversion and [email and access](../../core/tests/test_inquiry_access.py); one historical trial migration excluded. Claude reviewed the code in VS Code. No live usage or history inspected, no historical updates.
 
+
+- **Shared family email:** count earlier inquiries, including converted siblings, when deciding whether an email identifies a single inquiry. Save independent applications without linking when ambiguous. Retain explicit Start Enrollment and [selected Admin conversion](../../core/tests/test_lead_admin.py); preserve direct-enrollment rules. Verify [school isolation, siblings and retries](../../core/tests/test_lead_conversion.py) and the [music school journey](../../core/tests/test_client_browser.py). No new settings, automatic mail or history changes.
 
 ## Incremental regression and compatibility
 

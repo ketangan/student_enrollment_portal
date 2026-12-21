@@ -19,11 +19,10 @@ def try_convert_lead(
     Links an unconverted Lead to a Submission.
 
     Two lookup paths:
-    - Direct (admin-initiated): caller passes a ``lead`` instance when the draft
-      was created via Start Enrollment.  The lead is re-fetched under a lock and
-      verified (school scope + not yet converted) before linking.
-    - Email-match (self-service): when no lead is supplied the submission data is
-      inspected for an email field and matched against Lead.normalized_email.
+    - Direct: the caller provides the selected inquiry from Admin or a
+      Start Enrollment draft. Recheck its school and conversion under lock.
+    - Email-match (self-service): the school's only inquiry for that email
+      must be unconverted. Count past matches too: siblings can share an email.
 
     Shared guarantees:
     - Requires school.features.leads_conversion_enabled (Pro+)
@@ -31,6 +30,8 @@ def try_convert_lead(
     - Race-safe: select_for_update() inside transaction.atomic()
     - Returns the Lead if converted, else None
     """
+    if submission.school_id != school.pk:
+        return None
     if not (school.features.leads_enabled and school.features.leads_conversion_enabled):
         return None
 
@@ -57,26 +58,22 @@ def try_convert_lead(
                 return None
 
             normalized = applicant_email.lower().strip()
-            lead = (
+            # Two matches already prove ambiguity; never guess by recency.
+            candidates = list(
                 Lead.objects
                 .select_for_update()
-                .filter(
-                    school=school,
-                    normalized_email=normalized,
-                    converted_submission__isnull=True,
-                )
-                .order_by("-created_at")
-                .first()
+                .filter(school=school, normalized_email=normalized)
+                .order_by("pk")[:2]
             )
-            if not lead:
-                logger.info(
-                    "No unconverted lead match for submission %s school=%s email=%s",
-                    submission.public_id,
-                    school.slug,
-                    normalized,
-                )
+            if len(candidates) != 1:
+                return None
+            lead = candidates[0]
+            if lead.converted_submission_id or lead.converted_at:
                 return None
 
+        # A retry must not consume the next sibling after the first link.
+        if Lead.objects.filter(converted_submission=submission).exists():
+            return None
         lead.converted_submission = submission
         lead.converted_at = timezone.now()
         # Advance pipeline status to enrolled — but do not overwrite a lost lead.

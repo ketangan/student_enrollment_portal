@@ -5,7 +5,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import Submission
+from core.models import Lead, Submission
 from core.services.lead_conversion import try_convert_lead
 from core.tests.factories import LeadFactory, SchoolFactory, SubmissionFactory
 
@@ -127,6 +127,20 @@ def test_try_convert_lead_case_insensitive_email_match():
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("explicit", [True, False])
+def test_conversion_rejects_application_from_another_school(explicit):
+    school = SchoolFactory(plan="pro")
+    inquiry = LeadFactory(school=school)
+    submission = SubmissionFactory(school=SchoolFactory(plan="pro"), data={"contact_email": inquiry.email})
+    result = try_convert_lead(
+        school=school, submission=submission, config_raw=_config_with_email(), lead=inquiry if explicit else None,
+    )
+    assert result is None
+    inquiry.refresh_from_db()
+    assert inquiry.converted_submission_id is None
+
+
+@pytest.mark.django_db
 def test_try_convert_lead_does_not_match_different_school():
     """A lead from a different school with the same email must not be converted."""
     school_a = SchoolFactory(plan="pro")
@@ -173,6 +187,52 @@ def _make_apply_config(school, *, email_field=True):
     _Cfg.form = form
     _Cfg.raw = raw
     return _Cfg()
+
+
+@pytest.mark.django_db
+def test_application_with_two_interest_requests_saves_without_guessing(client, monkeypatch):
+    school = SchoolFactory(plan="pro", slug="shared-email")
+    monkeypatch.setattr("core.views_public.load_school_config", lambda slug: _make_apply_config(school))
+    email = "family@example.invalid"
+    for name in ("First", "Second"):
+        response = client.post(reverse("lead_capture", args=[school.slug]), {"name": name, "email": email})
+        assert response.status_code == 302
+    rows = Lead.objects.filter(school=school).order_by("pk").values()
+    before = list(rows)
+    assert len(before) == 2
+    client.post(reverse("apply", args=[school.slug]), {"contact_email": email.upper(), "first_name": "First"})
+    assert Submission.objects.get(school=school).data["first_name"] == "First"
+    assert list(rows.all()) == before
+
+
+@pytest.mark.django_db
+def test_new_student_after_enrollment_is_not_linked_to_remaining_sibling(client, monkeypatch):
+    school = SchoolFactory(plan="pro", slug="repeat-family")
+    monkeypatch.setattr("core.views_public.load_school_config", lambda slug: _make_apply_config(school))
+    email = "family@example.invalid"
+    previous = SubmissionFactory(school=school, data={"contact_email": email, "first_name": "First"})
+    LeadFactory(school=school, email=email, converted_submission=previous, converted_at=timezone.now())
+    LeadFactory(school=school, email=email, name="Second")
+    rows = Lead.objects.filter(school=school).order_by("pk").values()
+    before = list(rows)
+    client.post(reverse("apply", args=[school.slug]), {"contact_email": email, "first_name": "Third"})
+    applications = Submission.objects.filter(school=school).order_by("pk")
+    assert list(applications.values_list("data__first_name", flat=True)) == ["First", "Third"]
+    assert list(rows.all()) == before
+
+
+@pytest.mark.django_db
+def test_explicit_conversion_and_retry_leave_sibling_untouched():
+    school = SchoolFactory(plan="pro")
+    first = LeadFactory(school=school, email="family@example.invalid")
+    sibling = LeadFactory(school=school, email=first.email)
+    before = Lead.objects.values().get(pk=sibling.pk)
+    submission = SubmissionFactory(school=school, data={"contact_email": first.email})
+    args = dict(school=school, submission=submission, config_raw=_config_with_email())
+    assert try_convert_lead(**args, lead=first) == first
+    assert try_convert_lead(**args, lead=first) is None
+    assert try_convert_lead(**args) is None
+    assert Lead.objects.values().get(pk=sibling.pk) == before
 
 
 @pytest.mark.django_db

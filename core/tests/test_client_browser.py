@@ -40,6 +40,15 @@ def test_sbmc_enrollment_persists_exact_family_and_settings_stay_isolated(live_s
         return school, _owner(school)
     school, owner = db_call(setup)
     page.set_viewport_size({'width': width, 'height': 900})
+    email = _enrollment_post_data()['guardian_email']
+    for name in ('Liam', 'Sibling'):
+        page.goto(live_server.url + reverse('lead_capture', args=[school.slug]))
+        fill_fields(page, {'name': name, 'email': email})
+        page.locator('button[type=submit]').click()
+        expect(page).to_have_url(live_server.url + reverse('lead_capture_success', args=[school.slug]))
+    inquiries = Lead.objects.filter(school=school, email=email).order_by('pk')
+    before = db_call(lambda: list(inquiries.values()))
+    assert len(before) == 2
     page.goto(live_server.url + reverse('apply', args=[school.slug]))
     fill_fields(page, {**_enrollment_post_data(), 'instrument': 'program:piano'})
     assert_fits(page)
@@ -49,6 +58,7 @@ def test_sbmc_enrollment_persists_exact_family_and_settings_stay_isolated(live_s
     assert saved.data['guardian_email'] == 'jessica.chen@example.com'
     assert saved.data['student_first_name'] == 'Liam' and saved.data['instrument'] == 'program:piano'
     assert saved.status == 'New'
+    assert db_call(lambda: list(inquiries.values())) == before
     sign_in(page, live_server, owner)
     page.goto(live_server.url + reverse('school_settings', args=[school.slug]) + '?tab=email')
     expect(page.get_by_text('Pontora email', exact=True)).to_be_visible()
