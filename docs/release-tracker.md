@@ -11,6 +11,11 @@
 - **Enrollment Request Demo**: align the application and inquiry page titles and logo labels. New local integrated fixtures read the same configured name. Existing school records, program choices and URLs are unchanged. Hosted verification pending.
 - **Studio Booking Demo** is the companion activity-studio name for Phase 4, not a rename of an existing customer or a new tenant.
 
+### Phase 5C single-form program display
+
+- **Local review only, base `f74f48c`.** A single-form school can supply `form.fixed_program_label` in its [structural form configuration](../configs/schools/torrance-sister-city-association.yaml). Preserve the existing "Student Exchange" text after assigned programs, class and dance fields but before legacy interest answers. Missing, blank, non-text and multi-form configurations have no fixed label. This does not assign a program or change intake, search indexes, historical records or email.
+- **Checks:** 447 targeted PostgreSQL and Chromium tests passed, including [display precedence](../core/tests/test_models.py), [staff pages, print and CSV](../core/tests/test_school_admin.py), [school-scoped and multi-school Admin search](../core/tests/test_admin.py). One unrelated historical migration test excluded. Claude reviewed the diff in VS Code; no blockers. No hosted verification or full regression. Ship or revert the configuration and reader together; no data migration. Keep workshop wording, demo routing and reset safeguards unchanged.
+
 ### Phase 4 local validation and trial page removal
 
 - **20 December 2026, local only, base `7e5306b`.** [Validation scope and prior runs](roadmaps/configuration-consolidation.md#phase-4-product-validation-and-sales-demos). Individual attendance for group classes is future work, not a tested capability. No new sales tenant.

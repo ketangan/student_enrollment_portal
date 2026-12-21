@@ -56,6 +56,7 @@ from scheduling.admissions import can_share_application
 from .services.config_loader import (
     apply_overrides,
     find_email_field_key,
+    fixed_program_label,
     get_forms,
     get_program_options,
     load_school_config,
@@ -111,6 +112,7 @@ def school_dashboard_view(request, school_slug: str):
 
     config = _safe_load_school_config(school_slug)
     label_map = build_option_label_map(config.form) if config else {}
+    fixed_label = fixed_program_label(config)
 
     # select_related school+program avoids N+1 from program_display_name().
     all_submissions = Submission.objects.filter(school=school).select_related("school", "program")
@@ -141,7 +143,7 @@ def school_dashboard_view(request, school_slug: str):
 
     def _dash_row(s):
         student = s.student_display_name() or ""
-        program_label = (s.program_display_name(label_map=label_map) or "").strip() or "—"
+        program_label = s.program_display_name(label_map, fixed_label=fixed_label).strip() or "—"
         status = s.status or STATUS_NEW
         return {
             "id": s.id,
@@ -160,7 +162,7 @@ def school_dashboard_view(request, school_slug: str):
     inbox_submissions = []
     for s in recent_qs:
         student = s.student_display_name() or ""
-        program_label = (s.program_display_name(label_map=label_map) or "").strip() or "—"
+        program_label = s.program_display_name(label_map, fixed_label=fixed_label).strip() or "—"
         status = s.status or STATUS_NEW
         inbox_submissions.append(
             {
@@ -209,7 +211,7 @@ def school_dashboard_view(request, school_slug: str):
     NONE_LABEL = "No program"
     prog_strings = []
     for s in insight_qs:
-        p = (s.program_display_name(label_map=label_map) or "").strip()
+        p = s.program_display_name(label_map, fixed_label=fixed_label).strip()
         prog_strings.append(p if p else "(none)")
     prog_counts = Counter(prog_strings)
     top_program = None

@@ -13,6 +13,7 @@ import base64
 import secrets
 import unicodedata
 from django.contrib.auth.models import User
+from core.services.config_loader import fixed_program_label, load_school_config
 from core.services.form_utils import resolve_label
 from core.services import feature_flags as ff
 from core.email_style import EMAIL_FONT_CHOICES
@@ -794,7 +795,7 @@ class Submission(models.Model):
         """
         Build the denormalized search string for this submission.
         Must not access self.school (avoids extra DB query) and must not call
-        program_display_name() (which accesses school.slug for TSCA).
+        program_display_name() (which can load the school's form configuration).
         """
         data = self.data or {}
         parts: list[str] = []
@@ -891,7 +892,8 @@ class Submission(models.Model):
 
         return ""
 
-    def program_display_name(self, label_map: dict | None = None) -> str:
+    def program_display_name(self, label_map: dict | None = None, *, fixed_label: str | None = None) -> str:
+        """Bulk callers pass the resolved form label (empty string when absent)."""
         data = self.data or {}
         label_map = label_map or {}
 
@@ -919,9 +921,10 @@ class Submission(models.Model):
             raw = data.get("dance_style")
             return resolve_label("dance_style", raw, label_map) or str(raw)
 
-        # TSCA
-        if self.school.slug == "torrance-sister-city-association":
-            return "Student Exchange"
+        if fixed_label is None:
+            fixed_label = fixed_program_label(load_school_config(self.school.slug))
+        if fixed_label:
+            return fixed_label
         
         # Enrollment Request Demo (and any other simple “single select program” YAML)
         if data.get("interested_in"):

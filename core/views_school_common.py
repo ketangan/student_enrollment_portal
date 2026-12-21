@@ -48,6 +48,7 @@ from .models import (
 from .services import feature_flags as ff
 from .services.config_loader import (
     find_email_field_key,
+    fixed_program_label,
     get_forms,
     get_program_options,
     load_school_config,
@@ -525,6 +526,7 @@ _LEAD_STATUS_CSS: dict = {
 def _build_submission_row(
     s: Submission,
     label_map: dict,
+    fixed_label: str = "",
     *,
     school_slug: str,
 ) -> dict:
@@ -541,7 +543,7 @@ def _build_submission_row(
         "school_admin_url": school_admin_url,
         "student": student,
         "initials": _submission_initials(student),
-        "program": (s.program_display_name(label_map=label_map) or "").strip() or "—",
+        "program": s.program_display_name(label_map, fixed_label=fixed_label).strip() or "—",
         "status": status,
         "status_css": get_submission_status_css(status),
         "is_new": status == STATUS_NEW,
@@ -735,6 +737,7 @@ def school_reports_view(request, school_slug: str):
 
     config = _safe_load_school_config(school_slug)
     label_map = build_option_label_map(config.form) if config else {}
+    fixed_label = fixed_program_label(config)
 
     # ── Date range ────────────────────────────────────────────────────────────
     range_raw = (request.GET.get("range") or "30").strip()
@@ -776,7 +779,7 @@ def school_reports_view(request, school_slug: str):
     # ── CSV export ────────────────────────────────────────────────────────────
     export = request.GET.get("export", "").lower() in {"1", "true", "csv"}
     if export and csv_enabled:
-        rows = list(apps_this_qs.order_by("-created_at")[:5000])
+        rows = list(apps_this_qs.select_related("program").order_by("-created_at")[:5000])
         all_keys: set = set()
         for s in rows:
             all_keys.update((s.data or {}).keys())
@@ -790,7 +793,7 @@ def school_reports_view(request, school_slug: str):
             writer.writerow(
                 [s.public_id, timezone.localtime(s.created_at).isoformat(),
                  s.status or "", s.student_display_name(),
-                 s.program_display_name(label_map=label_map) or ""]
+                 s.program_display_name(label_map, fixed_label=fixed_label)]
                 + [data.get(k, "") for k in sorted(all_keys)]
             )
         return resp
@@ -1042,9 +1045,9 @@ def school_reports_view(request, school_slug: str):
     }
 
     # ── §4.4: Program Mix (scoped to date range) ──────────────────────────────
-    prog_rows = list(apps_this_qs[:5000])
+    prog_rows = list(apps_this_qs.select_related("program")[:5000])
     prog_strings = [
-        (s.program_display_name(label_map=label_map) or "").strip() or "(none)"
+        s.program_display_name(label_map, fixed_label=fixed_label).strip() or "(none)"
         for s in prog_rows
     ]
     mix_counts = Counter(prog_strings)

@@ -209,6 +209,16 @@ class SchoolConfig:
         return {}
 
 
+def fixed_program_label(config: SchoolConfig | None) -> str:
+    """Display text for a single application form, never a program assignment."""
+    raw = getattr(config, "raw", None)
+    if not isinstance(raw, dict) or "forms" in raw:
+        return ""
+    form = raw.get("form")
+    label = form.get("fixed_program_label") if isinstance(form, dict) else None
+    return label.strip() if isinstance(label, str) else ""
+
+
 PROGRAM_FIELD_KEYS = {"interested_in", "program", "program_interest", "dance_style"}
 
 

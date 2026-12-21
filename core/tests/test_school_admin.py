@@ -485,6 +485,38 @@ def test_converted_lead_links_stay_in_school_workspace(client):
 
 
 @pytest.mark.django_db
+def test_single_form_program_label_on_staff_pages_and_exports(client, monkeypatch):
+    import csv
+
+    school = SchoolFactory(slug="torrance-sister-city-association", plan="pro")
+    client.force_login(_school_admin_user(school))
+    submissions = SubmissionFactory.create_batch(3, school=school, data={"program": "Legacy"})
+    label = "Student Exchange"
+
+    def url(name, **kwargs):
+        return reverse(name, kwargs={"school_slug": school.slug, **kwargs})
+
+    # Staff pages already have the configuration; don't re-read it in the model per row.
+    def unexpected_read(slug):
+        pytest.fail(f"Unexpected direct config read for {slug}")
+
+    monkeypatch.setattr("core.models.load_school_config", unexpected_read)
+    dashboard = client.get(url("school_dashboard"))
+    assert dashboard.context["top_program"]["label"] == label
+    listing = client.get(url("school_submissions"))
+    assert [row["program"] for row in listing.context["submissions"]] == [label] * 3
+    detail = client.get(url("school_submission_detail", submission_id=submissions[0].pk))
+    assert detail.context["program_display"] == label
+    printed = client.post(url("school_submission_bulk_print"), {"submission_ids": [s.pk for s in submissions]})
+    assert [row["program_display"] for row in printed.context["rows"]] == [label] * 3
+    reports = client.get(url("school_reports"))
+    assert reports.context["program_mix"][0]["label"] == label
+    export = client.get(url("school_reports"), {"export": "csv"})
+    rows = list(csv.reader(export.content.decode().splitlines()))
+    assert [row[4] for row in rows[1:]] == [label] * 3
+
+
+@pytest.mark.django_db
 def test_reports_uses_shared_nav(client):
     """Reports page should now include the shared school-admin nav."""
     school = SchoolFactory(slug="dancemaker-studio", plan="starter")

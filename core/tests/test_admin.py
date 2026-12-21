@@ -407,6 +407,55 @@ def test_submission_admin_change_view_denies_wrong_school(db):
         ma.change_view(req, str(sub.id))
 
 
+def test_admin_program_labels_scoped_per_request_and_school(db, monkeypatch, client):
+    from unittest.mock import Mock
+    from core.services.config_loader import load_school_config
+
+    school = SchoolFactory(slug="torrance-sister-city-association")
+    other = SchoolFactory(slug="other-school")
+    SubmissionFactory.create_batch(3, school=school, data={"interested_in": "Old"})
+    SubmissionFactory.create_batch(2, school=other, data={"interested_in": "Music"})
+    client.force_login(UserFactory(is_superuser=True, is_staff=True))
+    loader = Mock(wraps=load_school_config)
+    monkeypatch.setattr("core.admin.submissions.load_school_config", loader)
+    url = reverse("admin:core_submission_changelist")
+    for query, expected in [("Student Exchange", 3), ("Music", 2)]:
+        loader.reset_mock()
+        response = client.get(url, {"q": query})
+        assert response.status_code == 200
+        assert response.context["cl"].result_count == expected
+        assert response.content.decode().count(f">{query}</td>") == expected
+        assert sorted(c.args[0] for c in loader.call_args_list) == sorted([school.slug, other.slug])
+
+    # A file failure at one school must not interrupt a search across schools.
+    def limited_config(slug):
+        if slug == other.slug:
+            raise OSError("missing configuration")
+        return load_school_config(slug)
+
+    loader.side_effect = limited_config
+    assert client.get(url, {"q": "Student Exchange"}).context["cl"].result_count == 3
+
+
+def test_staff_search_and_column_only_load_own_program_labels(db, monkeypatch):
+    from unittest.mock import Mock
+    from core.services.config_loader import load_school_config
+
+    school = SchoolFactory(slug="torrance-sister-city-association")
+    SubmissionFactory.create_batch(3, school=school, data={})
+    SubmissionFactory(school=SchoolFactory(), data={"program": "Student Exchange"})
+    request = RequestFactory().get("/")
+    request.user = UserFactory(is_staff=True)
+    SchoolAdminMembershipFactory(user=request.user, school=school)
+    model_admin = SubmissionAdmin(Submission, admin_site)
+    loader = Mock(wraps=load_school_config)
+    monkeypatch.setattr("core.admin.submissions.load_school_config", loader)
+    matches, _ = model_admin.get_search_results(request, model_admin.get_queryset(request), "Student Exchange")
+    column = next(c for c in model_admin.get_list_display(request) if getattr(c, "__name__", "") == "program_name")
+    assert [column(row) for row in matches.select_related("school")] == ["Student Exchange"] * 3
+    loader.assert_called_once_with(school.slug)
+
+
 def test_submission_admin_attachments_empty_and_program_name_no_config(monkeypatch, db):
     school = SchoolFactory.create()
     sub = SubmissionFactory.create(school=school)
