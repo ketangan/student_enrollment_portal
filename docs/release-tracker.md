@@ -1,5 +1,14 @@
 # Release Tracker
 
+### Phase 5G separate Interest Form submissions
+
+- **Follow-up verification:** 551 targeted local checks passed (548 repository cases and three independent synthetic probes), including desktop and phone enrollment. Claude reviewed the revised rule. Require fresh CI and demo verification. Any hosted review of historic conversion consistency requires separate read-only approval; counts alone cannot establish cause. Prefer a forward fix because reverting restores earlier matching and failure behavior.
+
+- **Shared email follow-up, PR #58.** Independent applications save normally. Where automatic linking is permitted, it requires exactly one inquiry at that school for the email, including past inquiries, and it must be unconverted. For repeat families, use Start Enrollment from the intended inquiry. [Admin](../core/admin/leads.py) uses the selected record, with the existing direct-enrollment restriction. [Conversion](../core/services/lead_conversion.py) protects prior links; no retroactive reconciliation. Verify siblings, explicit selection, retry and failed conversions before promotion. Do not infer a student from a generic contact name.
+
+- **21 December 2026 UTC, prepared for CI.** The [Interest Form](../core/views_public.py) uses the [shared inquiry service](../core/services/lead_intake.py). Staff see one New inquiry per accepted submission even when a family uses the same email. Existing records, statuses and notes stay intact. The existing button disables during submission; separate successful requests, including intentional repeats, are distinct. Links, permissions, automatic mail, configured forms and authorized trial resumes are unchanged.
+- **Local checks:** 347 passed with synthetic data and captured mail, including [two submissions](../core/tests/test_inquiry_access_browser.py) in desktop and phone Chromium (1280 and 390 CSS pixels). Historical trial migration excluded. No hosted checks or schema changes. Verify repeat inquiries and the saved link on demo before release. Prefer a forward fix; reverting would restore the old record-handling behavior. Do not combine or delete existing inquiries.
+
 ### Phase 5E booking notification preferences
 
 - **21 December 2026 UTC, prepared for CI on `33dc490`.** Settings pages opened before individual booking notification choices were introduced must reload before saving. The [form](../scheduling/notification_preferences.py) rejects outdated submissions without changing saved preferences or sending mail. The current page still allows switching everything off. No migration, delivery or tenant configuration changes.

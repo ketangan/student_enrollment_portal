@@ -250,6 +250,7 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         from core.models import Submission
         from core.services.config_loader import load_school_config, find_email_field_key
         from core.services.lead_conversion import try_convert_lead
+        from scheduling.admissions import direct_enrollment
 
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
@@ -293,12 +294,16 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
                 messages.warning(request, "This lead has already been converted to a submission.")
                 return redirect(lead_change_url)
 
+            # Preserve the existing restriction on this shortcut. Staff-issued
+            # enrollment drafts have their own authorized, explicit lead link.
+            if direct_enrollment(lead.school) or not lead.email.strip():
+                messages.error(request, "Conversion could not be completed. Please contact support.")
+                return redirect(lead_change_url)
+
             cfg = load_school_config(lead.school.slug)
             config_raw = getattr(cfg, "raw", {}) or {}
 
             # Resolve the YAML email field key before creating the submission.
-            # try_convert_lead matches by whichever key is declared as type=email in
-            # the YAML — the submission data must use that same key.
             email_key = find_email_field_key(config_raw)
             if not email_key:
                 logger.warning(
@@ -323,19 +328,14 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
                 },
             )
 
-            # Attempt conversion via existing logic — matches by YAML email field.
             matched = try_convert_lead(
                 school=lead.school,
                 submission=submission,
                 config_raw=config_raw,
+                lead=lead,
             )
 
-            # Critical identity validation.
-            # try_convert_lead matches by normalized email, not by pk.
-            # Returns None if leads_conversion_enabled is off for this school's plan.
-            # The matched.pk check is a defensive integrity guard — abort and clean up
-            # if conversion returned an unexpected result for any reason.
-            # on_delete=SET_NULL: deleting the submission auto-nulls any lead FK already set.
+            # Roll back the entire attempt, including any inquiry status changes.
             if not matched or matched.pk != lead.pk:
                 logger.warning(
                     "convert_to_submission: failed for lead=%s school=%s matched=%s",
@@ -343,7 +343,7 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
                     lead.school.slug,
                     matched.pk if matched else None,
                 )
-                submission.delete()
+                transaction.set_rollback(True)
                 messages.error(
                     request,
                     "Conversion could not be completed. Please contact support.",

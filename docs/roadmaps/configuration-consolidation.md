@@ -11,7 +11,7 @@
 | 2 Ops consolidation | Released on `94f149c`; [verification and remaining hosted check](../release-tracker.md#december-20-2026-utc-phase-2-production-release) | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | 3a-3d in production at `7e5306b`; 3e deferred | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
 | 4 Product validation | Merged in #52; production pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
-| 5 Legacy retirement | 5A reviewed; 5B, 5C and 5D merged (#53-55); 5E booking notification form protection prepared for CI | Verified disuse, support parity, rollback and explicit retirement approval |
+| 5 Legacy retirement | 5A reviewed; 5B through 5F merged (#53-57); 5G separate inquiries and family matching in #58 | Verified disuse, support parity, rollback and explicit retirement approval |
 
 ## Release order and cutover check
 
@@ -260,6 +260,13 @@ Verify every temporary path's removal condition, old callers, saved links, backg
 
 - **Summary fields:** keep until the [access guard](../../scheduling/features.py), [demo setup guard](../../core/management/commands/seed_configured_school_demo.py), [Admin display](../../scheduling/admin.py) and rollback readers are covered independently. Preserve [financial cutoffs](../../scheduling/financial_notifications.py). No schema or delivery changes.
 - **Verification:** 423 targeted checks passed (four historical migrations excluded). After shortening the alert, 72 affected checks passed (one migration excluded) plus 16 visual inventory checks. Reviewed [Chromium recovery](../../scheduling/tests/test_notification_settings_browser.py) at 1440x900, 390x844, 768x1024 and 1024x768. Claude reviewed the protection in VS Code. Hosted comparison and physical devices pending; no external sends.
+
+**5G separate inquiries, 21 December 2026 UTC.** Approved: use [shared intake](../../core/services/lead_intake.py) for new submissions through the [Interest Form](../../core/views_public.py). Each accepted request starts a New inquiry. Earlier inquiries retain their status, answers, notes and contact details; a Lost inquiry stays Lost. No change to the [copied link](../../core/views_school_leads.py), receipt, button, access rules or notification behavior. The configured form still supports an authorized in-progress trial resume. Do not merge the routes: generic intake closes when Leads is off and sends no automatic email, while published configured forms can still collect and send permitted replies.
+
+- Local base `8bef5f2`: [record preservation](../../core/tests/test_lead_flow.py) and [desktop and phone](../../core/tests/test_inquiry_access_browser.py) tests reproduced the prior behavior before the fix. 347 targeted checks passed after the change, including trial resume, contact fields, enrollment conversion and [email and access](../../core/tests/test_inquiry_access.py); one historical trial migration excluded. Claude reviewed the code in VS Code. No live usage or history inspected, no historical updates.
+
+
+- **Shared family email:** count earlier inquiries, including converted siblings, when deciding whether an email identifies a single inquiry. Save independent applications without linking when ambiguous. Retain explicit Start Enrollment and [selected Admin conversion](../../core/tests/test_lead_admin.py); preserve direct-enrollment rules. Verify [school isolation, siblings and retries](../../core/tests/test_lead_conversion.py) and the [music school journey](../../core/tests/test_client_browser.py). No new settings, automatic mail or history changes.
 
 ## Incremental regression and compatibility
 

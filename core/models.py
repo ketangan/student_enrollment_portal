@@ -1113,12 +1113,8 @@ LEAD_SOURCE_CHOICES = [
 
 class Lead(models.Model):
     """
-    Pre-application interest record. One Lead per school+email pair.
-
-    Deduplication key: school + normalized_email (full stop, no time window).
-    Tradeoff: a parent using one email for two children at the same school
-    appears as a single lead. Acceptable for now; a household model can
-    address this in a future iteration if needed.
+    Pre-application interest record. A family can have multiple inquiries
+    at one school. Normalized email is indexed for lookup, not unique.
     """
 
     # Identity

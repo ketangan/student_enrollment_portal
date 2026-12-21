@@ -341,6 +341,66 @@ def test_convert_to_submission_happy_path(client, monkeypatch):
 
 
 @pytest.mark.django_db
+def test_convert_selected_inquiry_only_once_with_shared_email(client, monkeypatch):
+    school = SchoolFactory(plan="pro", feature_flags={"audit_log_enabled": True})
+    first = LeadFactory(school=school, email="family@example.invalid")
+    sibling = LeadFactory(school=school, email="Family@example.invalid")
+    before = Lead.objects.values().get(pk=sibling.pk)
+    _staff_client(client, school)
+    monkeypatch.setattr("core.services.config_loader.load_school_config", lambda slug: _make_config_with_email())
+
+    url = CONVERT_URL.format(lead_id=first.pk)
+    response = client.post(url)
+    submission = Submission.objects.get(school=school)
+    assert response.url == reverse("admin:core_submission_change", args=[submission.pk])
+    first.refresh_from_db()
+    assert first.converted_submission_id == submission.pk
+    assert first.status == "enrolled"
+    converted = Lead.objects.values().get(pk=first.pk)
+    assert client.post(url).url == reverse("admin:core_lead_change", args=[first.pk])
+    assert Submission.objects.filter(school=school).count() == 1
+    assert Lead.objects.values().get(pk=first.pk) == converted
+    assert Lead.objects.values().get(pk=sibling.pk) == before
+    assert AdminAuditLog.objects.filter(model_label="core.lead", extra__name="convert_to_submission").count() == 1
+
+
+@pytest.mark.django_db
+def test_unexpected_conversion_rolls_back_all_writes(client, monkeypatch):
+    school = SchoolFactory(plan="pro", feature_flags={"audit_log_enabled": True})
+    first = LeadFactory(school=school)
+    sibling = LeadFactory(school=school, email=first.email)
+    _staff_client(client, school)
+    monkeypatch.setattr("core.services.config_loader.load_school_config", lambda slug: _make_config_with_email())
+    rows = Lead.objects.filter(school=school).order_by("pk").values()
+    before = list(rows)
+
+    def wrong_match(*, submission, **kwargs):
+        sibling.converted_submission = submission
+        sibling.status = "enrolled"
+        sibling.save()
+        return sibling
+
+    monkeypatch.setattr("core.services.lead_conversion.try_convert_lead", wrong_match)
+    response = client.post(CONVERT_URL.format(lead_id=first.pk))
+    assert response.url == reverse("admin:core_lead_change", args=[first.pk])
+    assert list(rows.all()) == before
+    assert not Submission.objects.filter(school=school).exists()
+    assert not AdminAuditLog.objects.filter(model_label="core.lead", extra__name="convert_to_submission").exists()
+
+
+@pytest.mark.django_db
+def test_admin_conversion_still_refused_for_direct_enrollment(client):
+    school = SchoolFactory(plan="pro", slug="enrollment-request-demo")
+    lead = LeadFactory(school=school)
+    _staff_client(client, school)
+    before = Lead.objects.values().get(pk=lead.pk)
+    response = client.post(CONVERT_URL.format(lead_id=lead.pk))
+    assert response.url == reverse("admin:core_lead_change", args=[lead.pk])
+    assert Lead.objects.values().get(pk=lead.pk) == before
+    assert not Submission.objects.filter(school=school).exists()
+
+
+@pytest.mark.django_db
 def test_convert_to_submission_uses_yaml_email_key(client, monkeypatch):
     """Submission data uses the YAML-declared email key, not a hardcoded key."""
     school = SchoolFactory(plan="pro", slug="cv-yaml-key")

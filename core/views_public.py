@@ -36,13 +36,10 @@ from django.core.exceptions import ValidationError as _ValidationError
 from .models import (
     AdminAuditLog,
     DraftSubmission,
-    Lead,
     LEAD_SOURCE_CHOICES,
     LEAD_STATUS_CHOICES,
     LEAD_STATUS_CONTACTED,
     LEAD_STATUS_ENROLLED,
-    LEAD_STATUS_LOST,
-    LEAD_STATUS_NEW,
     LEAD_STATUS_TRIAL_SCHEDULED,
     School,
     Submission,
@@ -69,6 +66,7 @@ from .services.billing_stripe import (
     retrieve_application_fee_intent,
 )
 from .services.form_utils import build_option_label_map
+from .services.lead_intake import create_or_update_lead
 from .services.admin_submission_yaml import (
     build_yaml_sections,
     get_submission_status_choices,
@@ -1494,7 +1492,6 @@ def school_lead_form_view(request, school_slug, form_key=None):
     form_key=None  → legacy /lead/ route, reads from leads: YAML section.
     form_key="foo" → named variant at /lead/foo/, reads from lead_forms.foo.
     """
-    from .services.lead_intake import create_or_update_lead
     from .services.lead_appointments import get_appointment_field, appointment_value_is_valid
 
     try:
@@ -1893,67 +1890,18 @@ def lead_capture_view(request, school_slug):
             errors["email"] = "Enter a valid email address."
 
         if not errors:
-            normalized = email.lower().strip()
-
-            # ── Race-condition-safe dedup ─────────────────────────────────
-            # Dedup key: school + normalized_email (no time window).
-            # Tradeoff: a parent using one email for two children appears as
-            # a single lead. Acceptable for Feature 3.
-            #
-            # Strategy:
-            #   1. Wrap in atomic() so select_for_update locks any found row,
-            #      preventing two concurrent UPDATES from racing.
-            #   2. If no row exists, attempt CREATE. The DB-level
-            #      UniqueConstraint on (school, normalized_email) guarantees
-            #      only one concurrent INSERT wins; the loser gets an
-            #      IntegrityError, which we catch and handle as an update.
-            def _apply_merge(lead):
-                lead.name = name
-                if phone:
-                    lead.phone = phone
-                if interested_in_label:
-                    lead.interested_in_label = interested_in_label
-                    lead.interested_in_value = interested_in_value
-                # UTM: latest-touch attribution (intentional overwrite)
-                lead.utm_source = utm_source or lead.utm_source
-                lead.utm_medium = utm_medium or lead.utm_medium
-                lead.utm_campaign = utm_campaign or lead.utm_campaign
-                if lead.status == LEAD_STATUS_LOST:
-                    lead.status = LEAD_STATUS_NEW
-                lead.save()
-
-            try:
-                with transaction.atomic():
-                    existing = Lead.objects.select_for_update().filter(
-                        school=school,
-                        normalized_email=normalized,
-                    ).order_by("-created_at").first()
-
-                    if existing:
-                        _apply_merge(existing)
-                    else:
-                        Lead.objects.create(
-                            school=school,
-                            name=name,
-                            email=email,
-                            phone=phone,
-                            interested_in_label=interested_in_label,
-                            interested_in_value=interested_in_value,
-                            source=source,
-                            utm_source=utm_source,
-                            utm_medium=utm_medium,
-                            utm_campaign=utm_campaign,
-                        )
-            except IntegrityError:
-                # Two concurrent requests both saw no existing row and both
-                # tried to INSERT. We lost the race — fetch the winner's row
-                # and apply our data on top of it.
-                existing = Lead.objects.filter(
-                    school=school, normalized_email=normalized
-                ).order_by("-created_at").first()
-                if existing:
-                    _apply_merge(existing)
-
+            create_or_update_lead(
+                school=school,
+                name=name,
+                email=email,
+                phone=phone,
+                interested_in_label=interested_in_label,
+                interested_in_value=interested_in_value,
+                source=source,
+                utm_source=utm_source,
+                utm_medium=utm_medium,
+                utm_campaign=utm_campaign,
+            )
             return redirect(reverse("lead_capture_success", kwargs={"school_slug": school_slug}))
 
     # GET (or POST with errors)

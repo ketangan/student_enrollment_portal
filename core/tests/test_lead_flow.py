@@ -217,41 +217,28 @@ def test_lead_capture_view_post_creates_lead_and_redirects(client):
 
 
 @pytest.mark.django_db
-def test_lead_capture_view_post_deduplicates_by_email(client):
+@pytest.mark.parametrize("status", [LEAD_STATUS_NEW, LEAD_STATUS_LOST, LEAD_STATUS_CONTACTED])
+@pytest.mark.parametrize("old_phone,new_phone", [("", "5551234567"), ("5559999999", "")])
+def test_interest_request_preserves_prior_inquiry(client, status, old_phone, new_phone):
     school = _lead_school()
-    LeadFactory(school=school, email="alice@example.com", name="Alice Old")
-    assert Lead.objects.filter(school=school).count() == 1
+    first = LeadFactory(school=school, name="First", email="family@example.invalid", phone=old_phone,
+                        status=status, notes="Keep these notes", utm_source="referral",
+                        form_key="visit", data={"form_fields": {"day": "Tuesday"}})
+    previous = Lead.objects.filter(pk=first.pk)
+    before = previous.values().get()
 
-    url = reverse("lead_capture", kwargs={"school_slug": SLUG})
-    client.post(url, {"name": "Alice New", "email": "ALICE@example.com"})
+    response = client.post(reverse("lead_capture", args=[school.slug]), {
+        "name": "Second", "email": "FAMILY@example.invalid", "phone": new_phone,
+        "interested_in_label": "Music", "interested_in_value": "music", "utm_source": "open-day",
+    })
 
-    assert Lead.objects.filter(school=school).count() == 1
-    lead = Lead.objects.get(school=school, normalized_email="alice@example.com")
-    assert lead.name == "Alice New"
-
-
-@pytest.mark.django_db
-def test_lead_capture_view_post_resets_lost_lead_to_new(client):
-    school = _lead_school()
-    LeadFactory(school=school, email="alice@example.com", status=LEAD_STATUS_LOST)
-
-    url = reverse("lead_capture", kwargs={"school_slug": SLUG})
-    client.post(url, {"name": "Alice", "email": "alice@example.com"})
-
-    lead = Lead.objects.get(school=school, normalized_email="alice@example.com")
-    assert lead.status == LEAD_STATUS_NEW
-
-
-@pytest.mark.django_db
-def test_lead_capture_view_post_keeps_contacted_status_on_resubmit(client):
-    school = _lead_school()
-    LeadFactory(school=school, email="alice@example.com", status=LEAD_STATUS_CONTACTED)
-
-    url = reverse("lead_capture", kwargs={"school_slug": SLUG})
-    client.post(url, {"name": "Alice", "email": "alice@example.com"})
-
-    lead = Lead.objects.get(school=school, normalized_email="alice@example.com")
-    assert lead.status == LEAD_STATUS_CONTACTED
+    assert response.url == reverse("lead_capture_success", args=[school.slug])
+    assert previous.values().get() == before
+    second = Lead.objects.filter(school=school, normalized_email=first.normalized_email).exclude(pk=first.pk).get()
+    assert (second.name, second.phone, second.status) == ("Second", new_phone, LEAD_STATUS_NEW)
+    assert (second.interested_in_label, second.interested_in_value) == ("Music", "music")
+    assert (second.source, second.utm_source) == ("website", "open-day")
+    assert not second.form_key and not second.data and not second.notes
 
 
 @pytest.mark.django_db
@@ -298,42 +285,6 @@ def test_lead_capture_view_post_stores_utm_params(client):
     assert lead.utm_source == "instagram"
     assert lead.utm_medium == "story"
     assert lead.utm_campaign == "spring2026"
-
-
-@pytest.mark.django_db
-def test_lead_capture_view_post_dedup_preserves_existing_notes(client):
-    school = _lead_school()
-    LeadFactory(school=school, email="alice@example.com", notes="Interested in ballet")
-
-    url = reverse("lead_capture", kwargs={"school_slug": SLUG})
-    client.post(url, {"name": "Alice", "email": "alice@example.com"})
-
-    lead = Lead.objects.get(school=school, normalized_email="alice@example.com")
-    assert lead.notes == "Interested in ballet"
-
-
-@pytest.mark.django_db
-def test_lead_capture_view_post_dedup_updates_phone_when_blank_to_present(client):
-    school = _lead_school()
-    LeadFactory(school=school, email="alice@example.com", phone="")
-
-    url = reverse("lead_capture", kwargs={"school_slug": SLUG})
-    client.post(url, {"name": "Alice", "email": "alice@example.com", "phone": "5551234567"})
-
-    lead = Lead.objects.get(school=school, normalized_email="alice@example.com")
-    assert lead.phone == "5551234567"
-
-
-@pytest.mark.django_db
-def test_lead_capture_view_post_dedup_does_not_overwrite_phone_with_blank(client):
-    school = _lead_school()
-    LeadFactory(school=school, email="alice@example.com", phone="5559999999")
-
-    url = reverse("lead_capture", kwargs={"school_slug": SLUG})
-    client.post(url, {"name": "Alice", "email": "alice@example.com", "phone": ""})
-
-    lead = Lead.objects.get(school=school, normalized_email="alice@example.com")
-    assert lead.phone == "5559999999"
 
 
 # ---------------------------------------------------------------------------
