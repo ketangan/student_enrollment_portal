@@ -8,7 +8,7 @@ Expects: yaml_sections = [{title, fields:[{key,label,type,required,options,value
     <div class="yaml-card">
       <div class="yaml-card-header">
         <h2 class="yaml-title">Enrollment Form</h2>
-        <p class="yaml-subtitle">Edit the submission fields below.</p>
+        {% if not readonly %}<p class="yaml-subtitle">Edit the submission fields below.</p>{% endif %}
       </div>
 
       {% for section in yaml_sections %}
@@ -21,13 +21,25 @@ Expects: yaml_sections = [{title, fields:[{key,label,type,required,options,value
           <div class="yaml-grid">
             {% for f in section.fields %}
               <div class="yaml-row">
-                <label class="yaml-label" for="id_dyn__{{ f.key }}">
-                  {{ f.label }}
-                  {% if f.required %}<span class="yaml-required">*</span>{% endif %}
-                </label>
+                {% if readonly %}
+                  <div class="yaml-label">{{ f.label }}</div>
+                {% else %}
+                  <label class="yaml-label" for="id_dyn__{{ f.key }}">
+                    {{ f.label }}
+                    {% if f.required %}<span class="yaml-required">*</span>{% endif %}
+                  </label>
+                {% endif %}
 
                 <div class="yaml-control">
-                  {% if f.type == "textarea" %}
+                  {% if readonly and f.type != "waiver" %}
+                    {% if f.type == "multiselect" %}
+                      {{ f.value|join:", "|default:"-" }}
+                    {% elif f.type == "checkbox" %}
+                      {{ f.value|yesno:"Yes,No" }}
+                    {% else %}
+                      {{ f.display_value|default:f.value|default_if_none:"-"|linebreaksbr }}
+                    {% endif %}
+                  {% elif f.type == "textarea" %}
                     <textarea
                       id="id_dyn__{{ f.key }}"
                       class="yaml-textarea"

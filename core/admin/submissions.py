@@ -28,6 +28,7 @@ from copy import deepcopy
 from core.admin.common import (
     DYN_PREFIX,
     _bytes_to_mb,
+    _can_manage_intake,
     _has_school_membership,
     _is_superuser,
     _membership_school_id,
@@ -133,7 +134,9 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         return tuple(cols)
 
     def get_fieldsets(self, request, obj=None):
-        general_fields = ["application_number", "public_id", "school_display", "created_at_pretty", "yaml_form"]
+        editable = self.has_change_permission(request, obj)
+        general_fields = ["application_number", "public_id", "school_display", "created_at_pretty",
+                          "yaml_form" if editable else "readonly_yaml_form"]
 
         if _is_superuser(request.user) or (obj and obj.school and obj.school.features.status_enabled):
             general_fields.insert(1, "status")
@@ -144,7 +147,7 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
             ("Attachments", {"fields": ("attachments",)}),
         ]
 
-        if obj and obj.school and obj.school.features.ai_summary_enabled:
+        if obj and obj.school and obj.school.features.ai_summary_enabled and (editable or obj.ai_summary):
             fieldsets.insert(1, ("AI Summary", {"fields": ("ai_summary_display",)}))
 
         return tuple(fieldsets)
@@ -230,14 +233,7 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
 
 
     def has_change_permission(self, request, obj=None):
-        if not self.has_view_permission(request, obj):
-            return False
-        # Expired-trial school admins get view-only access — no writes.
-        if not _is_superuser(request.user) and obj is not None:
-            school = getattr(obj, "school", None)
-            if school and school.is_trial_expired:
-                return False
-        return True
+        return _can_manage_intake(request, obj.school_id if obj else None)
 
     def has_add_permission(self, request):
         return _is_superuser(request.user)
@@ -304,7 +300,7 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         if request.method != "POST":
             return redirect(reverse("admin:core_submission_change", args=[pk]))
 
-        obj = get_object_or_404(Submission, pk=pk)
+        obj = get_object_or_404(super().get_queryset(request), pk=pk)
 
         if not self.has_change_permission(request, obj):
             raise PermissionDenied
@@ -406,7 +402,11 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
     # ----------------------------
     # YAML form rendering
     # ----------------------------
-    def yaml_form(self, obj):
+    @admin.display(description="")
+    def readonly_yaml_form(self, obj):
+        return self.yaml_form(obj, readonly=True)
+
+    def yaml_form(self, obj, *, readonly=False):
         if not obj or not obj.school_id:
             return "—"
 
@@ -423,7 +423,7 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
 
         html = render_to_string(
             "admin/core/submission/_yaml_form.html",
-            {"yaml_sections": yaml_sections, "DYN_PREFIX": DYN_PREFIX},
+            {"yaml_sections": yaml_sections, "DYN_PREFIX": DYN_PREFIX, "readonly": readonly},
         )
         return mark_safe(html)
     yaml_form.short_description = ""
@@ -496,6 +496,8 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         # Snapshot existing JSON before the POST mutates it
         if request.method == "POST" and object_id:
             obj_for_snapshot = self.get_object(request, object_id)
+            if not self.has_change_permission(request, obj_for_snapshot):
+                raise PermissionDenied
             request._old_submission_data = deepcopy(getattr(obj_for_snapshot, "data", None) or {})
 
         extra_context = extra_context or {}
@@ -608,6 +610,8 @@ class SubmissionAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         from core.models import School
         from core.services.integrations import get_export_configs
 
+        if not self.has_change_permission(request):
+            return {}
         actions = super().get_actions(request)
 
         if _is_superuser(request.user):
