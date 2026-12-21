@@ -1,5 +1,7 @@
 # Configuration consolidation | execution record
 
+**Closed 21 December 2026.** The approved work through 5H is in production. See the [release and verification record](../release-tracker.md#phases-4-and-5-production-verification). This summary supersedes earlier pending release notes below; dated reviews remain evidence of what was checked at that time. Closure does not authorize further removals, activations or data changes.
+
 **Owner-approved [target architecture](../architecture/feature-configuration.md).** Original review: 17 December 2026. This public review copy tracks scope and decisions, not permission to implement or release. The two dated audits are supporting evidence, not competing specifications. Private findings and tenant-specific records are retained outside the public branch.
 
 **19 December 2026, Option A approved.** Enrollment stays in the standard foundation. Lead Management, Scheduling & Booking and Inventory are the only commercial module controls. This replaces the proposed separate Enrollment entitlement and its commercial lifecycle. Preserve current functionality, permissions, negotiated agreements and records. Approval of this direction does not start Phases 2 or 3.
@@ -10,8 +12,16 @@
 | 1 Safeguards | Closed, 1a through 1h in production | [Release verification](#phase-1-closeout) and independent package reviews |
 | 2 Ops consolidation | Released on `94f149c`; [verification and remaining hosted check](../release-tracker.md#december-20-2026-utc-phase-2-production-release) | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | 3a-3d in production at `7e5306b`; 3e deferred | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
-| 4 Product validation | Merged in #52; production pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
-| 5 Legacy retirement | 5A reviewed; 5B through 5G merged (#53-58); 5H Admin role alignment prepared for CI | Verified disuse, support parity, rollback and explicit retirement approval |
+| 4 Product validation | Closed; #52 released in `80a14a4` | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); retired onboarding page checked separately from the retained forms |
+| 5 Legacy retirement | Closed for approved scope; 5A reviewed, 5B-5H (#53-59) released in `80a14a4` | Admin permissions aligned; retained compatibility routes are not approved for removal |
+
+## Follow-ups after closure
+
+- **Security, separate and deferred:** [historical exposure assessment](phase-1a-historical-exposure-plan.md). No hosted queries, credential rotation or historical changes without separate approval. Escalate confirmed exposure or misuse promptly.
+- **Support:** 3e remains deferred. Use [support-assisted login corrections](../demo-production-separation.md#login-email-corrections) unless demand justifies verified self-service. Instructor account confirmation is a separate decision.
+- **Compatibility:** keep old scheduling saves, notification summary readers, Inventory defaults, Admin deep links, billing returns and recovery routes until the [Phase 5 conditions](#phase-5-legacy-retirement-and-commercial-cleanup) are met. Verify caller usage, alternatives and rollback before each removal. Preserve legacy unlinked capacity notices pending reconciliation. Concurrent edits from two current notification pages remain a separate issue.
+- **Verification:** hosted application-fee callback still needs an isolated fee-enabled sandbox; synthetic coverage was accepted. Retain outstanding Team visual comparisons and device checks as unverified, not matches. See [release limits](../release-tracker.md#phases-4-and-5-production-verification).
+- **Outside scope:** individual group attendance and a standalone studio sales demo require separate decisions. Synthetic validation did not create a customer-facing demo.
 
 ## Release order and cutover check
 

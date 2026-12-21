@@ -1,5 +1,15 @@
 # Release Tracker
 
+### Phases 4 and 5: production verification
+
+**Configuration uplift closed 21 December 2026.** Phases 0-5 are complete for the approved scope. This entry supersedes the earlier pending CI, demo and promotion notes for #52-59. See the [roadmap follow-ups](roadmaps/configuration-consolidation.md#follow-ups-after-closure) for separate security, support, compatibility and verification work. No further promotion is pending for this release.
+
+- **21 December 2026, 17:25 UTC:** verified live after approval and clear-window confirmation. Web `dep-dckm108u01pc73fg7vag` and maintenance `dep-dcklvrmgekts73au47f0` both on `80a14a4658a9ea863a70e5d5a2c84ef091dfded7`. Auto-deploy off for both. Maintenance pinned via `codex/release-80a14a4`. No new migrations or tenant activations. Retain `7e5306b` for recovery only with separate approval.
+- [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/50760552281): 5/5 green, 9,003 tests including 45 migrations and 348 browser checks. Local targeted run: 1,644 passes on the identical PR tree, not additive to CI. Same revision verified on demo with rollback-only synthetic inquiry and permission checks.
+- Production read-only: health, login, standalone and embedded application and inquiry form controls, and four anonymous staff redirects matched the pre-release baseline. Retired onboarding wrapper returned 404 as intended. No 5xx in the observed 84-request hour. Scheduled 17:25 UTC maintenance succeeded in 40.4s.
+- **Follow-up, 17:28-17:31 UTC:** all ten HTTP checks matched again. In Chrome, standalone and embedded application and inquiry pages showed fields and buttons without horizontal overflow at 1470 and 390 CSS pixels. With an existing Ops session, verified Ops and school dashboards, first-click and Escape on desktop and phone-width account menus and phone-width navigation, and school Billing & Plan rendering on desktop. Both live revisions reconfirmed. No 5xx in the later 81-request window.
+- The next scheduled maintenance cycle (17:30 UTC) also succeeded in 57.3s. Not tested on production: fresh sign-in, ordinary staff permissions, submissions, checkout, payment processing or email delivery. No production test submissions or settings changes. Phone-width checks were emulated, not physical-device tests.
+
 ### Phase 5G separate Interest Form submissions
 
 - **21 December 2026, 07:17 UTC:** #58 merged as `4cc34e7` after all five checks passed on `83a3734`. Verified the merge contents against the reviewed combination with #57. Main CI and demo verification are separate release gates.
