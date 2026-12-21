@@ -26,6 +26,37 @@ def detached(stock):
     return stock
 
 
+@pytest.mark.parametrize("workflow, expected", [
+    pytest.param({"optional_features": ["inventory"]}, 200, id="included"),
+    pytest.param({"optional_features": []}, 404, id="omitted"),
+    pytest.param(None, 200, id="no-workflow-section"),
+])
+def test_keep_inventory_preserves_workflow_on_unrelated_ops_save(
+        detached, configure, admin_client, admin_user, workflow, expected):
+    s = detached
+    configure(workflows=workflow, legacy=workflow is None)
+    assert "inventory_enabled" not in s.school.feature_flags
+    assert s.client.get(url(s, "settings")).status_code == expected
+
+    data = proposal(admin_client, s.school, plan="growth", reports_enabled="off")
+    assert data["inventory_enabled"] == "keep"
+    preview = admin_client.post(access_url(s.school), data)
+    assert preview.context["preview"]
+    assert not getattr(preview.context["form"], "inventory_change", None)
+    assert b"<dt>Inventory</dt>" not in preview.content
+    data.update(action="confirm", approval=preview.context["form"].approval)
+    assert admin_client.post(access_url(s.school), data).status_code == 302
+
+    s.school.refresh_from_db()
+    assert s.school.plan == "growth"
+    assert s.school.feature_flags["reports_enabled"] is False
+    assert "inventory_enabled" not in s.school.feature_flags
+    assert s.client.get(url(s, "settings")).status_code == expected
+    audit = AdminAuditLog.objects.get(
+        actor=admin_user, object_id=str(s.school.pk), model_label="core.school", action="change")
+    assert "inventory_enabled" not in audit.extra["changes"]["feature_flags"]
+
+
 def test_workflow_fallback_and_explicit_access(detached, configure, admin_client):
     s = detached
     configure(workflows={"optional_features": []})
