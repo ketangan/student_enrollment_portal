@@ -52,6 +52,43 @@ def snapshot(page, name):
 
 
 @pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_old_notifications_page_reloads_saved_choices(notifications, live_server, browser_page, width, height):
+    s, page = notifications, browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+    sign_in(page, live_server, s.user)
+    path = live_server.url + url(s, 'guest_communication')
+    page.goto(path)
+    # Unchecked controls on the old page sent only the action and CSRF token.
+    with page.expect_navigation() as submitted:
+        page.locator('[data-notification-settings]').evaluate("""form => {
+            form.querySelector('[name=notification_preferences_version]').remove();
+            form.querySelectorAll('input[type=checkbox]').forEach(input => input.checked = false);
+            form.requestSubmit();
+        }""")
+    assert submitted.value.status == 400
+    alert = page.get_by_role('alert').filter(has_text='Nothing was saved')
+    expect(alert).to_be_visible()
+    expect(page.get_by_role('button', name='Save notifications')).to_have_count(0)
+    assert_fits(page)
+    assert_accessible(page, '.communication-section')
+    snapshot(page, f'notifications-outdated-{width}x{height}')
+    reload_link = alert.get_by_role('link', name='Reload', exact=True)
+    expect(reload_link).to_have_attribute('href', url(s, 'guest_communication'))
+    with page.expect_navigation():
+        if width == 1440:
+            reload_link.press('Enter')
+        else:
+            reload_link.tap()
+    expect(page.locator('[name=workshop_confirmation]')).to_be_checked()
+    expect(page.locator('[name=party_confirmation]')).not_to_be_checked()
+    page.locator('[name=party_reminder]').tap()
+    with page.expect_navigation():
+        page.get_by_role('button', name='Save notifications').tap()
+    choices = db_call(lambda: SchedulingProfile.objects.get(pk=s.profile.pk).notification_preferences)
+    assert choices['workshop_confirmation'] and choices['party_reminder'] and not choices['party_confirmation']
+
+
+@pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
 def test_open_email_before_history_script_loads(notifications, live_server, browser_page, width, height):
     s, page = notifications, browser_page
     page.set_viewport_size({'width': width, 'height': height})

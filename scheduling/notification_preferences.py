@@ -49,25 +49,17 @@ def staff_available(profile, kind):
 class NotificationPreferencesForm(forms.Form):
     def __init__(self, data=None, *, profile):
         from .booking_email_templates import DEFAULTS
-        # Only unversioned grouped posts are legacy. Never interpret new keys as blank old ones.
-        version = data.get('notification_preferences_version') if data is not None else None
-        legacy_fields = {flag for flag, _ in AUTOMATIC.values()}
-        self.invalid_version = data is not None and (
-            version not in (None, '1') or
-            (version is None and bool(data.keys() & (AUTOMATIC.keys() | STAFF.keys()))) or
-            (version == '1' and bool(data.keys() & legacy_fields))
-        )
-        if data is not None and version is None:
-            data = {event: data.get(flag, '') for event, (flag, _) in AUTOMATIC.items()} | {
-                event: enabled(profile, event) for event in STAFF}
         super().__init__(data)
         for event in (*AUTOMATIC, *STAFF):
             self.fields[event] = forms.BooleanField(required=False, label=DEFAULTS[event][0],
                 initial=enabled(profile, event))
 
     def clean(self):
-        if self.invalid_version:
-            raise ValidationError('Notification settings changed. Refresh and try again.')
+        # Only the current form can distinguish all-off from missing controls.
+        key = 'notification_preferences_version'
+        versions = self.data.getlist(key) if hasattr(self.data, 'getlist') else [self.data.get(key)]
+        if versions != ['1'] or any(flag in self.data for flag, _ in AUTOMATIC.values()):
+            raise ValidationError('This page is out of date. Nothing was saved.')
         return super().clean()
 
 

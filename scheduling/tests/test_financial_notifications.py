@@ -382,7 +382,8 @@ def test_settings_activation_and_shared_templates_preserve_other_schools(stock):
     assert not other.payment_confirmations_enabled and not other.refund_confirmations_enabled
     assert stock.client.get(path).status_code == 200
     assert not SchoolEmailTemplate.objects.exists()
-    values = {'action': 'notifications', 'payment_confirmations_enabled': 'on', 'refund_confirmations_enabled': 'on'}
+    values = {'action': 'notifications', 'notification_preferences_version': '1',
+              'payment_received': 'on', 'refund_completed': 'on'}
     assert stock.client.post(path, values).status_code == 302
     stock.profile.refresh_from_db()
     since = stock.profile.payment_confirmations_since
@@ -391,8 +392,8 @@ def test_settings_activation_and_shared_templates_preserve_other_schools(stock):
     assert stock.client.post(path, values).status_code == 302
     stock.profile.refresh_from_db()
     assert since == stock.profile.payment_confirmations_since
-    stock.client.post(path, {'action': 'notifications'})
-    stock.client.post(path, values)
+    assert stock.client.post(path, {'action': 'notifications', 'notification_preferences_version': '1'}).status_code == 302
+    assert stock.client.post(path, values).status_code == 302
     stock.profile.refresh_from_db()
     assert stock.profile.payment_confirmations_since > since
     other.refresh_from_db()

@@ -308,6 +308,14 @@
       "pending": "Synthetic catalog IDs only; check test_forms_catalog_placement_round_trip. Hosted edit comparison pending."
     },
     {
+      "id": "booking-email-outdated-form",
+      "title": "Booking notifications / Reload settings",
+      "role": "operator",
+      "state": "Outdated submission refused; reload restores saved choices before the next edit",
+      "plushie": true,
+      "pending": "Local synthetic captures in test_old_notifications_page_reloads_saved_choices cover desktop, phone and both tablet orientations. Requires an isolated writable fixture; never submit outdated forms to hosted workspaces."
+    },
+    {
       "id": "booking-email-history",
       "title": "Booking email history / Resend",
       "role": "operator",

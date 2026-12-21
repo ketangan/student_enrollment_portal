@@ -438,7 +438,8 @@ def test_settings_save_validation_permissions_and_template_preservation(stock, c
     path = reverse('scheduling:guest_communication', args=[stock.school.slug])
     assert client.get(path).status_code == 302
     client.force_login(stock.user)
-    values = {'action': 'notifications', 'appointment_reminders_enabled': 'on'}
+    values = {'action': 'notifications', 'notification_preferences_version': '1',
+              'party_appointment_reminder': 'on', 'workshop_appointment_reminder': 'on'}
     assert client.post(path, values).status_code == 302
     stock.profile.refresh_from_db()
     assert stock.profile.appointment_reminders_enabled
@@ -447,7 +448,7 @@ def test_settings_save_validation_permissions_and_template_preservation(stock, c
     assert client.post(path, values).status_code == 302
     template.refresh_from_db()
     assert template.body == '<p>Keep my wording</p>'
-    assert client.post(path, {'action': 'notifications'}).status_code == 302
+    assert client.post(path, {'action': 'notifications', 'notification_preferences_version': '1'}).status_code == 302
     stock.profile.refresh_from_db()
     assert not stock.profile.appointment_reminders_enabled
 
