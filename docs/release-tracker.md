@@ -5,6 +5,13 @@
 - **Enrollment Request Demo**: align the application and inquiry page titles and logo labels. New local integrated fixtures read the same configured name. Existing school records, program choices and URLs are unchanged. Hosted verification pending.
 - **Studio Booking Demo** is the companion activity-studio name for Phase 4, not a rename of an existing customer or a new tenant.
 
+### Phase 4 local validation and trial page removal
+
+- **20 December 2026, local only, base `7e5306b`.** [Validation scope and prior runs](roadmaps/configuration-consolidation.md#phase-4-product-validation-and-sales-demos). Individual attendance for group classes is future work, not a tested capability. No new sales tenant.
+- **Public URL removed:** Ketan retired the two-column onboarding copy. After release, `/schools/<slug>/trial/` returns 404 for every school. No application callers found. The school's public site uses `/lead/?embed=1` directly; the standalone `/lead/`, external scheduling handoff and integrated booking remain intact. Historic links and bookmarks have not been ruled out. No schema, data, settings or provider changes.
+- **Closeout:** 387 targeted PostgreSQL and Chromium checks passed, zero skips, plus 16 visual inventory tests (fingerprint `052c68efad63`). Browser fixtures used two loopback origins, captured mail and simulated payments. Inspected desktop and phone captures. Claude reviewed the removal in VS Code and found no blockers. Not a full regression or hosted comparison.
+- **Pending release:** CI and demo checks of the retired URL, embedded and standalone forms, and separate enrollment inquiry. No live submissions. Restore the route, view and template together with their tests and design baseline if an active external dependency is found; no record changes required.
+
 ### Phase 3c booking terms and paused intake
 
 - **December 20, 2026 UTC. [PR #49](https://github.com/ketangan/student_enrollment_portal/pull/49) merged as `992e750`**, on `9f5aca8`. [Scope and decisions](roadmaps/configuration-consolidation.md#phase-3-school-admin-self-service). No schema, customer settings, default price, payment provider or messaging changes. No production authorization.

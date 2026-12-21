@@ -4,6 +4,7 @@ import re
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
+from urllib.parse import urlsplit
 
 import pytest
 from django.core.management import call_command
@@ -157,16 +158,39 @@ def create_open_session(page, live_server, j):
     return occurrence
 
 
+def submit_interest(page, live_server, j, name, email, expected_fee=None, embedded=False):
+    url = live_server.url + reverse('school_lead_form', args=[j.school.slug])
+    if embedded:
+        # Use the other loopback name on this same server for a real cross-site parent.
+        server = urlsplit(live_server.url)
+        host = '127.0.0.1' if server.hostname == 'localhost' else 'localhost'
+        parent = f'http://{host}:{server.port}/healthz/'
+        page.route(parent, lambda route: route.continue_(), times=1)
+        assert page.goto(parent).ok
+        page.set_content(f'<iframe title="Trial inquiry" width="100%" height="700" '
+                         f'frameborder="0" src="{url}?embed=1"></iframe>')
+        form = page.frame_locator('iframe[title="Trial inquiry"]')
+        expect(form.locator('body')).to_have_class(re.compile('lead-form--embedded'))
+    else:
+        page.goto(url)
+        form = page
+    if expected_fee and not embedded:
+        expect(form.get_by_text(f'({expected_fee})')).to_be_visible()
+    form.locator('[name=email]').fill(email)
+    form.locator('[name=phone]').fill('3105550100')
+    form.locator('[name=student_name]').fill(name)
+    form.locator('[name=instrument]').select_option('piano')
+    form.get_by_role('button', name='Continue to Scheduling', exact=False).click()
+    if embedded:
+        expect(page.locator('#open-schedule')).to_be_enabled()
+        assert '#' not in page.url
+        page.locator('#open-schedule').click()
+    expect(page.get_by_role('link', name='Change instrument or details')).to_be_visible()
+
+
 def select_trial(page, live_server, j, name='Browser Student', email='browser-trial-journey-20261206@example.invalid',
-                 expected_fee=None):
-    page.goto(live_server.url + reverse('school_lead_form', args=[j.school.slug]))
-    if expected_fee:
-        expect(page.get_by_text(f'({expected_fee})')).to_be_visible()
-    page.locator('[name=email]').fill(email)
-    page.locator('[name=phone]').fill('3105550100')
-    page.locator('[name=student_name]').fill(name)
-    page.locator('[name=instrument]').select_option('piano')
-    page.get_by_role('button', name='Continue to Scheduling', exact=False).click()
+                 expected_fee=None, embedded=False):
+    submit_interest(page, live_server, j, name, email, expected_fee, embedded)
     page.get_by_role('link', name='Change instrument or details').click()
     expect(page.locator('[name=student_name]')).to_have_value(name)
     expect(page.locator('[name=email]')).to_have_value(email)
@@ -197,12 +221,14 @@ def control_checkout_redirect(page):
     return redirects
 
 
-@pytest.mark.parametrize('width,settlement,pipeline,paused', [
-    (1440, 'webhook', True, False), (390, 'return', True, False),
-    (390, 'return', False, False), (390, 'webhook', False, True),
+@pytest.mark.parametrize('width,settlement,pipeline,paused,embedded', [
+    (1440, 'webhook', True, False, False), (390, 'return', True, False, False),
+    (390, 'return', False, False, False), (390, 'webhook', False, True, False),
+    (1440, 'webhook', True, False, True), (390, 'return', True, False, True),
 ])
 def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live_server, browser_page,
-                                                                  settings, monkeypatch, width, settlement, pipeline, paused):
+                                                                  settings, monkeypatch, width, settlement,
+                                                                  pipeline, paused, embedded):
     j, page = journey, browser_page
     if not pipeline:
         j.school.feature_flags = {**j.school.feature_flags, 'leads_enabled': False}
@@ -211,7 +237,7 @@ def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live
     occurrence = create_open_session(page, live_server, j)
     j.profile.trial_fee_cents = 4250
     db_call(lambda: j.profile.save(update_fields=['trial_fee_cents']))
-    select_trial(page, live_server, j, expected_fee='$42.50')
+    select_trial(page, live_server, j, expected_fee='$42.50', embedded=embedded)
     page.get_by_role('button', name='Continue to payment').click()
     expect(page.get_by_role('button', name='Pay total: $42.50')).to_be_visible()
     # Updating the default must not reprice an existing hold, retry or receipt.
@@ -283,6 +309,17 @@ def test_staff_open_session_to_customer_payment_calendar_and_email(journey, live
         assert db_call(lambda: booking.notices.get().delivery.state) == 'sent'
     assert db_call(lambda: Lead.objects.filter(school=j.school, email=recipient).exists())
     settings.DEBUG = True
+    if embedded:
+        page.context.clear_cookies()
+        submit_interest(page, live_server, j, 'Another Student', 'another@example.invalid', embedded=True)
+        assert page.request.get(payment_url).status == 404
+        expect(page.get_by_text('No lessons are available for online booking.', exact=False)).to_be_visible()
+        expect(page.get_by_role('link', name='Choose a time')).to_have_count(0)
+        assert db_call(lambda: LessonBooking.objects.count()) == 1
+        assert db_call(lambda: PaymentAttempt.objects.count()) == 1
+        assert db_call(lambda: PaymentAttempt.objects.get().pk) == attempt.pk
+        db_call(lambda: call_command('process_trial_notifications'))
+        assert smtp.send_messages.call_count == 1
     sign_in(page, live_server, j.user)
     page.goto(live_server.url + reverse('scheduling:school_schedule', args=[j.school.slug]) +
               '?view=calendar&range=week&date=2030-01-07')

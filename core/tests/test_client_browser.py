@@ -5,7 +5,8 @@ import pytest
 from django.urls import reverse
 from playwright.sync_api import expect
 
-from core.models import Lead, Submission
+from core.models import DraftSubmission, Lead, SchoolProgram, Submission
+from core.services.programs import get_programs_summary
 from core.tests.factories import SchoolFactory, SchoolAdminMembershipFactory, SubmissionFactory
 from core.tests.test_sbmc_workflow import _sbmc_school, _sbmc_programs, _owner, _enrollment_post_data
 from testing.browser import db_call, sign_in, assert_fits
@@ -56,8 +57,8 @@ def test_sbmc_enrollment_persists_exact_family_and_settings_stay_isolated(live_s
     assert_fits(page)
 
 
-@pytest.mark.parametrize("width,branded", [(1440, False), (390, True)])
-def test_inquiry_alert_uses_staff_saved_route(live_server, browser_page, mailoutbox, monkeypatch, width, branded):
+@pytest.fixture
+def inquiry_finished(monkeypatch):
     from threading import Event
     from core import views_public
 
@@ -72,6 +73,11 @@ def test_inquiry_alert_uses_staff_saved_route(live_server, browser_page, mailout
             finished.set()
 
     monkeypatch.setattr(views_public, "_send_lead_notifications_async", observe)
+    return finished
+
+
+@pytest.mark.parametrize("width,branded", [(1440, False), (390, True)])
+def test_inquiry_alert_uses_staff_saved_route(live_server, browser_page, mailoutbox, inquiry_finished, width, branded):
     school = db_call(lambda: SchoolFactory(slug="kidworks-childrens-center", plan="pro",
         feature_flags={"enable_email_branding": branded, "email_notifications_enabled": True, "leads_enabled": True},
         automatic_email_preferences={"inquiry_alert": True, "inquiry_reply": False}))
@@ -92,7 +98,7 @@ def test_inquiry_alert_uses_staff_saved_route(live_server, browser_page, mailout
                        "phone": "3105550123", "tour_slot": "2026-10-06T09:30:00-07:00"})
     page.get_by_role("button", name="Schedule Tour", exact=True).click()
     expect(page.get_by_text("Your demo tour is scheduled", exact=False)).to_be_visible()
-    assert finished.wait(5)
+    assert inquiry_finished.wait(5)
     assert [msg.recipients() for msg in mailoutbox] == [["tours@example.invalid"]]
     assert db_call(lambda: Lead.objects.filter(school=school, email="guest@example.invalid").exists())
 
@@ -167,6 +173,107 @@ def test_manual_confirmation_without_auto_reply(live_server, browser_page, mailo
     db_call(lambda: school.save(update_fields=["feature_flags"]))
     page.reload()
     expect(button).to_have_count(0)
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_preschool_inquiry_to_last_seat(live_server, browser_page, mailoutbox, inquiry_finished, width):
+    """Staff approve the last seat and manually waitlist the next applicant."""
+    school = db_call(lambda: SchoolFactory(
+        slug="enrollment-request-demo", plan="pro", program_field_key="interested_in",
+        feature_flags={"email_notifications_enabled": True, "leads_enabled": True, "save_resume_enabled": True},
+        leads_notify_to_emails="office@example.invalid", automatic_email_preferences={"inquiry_alert": True}))
+    user = db_call(lambda: SchoolAdminMembershipFactory(school=school, role="owner").user)
+    program = db_call(lambda: SchoolProgram.objects.create(
+        school=school, code="beginner", name="Beginner Program", capacity=1, waitlist_enabled=True, auto_enroll=False))
+    viewer = db_call(lambda: SchoolAdminMembershipFactory(school=school, role="viewer").user)
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": 844})
+
+    def url(route, *args):
+        return live_server.url + reverse(route, args=[school.slug, *args])
+
+    def set_alert(enabled):
+        page.goto(url("school_settings") + "?tab=email&email_tab=delivery")
+        panel = page.get_by_role("region", name="Automatic emails")
+        choice = panel.get_by_role("checkbox", name="Notify staff about new inquiries")
+        expect(choice).to_be_checked(checked=not enabled)
+        choice.set_checked(enabled)
+        with page.expect_navigation():
+            panel.get_by_role("button", name="Save preferences").click()
+        expect(choice).to_be_checked(checked=enabled)
+        db_call(school.refresh_from_db)
+        assert school.automatic_email_preferences["inquiry_alert"] is enabled
+
+    initial = school.automatic_email_preferences.copy()
+    for name, decision in [("Alex", "Enrolled"), ("Blair", "Waitlisted")]:
+        email = f"{name.lower()}@example.invalid"
+        page.context.clear_cookies()
+        inquiry_finished.clear()
+        page.goto(url("school_lead_form"))
+        fill_fields(page, {"name": name, "email": email, "phone": "3105550123", "interested_in_value": "beginner"})
+        page.get_by_role("button", name="Request Information").click()
+        expect(page.get_by_text("Thanks for your interest!", exact=False)).to_be_visible()
+        if decision == "Enrolled":
+            assert inquiry_finished.wait(5)
+        else:
+            assert not inquiry_finished.wait(1)
+        lead = db_call(lambda: Lead.objects.get(school=school, email=email))
+        if decision == "Enrolled":
+            sign_in(page, live_server, user)
+            page.goto(url("school_lead_detail", lead.pk))
+            issued = page.get_by_label("Enrollment link").input_value(timeout=5000)
+            assert issued.startswith(url("apply") + "resume/")
+            page.context.clear_cookies()
+            page.goto(issued)
+        else:
+            page.goto(url("apply"))
+        fill_fields(page, {"student_first_name": name, "student_last_name": "Sample", "contact_email": email,
+                           "interested_in": "program:beginner", "enrollment_type": "enroll_now"})
+        if decision == "Enrolled":
+            with page.expect_navigation():
+                page.locator('[value="save_draft"]').click()
+            draft = db_call(lambda: DraftSubmission.objects.get(school=school, email=email))
+            resume = url("apply_resume", draft.token)
+            assert resume in mailoutbox[-1].body
+            page.context.clear_cookies()
+            page.goto(resume)
+            expect(page.locator('[name="contact_email"]')).to_have_value(email)
+            expect(page.locator('[name="interested_in"]')).to_have_value("program:beginner")
+        page.locator('button.btn-primary[type="submit"]').click()
+        page.wait_for_url(url("apply_success") + "**", timeout=5000)
+        sub = db_call(lambda: Submission.objects.get(school=school, data__contact_email=email))
+        assert sub.status == "New" and sub.program_id == program.pk
+        db_call(lead.refresh_from_db)
+        # Direct enrollment does not infer a lead link from a shared family email.
+        assert lead.converted_submission_id == (sub.pk if decision == "Enrolled" else None)
+        if decision == "Waitlisted":
+            seats = db_call(lambda: get_programs_summary(school)[program.code])
+            assert seats["capacity"] == seats["enrolled_count"] == 1
+            sign_in(page, live_server, viewer)
+            assert page.goto(url("school_submission_detail", sub.pk)).status == 200
+            expect(page.locator('[name="new_status"]')).to_have_count(0)
+            token = page.locator('[name="csrfmiddlewaretoken"]').first.input_value()
+            denied = page.request.post(url("school_submission_status_update", sub.pk),
+                                       form={"csrfmiddlewaretoken": token, "new_status": "Enrolled"})
+            assert denied.status == 404
+            db_call(sub.refresh_from_db)
+            assert sub.status == "New"
+        sign_in(page, live_server, user)
+        page.goto(url("school_submission_detail", sub.pk))
+        with page.expect_navigation():
+            page.locator(f'[name="new_status"][value="{decision}"]').click(timeout=5000)
+        page.reload()
+        expect(page.locator('.sub-pipeline [aria-current="step"]')).to_have_text(decision)
+        db_call(sub.refresh_from_db)
+        assert sub.status == decision
+        set_alert(decision == "Waitlisted")
+
+    assert {k: v for k, v in school.automatic_email_preferences.items() if v} == initial
+    assert not school.allows_notification("inquiry_alert", lead.created_at)
+    summary = db_call(lambda: get_programs_summary(school)[program.code])
+    assert (summary["capacity"], summary["enrolled_count"], summary["waitlisted_count"]) == (1, 1, 1)
+    assert db_call(lambda: DraftSubmission.objects.get(school=school).submitted_at) is not None
+    assert [message.recipients() for message in mailoutbox] == [["office@example.invalid"], ["alex@example.invalid"]]
 
 
 def test_actual_member_cannot_access_disabled_reports(live_server, browser_page):

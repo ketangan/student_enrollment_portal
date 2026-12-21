@@ -399,8 +399,13 @@ def test_lead_search_program_does_not_leak_across_schools():
 
 
 @pytest.mark.django_db
-def test_trial_page_404_when_school_config_was_retired(client):
-    # A school row can outlive its YAML (retired demos); the public page must not 500.
-    SchoolFactory(slug="retired-trial-school", is_demo=True)
-    url = reverse("school_trial_page", kwargs={"school_slug": "retired-trial-school"})
-    assert client.get(url).status_code == 404
+@pytest.mark.parametrize("slug", ["south-bay-music", "south-bay-music-review", SLUG])
+def test_retired_trial_page_does_not_remove_inquiry_forms(client, slug):
+    _lead_school(slug, plan="pro")
+    assert client.get(f"/schools/{slug}/trial/").status_code == 404
+    for suffix in ("", "?embed=1"):
+        response = client.get(f"/schools/{slug}/lead/{suffix}")
+        assert response.status_code == 200
+        assert response.context["embed"] is bool(suffix)
+        assert b'name="email"' in response.content
+        assert (b'name="instrument"' in response.content) == (slug != SLUG)

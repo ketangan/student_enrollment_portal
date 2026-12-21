@@ -94,6 +94,13 @@
       "state": "unsubmitted form; session checkout shows the current profile fee, external handoff keeps configured copy"
     },
     {
+      "id": "trial-form-embedded",
+      "title": "Embedded trial inquiry",
+      "path": "/schools/{sbmc}/lead/?embed=1",
+      "role": "public",
+      "state": "Unsubmitted form without standalone branding. Verify frame handoff separately with test_trial_journey_browser.py."
+    },
+    {
       "id": "dashboard",
       "title": "Dashboard",
       "path": "/schools/{sbmc}/admin/",

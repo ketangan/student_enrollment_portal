@@ -24,7 +24,6 @@
    "templates/scheduling/admissions/case.html": 1,
    "templates/scheduling/guest_list.html": 1,
    "templates/scheduling/party_inquiry.html": 3,
-   "templates/school_trial_page.html": 15,
    "templates/school_unavailable.html": 2,
    "templates/shared/email_workspace.html": 3
   },
@@ -99,8 +98,7 @@
    "templates/scheduling/admissions/settings.html": 1,
    "templates/scheduling/guest_list.html": 1,
    "templates/scheduling/party_inquiry.html": 1,
-   "templates/scheduling/workshop_followup.html": 1,
-   "templates/school_trial_page.html": 1
+   "templates/scheduling/workshop_followup.html": 1
   }
  },
  "lists": {

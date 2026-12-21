@@ -8,10 +8,18 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from scheduling import appointment_reminders, guest_lists, messaging, party_notifications, reservations
+from core.payments import refunds
+from core.payments.service import totals
+from scheduling import appointment_reminders, financial_notifications, guest_lists, messaging, party_notifications, reservations
+from scheduling.inventory import reserved
+from scheduling.tests.test_booking_refunds import approve, result
+from scheduling.tests.test_checkout import online, prepare
+from scheduling.tests.test_reservations import party_request
+from scheduling.tests.test_square_payments import pay, post_event, square_account
 from scheduling.message_models import BookingMessage
 from scheduling.models import Location, Offering, Room, SchedulingMembership, Session, StockAdjustment
 from scheduling.tests.test_inventory import stock, request as workshop_request, confirm, url
@@ -214,13 +222,18 @@ def test_party_email_link_save_progress_and_resume(notifications, booking, live_
         messaging.process_batch(s.profile.pk)
     db_call(capture)
     assert len(mailoutbox) == 1 and mailoutbox[0].to == ['host@example.invalid']
+    page.set_viewport_size({'width': width, 'height': 900})
+    complete_guest_list(s, item, page, live_server, mailoutbox[0])
+    assert db_call(lambda: item.order.entries.count()) == 0
+
+
+def complete_guest_list(s, item, page, live_server, confirmation):
     # Follow the actual delivered token rather than generating another timestamped link.
-    link = next(value for value in re.findall(r'https?://[^\s<>]+', mailoutbox[0].body)
+    link = next(value for value in re.findall(r'https?://[^\s<>]+', confirmation.body)
                 if '/guests/' in urlsplit(value).path)
     assert urlsplit(link).netloc == urlsplit(live_server.url).netloc
     token = urlsplit(link).path.rstrip('/').rsplit('/', 1)[-1]
     assert db_call(lambda: guest_lists.resolve(s.school.slug, token).pk) == item.pk
-    page.set_viewport_size({'width': width, 'height': 900})
     page.goto(link)
     first = page.locator('.guest-row').first
     first.locator('[name$="-guest_name"]').fill('Alex Party')
@@ -247,8 +260,106 @@ def test_party_email_link_save_progress_and_resume(notifications, booking, live_
     assert db_call(lambda: [row['guest_name'] for row in guest_lists.saved_rows(item)]) == ['Alex Party', 'Morgan Party']
     assert db_call(lambda: item.stock_allocations.get().quantity) == 2
     assert db_call(lambda: item.order.total_cents) == 10000
-    assert db_call(lambda: item.order.entries.count()) == 0
     assert_fits(page)
+
+
+@pytest.fixture
+def inventory(notifications):
+    # Use the same materials, school and room for the Square and party fixtures.
+    s = notifications
+    return s.profile, s.offering, s.room, s.session
+
+
+@pytest.mark.parametrize('width,height', [(1440, 900), (390, 844), (768, 1024), (1024, 768)])
+def test_party_deposit_to_refund(inventory, notifications, square_account, live_server, browser_page,
+                                 mailoutbox, settings, monkeypatch, width, height):
+    """Keep the guest and staff browser views on the same simulated payment ledger."""
+    s, page = notifications, browser_page
+    page.set_viewport_size({'width': width, 'height': height})
+
+    def deposit():
+        s.profile.notification_preferences.update(party_confirmation=True, payment_received=True, refund_completed=True)
+        s.profile.payment_confirmations_since = s.profile.refund_confirmations_since = timezone.now()
+        s.profile.demo_notifications_since = timezone.now()
+        s.profile.save()
+        source = party_request(inventory, size=2)
+        source.organizer_email = 'host@example.invalid'
+        source.proposed_total, source.proposed_deposit = 100, 25
+        source.save()
+        item = online(s, source)
+        attempt = prepare(item)
+        assert attempt.amount_cents == 2500 and attempt.account_id == square_account.pk
+        pay(attempt, monkeypatch)
+        for event in ('deposit', 'deposit', 'same-payment'):
+            assert post_event(s.client, settings, attempt, event_id=event).status_code == 200
+            party_notifications.capture_for_reservation(item.pk)
+            financial_notifications.capture_due(s.profile)
+            messaging.process_batch(s.profile.pk)
+        item.refresh_from_db()
+        assert item.state == 'confirmed' and item.order.entries.count() == 1
+        assert totals(item.order)['outstanding_cents'] == 7500
+        return item, attempt
+
+    def pause():
+        east = Location.objects.create(profile=s.profile, name='East studio')
+        user = get_user_model().objects.create_user('east-only')
+        member = SchedulingMembership.objects.create(profile=s.profile, user=user, role='scheduler', all_locations=False)
+        member.locations.add(east)
+        assert s.profile.native_reservations_enabled
+        s.profile.native_reservations_enabled = False
+        s.profile.save(update_fields=['native_reservations_enabled'])
+        source = party_request(inventory, start=s.start + timedelta(days=2))
+        with pytest.raises(ValidationError, match='Native reservations are not enabled'):
+            online(s, source)
+        return user
+
+    def cancel_and_refund():
+        assert reserved(s.level) == 2
+        canceled = reservations.cancel_reservation(s.user, s.school.slug, item.public_id)
+        assert canceled.state == 'canceled' and reserved(s.level) == 0
+        refund = approve(canceled, attempt, s, amount=2500)
+        for _ in range(2):
+            refunds.apply_snapshot(refund, result(refund))
+            financial_notifications.capture_due(s.profile)
+            messaging.process_batch(s.profile.pk)
+        assert totals(canceled.order)['net_cents'] == 0 and canceled.order.entries.count() == 2
+        s.level.refresh_from_db()
+        assert s.level.on_hand == 5
+        s.profile.native_reservations_enabled = True
+        s.profile.save(update_fields=['native_reservations_enabled'])
+        s.profile.refresh_from_db()
+        assert s.profile.native_reservations_enabled
+        party_notifications.capture_for_reservation(item.pk)
+        financial_notifications.capture_due(s.profile)
+        assert messaging.process_batch(s.profile.pk) == 0
+
+    def customer_mail():
+        for message in mailoutbox:
+            if message.to == settings.PAYMENT_ALERT_RECIPIENTS:
+                assert '[Pontora payments]' in message.subject
+            else:
+                assert message.recipients() == ['host@example.invalid']
+        return [m for m in mailoutbox if m.to == ['host@example.invalid']]
+
+    item, attempt = db_call(deposit)
+    confirmation, = customer_mail()
+    restricted = db_call(pause)
+    complete_guest_list(s, item, page, live_server, confirmation)
+    detail = live_server.url + url(s, 'reservation_detail', public_id=item.public_id)
+    sign_in(page, live_server, restricted)
+    assert page.goto(detail).status == 404
+    sign_in(page, live_server, s.user)
+    assert page.goto(detail).status == 200
+    expect(page.locator('.payment-balance')).to_contain_text('$25.00 of $100.00 received')
+    db_call(cancel_and_refund)
+    assert page.reload().status == 200
+    expect(page.locator('.payment-heading')).to_contain_text('Canceled')
+    expect(page.locator('.payment-balance')).to_contain_text('$0.00 of $100.00 received')
+    expect(page.locator('.payment-balance-value')).to_have_text('Not due')
+    original, receipt = customer_mail()
+    assert original is confirmation and 'Amount refunded: USD 25.00' in receipt.body
+    assert db_call(lambda: list(BookingMessage.objects.filter(reservation=item).order_by('pk')
+                                .values_list('notice_kind', flat=True))) == ['confirmation', 'refund_completed']
 
 
 @pytest.mark.parametrize('month,width', [(1, 1440), (7, 390)])
