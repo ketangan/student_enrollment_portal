@@ -4351,6 +4351,86 @@
       ]
     },
     {
+      "id": "admin-intake-leads-editor",
+      "title": "Admin / Leads (editor)",
+      "path": "/admin/core/lead/",
+      "role": "staff",
+      "state": "Existing records, editor access",
+      "fixture": "admin",
+      "signedIn": "editor",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "admin-intake-leads-viewer",
+      "title": "Admin / Leads (viewer)",
+      "path": "/admin/core/lead/",
+      "role": "staff",
+      "state": "Existing records, viewer access",
+      "fixture": "admin",
+      "signedIn": "viewer",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "admin-intake-lead-editor",
+      "title": "Admin / Inquiry (editor)",
+      "path": "/admin/core/lead/{lead}/change/",
+      "role": "staff",
+      "state": "Existing records, editor access",
+      "fixture": "admin",
+      "signedIn": "editor",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "admin-intake-lead-viewer",
+      "title": "Admin / Inquiry (viewer)",
+      "path": "/admin/core/lead/{lead}/change/",
+      "role": "staff",
+      "state": "Existing records, viewer access",
+      "fixture": "admin",
+      "signedIn": "viewer",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "admin-intake-submissions-editor",
+      "title": "Admin / Applications (editor)",
+      "path": "/admin/core/submission/",
+      "role": "staff",
+      "state": "Existing records, editor access",
+      "fixture": "admin",
+      "signedIn": "editor",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "admin-intake-submissions-viewer",
+      "title": "Admin / Applications (viewer)",
+      "path": "/admin/core/submission/",
+      "role": "staff",
+      "state": "Existing records, viewer access",
+      "fixture": "admin",
+      "signedIn": "viewer",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "admin-intake-submission-editor",
+      "title": "Admin / Application (editor)",
+      "path": "/admin/core/submission/{submission}/change/",
+      "role": "staff",
+      "state": "Existing records, editor access",
+      "fixture": "admin",
+      "signedIn": "editor",
+      "viewports": ["desktop", "phone"]
+    },
+    {
+      "id": "admin-intake-submission-viewer",
+      "title": "Admin / Application (viewer)",
+      "path": "/admin/core/submission/{submission}/change/",
+      "role": "staff",
+      "state": "Existing records, viewer access",
+      "fixture": "admin",
+      "signedIn": "viewer",
+      "viewports": ["desktop", "phone"]
+    },
+    {
       "id": "adm-billing-pending",
       "title": "School admin / Billing (activation pending)",
       "path": "/schools/{trial}/admin/billing/",

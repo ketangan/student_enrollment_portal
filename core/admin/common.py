@@ -30,12 +30,43 @@ def _is_superuser(user) -> bool:
     return bool(user and user.is_active and user.is_superuser)
 
 
-def _membership_school_id(user):
+def _admin_membership(user):
     from core.models import SchoolAdminMembership
     if not user or not getattr(user, "is_authenticated", False):
         return None
-    m = SchoolAdminMembership.objects.filter(user=user, is_active=True).first()
+    return SchoolAdminMembership.objects.filter(user=user, is_active=True).first()
+
+
+def _membership_school_id(user):
+    m = _admin_membership(user)
     return m.school_id if m else None
+
+
+def _can_manage_intake(request, school_id=None, *, leads=False):
+    """Check the role for the same membership as the Admin list, never another school."""
+    from core.services.portal_environment import request_environment, school_environment
+
+    user = request.user
+    if _is_superuser(user):
+        return True
+    if not user.is_active or not user.is_staff:
+        return False
+    # Django asks repeatedly while rendering one page. Never reuse a GET decision on a save.
+    if request.method == "GET" and hasattr(request, "_intake_membership"):
+        membership = request._intake_membership
+    else:
+        membership = _admin_membership(user)
+        if request.method == "GET":
+            request._intake_membership = membership
+    if not membership or not membership.has_role("editor"):
+        return False
+    if school_id is not None and membership.school_id != school_id:
+        return False
+    school = membership.school
+    environment = request_environment(request)
+    if environment and school_environment(school) != environment:
+        return False
+    return school.is_active and not school.is_access_expired and (not leads or school.features.leads_enabled)
 
 
 def _has_school_membership(user) -> bool:

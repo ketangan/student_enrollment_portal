@@ -15,7 +15,7 @@ from django.utils.html import format_html
 logger = logging.getLogger(__name__)
 
 from core.admin.audit import log_admin_audit
-from core.admin.common import _has_school_membership, _is_superuser, _membership_school_id
+from core.admin.common import _can_manage_intake, _has_school_membership, _is_superuser, _membership_school_id
 from core.models import (
     Lead,
     LEAD_STATUS_CONTACTED,
@@ -140,6 +140,17 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
     # Form — combine split date/time widget into a single datetime-local input
     # ------------------------------------------------------------------
 
+    def get_fieldsets(self, request, obj=None):
+        sections = super().get_fieldsets(request, obj)
+        if not obj or obj.converted_submission_id or self.has_change_permission(request, obj):
+            return sections
+        return tuple(
+            (title, {**options, "fields": tuple(
+                f for f in options["fields"] if f != "convert_to_submission_button"
+            )})
+            for title, options in sections
+        )
+
     def get_form(self, request, obj=None, **kwargs):
         from django.forms import DateTimeField, DateTimeInput
         form = super().get_form(request, obj, **kwargs)
@@ -212,6 +223,9 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         if school.is_trial_expired:
             messages.error(request, "Your trial has expired. Upgrade to continue adding leads.")
             return redirect("../")
+
+        if not _can_manage_intake(request, school_id, leads=True):
+            raise PermissionDenied
 
         name = (request.POST.get("name") or "").strip()
         email = (request.POST.get("email") or "").strip()
@@ -288,6 +302,9 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
             except Lead.DoesNotExist:
                 messages.error(request, "Lead not found.")
                 return redirect(changelist_url)
+
+            if not self.has_change_permission(request, lead):
+                raise PermissionDenied
 
             # Authoritative idempotency check under lock.
             if lead.converted_submission_id:
@@ -619,14 +636,14 @@ class LeadAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
         return self.has_module_permission(request)
 
     def has_change_permission(self, request, obj=None):
-        if not self.has_module_permission(request):
-            return False
-        # Expired-trial school admins get view-only access — no writes.
-        if not _is_superuser(request.user) and obj is not None:
-            school = getattr(obj, "school", None)
-            if school and school.is_trial_expired:
-                return False
-        return True
+        return _can_manage_intake(request, obj.school_id if obj else None, leads=True)
+
+    def get_actions(self, request):
+        return super().get_actions(request) if self.has_change_permission(request) else {}
+
+    def changelist_view(self, request, extra_context=None):
+        context = dict(extra_context or {}, can_quick_add=self.has_change_permission(request))
+        return super().changelist_view(request, extra_context=context)
 
     def has_add_permission(self, request):
         return False

@@ -11,7 +11,7 @@
 | 2 Ops consolidation | Released on `94f149c`; [verification and remaining hosted check](../release-tracker.md#december-20-2026-utc-phase-2-production-release) | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | 3a-3d in production at `7e5306b`; 3e deferred | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
 | 4 Product validation | Merged in #52; production pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
-| 5 Legacy retirement | 5A reviewed; 5B through 5F merged (#53-57); 5G separate inquiries and family matching in #58 | Verified disuse, support parity, rollback and explicit retirement approval |
+| 5 Legacy retirement | 5A reviewed; 5B through 5G merged (#53-58); 5H Admin role alignment prepared for CI | Verified disuse, support parity, rollback and explicit retirement approval |
 
 ## Release order and cutover check
 
@@ -248,6 +248,13 @@ Only after evidence, review and separate authorization, create a stable, indepen
 ## Phase 5. Legacy retirement and commercial cleanup
 
 Verify every temporary path's removal condition, old callers, saved links, background jobs, callbacks and recovery access. Replace demo-specific routing only after proving isolation and equivalent behavior. Confirm existing staff deep links and legitimate workflows have permission-correct alternatives before retiring routine Django Admin functionality. Retire each proven unused path individually with an approved recovery route. No history deletion.
+
+**5H Django Admin links, 21 December 2026 UTC. Keep these routes and align school roles.**
+
+- [School staff](../../core/middleware.py) are redirected at the Admin index, not on individual authorized pages. [Support navigation](../../templates/partials/account_menu.html) still uses the index. [Lead conversion](../../core/admin/leads.py) links to submission details. [Notification links](../../core/services/notifications.py) use the school workspace with a school and retain an Admin fallback without one. [Login and password reset](../../config/urls.py) have separate routes.
+- [Admin billing](../../templates/billing.html) still starts checkout and subscription management. [Returns](../../core/views_billing.py) use the staff membership or support's selected school. [School and scheduling billing](../../core/views_school_dashboard.py) use their own routes. Local [billing tests](../../core/tests/test_billing.py) follow simulated checkout success, cancellation and management returns, checking destination, school and unchanged subscription state. [Scheduling tests](../../scheduling/tests/test_platform_billing.py) cover overdue access and the demo pause.
+- [Intake role checks](../../core/admin/common.py) use the existing school membership and role ranking. Keep authorized reads and apply editor, school, environment and expiry checks to changes and exports. [Regression cases](../../core/tests/test_admin_intake_permissions.py) cover viewer, editor, school owner, expiry, demo, role changes and school isolation. Claude reviewed the correction in VS Code. See [local evidence and release gates](../release-tracker.md).
+- No hosted traffic, old bookmarks or live provider sessions verified. Before retirement, map each caller to a permission-equivalent destination, check usage separately with authorization, preserve issued links and test recovery and rollback.
 
 **Proposed first review, not retirement approval.** The [old scheduling setup address](../../scheduling/views.py) redirects reads to Ops but still accepts protected saves. [Workspace links](../../templates/scheduling/workspace.html) point to Ops. Check remaining callers, bookmarks and the [24-hour edit lifetime](../../scheduling/editing.py) before considering redirect-only support. Exercise both addresses, permissions and stale submissions in the [access tests](../../core/tests/test_ops_access.py). Keep the shared Ops writer. Review [unmapped Inventory defaults](../../scheduling/school_navigation.py) separately; do not assume disuse.
 
