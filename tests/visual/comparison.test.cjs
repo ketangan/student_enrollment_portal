@@ -258,7 +258,15 @@ test("every admin fixture screen names seeded data and cannot sign out or post e
       receipts.delete(screen.id);
       continue;
     }
-    assert.match(screen.path, /^\/schools\/\{\w+\}\/admin\//, screen.id);
+    if (screen.id.startsWith("admin-intake-")) {
+      assert.ok(["/admin/core/lead/", "/admin/core/lead/{lead}/change/",
+        "/admin/core/submission/", "/admin/core/submission/{submission}/change/"].includes(screen.path), screen.id);
+      assert.ok(["viewer", "editor"].includes(screen.signedIn), screen.id);
+      assert.deepEqual(screen.actions ?? [], [], screen.id);
+      assert.deepEqual(viewportsFor(screen, inventory), ["desktop", "phone"], screen.id);
+    } else {
+      assert.match(screen.path, /^\/schools\/\{\w+\}\/admin\//, screen.id);
+    }
     for (const [, name] of screen.path.matchAll(/\{(\w+)\}/g))
       assert.ok(placeholders.has(name), `${screen.id}: unknown placeholder ${name}`);
     assert.ok(people.has(screen.signedIn), `${screen.id}: unknown person`);
