@@ -157,7 +157,9 @@ def test_notifications_saved_messages_delete_and_resend(notifications, live_serv
     expect(page.locator('[data-template-delete-open]')).to_have_count(0)
     assert_fits(page)
     page.goto(path)
-    page.get_by_role('link', name='Saved messages', exact=False).tap()
+    # Finish the tab's fragment navigation before tapping the editor link.
+    with page.expect_navigation(wait_until='load'):
+        page.get_by_role('link', name='Saved messages', exact=False).tap()
     page.get_by_role('link', name='Edit Saved wording', exact=True).tap()
     expect(page).to_have_url(re.compile(rf'/settings/email/templates/{saved.pk}/$'))
     # email-editor.js is deferred: it attaches the Delete handler and then reveals
