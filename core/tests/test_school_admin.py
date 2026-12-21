@@ -454,6 +454,33 @@ def test_leads_action_link_points_to_school_admin_detail(client):
     assert find(content, "td", classes=("is-actions",))
 
 
+@pytest.mark.django_db
+def test_converted_lead_links_stay_in_school_workspace(client):
+    school = SchoolFactory(feature_flags={"leads_enabled": True})
+    submission = SubmissionFactory(school=school)
+    lead = LeadFactory(school=school, converted_submission=submission)
+    client.force_login(_school_admin_user(school))
+
+    leads = client.get(reverse("school_leads", args=[school.slug]))
+    submissions = client.get(reverse("school_submissions", args=[school.slug]))
+    assert leads.status_code == submissions.status_code == 200
+    assert "admin_url" not in leads.context["leads"][0]
+    assert "admin_url" not in submissions.context["submissions"][0]
+
+    lead_url = reverse("school_lead_detail", args=[school.slug, lead.pk])
+    submission_url = reverse("school_submission_detail", args=[school.slug, submission.pk])
+    assert f'href="{lead_url}"' in leads.content.decode()
+    assert f'href="{submission_url}"' in leads.content.decode()
+    assert f'href="{submission_url}"' in submissions.content.decode()
+    details = [client.get(lead_url), client.get(submission_url)]
+    for page in (leads, submissions, *details):
+        assert page.status_code == 200
+        assert "django_admin_url" not in page.context
+        content = page.content.decode()
+        assert reverse("admin:core_lead_change", args=[lead.pk]) not in content
+        assert reverse("admin:core_submission_change", args=[submission.pk]) not in content
+
+
 # ── Reports ───────────────────────────────────────────────────────────────
 
 
@@ -713,7 +740,7 @@ def test_build_submission_row_is_new_true_for_new_status():
     school = SchoolFactory()
     sub = SubmissionFactory(school=school, status="New", data={"first_name": "A", "last_name": "B"})
     sub.school = school  # ensure select_related is satisfied
-    row = _build_submission_row(sub, {})
+    row = _build_submission_row(sub, {}, school_slug=school.slug)
     assert row["is_new"] is True
 
 
@@ -724,7 +751,7 @@ def test_build_submission_row_is_new_false_for_enrolled():
     school = SchoolFactory()
     sub = SubmissionFactory(school=school, status="Enrolled", data={"first_name": "A", "last_name": "B"})
     sub.school = school
-    row = _build_submission_row(sub, {})
+    row = _build_submission_row(sub, {}, school_slug=school.slug)
     assert row["is_new"] is False
 
 
@@ -734,7 +761,7 @@ def test_build_lead_row_is_new_true_for_new_status():
 
     school = SchoolFactory()
     lead = LeadFactory(school=school, status=LEAD_STATUS_NEW)
-    row = _build_lead_row(lead)
+    row = _build_lead_row(lead, school_slug=school.slug)
     assert row["is_new"] is True
 
 
@@ -744,7 +771,7 @@ def test_build_lead_row_is_new_false_for_non_new_status():
 
     school = SchoolFactory()
     lead = LeadFactory(school=school, status="enrolled")
-    row = _build_lead_row(lead)
+    row = _build_lead_row(lead, school_slug=school.slug)
     assert row["is_new"] is False
 
 

@@ -10,8 +10,8 @@
 | 1 Safeguards | Closed, 1a through 1h in production | [Release verification](#phase-1-closeout) and independent package reviews |
 | 2 Ops consolidation | Released on `94f149c`; [verification and remaining hosted check](../release-tracker.md#december-20-2026-utc-phase-2-production-release) | Effective-access comparison, approved mappings, guarded provisioning and application availability without loss of servicing |
 | 3 School Admin self-service | 3a-3d in production at `7e5306b`; 3e deferred | One authoritative writer per setting, workflow parity and scheduling-led rosters without formal applications |
-| 4 Product validation | Closed locally for existing features; release pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
-| 5 Legacy retirement | Not authorized | Verified disuse, support parity, rollback and explicit retirement approval |
+| 4 Product validation | Merged in #52; production pending | [Four synthetic profiles](#phase-4-product-validation-and-sales-demos); group attendance excluded, no sales tenant created |
+| 5 Legacy retirement | 5A reviewed; 5B school record links in review | Verified disuse, support parity, rollback and explicit retirement approval |
 
 ## Release order and cutover check
 

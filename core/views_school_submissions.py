@@ -906,7 +906,6 @@ def school_submission_detail_view(request, school_slug: str, submission_id: int)
         "parent_phone": _extract_contact_field(submission.data, _PARENT_PHONE_KEYS),
         "submissions_url": submissions_url,
         "detail_url": detail_url,
-        "django_admin_url": reverse("admin:core_submission_change", args=[submission.id]),
         "email_enabled": school.features.email_notifications_enabled,
         "can_send_confirmation": school.allows_email() and bool(manual_confirmation_config(config_raw)),
         "ai_summary_enabled": ai_summary_enabled,

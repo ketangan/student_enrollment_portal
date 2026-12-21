@@ -526,25 +526,18 @@ def _build_submission_row(
     s: Submission,
     label_map: dict,
     *,
-    school_slug: str = "",
+    school_slug: str,
 ) -> dict:
-    """Serialize one Submission into a display dict for school-admin list templates.
-
-    school_slug: when provided, school_admin_url points to the school-admin detail
-    page; otherwise falls back to the Django admin change page.
-    """
+    """Serialize one submission for the school-admin list."""
     student = s.student_display_name() or ""
     status = s.status or STATUS_NEW
-    django_admin_url = reverse("admin:core_submission_change", args=[s.id])
-    school_admin_url = (
-        reverse("school_submission_detail", kwargs={"school_slug": school_slug, "submission_id": s.id})
-        if school_slug else django_admin_url
+    school_admin_url = reverse(
+        "school_submission_detail", kwargs={"school_slug": school_slug, "submission_id": s.id}
     )
     _now = timezone.now()
     is_overdue = bool(s.next_follow_up_at and s.next_follow_up_at < _now)
     return {
         "id": s.id,
-        "admin_url": django_admin_url,
         "school_admin_url": school_admin_url,
         "student": student,
         "initials": _submission_initials(student),
@@ -650,30 +643,24 @@ def _build_lead_row(
     lead: Lead,
     workflow_transitions: dict | None = None,
     *,
-    school_slug: str = "",
+    school_slug: str,
 ) -> dict:
     """Serialize one Lead into a display dict for the leads list template.
 
-    school_slug: when provided, school_admin_url and converted_submission_url
-    point to school-admin pages; otherwise fall back to Django admin URLs.
     workflow_transitions: {from_status: [{label, status}]} used only for
     quick-action buttons in the list view; does NOT enforce transitions.
     """
     from core.services.admissions_workflow import APPLICATION_SUBMITTED, displayed_lead_status
     status = displayed_lead_status(lead)
     transitions = list(workflow_transitions.get(status, [])) if workflow_transitions else []
-    django_admin_url = reverse("admin:core_lead_change", args=[lead.id])
-    school_admin_url = (
-        reverse("school_lead_detail", kwargs={"school_slug": school_slug, "lead_id": lead.id})
-        if school_slug else django_admin_url
+    school_admin_url = reverse(
+        "school_lead_detail", kwargs={"school_slug": school_slug, "lead_id": lead.id}
     )
-    if school_slug and lead.converted_submission_id:
+    if lead.converted_submission_id:
         converted_url = reverse(
             "school_submission_detail",
             kwargs={"school_slug": school_slug, "submission_id": lead.converted_submission_id},
         )
-    elif lead.converted_submission_id:
-        converted_url = reverse("admin:core_submission_change", args=[lead.converted_submission_id])
     else:
         converted_url = None
     _now = timezone.now()
@@ -682,7 +669,6 @@ def _build_lead_row(
     quick_actions = [t for t in transitions if t["status"] in ("contacted", "lost")]
     return {
         "id": lead.id,
-        "admin_url": django_admin_url,
         "school_admin_url": school_admin_url,
         "name": lead.name,
         "email": lead.email,

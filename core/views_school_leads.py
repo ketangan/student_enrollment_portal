@@ -832,7 +832,6 @@ def school_lead_detail_view(request, school_slug: str, lead_id: int):
         "converted_submission_url": converted_submission_url,
         "is_followup_overdue": is_followup_overdue,
         "program_options": program_options,
-        "django_admin_url": reverse("admin:core_lead_change", args=[lead.id]),
         "email_enabled": school.features.email_notifications_enabled,
         "email_templates_json": email_templates_json,
         "template_vars_json": template_vars_json,
