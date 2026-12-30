@@ -396,7 +396,8 @@ def test_login_failure_reasons_are_operator_only(client, school):
     user = _make_user("disabled", is_active=False)
     response = client.post("/login/", {"username": user.username, "password": "pass123"})
     assert b"Account disabled" not in response.content
-    assert AdminAuditLog.objects.get(object_id=str(user.pk), extra__name="login_fail").extra["reason"] == "Account disabled"
+    event = AdminAuditLog.objects.get(object_id=str(user.pk), extra__name="login_fail")
+    assert event.extra["reason"] == "Account disabled; password unverified"
     user.is_active = True
     user.save()
     response = client.post("/login/", {"username": user.username, "password": "pass123"})
@@ -409,13 +410,17 @@ def test_login_failure_reasons_are_operator_only(client, school):
 @pytest.mark.django_db
 def test_rate_limited_login_is_audited_without_authentication(client, settings, monkeypatch):
     from django.core.cache import cache
+    from unittest.mock import Mock
+    monkeypatch.setattr("django_ratelimit.core.time", Mock(time=lambda: 10000))
     settings.RATELIMIT_ENABLE = True
     cache.clear()
     try:
         for _ in range(10):
             assert client.post("/login/", {}, REMOTE_ADDR="192.0.2.97").status_code == 200
         monkeypatch.setattr("core.views_login.AuthenticationForm", lambda *a, **kw: pytest.fail("not blocked"))
-        assert client.post("/login/", {}, REMOTE_ADDR="192.0.2.97").status_code == 403
+        for _ in range(50):
+            assert client.post("/login/", {}, REMOTE_ADDR="192.0.2.97").status_code == 403
+        assert AdminAuditLog.objects.filter(extra__name="login_fail").count() == 11
         event = AdminAuditLog.objects.get(extra__reason="Too many attempts")
         assert event.actor_type == "visitor" and not event.object_id
     finally:

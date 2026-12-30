@@ -8,6 +8,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
+from django_ratelimit.core import is_ratelimited
 from django_ratelimit.decorators import ratelimit
 from django_ratelimit.exceptions import Ratelimited
 
@@ -72,6 +73,13 @@ def _log_login(request, name, target=None, *, reason="", link=None):
         log_admin_audit(request=request, action="action", obj=link, extra=extra)
         return
     try:
+        # Bound audit writes, not access. Unknown links must share one bucket
+        # regardless of the supplied URL. Known links use only an internal ID.
+        if name == "demo_access_fail" or getattr(request, "limited", False):
+            from core.services.portal_environment import current_environment
+            group = f"login-audit:{current_environment.get()}:{name}:{link.pk if link else 'unknown'}"
+            if is_ratelimited(request, group=group, key="ip", rate="10/m" if link else "1/m", increment=True):
+                return
         with transaction.atomic():
             log_admin_audit(request=request, action="action", obj=target, extra=extra,
                             actor_type=actor_type)
@@ -104,7 +112,7 @@ def login_view(request):
                 _log_login(request, "login_fail", user, reason="Password accepted; no accessible workspace")
             return response
         target = _resolve_login_target(request, form.cleaned_data.get("username"))
-        reason = "Account disabled" if target and not target.is_active else "Invalid credentials"
+        reason = "Account disabled; password unverified" if target and not target.is_active else "Invalid credentials"
         _log_login(request, "login_fail", target, reason=reason)
         error = "Invalid credentials."
     else:

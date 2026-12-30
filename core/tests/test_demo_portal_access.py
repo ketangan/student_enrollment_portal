@@ -89,6 +89,57 @@ def test_one_click_denial_is_not_a_success(client, portals, cause):
     assert link.last_used_at is None
 
 
+def test_failed_link_audit_volume_is_bounded_without_blocking_sign_in(client, portals, settings, monkeypatch):
+    import uuid
+    from unittest.mock import Mock
+    from django.core.cache import cache
+    settings.RATELIMIT_ENABLE = True
+    clock = Mock()
+    clock.time.return_value = 10000
+    monkeypatch.setattr("django_ratelimit.core.time", clock)
+    cache.clear()
+    try:
+        host = {"HTTP_HOST": "demo.example.com", "REMOTE_ADDR": "192.0.2.91"}
+        failures = AdminAuditLog.objects.filter(extra__name="demo_access_fail")
+        for _ in range(50):
+            assert client.get(reverse("demo_access", args=[uuid.uuid4()]), **host).status_code == 404
+        assert failures.count() == 1
+        old = generate_demo_link(portals.demo, portals.operator)
+        current = generate_demo_link(portals.demo, portals.operator)
+        for _ in range(12):
+            assert client.get(reverse("demo_access", args=[old.token]), **host).status_code == 200
+        assert failures.filter(extra__reason="Expired or revoked").count() == 10
+        client.get(reverse("demo_access", args=[uuid.uuid4()]), **{**host, "REMOTE_ADDR": "192.0.2.92"})
+        clock.time.return_value += 61
+        client.get(reverse("demo_access", args=[uuid.uuid4()]), **host)
+        assert failures.filter(extra__reason="Link not found").count() == 3
+        assert client.get(reverse("demo_access", args=[current.token]), **host).status_code == 302
+        assert client.session["_auth_user_id"] == str(portals.owner.pk)
+    finally:
+        cache.clear()
+
+
+def test_link_audit_write_failure_rolls_back_sign_in(client, portals, monkeypatch):
+    link = generate_demo_link(portals.demo, portals.operator)
+
+    def fail(**kwargs):
+        raise RuntimeError("synthetic audit failure")
+
+    monkeypatch.setattr("core.admin.audit.log_admin_audit", fail)
+    with pytest.raises(RuntimeError, match="synthetic audit failure"):
+        client.get(reverse("demo_access", args=[link.token]), HTTP_HOST="demo.example.com")
+    link.refresh_from_db()
+    assert link.last_used_at is None
+    assert "_auth_user_id" not in client.session
+
+
+def test_password_failure_does_not_identify_another_portals_account(client, portals):
+    client.post("/login/", {"username": portals.owner.username, "password": "wrong"}, HTTP_HOST="app.example.com")
+    event = AdminAuditLog.objects.get(extra__name="login_fail")
+    assert event.environment == "production" and not event.object_id
+    assert not event.object_repr and "username_attempted" not in event.extra
+
+
 @pytest.mark.parametrize("route", ["ops_user_detail", "admin:auth_user_change"])
 def test_support_email_change_expires_previous_access(client, portals, route):
     client.force_login(portals.operator)
