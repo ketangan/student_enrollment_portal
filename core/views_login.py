@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
 from django.shortcuts import redirect, render
@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from django_ratelimit.decorators import ratelimit
+from django_ratelimit.exceptions import Ratelimited
 
 DEMO_SESSION_TOKEN_KEY = "demo_token_id"
 DEMO_SESSION_PAGES_KEY = "demo_visited_pages"
@@ -37,40 +38,54 @@ def _post_login_redirect(request, next_url=""):
     return redirect("login")
 
 
-def _resolve_login_target(attempted: str):
-    """
-    For audit logging only: return the User matching the attempted credential, or None.
-    Tries username first, then email (mirrors EmailBackend ordering).
-    Never used for authentication decisions.
-    """
+def _resolve_login_target(request, attempted):
+    """Never attribute an ambiguous failed attempt to a particular account."""
+    from django.db.models import Q
+    from core.services.portal_environment import scope_users
+
     if not attempted:
         return None
     User = get_user_model()
     try:
-        return User.objects.get(username=attempted)
-    except (User.DoesNotExist, User.MultipleObjectsReturned):
-        pass
-    try:
-        return User.objects.get(email__iexact=attempted)
+        # Resolve ambiguity before scoping: the authentication backends are global.
+        user = User.objects.get(Q(username=attempted) | Q(email__iexact=attempted))
     except (User.DoesNotExist, User.MultipleObjectsReturned):
         return None
+    return scope_users(User.objects.filter(pk=user.pk), request).first()
 
 
-def _log_login(request, name: str, user=None, username_attempted: str = "") -> None:
-    """Write a login_ok / login_fail audit entry. Swallows all exceptions — never blocks login."""
+def _log_login(request, name, target=None, *, reason="", link=None):
+    """Record the outcome without logging a password, link or redirect URL."""
+    from core.admin.audit import log_admin_audit
+
+    extra = {"name": name}
+    if link:
+        extra.update(school=link.school.slug, destination=link.destination)
+    if reason:
+        extra["reason"] = reason
+    # A visitor may already have a session for a different account.
+    actor_type = "visitor" if reason else "unknown"
+    if name == "login_fail" and target:
+        extra["username_attempted"] = target.get_username()
+    if name == "demo_access":
+        # Keep successful link consumption and its audit record atomic.
+        log_admin_audit(request=request, action="action", obj=link, extra=extra)
+        return
     try:
-        from core.admin.audit import log_admin_audit
-        extra = {"name": name}
-        if username_attempted:
-            extra["username_attempted"] = username_attempted
-        log_admin_audit(request=request, action="action", obj=user, extra=extra,
-                        actor_type="visitor" if name == "login_fail" else "unknown")
+        with transaction.atomic():
+            log_admin_audit(request=request, action="action", obj=target, extra=extra,
+                            actor_type=actor_type)
     except Exception:
-        pass
+        # As before, a failed audit write must not block password sign-in.
+        return
 
 
-@ratelimit(key="ip", rate="10/m", method="POST", block=True)
+@ratelimit(key="ip", rate="10/m", method="POST", block=False)
 def login_view(request):
+    if request.limited:
+        # A throttle is an IP decision, not a verified attempt against an account.
+        _log_login(request, "login_fail", reason="Too many attempts")
+        raise Ratelimited()
     if request.user.is_authenticated:
         return _post_login_redirect(request)
 
@@ -82,12 +97,15 @@ def login_view(request):
         if form.is_valid():
             user = form.get_user()
             login(request, user)
-            _log_login(request, "login_ok", user=user)
-            return _post_login_redirect(request, next_url)
-        attempted = request.POST.get("username", "")[:150]
-        _log_login(request, "login_fail",
-                   user=_resolve_login_target(attempted),
-                   username_attempted=attempted)
+            response = _post_login_redirect(request, next_url)
+            if request.user.is_authenticated:
+                _log_login(request, "login_ok", user)
+            else:
+                _log_login(request, "login_fail", user, reason="Password accepted; no accessible workspace")
+            return response
+        target = _resolve_login_target(request, form.cleaned_data.get("username"))
+        reason = "Account disabled" if target and not target.is_active else "Invalid credentials"
+        _log_login(request, "login_fail", target, reason=reason)
         error = "Invalid credentials."
     else:
         form = AuthenticationForm()
@@ -106,11 +124,12 @@ def logout_view(request):
 @transaction.atomic
 def demo_access_view(request, token):
     """Magic-link handler: validate token, log in as school's demo admin, redirect to dashboard."""
-    from core.models import DemoAccessToken, AdminAuditLog
+    from core.models import DemoAccessToken
 
     try:
         demo_token = DemoAccessToken.objects.select_related("school", "recipient").get(token=token)
     except DemoAccessToken.DoesNotExist:
+        _log_login(request, "demo_access_fail", reason="Link not found")
         return render(request, "demo_expired.html", {"reason": "not_found"}, status=404)
 
     from core.services.portal_environment import request_environment
@@ -127,6 +146,8 @@ def demo_access_view(request, token):
         return redirect("apply", school_slug=demo_token.school.slug)
 
     if demo_token.is_expired:
+        _log_login(request, "demo_access_fail", demo_token.recipient,
+                   link=demo_token, reason="Expired or revoked")
         return render(request, "demo_expired.html", {
             "reason": "expired",
             "school": demo_token.school,
@@ -135,6 +156,9 @@ def demo_access_view(request, token):
     from core.services.demo_access import resolve_recipient
     user = resolve_recipient(demo_token)
     if user is None:
+        recipient = demo_token.recipient
+        reason = "Account disabled" if recipient and not recipient.is_active else "Workspace access unavailable"
+        _log_login(request, "demo_access_fail", recipient, link=demo_token, reason=reason)
         return render(request, "demo_expired.html", {
             "reason": "no_user",
             "school": demo_token.school,
@@ -143,6 +167,8 @@ def demo_access_view(request, token):
     # An email correction can expire the link while we resolve its recipient.
     user = get_user_model().objects.select_for_update().filter(pk=user.pk, is_active=True).first()
     if user is None or not DemoAccessToken.objects.filter(pk=demo_token.pk, expires_at__gt=timezone.now()).exists():
+        _log_login(request, "demo_access_fail", demo_token.recipient, link=demo_token,
+                   reason="Account unavailable" if user is None else "Expired or revoked")
         return render(request, "demo_expired.html", {"reason": "expired", "school": demo_token.school})
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     request.session.pop(DEMO_SESSION_TOKEN_KEY, None)
@@ -155,14 +181,7 @@ def demo_access_view(request, token):
     demo_token.last_used_at = timezone.now()
     demo_token.save(update_fields=["last_used_at"])
 
-    AdminAuditLog.objects.create(
-        actor=user,
-        action="action",
-        model_label="core.demoaccesstoken",
-        object_id=str(demo_token.pk),
-        object_repr=str(demo_token),
-        extra={"name": "demo_access", "school": demo_token.school.slug},
-    )
+    _log_login(request, "demo_access", link=demo_token)
 
     destination = "scheduling:workspace" if demo_token.destination == "scheduling" else "school_dashboard"
     return redirect(destination, school_slug=demo_token.school.slug)

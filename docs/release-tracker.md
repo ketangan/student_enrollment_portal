@@ -1,5 +1,10 @@
 # Release Tracker
 
+### Ops login history and audit views | local review
+
+- Login history includes password and one-click outcomes. Signed in means authentication succeeded, not that the next page loaded. Unknown links, unassigned attempts and IP throttles stay in the Ops audit log without guessing a user. Older failures have no recorded reason. No credential or access changes.
+- Routine page views are hidden by default. Show routine views or Page views only to expand consecutive identical requests within 30 seconds on each results page. Individual submission views stay visible. Counts and pagination use original entries. No migrations or history rewrites. Hosted review pending.
+
 ### Phases 4 and 5: production verification
 
 **Configuration uplift closed 21 December 2026.** Phases 0-5 are complete for the approved scope. This entry supersedes the earlier pending CI, demo and promotion notes for #52-59. See the [roadmap follow-ups](roadmaps/configuration-consolidation.md#follow-ups-after-closure) for separate security, support, compatibility and verification work. No further promotion is pending for this release.

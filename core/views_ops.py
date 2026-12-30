@@ -21,7 +21,7 @@ from django.utils.crypto import constant_time_compare
 
 from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from core.services import outreach_clicks
-from core.services.audit_display import school_edit_diff
+from core.services.audit_display import ROUTINE_PAGES, group_page_views, login_device, school_edit_diff
 from core.services.feature_flags import SCHOOL_EMAIL_FLAG
 from core.services.demo_access import expire_login_links_after_email_change
 from core.services.portal_environment import (
@@ -540,15 +540,19 @@ def ops_user_detail_view(request, user_id):
         user=target_user, is_active=True
     ).select_related("school").first()
 
-    _user_logs = scope_audit(AdminAuditLog.objects, request).filter(
-        model_label="auth.user", object_id=str(target_user.pk)
-    )
-    recent_audit = _user_logs.exclude(
-        extra__name__in=["login_ok", "login_fail"]
-    ).order_by("-created_at")[:20]
-    login_history = _user_logs.filter(
-        extra__name__in=["login_ok", "login_fail"]
-    ).order_by("-created_at")[:20]
+    logs = scope_audit(AdminAuditLog.objects, request).order_by("-created_at", "-pk")
+    account = Q(model_label="auth.user", object_id=str(target_user.pk))
+    attempts = Q(extra__name__in=["login_ok", "login_fail", "demo_access_fail"])
+    recent_audit = logs.filter(account).exclude(attempts, extra__name__isnull=False)[:20]
+    # Successful one-click logins have always targeted the link, not the user.
+    login_history = logs.filter(
+        (account & attempts) | Q(model_label="core.demoaccesstoken", extra__name="demo_access",
+                                 actor_id=target_user.pk)
+    )[:20]
+    for event in login_history:
+        event.login_method = "One-click" if event.extra["name"].startswith("demo_access") else "Password"
+        event.login_success = event.extra["name"] in ("login_ok", "demo_access")
+        event.device = login_device(event.user_agent)
 
     return render(request, "ops/user_detail.html", {
         "active_nav": "users",
@@ -1059,7 +1063,7 @@ def ops_error_resolve_view(request, pk):
 @ops_required
 def ops_audit_log_view(request):
     scoped = scope_audit(AdminAuditLog.objects, request)
-    qs = scoped.select_related("actor").order_by("-created_at")
+    qs = scoped.select_related("actor").order_by("-created_at", "-pk")
 
     source_filter = request.GET.get("source", "").strip()
     if source_filter:
@@ -1089,7 +1093,9 @@ def ops_audit_log_view(request):
             qs = qs.filter(created_at__date__lte=date.fromisoformat(date_to))
         except ValueError:
             pass
-    if search_q:
+    if search_q == "page_view":
+        qs = qs.filter(extra__name="page_view")
+    elif search_q:
         qs = qs.filter(
             Q(object_repr__icontains=search_q)
             | Q(actor_username__icontains=search_q)
@@ -1101,9 +1107,11 @@ def ops_audit_log_view(request):
             | Q(path__icontains=search_q)
         )
 
-    hide_page_views = request.GET.get("hide_page_views") == "1"
-    if hide_page_views:
-        qs = qs.exclude(extra__name="page_view")
+    show_routine = request.GET.get("hide_page_views") == "0" or search_q == "page_view"
+    if not show_routine:
+        # Negating a missing JSON key alone would lose unrelated audit events.
+        qs = qs.exclude(extra__name="page_view", extra__page__in=ROUTINE_PAGES,
+                        extra__name__isnull=False, extra__page__isnull=False)
 
     total_count = qs.count()
     paginator = Paginator(qs, _OPS_PAGE_SIZE)
@@ -1131,7 +1139,8 @@ def ops_audit_log_view(request):
         "date_from": date_from,
         "date_to": date_to,
         "search_q": search_q,
-        "hide_page_views": hide_page_views,
+        "show_routine": show_routine,
+        "audit_rows": group_page_views(page_obj.object_list),
     })
 
 

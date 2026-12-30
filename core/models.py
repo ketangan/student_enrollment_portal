@@ -1339,7 +1339,10 @@ class AdminAuditLog(models.Model):
             return labels.get(page, f"Viewed {page}" if page else "Page view")
 
         if name == "demo_access":
-            return "Magic link login"
+            return "One-click login"
+
+        if name == "demo_access_fail":
+            return "One-click login failed: " + extra.get("reason", "Unknown reason")
 
         if name == "lead_created":
             lead_name = extra.get("lead_name", "")
@@ -1472,7 +1475,8 @@ class AdminAuditLog(models.Model):
 
         if name == "login_fail":
             attempted = extra.get("username_attempted", "")
-            return f"Login failed — {attempted}" if attempted else "Login failed"
+            summary = f"Login failed — {attempted}" if attempted else "Login failed"
+            return f"{summary}: {extra['reason']}" if extra.get("reason") else summary
 
         if name == "ops_password_reset":
             return "Reset user password (ops)"

@@ -36,6 +36,59 @@ def portals(settings):
     return SimpleNamespace(demo=demo, live=live, owner=owner, operator=operator, profile=profile, membership=membership)
 
 
+def test_one_click_history_is_scoped_and_never_stores_link(client, portals):
+    host = {"HTTP_HOST": "demo.example.com", "HTTP_USER_AGENT": "iPhone Safari/605.1"}
+    old = generate_demo_link(portals.demo, portals.operator)
+    current = generate_demo_link(portals.demo, portals.operator)
+    client.force_login(portals.operator)
+    assert client.get(reverse("demo_access", args=[old.token]), **host).status_code == 200
+    failed = AdminAuditLog.objects.get(extra__name="demo_access_fail")
+    assert failed.extra["reason"] == "Expired or revoked"
+    assert failed.actor_id is None and failed.object_id == str(portals.owner.pk)
+    client.logout()
+    url = reverse("demo_access", args=[current.token])
+    assert client.get(url, HTTP_HOST="app.example.com").status_code == 302
+    assert not AdminAuditLog.objects.filter(extra__name="demo_access").exists()
+    assert client.get(url, **host).status_code == 302
+    success = AdminAuditLog.objects.get(extra__name="demo_access")
+    assert success.actor == portals.owner and success.object_id == str(current.pk)
+    for entry, link in ((failed, old), (success, current)):
+        assert entry.path == "/demo-access/" and entry.environment == "demo"
+        assert str(link.token) not in str(vars(entry))
+    user_url = reverse("ops_user_detail", args=[portals.owner.pk])
+    assert client.get(user_url, **host).status_code == 302
+    client.force_login(portals.operator)
+    history = client.get(user_url, **host).context["login_history"]
+    assert [(row.login_method, row.login_success, row.device) for row in history] == [
+        ("One-click", True, "Safari / iPhone"), ("One-click", False, "Safari / iPhone")]
+    assert client.get(user_url, HTTP_HOST="app.example.com").status_code == 404
+
+
+@pytest.mark.parametrize("cause", ["unknown", "inactive", "membership", "unbound"])
+def test_one_click_denial_is_not_a_success(client, portals, cause):
+    import uuid
+    link = generate_demo_link(portals.demo, portals.operator)
+    token = link.token
+    if cause == "unknown":
+        token = uuid.uuid4()
+    elif cause == "inactive":
+        get_user_model().objects.filter(pk=portals.owner.pk).update(is_active=False)
+    else:
+        if cause == "unbound":
+            DemoAccessToken.objects.filter(pk=link.pk).update(recipient=None)
+        SchedulingMembership.objects.filter(pk=portals.membership.pk).update(is_active=False)
+    response = client.get(reverse("demo_access", args=[token]), HTTP_HOST="demo.example.com")
+    assert response.status_code == (404 if cause == "unknown" else 200)
+    assert "_auth_user_id" not in client.session
+    event = AdminAuditLog.objects.get(extra__name="demo_access_fail")
+    assert str(token) not in str(vars(event))
+    assert event.extra["reason"] == {"inactive": "Account disabled", "unknown": "Link not found"}.get(
+        cause, "Workspace access unavailable")
+    assert event.object_id == ("" if cause in ("unknown", "unbound") else str(portals.owner.pk))
+    link.refresh_from_db()
+    assert link.last_used_at is None
+
+
 @pytest.mark.parametrize("route", ["ops_user_detail", "admin:auth_user_change"])
 def test_support_email_change_expires_previous_access(client, portals, route):
     client.force_login(portals.operator)

@@ -673,7 +673,7 @@
       "title": "Ops / User detail",
       "path": "/ops/users/{user}/",
       "role": "operator",
-      "state": "school owner with membership, audit and login history; historical actor labels",
+      "state": "password and one-click success, expired link, unknown historical reason and device labels",
       "fixture": "ops"
     },
     {
@@ -726,7 +726,7 @@
       "title": "Ops / Audit log",
       "path": "/ops/audit/",
       "role": "operator",
-      "state": "59 entries over two pages: changes, logins, page views; source filter, actor labels and IP only in details",
+      "state": "changes and individual logins; routine views hidden by default, IP only in details",
       "fixture": "ops"
     },
     {
@@ -744,11 +744,20 @@
     },
     {
       "id": "ops-audit-filtered",
-      "title": "Ops / Audit log without page views",
-      "path": "/ops/audit/?hide_page_views=1",
+      "title": "Ops / Audit log with routine views",
+      "path": "/ops/audit/?hide_page_views=0",
       "role": "operator",
-      "state": "page views hidden; source filter, actor labels and IP only in details",
+      "state": "routine views included with a seven-view group and pagination",
       "fixture": "ops"
+    },
+    {
+      "id": "ops-audit-group",
+      "title": "Ops / Repeated views expanded",
+      "path": "/ops/audit/?q=page_view",
+      "role": "operator",
+      "state": "page views only with individual times for a seven-view group",
+      "fixture": "ops",
+      "actions": [{"click": "button[aria-controls^=\"detail-\"]"}]
     },
     {
       "id": "ops-errors",

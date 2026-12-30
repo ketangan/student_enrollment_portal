@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from core.models import AdminAuditLog, OpsError, OpsIncident, School
+from core.models import AdminAuditLog, OpsError, OpsIncident, School, SchoolAdminMembership
 from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
@@ -25,6 +25,71 @@ def seed(demo):
                             school=school, reference=uuid.uuid4(), summary="Request failed",
                             source="django.request.log_response", severity="Error")
     return operator, school
+
+
+@pytest.mark.parametrize("width,height,browser_page", [
+    (1440, 900, False), (390, 844, True), (768, 1024, True), (1024, 768, True),
+], indirect=["browser_page"])
+def test_routine_views_and_login_history(live_server, browser_page, width, height):
+    from core.services.demo_access import generate_demo_link
+
+    def prepare():
+        operator, school = seed(True)
+        school.activity_tracking_enabled = True
+        school.save()
+        staff = User.objects.create_user("fixture-admin", password="local-only", is_staff=True)
+        SchoolAdminMembership.objects.create(user=staff, school=school, role="owner")
+        old = generate_demo_link(school, operator)
+        current = generate_demo_link(school, operator)
+        return operator, school, staff, old, current
+
+    operator, school, staff, old, current = db_call(prepare)
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server.url + reverse("demo_access", args=[old.token]))
+    assert page.goto(live_server.url + reverse("demo_access", args=[current.token])).status == 200
+    url = live_server.url + reverse("school_submissions", args=[school.slug])
+    requests = []
+    page.on("request", lambda req: requests.append(req.url) if req.url.split("?")[0] == url else None)
+    assert page.goto(url, wait_until="networkidle").status == 200
+    assert requests == [url]
+    page.locator("#submission-search").fill("Fictional")
+    with page.expect_navigation():
+        page.locator("#submission-search").press("Enter")
+    page.reload(wait_until="networkidle")
+    assert len(requests) == 3
+    assert db_call(lambda: AdminAuditLog.objects.filter(extra__page="submissions_list").count()) == 3
+
+    sign_in(page, live_server, operator)
+    page.goto(live_server.url + reverse("ops_user_detail", args=[staff.pk]))
+    history = page.get_by_role("region", name="Login history").first
+    expect(history).to_contain_text("Expired or revoked")
+    expect(history).to_contain_text("Signed in")
+    expect(history).to_contain_text("One-click")
+    assert_fits(page)
+    assert_accessible(page, '[aria-labelledby="logins-title"]')
+    page.goto(live_server.url + reverse("ops_audit_log"))
+    table = page.locator("#audit-table")
+    expect(table).not_to_contain_text("Viewed submissions list")
+    expect(table).to_contain_text("One-click login failed")
+    page.get_by_role("link", name="Show routine views").click()
+    row = table.get_by_role("row").filter(has_text="Viewed submissions list")
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text("\u00d73")
+    details = row.get_by_role("button")
+    if width == 1440:
+        details.press("Enter")
+    else:
+        details.tap()
+    expect(details).to_have_attribute("aria-expanded", "true")
+    expect(table.locator("time:visible")).to_have_count(3)
+    assert_fits(page)
+    assert_accessible(page, "#audit-table")
+    page.get_by_role("link", name="Hide routine views").click()
+    expect(table).not_to_contain_text("Viewed submissions list")
+    page.get_by_role("link", name="Page views only").click()
+    expect(table).to_contain_text("Viewed submissions list")
+    expect(table).not_to_contain_text("One-click login")
 
 
 @pytest.mark.parametrize("width,browser_page", [(1440, False), (390, True)], indirect=["browser_page"])
