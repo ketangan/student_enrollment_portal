@@ -89,11 +89,17 @@ def test_booking_dashboard_stats_agenda_toggle_and_checklist(stock, live_server,
                 && css.borderTopColor !== css.backgroundColor && el.offsetHeight >= min && el.offsetWidth >= min;
         }""", minimum)
     if page.viewport_size['width'] >= 1024:
-        assert toolbar.evaluate("""bar => {
+        aligned = """bar => {
             const buttons = bar.querySelectorAll('[data-calendar-action], [data-calendar-range], #calendar-add-session');
             const centers = [...buttons].map(el => el.getBoundingClientRect().top + el.offsetHeight / 2);
             return Math.max(...centers) - Math.min(...centers) <= 1;
-        }""")
+        }"""
+        assert toolbar.evaluate(aligned)
+        # A week spanning two years has a longer title than a normal week.
+        page.goto(live_server.url + url(stock, 'workspace') + '?view=calendar&range=week&date=2026-12-29')
+        expect(toolbar.locator('#calendar-range')).to_have_text(re.compile(r'2026.*2027'))
+        assert toolbar.evaluate(aligned)
+        assert_fits(page)
     for name in ('Day', 'Month', 'Week'):
         choice = toolbar.get_by_role('button', name=name, exact=True)
         choice.click()

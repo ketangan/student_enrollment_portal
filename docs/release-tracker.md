@@ -2,6 +2,8 @@
 
 ### Ops login history and audit views | PR #60
 
+- Separate staff calendar layout fix: let long date ranges wrap instead of moving New onto a second row on landscape tablets. Includes a fixed year-boundary browser check. No scheduling behavior changes.
+
 - Login history includes password and one-click outcomes. Signed in means authentication succeeded, not that the next page loaded. Unknown links, unassigned attempts and IP throttles stay in the Ops audit log without guessing a user. Older failures have no recorded reason. No credential or access changes.
 - Unmatched input is not stored. An earlier password success may have ended with no workspace. A link open may be a mail scanner, not the intended person. The IP is the server-observed source, possibly a proxy.
 - With rate limits enabled, each source and environment records one password throttle and one unknown-link failure per minute, and up to ten failures per recognized link per minute. This bounds audit volume only; ordinary password attempts and successful logins remain separate.

@@ -3663,6 +3663,16 @@
       ]
     },
     {
+      "id": "bk-calendar-new-year",
+      "title": "Bookings / Calendar across New Year",
+      "path": "/bookings/{bookings}/?view=calendar&range=week&date=2026-12-29",
+      "role": "staff",
+      "state": "two-year week heading with date navigation, range controls and New",
+      "fixture": "bookings",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
       "id": "bk-calendar-session",
       "title": "Bookings / Calendar session details",
       "path": "/bookings/{bookings}/?view=calendar",
