@@ -381,10 +381,55 @@ def test_failed_login_known_user_creates_login_fail_entry(client, db):
 @pytest.mark.django_db
 def test_failed_login_unknown_user_still_creates_audit_entry(client, db):
     """A failed login for a non-existent username still writes an audit entry (no object_id)."""
-    client.post(reverse("login"), {"username": "doesnotexist", "password": "x"})
+    client.post(reverse("login"), {"username": "doesnotexist", "password": "not-a-real-password"})
     entry = AdminAuditLog.objects.filter(
         extra__name="login_fail",
-        extra__username_attempted="doesnotexist",
     ).first()
     assert entry is not None
     assert entry.object_id == ""
+    # Never store arbitrary input (including a pasted link) as a username.
+    assert entry.extra == {"name": "login_fail", "reason": "Invalid credentials"}
+
+
+@pytest.mark.django_db
+def test_login_failure_reasons_are_operator_only(client, school):
+    user = _make_user("disabled", is_active=False)
+    response = client.post("/login/", {"username": user.username, "password": "pass123"})
+    assert b"Account disabled" not in response.content
+    event = AdminAuditLog.objects.get(object_id=str(user.pk), extra__name="login_fail")
+    assert event.extra["reason"] == "Account disabled; password unverified"
+    user.is_active = True
+    user.save()
+    response = client.post("/login/", {"username": user.username, "password": "pass123"})
+    assert response.url == "/login/" and "_auth_user_id" not in client.session
+    assert not AdminAuditLog.objects.filter(extra__name="login_ok").exists()
+    assert AdminAuditLog.objects.filter(extra__reason="Password accepted; no accessible workspace",
+                                        object_id=str(user.pk)).count() == 1
+
+
+@pytest.mark.django_db
+def test_rate_limited_login_is_audited_without_authentication(client, settings, monkeypatch):
+    from django.core.cache import cache
+    from unittest.mock import Mock
+    monkeypatch.setattr("django_ratelimit.core.time", Mock(time=lambda: 10000))
+    settings.RATELIMIT_ENABLE = True
+    cache.clear()
+    try:
+        for _ in range(10):
+            assert client.post("/login/", {}, REMOTE_ADDR="192.0.2.97").status_code == 200
+        monkeypatch.setattr("core.views_login.AuthenticationForm", lambda *a, **kw: pytest.fail("not blocked"))
+        for _ in range(50):
+            assert client.post("/login/", {}, REMOTE_ADDR="192.0.2.97").status_code == 403
+        assert AdminAuditLog.objects.filter(extra__name="login_fail").count() == 11
+        event = AdminAuditLog.objects.get(extra__reason="Too many attempts")
+        assert event.actor_type == "visitor" and not event.object_id
+    finally:
+        cache.clear()
+
+
+@pytest.mark.django_db
+def test_ambiguous_login_failure_is_not_attached_to_either_account(client):
+    _make_user("common@example.test")
+    _make_user("other", email="common@example.test")
+    client.post("/login/", {"username": "common@example.test", "password": "synthetic"})
+    assert not AdminAuditLog.objects.get(extra__name="login_fail").object_id

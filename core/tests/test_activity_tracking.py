@@ -192,6 +192,50 @@ def test_submissions_list_logs_page_view(client, membership, school_admin):
     ).exists()
 
 
+def test_ops_groups_only_routine_views_and_keeps_all_evidence(client, membership, school_admin, superuser):
+    client.force_login(school_admin)
+    for _ in range(7):
+        client.get(reverse("school_submissions", args=[membership.slug]))
+    for _ in range(2):
+        AdminAuditLog.objects.create(actor=school_admin, model_label="core.school", action="action",
+                                     object_id=str(membership.pk), extra={"name": "page_view", "page": "submission_detail"})
+    for extra in ({}, {"name": "export_csv"}, {"name": "login_fail"}, {"name": "login_fail"}):
+        AdminAuditLog.objects.create(action="action", extra=extra)
+    url = reverse("ops_audit_log")
+    client.force_login(superuser)
+    assert client.get(url).context["total_count"] == 6
+    response = client.get(url, {"hide_page_views": "0"})
+    assert response.context["total_count"] == 13
+    assert [len(row.view_times) for row in response.context["audit_rows"]] == [1] * 6 + [7]
+    views = client.get(url, {"q": "page_view"})
+    assert views.context["total_count"] == 9
+    assert views.content.count(b"Viewed submissions list") == 1
+    assert views.content.count(b"<time ") == 7
+    assert AdminAuditLog.objects.count() == 13
+
+
+@pytest.mark.parametrize("difference", [
+    {"actor_id": 2}, {"object_id": "2"}, {"environment": "production"}, {"ip_address": "192.0.2.11"},
+    {"user_agent": "Other"}, {"path": "/other/"}, {"changes": {"value": "changed"}},
+    {"extra": {"name": "page_view", "page": "reports"}}, {"extra": {"name": "login_ok"}},
+])
+def test_routine_views_do_not_merge_across_context_or_intervening_events(difference):
+    from core.services.audit_display import group_page_views
+    values = dict(created_at=timezone.now(), actor_id=1, object_id="1", action="action",
+                  model_label="core.school", environment="demo", extra={"name": "page_view", "page": "dashboard"})
+    events = [AdminAuditLog(**values), AdminAuditLog(**(values | difference)), AdminAuditLog(**values)]
+    assert group_page_views(events) == events
+
+
+def test_routine_view_window_does_not_slide():
+    from core.services.audit_display import group_page_views
+    now = timezone.now()
+    events = [AdminAuditLog(created_at=now - timezone.timedelta(seconds=age), actor_id=1, object_id="1",
+                            model_label="core.school", action="action", extra={"name": "page_view", "page": "leads_list"})
+              for age in (0, 15, 30, 31, 62)]
+    assert [len(row.view_times) for row in group_page_views(events)] == [3, 1, 1]
+
+
 # ── Ops toggle ────────────────────────────────────────────────────────────────
 
 @pytest.mark.django_db

@@ -95,14 +95,16 @@
     {% if login_history %}
     <div class="pt-table-scroll" role="region" aria-labelledby="logins-title" tabindex="0">
       <table class="pt-table">
-        <thead><tr><th scope="col">When</th><th scope="col">Outcome</th><th scope="col">IP</th><th scope="col">Attempted as</th></tr></thead>
+        <thead><tr><th scope="col">When</th><th scope="col">Method</th><th scope="col">Outcome</th><th scope="col">Device</th><th scope="col">IP</th><th scope="col">Account</th></tr></thead>
         <tbody>
           {% for log in login_history %}
           <tr>
-            <td class="pt-num">{{ log.created_at|date:"M j, Y H:i" }}</td>
-            <td>{% if log.extra.name == "login_ok" %}{% include "ui/badge.html" with tone="success" label="Success" only %}{% else %}{% include "ui/badge.html" with tone="danger" label="Failed" only %}{% endif %}</td>
+            <td class="pt-num">{{ log.created_at|date:"M j, Y H:i:s" }}</td>
+            <td>{{ log.login_method }}</td>
+            <td>{% if log.login_success %}{% include "ui/badge.html" with tone="success" label="Signed in" only %}{% else %}{% include "ui/badge.html" with tone="danger" label="Failed" only %}<span class="pt-cell-sub">{{ log.extra.reason|default:"Reason not recorded" }}</span>{% endif %}</td>
+            <td>{{ log.device }}</td>
             <td class="pt-mono">{{ log.ip_address|default:"—" }}</td>
-            <td>{% if log.extra.username_attempted %}{{ log.extra.username_attempted }}{% else %}{{ log.actor_label }}{% endif %}</td>
+            <td>{% if log.login_success %}{{ log.actor_label }}{% else %}{{ log.extra.username_attempted|default:log.object_repr }}{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

@@ -1,4 +1,40 @@
 """Presentation shared by the Ops log and reservation history."""
+from datetime import timedelta
+
+ROUTINE_PAGES = ("dashboard", "submissions_list", "leads_list", "reports")
+
+
+def group_page_views(entries):
+    """Collapse identical adjacent views on this results page, never the stored events."""
+    rows = []
+    previous = None
+    for entry in entries:
+        key = None
+        if (entry.extra.get("name") == "page_view" and entry.extra.get("page") in ROUTINE_PAGES
+                and entry.actor_id and entry.object_id and entry.model_label == "core.school"
+                and entry.action == "action" and not entry.changes):
+            key = (entry.environment, entry.actor_id, entry.object_id, entry.extra,
+                   entry.path, entry.ip_address, entry.user_agent)
+        if key and key == previous and rows[-1].created_at - entry.created_at <= timedelta(seconds=30):
+            rows[-1].view_times.append(entry.created_at)
+        else:
+            entry.view_times = [entry.created_at]
+            rows.append(entry)
+        previous = key
+    return rows
+
+
+def login_device(agent):
+    """Best-effort client label, not proof of who opened a link."""
+    browser = next((label for marker, label in (
+        ("Edg/", "Edge"), ("EdgiOS/", "Edge"), ("EdgA/", "Edge"), ("Firefox/", "Firefox"), ("FxiOS/", "Firefox"),
+        ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
+    ) if marker in agent), "")
+    device = next((label for marker, label in (
+        ("iPad", "iPad"), ("iPhone", "iPhone"), ("Android", "Android"),
+        ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux"),
+    ) if marker in agent), "")
+    return " / ".join(filter(None, (browser, device))) or "Unknown"
 
 # Additions to the school form must not automatically become audit payloads.
 SCHOOL_VALUE_FIELDS = frozenset({

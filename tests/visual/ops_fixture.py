@@ -191,6 +191,9 @@ def _audit(users, schools):
         (owner, "action", "auth.user", owner.pk, "jordan.lee", "production", {"name": "login_ok"}),
         (None, "action", "auth.user", owner.pk, "jordan.lee", "production",
          {"name": "login_fail", "username_attempted": "jordan.lee"}),
+        (owner, "action", "core.demoaccesstoken", 1, "Onboarding", "production", {"name": "demo_access"}),
+        (None, "action", "auth.user", owner.pk, "jordan.lee", "production",
+         {"name": "demo_access_fail", "reason": "Expired or revoked"}),
         (admin, "add", "core.demoaccesstoken", schools["maplewood-learning"].pk, "Maplewood Learning (demo)", "demo",
          {"name": "generate_demo_token", "days": 14}),
         (admin, "change", "auth.user", owner.pk, "jordan.lee", "production",
@@ -209,7 +212,15 @@ def _audit(users, schools):
                                   extra={"name": "page_view", "page": pages[index % 4][0]},
                                   ip_address="198.51.100.24"))
     for index, entry in enumerate(rows):
-        if entry.extra.get("name") == "login_fail":
+        if entry.extra.get("name") in ("login_fail", "demo_access_fail"):
             entry.actor_type = "visitor"
+        if entry.extra.get("name", "").startswith("demo_access"):
+            entry.user_agent = "iPhone Safari/605"
+            entry.path = "/demo-access/"
         entry.save()
         AdminAuditLog.objects.filter(pk=entry.pk).update(created_at=ago(hours=index * 3 + 1))
+    for seconds in range(7):
+        view = AdminAuditLog.objects.create(actor=owner, action="action", model_label="core.school",
+            object_id=str(harbor.pk), object_repr=str(harbor), environment="production",
+            path=f"/schools/{harbor.slug}/admin/submissions/", extra={"name": "page_view", "page": "submissions_list"})
+        AdminAuditLog.objects.filter(pk=view.pk).update(created_at=FIXED_NOW - timedelta(seconds=seconds))

@@ -58,9 +58,12 @@ def log_admin_audit(
     user_agent = ""
     if request is not None:
         user = getattr(request, "user", None)
-        if user is not None and user.is_authenticated:
+        if actor_type != AdminAuditLog.Source.VISITOR and user is not None and user.is_authenticated:
             actor = user
+        # A one-click URL is itself a credential. Never store it as request context.
         path = getattr(request, "path", "") or ""
+        if getattr(getattr(request, "resolver_match", None), "url_name", None) == "demo_access":
+            path = "/demo-access/"
         ip_address = _get_ip(request)
         user_agent = getattr(request, "META", {}).get("HTTP_USER_AGENT", "") or ""
 

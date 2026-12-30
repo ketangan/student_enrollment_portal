@@ -36,6 +36,110 @@ def portals(settings):
     return SimpleNamespace(demo=demo, live=live, owner=owner, operator=operator, profile=profile, membership=membership)
 
 
+def test_one_click_history_is_scoped_and_never_stores_link(client, portals):
+    host = {"HTTP_HOST": "demo.example.com", "HTTP_USER_AGENT": "iPhone Safari/605.1"}
+    old = generate_demo_link(portals.demo, portals.operator)
+    current = generate_demo_link(portals.demo, portals.operator)
+    client.force_login(portals.operator)
+    assert client.get(reverse("demo_access", args=[old.token]), **host).status_code == 200
+    failed = AdminAuditLog.objects.get(extra__name="demo_access_fail")
+    assert failed.extra["reason"] == "Expired or revoked"
+    assert failed.actor_id is None and failed.object_id == str(portals.owner.pk)
+    client.logout()
+    url = reverse("demo_access", args=[current.token])
+    assert client.get(url, HTTP_HOST="app.example.com").status_code == 302
+    assert not AdminAuditLog.objects.filter(extra__name="demo_access").exists()
+    assert client.get(url, **host).status_code == 302
+    success = AdminAuditLog.objects.get(extra__name="demo_access")
+    assert success.actor == portals.owner and success.object_id == str(current.pk)
+    for entry, link in ((failed, old), (success, current)):
+        assert entry.path == "/demo-access/" and entry.environment == "demo"
+        assert str(link.token) not in str(vars(entry))
+    user_url = reverse("ops_user_detail", args=[portals.owner.pk])
+    assert client.get(user_url, **host).status_code == 302
+    client.force_login(portals.operator)
+    history = client.get(user_url, **host).context["login_history"]
+    assert [(row.login_method, row.login_success, row.device) for row in history] == [
+        ("One-click", True, "Safari / iPhone"), ("One-click", False, "Safari / iPhone")]
+    assert client.get(user_url, HTTP_HOST="app.example.com").status_code == 404
+
+
+@pytest.mark.parametrize("cause", ["unknown", "inactive", "membership", "unbound"])
+def test_one_click_denial_is_not_a_success(client, portals, cause):
+    import uuid
+    link = generate_demo_link(portals.demo, portals.operator)
+    token = link.token
+    if cause == "unknown":
+        token = uuid.uuid4()
+    elif cause == "inactive":
+        get_user_model().objects.filter(pk=portals.owner.pk).update(is_active=False)
+    else:
+        if cause == "unbound":
+            DemoAccessToken.objects.filter(pk=link.pk).update(recipient=None)
+        SchedulingMembership.objects.filter(pk=portals.membership.pk).update(is_active=False)
+    response = client.get(reverse("demo_access", args=[token]), HTTP_HOST="demo.example.com")
+    assert response.status_code == (404 if cause == "unknown" else 200)
+    assert "_auth_user_id" not in client.session
+    event = AdminAuditLog.objects.get(extra__name="demo_access_fail")
+    assert str(token) not in str(vars(event))
+    assert event.extra["reason"] == {"inactive": "Account disabled", "unknown": "Link not found"}.get(
+        cause, "Workspace access unavailable")
+    assert event.object_id == ("" if cause in ("unknown", "unbound") else str(portals.owner.pk))
+    link.refresh_from_db()
+    assert link.last_used_at is None
+
+
+def test_failed_link_audit_volume_is_bounded_without_blocking_sign_in(client, portals, settings, monkeypatch):
+    import uuid
+    from unittest.mock import Mock
+    from django.core.cache import cache
+    settings.RATELIMIT_ENABLE = True
+    clock = Mock()
+    clock.time.return_value = 10000
+    monkeypatch.setattr("django_ratelimit.core.time", clock)
+    cache.clear()
+    try:
+        host = {"HTTP_HOST": "demo.example.com", "REMOTE_ADDR": "192.0.2.91"}
+        failures = AdminAuditLog.objects.filter(extra__name="demo_access_fail")
+        for _ in range(50):
+            assert client.get(reverse("demo_access", args=[uuid.uuid4()]), **host).status_code == 404
+        assert failures.count() == 1
+        old = generate_demo_link(portals.demo, portals.operator)
+        current = generate_demo_link(portals.demo, portals.operator)
+        for _ in range(12):
+            assert client.get(reverse("demo_access", args=[old.token]), **host).status_code == 200
+        assert failures.filter(extra__reason="Expired or revoked").count() == 10
+        client.get(reverse("demo_access", args=[uuid.uuid4()]), **{**host, "REMOTE_ADDR": "192.0.2.92"})
+        clock.time.return_value += 61
+        client.get(reverse("demo_access", args=[uuid.uuid4()]), **host)
+        assert failures.filter(extra__reason="Link not found").count() == 3
+        assert client.get(reverse("demo_access", args=[current.token]), **host).status_code == 302
+        assert client.session["_auth_user_id"] == str(portals.owner.pk)
+    finally:
+        cache.clear()
+
+
+def test_link_audit_write_failure_rolls_back_sign_in(client, portals, monkeypatch):
+    link = generate_demo_link(portals.demo, portals.operator)
+
+    def fail(**kwargs):
+        raise RuntimeError("synthetic audit failure")
+
+    monkeypatch.setattr("core.admin.audit.log_admin_audit", fail)
+    with pytest.raises(RuntimeError, match="synthetic audit failure"):
+        client.get(reverse("demo_access", args=[link.token]), HTTP_HOST="demo.example.com")
+    link.refresh_from_db()
+    assert link.last_used_at is None
+    assert "_auth_user_id" not in client.session
+
+
+def test_password_failure_does_not_identify_another_portals_account(client, portals):
+    client.post("/login/", {"username": portals.owner.username, "password": "wrong"}, HTTP_HOST="app.example.com")
+    event = AdminAuditLog.objects.get(extra__name="login_fail")
+    assert event.environment == "production" and not event.object_id
+    assert not event.object_repr and "username_attempted" not in event.extra
+
+
 @pytest.mark.parametrize("route", ["ops_user_detail", "admin:auth_user_change"])
 def test_support_email_change_expires_previous_access(client, portals, route):
     client.force_login(portals.operator)
