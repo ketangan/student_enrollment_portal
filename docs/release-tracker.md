@@ -2,12 +2,15 @@
 
 ### Ops login history and audit views | PR #60
 
+- **30 December 2026, 05:04 UTC: live.** [PR #60](https://github.com/ketangan/student_enrollment_portal/pull/60) merged as `71712c77f7a643a6d649ad6ab617b14ee2a2748a`. Its tree matched the reviewed `d72c602`. [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/52679330578) passed all five checks (9,029 tests, including 352 browser and 45 migration tests). 515 overlapping targeted checks passed locally. No database migration or tenant activation.
+- **Demo:** web `dep-dcq8ukss728c73a061e0`, maintenance `dep-dcq8ul4s728c73a0629g`. 05:00 UTC scheduled run succeeded. Checked protected redirects, public intake, the default filter, a three-view group and individual timestamps, and an older login failure without a reason. One-click success and failure covered by synthetic tests only.
+- **Production:** web `dep-dcq913lg1s2s73fiumsg`, maintenance `dep-dcq90kjrjlhs73finvgg` pinned to `codex/release-71712c7`, automatic deployment off on both. The 05:05 UTC scheduled run succeeded. Health, login, four anonymous access redirects and both standalone and embedded application and inquiry forms matched preflight. Verified the Ops toggle with an empty filter, without accessing customer audit records. No real submissions, sign-in attempts, test payments or mail. Retain `80a14a4` for separately approved recovery.
 - Separate staff calendar layout fix: let long date ranges wrap instead of moving New onto a second row on landscape tablets. Includes a fixed year-boundary browser check. No scheduling behavior changes.
-
+- Eight ordinary-week screenshots matched unchanged main across school and workshop calendars in desktop, phone and tablet portrait/landscape Chromium emulation. Physical tablet and hosted staff calendar interactions not verified.
 - Login history includes password and one-click outcomes. Signed in means authentication succeeded, not that the next page loaded. Unknown links, unassigned attempts and IP throttles stay in the Ops audit log without guessing a user. Older failures have no recorded reason. No credential or access changes.
 - Unmatched input is not stored. An earlier password success may have ended with no workspace. A link open may be a mail scanner, not the intended person. The IP is the server-observed source, possibly a proxy.
 - With rate limits enabled, each source and environment records one password throttle and one unknown-link failure per minute, and up to ten failures per recognized link per minute. This bounds audit volume only; ordinary password attempts and successful logins remain separate.
-- Routine page views are hidden by default. Show routine views or Page views only to expand consecutive identical requests within 30 seconds on each results page. Individual submission views stay visible. Counts and pagination use original entries. No migrations or history rewrites. Hosted review pending.
+- Routine page views are hidden by default. Show routine views or Page views only to expand consecutive identical requests within 30 seconds on each results page. Individual submission views stay visible. Counts and pagination use original entries. No history rewrites.
 
 ### Phases 4 and 5: production verification
 
