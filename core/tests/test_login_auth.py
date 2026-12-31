@@ -428,6 +428,43 @@ def test_rate_limited_login_is_audited_without_authentication(client, settings, 
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("source,other", [
+    ("192.0.2.21", "192.0.2.22"),
+    ("2001:db8:1::21", "2001:db8:2::21"),
+])
+def test_password_limit_isolates_sources_and_recovers_next_window(settings, monkeypatch, school, source, other):
+    from unittest.mock import Mock
+
+    settings.RATELIMIT_ENABLE = True
+    settings.CACHES = {"default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": f"login-window-{source}",
+    }}
+    clock = Mock()
+    clock.time.return_value = 10000
+    monkeypatch.setattr("django_ratelimit.core.time", clock)
+    user = _make_user("school-staff")
+    _membership(user, school)
+    credentials = {"username": user.username, "password": "pass123"}
+    login = reverse("login")
+    browser = Client(REMOTE_ADDR=source)
+    assert browser.get(login).status_code == 200
+    for _ in range(10):
+        assert browser.post(login, {"username": user.username, "password": "incorrect"}).status_code == 200
+
+    assert browser.post(login, credentials).status_code == 403
+    assert "_auth_user_id" not in browser.session
+    assert browser.get(login).status_code == 200
+    assert not AdminAuditLog.objects.filter(extra__name="login_ok").exists()
+    assert Client(REMOTE_ADDR=other).post(login, credentials).url == reverse("school_dashboard", args=[school.slug])
+    clock.time.return_value += 61
+    assert browser.post(login, credentials).url == reverse("school_dashboard", args=[school.slug])
+    assert browser.session["_auth_user_id"] == str(user.pk)
+    successes = AdminAuditLog.objects.filter(extra__name="login_ok")
+    assert set(successes.values_list("ip_address", flat=True)) == {source, other}
+
+
+@pytest.mark.django_db
 def test_ambiguous_login_failure_is_not_attached_to_either_account(client):
     _make_user("common@example.test")
     _make_user("other", email="common@example.test")
