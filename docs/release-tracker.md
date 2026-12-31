@@ -1,6 +1,10 @@
 # Release Tracker
 
-### Ops audit visibility correction | pending CI and release
+### Ops audit visibility correction | demo verified, production held
+
+- 31 December 2026 UTC: [PR #61](https://github.com/ketangan/student_enrollment_portal/pull/61) merged as `f644428bf77c95e355955838565d302bba8e8b9b` with the identical tree to `2ef425f`. All five [PR checks](https://github.com/ketangan/student_enrollment_portal/actions/runs/53027244675) and [main checks](https://github.com/ketangan/student_enrollment_portal/actions/runs/53031101422) passed (9,030 main tests). Independent review approved; restored separate school edit coverage in the visual inventory.
+- Demo web `dep-dcrbsa95efls73bfek30` and maintenance `dep-dcrbsah5efls73bfekv0` live on the merge. The 20:45 UTC scheduled run succeeded. Verified default, hide/show, page views only, three timestamps and clear filters in Chrome. Health, login, protected redirects and public form checks matched preflight.
+- Production held before deployment: maintenance branch set to verified `codex/release-f644428`, build blocked before submission. Both services confirmed live on `71712c7` with auto-deploy off. Recheck the window, pins and live revisions before resuming. Build maintenance only (do not trigger a job), deploy web by exact SHA, then verify both revisions, the next scheduled run, read-only smoke checks and the historical date filter without a visibility override.
 
 - Show routine views by default, including days with only list visits. Keep the existing 30-second grouping, expandable timestamps and optional Hide routine views filter. Display only; no changes to logging, stored history, tenant settings or schema.
 
