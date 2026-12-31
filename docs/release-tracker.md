@@ -14,7 +14,7 @@
 - Login history includes password and one-click outcomes. Signed in means authentication succeeded, not that the next page loaded. Unknown links, unassigned attempts and IP throttles stay in the Ops audit log without guessing a user. Older failures have no recorded reason. No credential or access changes.
 - Unmatched input is not stored. An earlier password success may have ended with no workspace. A link open may be a mail scanner, not the intended person. The IP is the server-observed source, possibly a proxy.
 - With rate limits enabled, each source and environment records one password throttle and one unknown-link failure per minute, and up to ten failures per recognized link per minute. This bounds audit volume only; ordinary password attempts and successful logins remain separate.
-- Routine page views are hidden by default. Show routine views or Page views only to expand consecutive identical requests within 30 seconds on each results page. Individual submission views stay visible. Counts and pagination use original entries. No history rewrites.
+- At release, #60 hid routine page views by default (superseded by #61). Consecutive identical requests within 30 seconds on each results page can be expanded. Individual submission views stay visible. Counts and pagination use original entries. No history rewrites.
 
 ### Phases 4 and 5: production verification
 

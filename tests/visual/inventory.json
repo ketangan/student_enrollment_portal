@@ -732,9 +732,9 @@
     {
       "id": "ops-audit-expanded",
       "title": "Ops / Audit log entry expanded",
-      "path": "/ops/audit/",
+      "path": "/ops/audit/?hide_page_views=1",
       "role": "operator",
-      "state": "first entry details expanded; source filter, actor labels and IP only in details",
+      "state": "school edit expanded with routine views hidden; actor labels and IP only in details",
       "fixture": "ops",
       "actions": [
         {
