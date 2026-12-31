@@ -1,5 +1,11 @@
 # Release Tracker
 
+### Ops routine visit grouping | local, pending CI and hosted verification
+
+- Ignore the recorded IP when grouping adjacent routine views on a results page. Keep the same account, school, environment, page details, path, browser identifier and 30-second window. Expand for each timestamp and, when they differ, recorded addresses. A group is a request count, not proof of a single visitor.
+- No changes to collection, stored history, login behavior, access, totals or pagination. Verify with mixed and missing addresses, explicit hide/show and individual non-routine events before release. No migration or data rollback.
+- Local verification: 466 repository checks plus three isolated diagnostics passed, and 16 visual comparison tests passed. Chromium interactions: 1440x900, 390x844, 768x1024 and 1024x768. Of ten desktop and phone fixture comparisons against the prior release, six matched and four expanded details changed as expected (address labels and individual recorded addresses). Physical devices and hosted comparisons pending.
+
 ### Ops audit visibility correction | demo and production verified
 
 - 31 December 2026 UTC: [PR #61](https://github.com/ketangan/student_enrollment_portal/pull/61) merged as `f644428bf77c95e355955838565d302bba8e8b9b` with the identical tree to `2ef425f`. All five [PR checks](https://github.com/ketangan/student_enrollment_portal/actions/runs/53027244675) and [main checks](https://github.com/ketangan/student_enrollment_portal/actions/runs/53031101422) passed (9,030 main tests). Independent review approved; restored separate school edit coverage in the visual inventory.

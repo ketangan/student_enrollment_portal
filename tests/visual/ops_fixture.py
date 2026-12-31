@@ -221,6 +221,7 @@ def _audit(users, schools):
         AdminAuditLog.objects.filter(pk=entry.pk).update(created_at=ago(hours=index * 3 + 1))
     for seconds in range(7):
         view = AdminAuditLog.objects.create(actor=owner, action="action", model_label="core.school",
+            ip_address=("192.0.2.10", "2001:db8::42", None)[seconds % 3],
             object_id=str(harbor.pk), object_repr=str(harbor), environment="production",
             path=f"/schools/{harbor.slug}/admin/submissions/", extra={"name": "page_view", "page": "submissions_list"})
         AdminAuditLog.objects.filter(pk=view.pk).update(created_at=FIXED_NOW - timedelta(seconds=seconds))

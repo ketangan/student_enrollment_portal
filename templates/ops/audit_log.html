@@ -88,15 +88,15 @@
         <tr>
           <td><button type="button" class="pt-icon-btn" data-pt-toggle="detail-{{ entry.pk }}" aria-controls="detail-{{ entry.pk }}" aria-expanded="false" aria-label="Details for {{ entry.created_at|date:'M j, Y H:i:s' }} {{ entry.get_action_display }}">{% pt_icon "chevron-down" "sm" %}</button></td>
           <td class="pt-num">
-            {% with first=entry.view_times|last %}
-              {{ first|date:"M j, Y H:i:s" }}{% if entry.view_times|length > 1 %} &ndash; {% if first|date:"Ymd" != entry.created_at|date:"Ymd" %}{{ entry.created_at|date:"M j, Y" }} {% endif %}{{ entry.created_at|date:"H:i:s" }}{% endif %}
+            {% with first=entry.view_requests|last %}
+              {{ first.time|date:"M j, Y H:i:s" }}{% if entry.view_requests|length > 1 %} &ndash; {% if first.time|date:"Ymd" != entry.created_at|date:"Ymd" %}{{ entry.created_at|date:"M j, Y" }} {% endif %}{{ entry.created_at|date:"H:i:s" }}{% endif %}
             {% endwith %}
           </td>
           <td>{{ entry.actor_label }}</td>
           <td>{% include "ops/_audit_action.html" %}</td>
           <td>{{ entry.human_model_label }}</td>
           <td title="{{ entry.object_repr }}">{{ entry.object_repr|default:"—"|truncatechars:45 }}</td>
-          <td>{{ entry.human_summary|truncatechars:90 }}{% if entry.view_times|length > 1 %} <span class="pt-badge">&times;{{ entry.view_times|length }}</span>{% endif %}</td>
+          <td>{{ entry.human_summary|truncatechars:90 }}{% if entry.view_requests|length > 1 %} <span class="pt-badge">&times;{{ entry.view_requests|length }}</span>{% endif %}</td>
         </tr>
         <tr class="pt-collapsible" id="detail-{{ entry.pk }}">
           <td colspan="7">
@@ -123,13 +123,18 @@
               <div>
                 <h3 class="pt-overline pt-eyebrow">Request</h3>
                 <dl class="pt-dl">
-                  {% if entry.view_times|length > 1 %}
-                  <dt>View times</dt><dd>{% for stamp in entry.view_times %}<time datetime="{{ stamp|date:'c' }}">{{ stamp|date:"M j, Y H:i:s" }}</time><br>{% endfor %}</dd>
+                  {% if entry.view_requests|length > 1 %}
+                  <dt>View times{% if entry.mixed_ips %} and recorded IPs{% endif %}</dt>
+                  <dd>
+                    {% for view in entry.view_requests %}
+                      <time datetime="{{ view.time|date:'c' }}">{{ view.time|date:"M j, Y H:i:s" }}</time>{% if entry.mixed_ips %} &middot; <span class="pt-mono">{{ view.ip|default:"Not recorded" }}</span>{% endif %}<br>
+                    {% endfor %}
+                  </dd>
                   {% else %}
                   <dt>Time</dt><dd>{{ entry.created_at|date:"N j, Y, g:i:s a" }}</dd>
                   {% endif %}
                   {% if entry.path %}<dt>Path</dt><dd class="pt-mono">{{ entry.path }}</dd>{% endif %}
-                  {% if entry.ip_address %}<dt>IP</dt><dd class="pt-mono">{{ entry.ip_address }}</dd>{% endif %}
+                  {% if entry.ip_address and not entry.mixed_ips %}<dt>Recorded IP</dt><dd class="pt-mono">{{ entry.ip_address }}</dd>{% endif %}
                   <dt>Object ID</dt><dd class="pt-mono">{{ entry.object_id|default:"—" }}</dd>
                   <dt>Model</dt><dd class="pt-mono">{{ entry.model_label }}</dd>
                 </dl>

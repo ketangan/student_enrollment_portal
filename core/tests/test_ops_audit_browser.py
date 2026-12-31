@@ -59,6 +59,14 @@ def test_routine_views_and_login_history(live_server, browser_page, width, heigh
     page.reload(wait_until="networkidle")
     assert len(requests) == 3
     assert db_call(lambda: AdminAuditLog.objects.filter(extra__page="submissions_list").count()) == 3
+    # Include a missing address on the newest request as well as different peers.
+    def vary_addresses():
+        visits = AdminAuditLog.objects.filter(extra__page="submissions_list").order_by("-created_at", "-pk")
+        for visit, address in zip(visits, (None, "2001:db8::42")):
+            visit.ip_address = address
+            visit.save(update_fields=["ip_address"])
+
+    db_call(vary_addresses)
 
     sign_in(page, live_server, operator)
     page.goto(live_server.url + reverse("ops_user_detail", args=[staff.pk]))
@@ -82,6 +90,9 @@ def test_routine_views_and_login_history(live_server, browser_page, width, heigh
         details.tap()
     expect(details).to_have_attribute("aria-expanded", "true")
     expect(table.locator("time:visible")).to_have_count(3)
+    expect(table.get_by_text("View times and recorded IPs", exact=True)).to_be_visible()
+    expect(table.get_by_text("Not recorded", exact=True)).to_be_visible()
+    expect(table.get_by_text("2001:db8::42", exact=True)).to_be_visible()
     assert_fits(page)
     assert_accessible(page, "#audit-table")
     page.get_by_role("link", name="Hide routine views").click()

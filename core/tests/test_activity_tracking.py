@@ -205,7 +205,8 @@ def test_ops_groups_only_routine_views_and_keeps_all_evidence(client, membership
     client.force_login(superuser)
     response = client.get(url)
     assert response.context["total_count"] == 13
-    assert [len(row.view_times) for row in response.context["audit_rows"]] == [1] * 6 + [7]
+    assert [len(row.view_requests) for row in response.context["audit_rows"]] == [1] * 6 + [7]
+    assert response.content.count(b"<dt>Recorded IP</dt>") == 1
     assert response.content.count(b"Viewed submissions list") == 1
     assert response.content.count(b"<time ") == 7
     assert client.get(url, {"hide_page_views": "0"}).context["total_count"] == 13
@@ -234,8 +235,30 @@ def test_routine_only_day_is_visible_with_actor_and_date_filters(client, superus
     assert client.get(url, {**filters, "q": "page_view"}).context["total_count"] == 1
 
 
+def test_routine_views_keep_each_recorded_address_without_splitting_the_visit(client, superuser, school_admin):
+    now = timezone.now()
+    addresses = ["192.0.2.1", "2001:db8::1", None] * 3
+    for age, address in zip((0, 0, 0, 1, 1, 2, 2, 6, 13), addresses):
+        event = AdminAuditLog.objects.create(actor=school_admin, model_label="core.school", object_id="1",
+            action="action", extra={"name": "page_view", "page": "submissions_list"}, ip_address=address)
+        AdminAuditLog.objects.filter(pk=event.pk).update(created_at=now - timezone.timedelta(seconds=age))
+    records = AdminAuditLog.objects.filter(actor=school_admin).order_by("-created_at", "-pk")
+    before = list(records.values_list("pk", "created_at", "ip_address"))
+    client.force_login(superuser)
+    response = client.get(reverse("ops_audit_log"), {"q": "page_view"})
+    assert response.context["total_count"] == 9
+    assert response.content.count(b"Viewed submissions list") == 1
+    assert response.content.count(b"<time ") == 9
+    assert b"<dt>Recorded IP</dt>" not in response.content
+    for label in (b"192.0.2.1", b"2001:db8::1", b"Not recorded"):
+        assert response.content.count(label) == 3
+    [row] = response.context["audit_rows"]
+    assert row.view_requests == [{"time": time, "ip": ip} for _, time, ip in before]
+    assert list(records.values_list("pk", "created_at", "ip_address")) == before
+
+
 @pytest.mark.parametrize("difference", [
-    {"actor_id": 2}, {"object_id": "2"}, {"environment": "production"}, {"ip_address": "192.0.2.11"},
+    {"actor_id": 2}, {"object_id": "2"}, {"environment": "production"},
     {"user_agent": "Other"}, {"path": "/other/"}, {"changes": {"value": "changed"}},
     {"extra": {"name": "page_view", "page": "reports"}}, {"extra": {"name": "login_ok"}},
 ])
@@ -253,7 +276,7 @@ def test_routine_view_window_does_not_slide():
     events = [AdminAuditLog(created_at=now - timezone.timedelta(seconds=age), actor_id=1, object_id="1",
                             model_label="core.school", action="action", extra={"name": "page_view", "page": "leads_list"})
               for age in (0, 15, 30, 31, 62)]
-    assert [len(row.view_times) for row in group_page_views(events)] == [3, 1, 1]
+    assert [len(row.view_requests) for row in group_page_views(events)] == [3, 1, 1]
 
 
 # ── Ops toggle ────────────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ ROUTINE_PAGES = ("dashboard", "submissions_list", "leads_list", "reports")
 
 
 def group_page_views(entries):
-    """Collapse identical adjacent views on this results page, never the stored events."""
+    """Group adjacent routine views on this results page, keeping IPs as request evidence only."""
     rows = []
     previous = None
     for entry in entries:
@@ -14,11 +14,16 @@ def group_page_views(entries):
                 and entry.actor_id and entry.object_id and entry.model_label == "core.school"
                 and entry.action == "action" and not entry.changes):
             key = (entry.environment, entry.actor_id, entry.object_id, entry.extra,
-                   entry.path, entry.ip_address, entry.user_agent)
+                   entry.path, entry.user_agent)
+        request = {"time": entry.created_at, "ip": entry.ip_address}
         if key and key == previous and rows[-1].created_at - entry.created_at <= timedelta(seconds=30):
-            rows[-1].view_times.append(entry.created_at)
+            group = rows[-1]
+            group.view_requests.append(request)
+            if group.ip_address != entry.ip_address:
+                group.mixed_ips = True
         else:
-            entry.view_times = [entry.created_at]
+            entry.view_requests = [request]
+            entry.mixed_ips = False
             rows.append(entry)
         previous = key
     return rows

@@ -755,7 +755,7 @@
       "title": "Ops / Repeated views expanded",
       "path": "/ops/audit/?q=page_view",
       "role": "operator",
-      "state": "page views only with individual times for a seven-view group",
+      "state": "page views only, seven grouped times with varying and missing recorded IPs",
       "fixture": "ops",
       "actions": [{"click": "button[aria-controls^=\"detail-\"]"}]
     },
