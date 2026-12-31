@@ -203,15 +203,35 @@ def test_ops_groups_only_routine_views_and_keeps_all_evidence(client, membership
         AdminAuditLog.objects.create(action="action", extra=extra)
     url = reverse("ops_audit_log")
     client.force_login(superuser)
-    assert client.get(url).context["total_count"] == 6
-    response = client.get(url, {"hide_page_views": "0"})
+    response = client.get(url)
     assert response.context["total_count"] == 13
     assert [len(row.view_times) for row in response.context["audit_rows"]] == [1] * 6 + [7]
+    assert response.content.count(b"Viewed submissions list") == 1
+    assert response.content.count(b"<time ") == 7
+    assert client.get(url, {"hide_page_views": "0"}).context["total_count"] == 13
+    hidden = client.get(url, {"hide_page_views": "1"})
+    assert hidden.context["total_count"] == 6
+    assert b"Viewed submissions list" not in hidden.content
     views = client.get(url, {"q": "page_view"})
     assert views.context["total_count"] == 9
     assert views.content.count(b"Viewed submissions list") == 1
     assert views.content.count(b"<time ") == 7
     assert AdminAuditLog.objects.count() == 13
+
+
+def test_routine_only_day_is_visible_with_actor_and_date_filters(client, superuser, membership, school_admin):
+    client.force_login(school_admin)
+    client.get(reverse("school_submissions", args=[membership.slug]))
+    client.force_login(superuser)
+    day = timezone.localdate().isoformat()
+    filters = {"actor": school_admin.username, "date_from": day, "date_to": day}
+    url = reverse("ops_audit_log")
+    result = client.get(url, filters)
+    assert result.context["total_count"] == 1
+    assert b"Viewed submissions list" in result.content
+    filters["hide_page_views"] = "1"
+    assert client.get(url, filters).context["total_count"] == 0
+    assert client.get(url, {**filters, "q": "page_view"}).context["total_count"] == 1
 
 
 @pytest.mark.parametrize("difference", [

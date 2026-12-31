@@ -1,5 +1,9 @@
 # Release Tracker
 
+### Ops audit visibility correction | pending CI and release
+
+- Show routine views by default, including days with only list visits. Keep the existing 30-second grouping, expandable timestamps and optional Hide routine views filter. Display only; no changes to logging, stored history, tenant settings or schema.
+
 ### Ops login history and audit views | PR #60
 
 - **30 December 2026, 05:04 UTC: live.** [PR #60](https://github.com/ketangan/student_enrollment_portal/pull/60) merged as `71712c77f7a643a6d649ad6ab617b14ee2a2748a`. Its tree matched the reviewed `d72c602`. [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/52679330578) passed all five checks (9,029 tests, including 352 browser and 45 migration tests). 515 overlapping targeted checks passed locally. No database migration or tenant activation.
