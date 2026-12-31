@@ -1107,8 +1107,8 @@ def ops_audit_log_view(request):
             | Q(path__icontains=search_q)
         )
 
-    show_routine = request.GET.get("hide_page_views") == "0" or search_q == "page_view"
-    if not show_routine:
+    hide_routine = request.GET.get("hide_page_views") == "1" and search_q != "page_view"
+    if hide_routine:
         # Negating a missing JSON key alone would lose unrelated audit events.
         qs = qs.exclude(extra__name="page_view", extra__page__in=ROUTINE_PAGES,
                         extra__name__isnull=False, extra__page__isnull=False)
@@ -1139,7 +1139,7 @@ def ops_audit_log_view(request):
         "date_from": date_from,
         "date_to": date_to,
         "search_q": search_q,
-        "show_routine": show_routine,
+        "hide_routine": hide_routine,
         "audit_rows": group_page_views(page_obj.object_list),
     })
 

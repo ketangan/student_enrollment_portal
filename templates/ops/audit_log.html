@@ -52,21 +52,21 @@
         <label class="pt-label" for="audit-to">To</label>
         <input class="pt-input" type="date" id="audit-to" name="date_to" value="{{ date_to }}">
       </div>
-      {% if show_routine %}<input type="hidden" name="hide_page_views" value="0">{% endif %}
+      {% if hide_routine %}<input type="hidden" name="hide_page_views" value="1">{% endif %}
       <div class="pt-btn-group">
         <button type="submit" class="pt-btn pt-btn--secondary">{% pt_icon "filter" %}Filter</button>
-        {% if source_filter or actor_filter or action_filter or model_filter or date_from or date_to or search_q or show_routine %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_audit_log' %}">Clear filters</a>{% endif %}
+        {% if source_filter or actor_filter or action_filter or model_filter or date_from or date_to or search_q or hide_routine %}<a class="pt-btn pt-btn--tertiary" href="{% url 'ops_audit_log' %}">Clear filters</a>{% endif %}
       </div>
     </form>
     <div class="pt-row" role="group" aria-labelledby="quick-filters-label">
       <span class="pt-small" id="quick-filters-label">Quick filters</span>
       <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?q=page_view" {% if search_q == "page_view" %}aria-current="true"{% endif %}>Page views only</a>
       {% if search_q == "page_view" %}
-      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring q=None hide_page_views=None page=None %}">Hide routine views</a>
-      {% elif show_routine %}
-      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring hide_page_views=None page=None %}">Hide routine views</a>
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring q=None hide_page_views=1 page=None %}">Hide routine views</a>
+      {% elif hide_routine %}
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring hide_page_views=None page=None %}">Show routine views</a>
       {% else %}
-      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring hide_page_views=0 page=None %}">Show routine views</a>
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring hide_page_views=1 page=None %}">Hide routine views</a>
       {% endif %}
       <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?action=action">Actions only</a>
       <a class="pt-btn pt-btn--secondary pt-btn--sm" href="?action=change">Edits only</a>

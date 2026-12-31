@@ -726,15 +726,15 @@
       "title": "Ops / Audit log",
       "path": "/ops/audit/",
       "role": "operator",
-      "state": "changes and individual logins; routine views hidden by default, IP only in details",
+      "state": "changes, individual logins and grouped routine views by default; IP only in details",
       "fixture": "ops"
     },
     {
       "id": "ops-audit-expanded",
       "title": "Ops / Audit log entry expanded",
-      "path": "/ops/audit/",
+      "path": "/ops/audit/?hide_page_views=1",
       "role": "operator",
-      "state": "first entry details expanded; source filter, actor labels and IP only in details",
+      "state": "school edit expanded with routine views hidden; actor labels and IP only in details",
       "fixture": "ops",
       "actions": [
         {
@@ -744,10 +744,10 @@
     },
     {
       "id": "ops-audit-filtered",
-      "title": "Ops / Audit log with routine views",
-      "path": "/ops/audit/?hide_page_views=0",
+      "title": "Ops / Audit log without routine views",
+      "path": "/ops/audit/?hide_page_views=1",
       "role": "operator",
-      "state": "routine views included with a seven-view group and pagination",
+      "state": "routine views explicitly hidden; Show routine views restores grouped entries",
       "fixture": "ops"
     },
     {
