@@ -252,20 +252,33 @@ def test_submissions_empty_state(client):
     assert "No submissions found" in resp.content.decode()
 
 
+def _assert_filtered_submission(response, expected, excluded):
+    def detail_link(submission):
+        url = reverse("school_submission_detail", args=[submission.school.slug, submission.pk])
+        return f'href="{url}"'
+
+    # Keep a space in each fixture's full name so random hidden form values can't match it.
+    assert response.status_code == 200
+    assert [row["id"] for row in response.context["submissions"]] == [expected.pk]
+    content = response.content.decode()
+    assert detail_link(expected) in content
+    assert detail_link(excluded) not in content
+    assert expected.student_display_name() in content
+    assert excluded.student_display_name() not in content
+
+
 @pytest.mark.django_db
 def test_submissions_status_filter(client):
     school = SchoolFactory()
-    SubmissionFactory(school=school, data={"first_name": "Alice", "last_name": "A"}, status="New")
-    SubmissionFactory(school=school, data={"first_name": "Bob", "last_name": "B"}, status="Enrolled")
+    new = SubmissionFactory(school=school, data={"first_name": "Alice", "last_name": "A"}, status="New")
+    enrolled = SubmissionFactory(school=school, data={"first_name": "Bob", "last_name": "B"}, status="Enrolled")
 
     user = _school_admin_user(school)
     client.force_login(user)
 
     url = reverse("school_submissions", kwargs={"school_slug": school.slug})
     resp = client.get(url, {"status": "New"})
-    content = resp.content.decode()
-    assert "Alice" in content
-    assert "Bob" not in content
+    _assert_filtered_submission(resp, new, enrolled)
 
 
 @pytest.mark.django_db
@@ -286,29 +299,26 @@ def test_submissions_action_link_points_to_school_admin_detail(client):
 @pytest.mark.django_db
 def test_submissions_search_matches_student_name(client):
     school = SchoolFactory()
-    SubmissionFactory(school=school, data={"first_name": "Zara", "last_name": "Cruz"}, status="New")
-    SubmissionFactory(school=school, data={"first_name": "Other", "last_name": "Person"}, status="New")
+    match = SubmissionFactory(school=school, data={"first_name": "Zara", "last_name": "Cruz"}, status="New")
+    other = SubmissionFactory(school=school, data={"first_name": "Other", "last_name": "Person"}, status="New")
 
     user = _school_admin_user(school)
     client.force_login(user)
 
     url = reverse("school_submissions", kwargs={"school_slug": school.slug})
     resp = client.get(url, {"q": "zara"})
-    content = resp.content.decode()
-
-    assert "Zara" in content
-    assert "Other" not in content
+    _assert_filtered_submission(resp, match, other)
 
 
 @pytest.mark.django_db
 def test_submissions_search_matches_parent_contact(client):
     school = SchoolFactory()
-    SubmissionFactory(
+    match = SubmissionFactory(
         school=school,
         data={"first_name": "Kid", "last_name": "One", "contact_email": "parent@example.com"},
         status="New",
     )
-    SubmissionFactory(
+    other = SubmissionFactory(
         school=school,
         data={"first_name": "Kid", "last_name": "Two", "contact_email": "other@other.com"},
         status="New",
@@ -319,10 +329,7 @@ def test_submissions_search_matches_parent_contact(client):
 
     url = reverse("school_submissions", kwargs={"school_slug": school.slug})
     resp = client.get(url, {"q": "parent@example.com"})
-    content = resp.content.decode()
-
-    assert "One" in content
-    assert "Two" not in content
+    _assert_filtered_submission(resp, match, other)
 
 
 @pytest.mark.django_db
