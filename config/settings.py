@@ -19,6 +19,8 @@ import dj_database_url
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
 
+from core.services.client_ip import ingress_networks
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -291,6 +293,8 @@ if _REDIS_URL:
 # Rate limiting (public form endpoints)
 # ----------------------------------
 INSTALLED_APPS += ["django_ratelimit"]
+TRUSTED_INGRESS_NETWORKS = ingress_networks(os.getenv("TRUSTED_INGRESS_NETWORKS", ""))
+RATELIMIT_IP_META_KEY = "core.services.client_ip.rate_limit_ip"
 
 # Disable rate limiting in tests and dev to avoid cache-state issues.
 RATELIMIT_ENABLE = os.getenv("RATELIMIT_ENABLE", "false" if (IS_TESTING or DEBUG) else "true").lower() == "true"

@@ -9,11 +9,7 @@ from django.utils.html import format_html
 from core.admin.common import _is_superuser
 from core.models import AdminAuditLog
 from core.services.audit_display import visible_changes
-
-
-def _get_ip(request) -> str | None:
-    # If you later add a proxy/load balancer header, you can extend this safely.
-    return request.META.get("REMOTE_ADDR") if request is not None else None
+from core.services.client_ip import client_ip
 
 
 def log_admin_audit(
@@ -64,7 +60,7 @@ def log_admin_audit(
         path = getattr(request, "path", "") or ""
         if getattr(getattr(request, "resolver_match", None), "url_name", None) == "demo_access":
             path = "/demo-access/"
-        ip_address = _get_ip(request)
+        ip_address = client_ip(request)
         user_agent = getattr(request, "META", {}).get("HTTP_USER_AGENT", "") or ""
 
     AdminAuditLog.objects.create(

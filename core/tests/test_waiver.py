@@ -196,8 +196,11 @@ def test_apply_view_waiver_ip_stored(client, monkeypatch, settings):
 
 
 @pytest.mark.django_db
-def test_apply_view_waiver_xff_ip_preferred(client, monkeypatch, settings):
-    """HTTP_X_FORWARDED_FOR first entry takes precedence over REMOTE_ADDR."""
+@pytest.mark.parametrize("trusted", [True, False])
+def test_apply_view_waiver_records_only_verified_source(client, monkeypatch, settings, trusted):
+    from ipaddress import ip_network
+
+    settings.TRUSTED_INGRESS_NETWORKS = (ip_network("10.0.0.1/32"),) if trusted else ()
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     school = SchoolFactory(plan="starter", slug="waiver-xff")
     monkeypatch.setattr("core.views_public.load_school_config", lambda slug: _make_apply_config(school))
@@ -206,11 +209,12 @@ def test_apply_view_waiver_xff_ip_preferred(client, monkeypatch, settings):
         reverse("apply", kwargs={"school_slug": school.slug}),
         data={"first_name": "Frank", "liability_waiver": "true"},
         REMOTE_ADDR="10.0.0.1",
+        HTTP_CF_CONNECTING_IP="1.1.1.1",
         HTTP_X_FORWARDED_FOR="203.0.113.5, 10.0.0.1",
     )
 
     submission = Submission.objects.get(school=school)
-    assert submission.data.get("liability_waiver__ip") == "203.0.113.5"
+    assert submission.data.get("liability_waiver__ip") == ("1.1.1.1" if trusted else "10.0.0.1")
 
 
 @pytest.mark.django_db

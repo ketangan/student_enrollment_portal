@@ -39,6 +39,7 @@ def test_environment(current):
             environment[key] = ""
     environment.update(DJANGO_ENV="local", PORTAL_DEPLOYMENT_ENV="shared", DJANGO_DEBUG="False", DJANGO_SECRET_KEY="local-tests-only",
         DATABASE_URL="sqlite:///:memory:", REDIS_URL="", SENTRY_DSN="", RESEND_EMAIL_API_KEY="",
+        TRUSTED_INGRESS_NETWORKS="",
         STRIPE_MODE="test", DEV_SKIP_PAYMENT="False", ALLOWED_HOSTS="localhost,127.0.0.1,testserver",
         ADMIN_URL="admin/", BASE_URL="http://localhost:8000", APP_BASE_URL="http://localhost:8000",
         DEMO_BASE_URL="http://localhost:8000")

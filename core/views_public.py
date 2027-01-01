@@ -46,6 +46,7 @@ from .models import (
     SubmissionFile,
 )
 from .services import feature_flags as ff
+from .services.client_ip import client_ip
 from .services.config_loader import (
     find_email_field_key,
     get_application_fee_config,
@@ -365,22 +366,14 @@ def _save_uploaded_files(submission: Submission, form_cfg: dict, files) -> None:
 
 
 
-def _get_client_ip(request) -> str:
-    """Return client IP, preferring X-Forwarded-For (first entry) over REMOTE_ADDR."""
-    xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if xff:
-        return xff.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR") or ""
-
-
 def _inject_waiver_metadata(cleaned: dict, form_cfg: dict, request) -> None:
     """
     Inject audit metadata for agreed waiver fields in-place.
-    Stores: __at (UTC-aware ISO 8601), __ip (XFF-aware), __text (wording snapshot),
+    Stores: __at (UTC-aware ISO 8601), __ip (request address), __text (wording snapshot),
     and __link_url (if present). Only written when agreed = True.
     """
     now_iso = timezone.now().isoformat()  # UTC-aware ISO 8601
-    ip = _get_client_ip(request)
+    ip = client_ip(request) or ""
     for section in (form_cfg.get("sections") or []):
         for field in (section.get("fields") or []):
             if (field.get("type") or "").strip().lower() == "waiver":

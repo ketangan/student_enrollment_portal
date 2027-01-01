@@ -89,8 +89,10 @@ def test_one_click_denial_is_not_a_success(client, portals, cause):
     assert link.last_used_at is None
 
 
-def test_failed_link_audit_volume_is_bounded_without_blocking_sign_in(client, portals, settings, monkeypatch):
+@pytest.mark.parametrize("proxied", [False, True])
+def test_failed_link_audit_volume_is_bounded_without_blocking_sign_in(client, portals, settings, monkeypatch, proxied):
     import uuid
+    from ipaddress import ip_network
     from unittest.mock import Mock
     from django.core.cache import cache
     settings.RATELIMIT_ENABLE = True
@@ -100,6 +102,11 @@ def test_failed_link_audit_volume_is_bounded_without_blocking_sign_in(client, po
     cache.clear()
     try:
         host = {"HTTP_HOST": "demo.example.com", "REMOTE_ADDR": "192.0.2.91"}
+        other = dict(host, REMOTE_ADDR="192.0.2.92")
+        if proxied:
+            settings.TRUSTED_INGRESS_NETWORKS = (ip_network("192.0.2.91"),)
+            host["HTTP_CF_CONNECTING_IP"] = "1.1.1.1"
+            other = dict(host, HTTP_CF_CONNECTING_IP="8.8.8.8")
         failures = AdminAuditLog.objects.filter(extra__name="demo_access_fail")
         for _ in range(50):
             assert client.get(reverse("demo_access", args=[uuid.uuid4()]), **host).status_code == 404
@@ -109,12 +116,14 @@ def test_failed_link_audit_volume_is_bounded_without_blocking_sign_in(client, po
         for _ in range(12):
             assert client.get(reverse("demo_access", args=[old.token]), **host).status_code == 200
         assert failures.filter(extra__reason="Expired or revoked").count() == 10
-        client.get(reverse("demo_access", args=[uuid.uuid4()]), **{**host, "REMOTE_ADDR": "192.0.2.92"})
+        client.get(reverse("demo_access", args=[uuid.uuid4()]), **other)
         clock.time.return_value += 61
         client.get(reverse("demo_access", args=[uuid.uuid4()]), **host)
         assert failures.filter(extra__reason="Link not found").count() == 3
         assert client.get(reverse("demo_access", args=[current.token]), **host).status_code == 302
         assert client.session["_auth_user_id"] == str(portals.owner.pk)
+        success = AdminAuditLog.objects.get(extra__name="demo_access")
+        assert success.ip_address == ("1.1.1.1" if proxied else "192.0.2.91")
     finally:
         cache.clear()
 
