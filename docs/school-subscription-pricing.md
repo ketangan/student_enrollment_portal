@@ -110,7 +110,11 @@ Stripe's current Dashboard instructions and support for multiple prices per prod
 
 After the test IDs are available, we will configure the **isolated local platform-billing test setup**, with the matching test secret, publishable key and webhook signing secret. The existing localhost integration-preview harness disables platform billing credentials by default. Creating prices alone does not enable it.
 
-**Do not change Render's `STRIPE_MODE=live` to test.** The shared hosted service still serves SBMC. A demo hostname does not independently switch the platform subscription account. Plushie demo schools also intentionally cannot start real Pontora subscriptions. The new subscription flow is tested using a synthetic, non-demo school in the isolated test database, not by converting the hosted Plushie prospect to production.
+**Never switch production to test mode.** Demo and production now deploy separately.
+The hostname alone does not establish the Stripe account or signing configuration.
+See [platform webhook readiness](payment-alerts-and-recovery.md#subscription-webhooks-activation-pending-1-january-2027).
+Use a synthetic, non-demo school in the isolated test database for subscription checkout,
+not a hosted customer or a converted prospect.
 
 1. As a superadmin, open the synthetic school's **Subscription pricing** page.
 2. Enter an agreement name, the test base Price ID, and the number of locations included in the base rate.

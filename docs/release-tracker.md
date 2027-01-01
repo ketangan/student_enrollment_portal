@@ -1,5 +1,28 @@
 # Release Tracker
 
+### Stripe platform billing | [PR #68](https://github.com/ketangan/student_enrollment_portal/pull/68), demo verification pending
+
+- 1 January 2027: [activation and recovery checklist](payment-alerts-and-recovery.md#subscription-webhooks-activation-pending-1-january-2027).
+  Corrected only the disabled subscription test destination; read back demo URL,
+  nine events and disabled status. No live, booking or application-fee settings changed.
+- Local on `d9ea557` plus this change: 708 non-browser checks passed. Four browser
+  setup errors (missing plugin in the command) resolved on rerun: 135 passed including
+  the payment-notification suite, the added inverse stale-update case and all four
+  Chromium cases (1280/390, mouse and touch). Overlapping runs, not additive.
+- Review correction: retain the verified subscription link while first payment is
+  incomplete, without granting access or starting a renewal deadline. Signed success
+  and expiry cases failed before the fix and passed after it (563 targeted tests
+  passed including active-trial coverage). The schema rollback test
+  `test_trial_migration_preserves_existing_schools_and_rolls_back` passed in the
+  earlier local run; left to the CI migration partition on rerun to avoid repeating
+  schema changes on the shared test database. No schema change in this PR.
+- **Before production:** resolve the pre-existing overlapping checkout risk for
+  legacy subscriptions. Verify a pending first payment cannot result in a second
+  subscription and that expiry allows a retry without losing trial time.
+- Hosted test delivery, signing setup, alert delivery
+  and retry scheduling remain unverified. Do not enable live invoice enforcement without
+  separate approval. Keep resolution events while deadlines exist.
+
 ### Ops audit log targets | [PR #67](https://github.com/ketangan/student_enrollment_portal/pull/67), demo verification pending
 
 - Display school, action and object separately. Match submission views to their
