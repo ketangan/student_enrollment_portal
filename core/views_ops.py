@@ -21,7 +21,8 @@ from django.utils.crypto import constant_time_compare
 
 from core.models import AdminAuditLog, DemoAccessToken, Lead, OnboardingChecklistItem, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from core.services import outreach_clicks
-from core.services.audit_display import ROUTINE_PAGES, group_page_views, login_device, school_edit_diff
+from core.services.audit_display import ROUTINE_PAGES, login_device, school_edit_diff
+from core.services.audit_targets import VERBS, audit_rows, target_search, with_audit_targets
 from core.services.feature_flags import SCHOOL_EMAIL_FLAG
 from core.services.demo_access import expire_login_links_after_email_change
 from core.services.portal_environment import (
@@ -1064,6 +1065,13 @@ def ops_error_resolve_view(request, pk):
 def ops_audit_log_view(request):
     scoped = scope_audit(AdminAuditLog.objects, request)
     qs = scoped.select_related("actor").order_by("-created_at", "-pk")
+    schools = list(scope_schools(School.objects.all(), request).only(
+        "slug", "display_name", "is_demo", "plan", "feature_flags").order_by("display_name", "slug"))
+    school_filter = request.GET.get("school", "").strip()
+    school = next((s for s in schools if s.slug == school_filter), None)
+    if school_filter and not school:
+        qs = qs.none()
+    qs = with_audit_targets(qs, school)
 
     source_filter = request.GET.get("source", "").strip()
     if source_filter:
@@ -1077,10 +1085,15 @@ def ops_audit_log_view(request):
 
     if actor_filter:
         qs = qs.filter(actor_username__icontains=actor_filter)
-    if action_filter:
+    if action_filter in VERBS or action_filter == "Event":
+        qs = qs.filter(verb=action_filter)
+    elif action_filter:
         qs = qs.filter(action=action_filter)
     if model_filter:
-        qs = qs.filter(model_label__icontains=model_filter)
+        models = Q(model_label__icontains=model_filter)
+        if model_filter.lower() in ("submission", "core.submission"):
+            models |= Q(extra__name="page_view", extra__page="submission_detail")
+        qs = qs.filter(models)
     if date_from:
         try:
             from datetime import date
@@ -1097,7 +1110,8 @@ def ops_audit_log_view(request):
         qs = qs.filter(extra__name="page_view")
     elif search_q:
         qs = qs.filter(
-            Q(object_repr__icontains=search_q)
+            target_search(search_q)
+            | Q(object_repr__icontains=search_q)
             | Q(actor_username__icontains=search_q)
             | Q(changes__action__icontains=search_q)
             | Q(extra__name__icontains=search_q)
@@ -1113,7 +1127,6 @@ def ops_audit_log_view(request):
         qs = qs.exclude(extra__name="page_view", extra__page__in=ROUTINE_PAGES,
                         extra__name__isnull=False, extra__page__isnull=False)
 
-    total_count = qs.count()
     paginator = Paginator(qs, _OPS_PAGE_SIZE)
     page_obj = paginator.get_page(request.GET.get("page"))
 
@@ -1128,8 +1141,11 @@ def ops_audit_log_view(request):
     return render(request, "ops/audit_log.html", {
         "active_nav": "audit",
         "page_obj": page_obj,
-        "total_count": total_count,
-        "action_choices": AdminAuditLog.ACTION_CHOICES,
+        "total_count": paginator.count,
+        "schools": schools,
+        "school_filter": school_filter,
+        "action_choices": [(verb, verb) for verb in (*VERBS, "Event")] + [
+            (code, f"Recorded: {label}") for code, label in AdminAuditLog.ACTION_CHOICES if code == action_filter],
         "source_choices": AdminAuditLog.Source.choices,
         "source_filter": source_filter,
         "actor_choices": actor_choices,
@@ -1140,7 +1156,7 @@ def ops_audit_log_view(request):
         "date_to": date_to,
         "search_q": search_q,
         "hide_routine": hide_routine,
-        "audit_rows": group_page_views(page_obj.object_list),
+        "audit_rows": audit_rows(request, page_obj.object_list, schools),
     })
 
 

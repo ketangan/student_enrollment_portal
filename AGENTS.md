@@ -6,7 +6,11 @@ These are the project owner's standing requirements for all work in this reposit
 
 - Be direct and evidence-based. Do not agree merely to be agreeable or claim
   verification that was not performed. Challenge weak assumptions and explain risks.
-- Critically review your own implementation before presenting it as complete.
+- Critically review your own implementation for correctness, security, performance
+  and reuse before presenting it as complete.
+- When requesting an independent review, ask the reviewer to challenge the
+  requirements and assumptions as well as the implementation. For UI work,
+  provide rendered examples and ask what a user could misunderstand or get wrong.
 
 ## Configuration Architecture
 
@@ -80,6 +84,9 @@ without manufacturing applications or duplicating customer directories.
 - Consistency is reviewed, not only diffed. Before/after captures prove a screen did not change,
   not that it matches the rest of the product. When touching a shared element (back links, table
   headers, buttons, dialogs, empty states), compare it with the same element on other screens.
+- Review the rendered screen in the intended user's role. Check that each label,
+  column, value and action answers the right question, and that the same record
+  is identifiable across related workflows. An unchanged baseline can still be wrong.
 
 ## Quality and Stop Conditions
 
@@ -90,6 +97,9 @@ without manufacturing applications or duplicating customer directories.
 - Scale tests to risk: exercise affected flows, authorization, invalid input,
   regression behavior and migrations. For money, also verify retries, concurrent
   writes, immutable payment evidence and accurate totals. Inspect changed UI manually.
+- Test the meaning of displayed information against known fixture data, not just
+  its presence. For example, verify that viewing and editing the same record show
+  the correct school and identifier, and that links open that exact record.
 - Reuse the existing local server and database; do not create additional ports,
   databases or customer-specific implementations as an unrequested shortcut.
 - If a proposed change breaks these rules, stop and re-evaluate the design. If the

@@ -726,7 +726,15 @@
       "title": "Ops / Audit log",
       "path": "/ops/audit/",
       "role": "operator",
-      "state": "changes, individual logins and grouped routine views by default; IP only in details",
+      "state": "school, action verbs and linked objects; grouped routine views by default; IP only in details",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-audit-school",
+      "title": "Ops / Audit log for one school",
+      "path": "/ops/audit/?school=harbor-arts-academy&model=Submission",
+      "role": "operator",
+      "state": "school-filtered view and status change linking to the same numbered submission",
       "fixture": "ops"
     },
     {

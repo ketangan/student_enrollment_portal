@@ -157,7 +157,7 @@ def seed():
         OnboardingChecklistItem.objects.create(school=harbor, item=key, completed_at=ago(200),
                                                completed_by=users["ops_admin"])
 
-    _audit(users, schools)
+    _audit(users, schools, submissions["HAA9S4P6M1Z3D5"])
     from core.models import OpsError
     for index, closed in enumerate((False, True), 1):
         OpsError.objects.create(
@@ -175,7 +175,7 @@ def seed():
     }
 
 
-def _audit(users, schools):
+def _audit(users, schools, submission):
     """Varied audit history, plus enough page views to paginate (50 per page)."""
     from core.models import AdminAuditLog
 
@@ -184,6 +184,11 @@ def _audit(users, schools):
     entries = [
         (admin, "change", "core.school", harbor.pk, str(harbor), "production",
          {"name": "edit_school", "changes": {"plan": {"old": "starter", "new": "pro"}}}),
+        (owner, "action", "core.submission", submission.pk, str(submission), "production",
+         {"name": "status_update", "from": "New", "to": "Enrolled"}),
+        (owner, "action", "core.school", harbor.pk, str(harbor), "production",
+         {"name": "page_view", "page": "submission_detail", "submission_id": submission.pk,
+          "student": "Ava Chen"}),
         (admin, "add", "core.school", schools["oak-hill-tutoring"].pk, "Oak Hill Tutoring", "production",
          {"name": "create_school", "slug": "oak-hill-tutoring", "plan": "trial"}),
         (admin, "add", "core.schooladminmembership", owner.pk, "jordan.lee@harbor-arts.test → harbor-arts-academy",

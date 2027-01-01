@@ -1,5 +1,14 @@
 # Release Tracker
 
+### Ops audit log targets | local review, not deployed
+
+- Display school, action and object separately. Match submission views to their
+  school number when verified. Unresolved history stays visible without guessed
+  links. Filtering and grouping do not rewrite stored events. No migration.
+- After deployment, compare the default, expanded and school-filtered views on
+  demo, including a repeated visit and a submission status change. The dashboard
+  and user/school histories retain their existing action labels pending separate review.
+
 ### Read-only release verifier | operator tool, hosted metadata check pending
 
 - Run the [local checks](demo-production-separation.md#read-only-release-verification)

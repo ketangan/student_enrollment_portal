@@ -1261,6 +1261,11 @@ class AdminAuditLog(models.Model):
     extra = models.JSONField(default=dict, blank=True)
 
     _MODEL_LABEL_MAP = {
+        "auth.user": "User",
+        "core.opserror": "Error",
+        "scheduling.partyrequest": "Party request",
+        "scheduling.schedulingprofile": "Scheduling profile",
+        "scheduling.session": "Session",
         "scheduling.reservation": "Reservation",
         "scheduling.squareconnection": "Square connection",
         "scheduling.lessonbooking": "Lesson booking",
