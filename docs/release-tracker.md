@@ -1,7 +1,17 @@
 # Release Tracker
 
-### Ops audit visibility correction | pending CI and release
+### Ops routine visit grouping | local, pending CI and hosted verification
 
+- Ignore the recorded IP when grouping adjacent routine views on a results page. Keep the same account, school, environment, page details, path, browser identifier and 30-second window. Expand for each timestamp and, when they differ, recorded addresses. A group is a request count, not proof of a single visitor.
+- No changes to collection, stored history, login behavior, access, totals or pagination. Verify with mixed and missing addresses, explicit hide/show and individual non-routine events before release. No migration or data rollback.
+- Local verification: 466 repository checks plus three isolated diagnostics passed, and 16 visual comparison tests passed. Chromium interactions: 1440x900, 390x844, 768x1024 and 1024x768. Of ten desktop and phone fixture comparisons against the prior release, six matched and four expanded details changed as expected (address labels and individual recorded addresses). Physical devices and hosted comparisons pending.
+
+### Ops audit visibility correction | demo and production verified
+
+- 31 December 2026 UTC: [PR #61](https://github.com/ketangan/student_enrollment_portal/pull/61) merged as `f644428bf77c95e355955838565d302bba8e8b9b` with the identical tree to `2ef425f`. All five [PR checks](https://github.com/ketangan/student_enrollment_portal/actions/runs/53027244675) and [main checks](https://github.com/ketangan/student_enrollment_portal/actions/runs/53031101422) passed (9,030 main tests). Independent review approved; restored separate school edit coverage in the visual inventory.
+- Demo web `dep-dcrbsa95efls73bfek30` and maintenance `dep-dcrbsah5efls73bfekv0` live on the merge. The 20:45 UTC scheduled run succeeded. Verified default, hide/show, page views only, three timestamps and clear filters in Chrome. Health, login, protected redirects and public form checks matched preflight.
+- 31 December 2026 UTC: production maintenance `dep-dcrc8456e07s73csa94g` live at 21:08:08 via `codex/release-f644428`; web `dep-dcrc8gbrjlhs73f4sqb0` live at 21:09:45 by exact SHA. Both confirmed on `f644428bf77c95e355955838565d302bba8e8b9b` with auto-deploy off. The next scheduled run succeeded at 21:11:06; no manual job. Previous release: `71712c7`.
+- All ten read-only production checks matched preflight: health, login, four protected redirects and standalone/embedded application and inquiry form controls. Verified the reported historical visits in the default Chrome audit list and with actor/date filters; hiding and restoring routine views preserved the filter and restored the original count. No submissions, payments or school setting changes during verification.
 - Show routine views by default, including days with only list visits. Keep the existing 30-second grouping, expandable timestamps and optional Hide routine views filter. Display only; no changes to logging, stored history, tenant settings or schema.
 
 ### Ops login history and audit views | PR #60
