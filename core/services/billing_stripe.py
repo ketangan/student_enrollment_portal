@@ -476,7 +476,17 @@ def handle_checkout_completed(session_data: dict) -> None:
     ):
         raise ValueError("Could not verify checkout subscription")
     subscription_status = sub["status"]
-    if subscription_status in ("incomplete", "incomplete_expired"):
+    if subscription_status == "incomplete":
+        # Checkout may finish before the first payment. Bind the verified IDs
+        # so the later subscription update can finish activation on its own.
+        school.stripe_customer_id = customer_id
+        school.stripe_subscription_id = subscription_id
+        school.stripe_subscription_status = subscription_status
+        school.save(update_fields=[
+            "stripe_customer_id", "stripe_subscription_id", "stripe_subscription_status",
+        ])
+        return
+    if subscription_status == "incomplete_expired":
         return
     if subscription_status == "canceled":
         if same_subscription:
@@ -570,6 +580,9 @@ def handle_subscription_updated(subscription_data: dict, *, from_webhook=False) 
     if negotiated and not apply_subscription(school, subscription_data):
         return
     school.stripe_subscription_status = status
+    if not negotiated and status in ("incomplete", "incomplete_expired"):
+        school.save(update_fields=["stripe_subscription_status"])
+        return
 
     # Determine plan from the subscription's current price
     items = subscription_data.get("items", {}).get("data", [])

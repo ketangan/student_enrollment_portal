@@ -35,7 +35,8 @@ def unique_school(**lookup):
 
 def refresh_payment_grace(school):
     """Caller holds the school lock. No subscriptions or manual suspension flags change."""
-    if school.is_demo:
+    # A first payment still processing or expired is not an overdue renewal.
+    if school.is_demo or school.stripe_subscription_status in ("incomplete", "incomplete_expired"):
         return
     first = BillingInvoice.objects.filter(
         school=school, subscription_id=school.stripe_subscription_id, livemode=True,

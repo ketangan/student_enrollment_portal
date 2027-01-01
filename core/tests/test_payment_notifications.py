@@ -649,7 +649,41 @@ def test_signed_subscription_update_rechecks_current_state_after_payment(
     assert school.stripe_subscription_status == current and not school.is_payment_overdue
 
 
-@pytest.mark.parametrize("status", ["incomplete", "incomplete_expired", "canceled"])
+@pytest.mark.parametrize("result", ["active", "incomplete_expired"])
+def test_completed_legacy_checkout_waits_for_first_payment(platform_post, settings, result):
+    settings.STRIPE_PRICE_STARTER_MONTHLY = "price_starter"
+    school = SchoolFactory(plan="trial", is_active=False)
+    metadata = {"school_slug": school.slug, "school_id": str(school.pk)}
+    sub = {"id": "sub_school", "customer": "cus_school", "livemode": True, "metadata": metadata,
+           "status": "incomplete", "items": {"data": [{"price": {"id": "price_starter"}}]}}
+    checkout = {"id": "evt_completed", "type": "checkout.session.completed", "livemode": True,
+                "data": {"object": {"mode": "subscription", "customer": "cus_school",
+                                    "subscription": "sub_school", "metadata": metadata}}}
+    update = {"id": "evt_pending", "type": "customer.subscription.updated", "livemode": True,
+              "data": {"object": sub}}
+    with patch("stripe.Subscription.retrieve", return_value=sub) as read:
+        assert platform_post(checkout) == platform_post(checkout) == 200
+        assert platform_post(update) == 200
+        failure = invoice_event()
+        failure["data"]["object"]["billing_reason"] = "subscription_create"
+        with patch("stripe.Invoice.retrieve", return_value=failure["data"]["object"]):
+            assert platform_post(failure) == 200
+        school.refresh_from_db()
+        assert school.stripe_subscription_id == "sub_school" and school.stripe_customer_id == "cus_school"
+        assert school.stripe_subscription_status == "incomplete"
+        assert school.plan == "trial" and not school.is_active and not school.is_payment_overdue
+        # Only a subscription update follows: no checkout replay or paid invoice needed.
+        read.return_value = dict(sub, status=result)
+        update["id"] = "evt_final"
+        assert platform_post(update) == platform_post(update) == 200
+    school.refresh_from_db()
+    assert school.stripe_subscription_status == result
+    assert school.plan == ("starter" if result == "active" else "trial")
+    assert school.is_active is (result == "active")
+    assert not school.is_payment_overdue
+
+
+@pytest.mark.parametrize("status", ["incomplete_expired", "canceled"])
 def test_delayed_inline_first_checkout_cannot_activate(platform_post, status):
     school = SchoolFactory(plan="trial", is_active=False)
     session = {"customer": "cus_school", "subscription": "sub_school", "metadata": {"school_slug": school.slug},
