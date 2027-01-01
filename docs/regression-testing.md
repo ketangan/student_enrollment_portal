@@ -44,8 +44,10 @@ still suspend the run despite bounded idle-sleep prevention.
   the run. Existing explicit skips remain pytest skips, not new exclusions.
 - `status.json` records revision, source fingerprints, worker timings and exits.
   Worker logs, XML, manifests and combined coverage remain in the output directory.
-- GitHub CI uses the same four groups with separate PostgreSQL services, verifies
-  the inventory, then combines all four coverage artifacts before release checks.
+- GitHub CI runs two jobs per group, each with its own PostgreSQL service.
+  Application files stay together. Browser and migration jobs alternate sorted
+  test IDs to share the cost of slower files, preserving pytest order within
+  each job. CI verifies all six inventories and combines all six coverage files.
 
 Run targeted tests after edits. Start full regression detached only on request,
 return without waiting, and inspect its results when the owner asks. Do not modify

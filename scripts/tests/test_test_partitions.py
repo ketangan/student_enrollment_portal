@@ -56,7 +56,7 @@ def test_collection_hook_records_every_test_and_only_selects_requested_shard(tmp
 
 @pytest.mark.parametrize('changes', [dict(keyword='some'), dict(markexpr='not browser'),
     dict(regression_shards=0), dict(regression_shard=-1), dict(regression_shard=2),
-    dict(regression_group='migrations', regression_shards=2)])
+    dict(regression_group='migrations', regression_shard=2), dict(regression_group='browser', regression_shard=-1)])
 def test_partial_or_invalid_release_selection_is_rejected(tmp_path, changes):
     with pytest.raises(pytest.UsageError):
         partitions.pytest_collection_modifyitems(config(tmp_path, **changes), [])
@@ -68,6 +68,24 @@ def test_normal_targeted_invocation_is_unchanged_and_manifest_is_optional(tmp_pa
     assert len(cases) == 1 and not (tmp_path / 'manifest.json').exists()
     partitions.pytest_collection_modifyitems(config(tmp_path, regression_manifest=None), cases)
     assert len(cases) == 1 and not (tmp_path / 'manifest.json').exists()
+
+
+@pytest.mark.parametrize('group,marker', [('migrations', 'migration'), ('browser', 'browser')])
+def test_slow_files_split_deterministically_without_reordering_selected_tests(tmp_path, group, marker):
+    cases = [item(f'slow.py::test_{i}', marker) for i in (4, 1, 3, 0, 2)] + [item('other.py::test_app')]
+
+    def selected(index, count, source):
+        cfg = config(tmp_path, regression_group=group, regression_shards=count, regression_shard=index)
+        items = list(source)
+        partitions.pytest_collection_modifyitems(cfg, items)
+        return [case.nodeid for case in items]
+
+    original = selected(0, 1, cases)
+    assert len(original) == 5
+    for index in (0, 1):
+        expected = sorted(original)[index::2]
+        assert selected(index, 2, cases) == [name for name in original if name in expected]
+        assert sorted(selected(index, 2, reversed(cases))) == expected
 
 
 def manifests():
@@ -88,6 +106,26 @@ def test_inventory_guard_and_command_line_require_every_collected_case(tmp_path,
     monkeypatch.setattr('sys.argv', ['partition_check', *paths])
     partition_check.main()
     assert 'All 4 collected tests assigned exactly once.' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('group', ['browser', 'migrations'])
+def test_split_ci_inventory_requires_every_shard_even_with_complete_test_ids(group):
+    data = manifests()[:2]
+    for name in ('migrations', 'browser'):
+        for index in (0, 1):
+            selected = [f'{name}-{index}']
+            data.append(dict(group=name, shard=index, shards=2, selected=selected, executed=selected, exit_status=0))
+    universe = sorted(m['selected'][0] for m in data)
+    for manifest in data:
+        manifest['universe'] = universe
+    assert partition_check.validate_manifests(data) == 6
+    second = next(m for m in data if m['group'] == group and m['shard'] == 1)
+    second['shard'] = 0
+    with pytest.raises(ValueError, match='partition'):
+        partition_check.validate_manifests(data)
+    second.update(shard=1, shards=3)
+    with pytest.raises(ValueError, match='inconsistent'):
+        partition_check.validate_manifests(data)
 
 
 @pytest.mark.parametrize('fault', ['none', 'missing_group', 'duplicate_group', 'missing_shard',

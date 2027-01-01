@@ -11,12 +11,13 @@ def validate_manifests(manifests, *, collection_only=False):
     universe = manifests[0]["universe"]
     if len(universe) != len(set(universe)):
         raise ValueError("Duplicate collected test IDs")
-    counts = {m["shards"] for m in manifests if m["group"] == "application"}
-    if len(counts) != 1 or next(iter(counts)) < 1:
-        raise ValueError("Missing or inconsistent application shards")
-    count = next(iter(counts))
-    expected = {("application", i, count) for i in range(count)} | {
-        ("migrations", 0, 1), ("browser", 0, 1)}
+    expected = set()
+    for group in ("application", "migrations", "browser"):
+        counts = {m["shards"] for m in manifests if m["group"] == group}
+        if len(counts) != 1 or next(iter(counts)) < 1:
+            raise ValueError(f"Missing or inconsistent {group} shards")
+        count = next(iter(counts))
+        expected.update((group, i, count) for i in range(count))
     actual = [(m["group"], m["shard"], m["shards"]) for m in manifests]
     if len(actual) != len(set(actual)) or set(actual) != expected:
         raise ValueError("Missing, duplicate or unexpected partition")
