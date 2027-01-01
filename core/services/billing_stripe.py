@@ -343,7 +343,7 @@ def create_portal_session(*, school, return_url: str) -> str | None:
 # ---------------------------------------------------------------------------
 # Webhook verification
 # ---------------------------------------------------------------------------
-def construct_webhook_event(payload: bytes, sig_header: str) -> object | None:
+def construct_webhook_event(payload: bytes, sig_header: str) -> dict | None:
     """Verify + construct a Stripe webhook event. Returns event or None."""
     stripe = _get_stripe()
     if not stripe:
@@ -355,10 +355,23 @@ def construct_webhook_event(payload: bytes, sig_header: str) -> object | None:
         return None
 
     try:
-        return stripe.Webhook.construct_event(payload, sig_header, secret)
-    except (stripe.error.SignatureVerificationError, ValueError) as e:
-        logger.warning("Stripe webhook signature failed: %s", e)
+        return _stripe_object_to_dict(stripe.Webhook.construct_event(payload, sig_header, secret))
+    except (stripe.error.SignatureVerificationError, ValueError):
+        logger.warning("Stripe webhook signature or payload invalid")
         return None
+
+
+def is_platform_event(event):
+    """A valid Stripe signature alone does not establish account or environment."""
+    mode = settings.STRIPE_MODE
+    live = event.get("livemode")
+    obj = event.get("data", {}).get("object", {})
+    return (
+        mode in ("live", "test")
+        and live is (mode == "live")
+        and obj.get("livemode", live) is live
+        and not event.get("account")
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -445,36 +458,32 @@ def handle_checkout_completed(session_data: dict) -> None:
         logger.warning("Ignoring checkout for a different subscription on school %s", school.slug)
         return
 
-    subscription_status = school.stripe_subscription_status
-    if same_subscription and subscription_status == "canceled":
+    if same_subscription and school.stripe_subscription_status == "canceled":
         return
     if metadata.get("school_id") not in (None, str(school.pk)):
         raise ValueError("Could not verify checkout school")
 
-    # Only the first inline checkout can skip retrieval. For an existing
-    # binding, verify current ownership and status even on duplicate delivery.
-    line_items = session_data.get("line_items", {}).get("data", [])
-    if school.stripe_subscription_id or not line_items:
-        sub = retrieve_billing_subscription(subscription_id)
-        owner = sub.get("metadata") or {}
-        if (
-            not sub.get("status")
-            or sub.get("id") != subscription_id
-            or sub.get("customer") != customer_id
-            or owner.get("school_id") not in (None, str(school.pk))
-            or owner.get("school_slug") not in (None, school.slug)
-            or (replacing and not owner.get("school_slug"))
-        ):
-            raise ValueError("Could not verify checkout subscription")
-        subscription_status = sub["status"]
-        if subscription_status == "canceled":
-            if same_subscription:
-                handle_subscription_deleted(sub)
-            return
-        _sync_subscription_dates(school, sub)
-        line_items = sub.get("items", {}).get("data", []) or line_items
-    else:
-        _sync_subscription_dates(school, {})
+    # Even a checkout with inline prices can arrive after cancellation.
+    sub = retrieve_billing_subscription(subscription_id)
+    owner = sub.get("metadata") or {}
+    if (
+        not sub.get("status")
+        or sub.get("id") != subscription_id
+        or sub.get("customer") != customer_id
+        or owner.get("school_id") not in (None, str(school.pk))
+        or owner.get("school_slug") not in (None, school.slug)
+        or (replacing and not owner.get("school_slug"))
+    ):
+        raise ValueError("Could not verify checkout subscription")
+    subscription_status = sub["status"]
+    if subscription_status in ("incomplete", "incomplete_expired"):
+        return
+    if subscription_status == "canceled":
+        if same_subscription:
+            handle_subscription_deleted(sub)
+        return
+    _sync_subscription_dates(school, sub)
+    line_items = sub.get("items", {}).get("data", [])
 
     school.stripe_customer_id = customer_id
     school.stripe_subscription_id = subscription_id
@@ -512,7 +521,7 @@ def handle_checkout_completed(session_data: dict) -> None:
 
 
 @transaction.atomic
-def handle_subscription_updated(subscription_data: dict) -> None:
+def handle_subscription_updated(subscription_data: dict, *, from_webhook=False) -> None:
     """Handle customer.subscription.updated — sync status + plan."""
     from core.models import School
 
@@ -543,17 +552,22 @@ def handle_subscription_updated(subscription_data: dict) -> None:
         return
 
     from core.models import SchoolBillingCheckout
-    from core.services.school_pricing import apply_subscription, uses_school_pricing
+    from core.services.school_pricing import apply_subscription
     negotiated = bool((subscription_data.get("metadata") or {}).get("billing_checkout")) or SchoolBillingCheckout.objects.filter(
         offer__school=school, subscription_id=sub_id,
     ).exists()
-    if negotiated:
-        # Stripe can deliver events out of order. Read current state before changing access.
+    if not negotiated and school.stripe_subscription_id != sub_id:
+        # A metadata match alone cannot activate or cancel an unbound school.
+        return
+    if negotiated or from_webhook:
+        # Re-read under the same school lock as checkout and cancellation.
         subscription_data = retrieve_billing_subscription(sub_id)
         status = subscription_data.get("status", "")
-        if not apply_subscription(school, subscription_data):
-            return
-    elif uses_school_pricing(school) and school.stripe_subscription_id != sub_id:
+        if (subscription_data.get("id") != sub_id or not status
+                or (school.stripe_subscription_id == sub_id and school.stripe_customer_id
+                    and subscription_data.get("customer") != school.stripe_customer_id)):
+            raise ValueError("Could not verify subscription update")
+    if negotiated and not apply_subscription(school, subscription_data):
         return
     school.stripe_subscription_status = status
 

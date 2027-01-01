@@ -214,7 +214,8 @@ def test_new_invoice_subscription_shape(school, provider):
 def test_invoice_before_checkout_resolves_subscription_metadata(school, provider):
     school.stripe_customer_id = school.stripe_subscription_id = ""
     school.save(update_fields=["stripe_customer_id", "stripe_subscription_id"])
-    provider.Subscription.retrieve.return_value = {"customer": "cus_school", "metadata": {"school_slug": school.slug}}
+    provider.Subscription.retrieve.return_value = {"id": "sub_school", "customer": "cus_school", "livemode": True,
+                                                    "metadata": {"school_slug": school.slug, "school_id": str(school.pk)}}
     apply(provider, invoice_event())
     school.refresh_from_db()
     assert school.is_payment_overdue
@@ -544,14 +545,176 @@ def test_signed_invoice_recovery_and_application_completion_are_independent(
     assert Submission.objects.count() == 1
 
 
-def test_platform_invoice_webhook_dispatch(school, provider, client):
-    import stripe
-    payload = invoice_event()
-    provider.Invoice.retrieve.return_value = payload["data"]["object"]
-    with patch("core.views_billing.construct_webhook_event", return_value=stripe.Event.construct_from(payload, None)):
-        response = client.post(reverse("stripe_webhook"), b"{}", content_type="application/json")
-    assert response.status_code == 200
-    assert BillingInvoice.objects.count() == 1
+@pytest.fixture
+def platform_post(settings, client):
+    settings.STRIPE_MODE = "live"
+    settings.STRIPE_SECRET_KEY = "synthetic-platform"
+    settings.STRIPE_WEBHOOK_SECRET = "synthetic-platform-hook"
+    settings.PAYMENT_ALERT_RECIPIENTS = ["operator@example.invalid"]
+
+    def post(event):
+        payload = json.dumps({"object": "event", **event}).encode()
+        return client.post(reverse("stripe_webhook"), payload, content_type="application/json",
+                           HTTP_STRIPE_SIGNATURE=signature(payload, settings.STRIPE_WEBHOOK_SECRET)).status_code
+
+    return post
+
+
+@pytest.mark.parametrize("kind,status,overdue", [
+    ("invoice.payment_failed", "open", True),
+    ("invoice.payment_action_required", "open", True),
+    ("invoice.finalization_failed", "draft", False),
+    ("invoice.paid", "paid", False),
+    ("invoice.voided", "void", False),
+    ("invoice.marked_uncollectible", "uncollectible", False),
+])
+def test_signed_platform_invoice_events(school, platform_post, kind, status, overdue):
+    event = invoice_event(kind)
+    obj = event["data"]["object"]
+    obj["object"] = "invoice"
+    obj["parent"] = {"subscription_details": {"subscription": obj.pop("subscription")}}
+    obj["status"] = status
+    with patch("stripe.Invoice.retrieve", return_value=obj):
+        assert platform_post(event) == platform_post(event) == 200
+    school.refresh_from_db()
+    assert school.is_payment_overdue is overdue
+    assert BillingInvoice.objects.get(school=school).status == status
+    assert PaymentNotification.objects.filter(school=school).count() == 1
+
+
+@pytest.mark.parametrize("kind", ["checkout.session.completed", "customer.subscription.updated",
+                                  "customer.subscription.deleted", "invoice.payment_failed"])
+@pytest.mark.parametrize("scope", [{"livemode": False}, {"account": "acct_connected"}])
+def test_signed_out_of_scope_event_ignored(school, platform_post, kind, scope):
+    event = {**invoice_event(kind), **scope}
+    event["data"]["object"].update(id="sub_school", status="past_due", livemode=event["livemode"],
+                                    metadata={"school_slug": school.slug})
+    with patch("stripe.Subscription.retrieve") as sub, patch("stripe.Invoice.retrieve") as invoice:
+        assert platform_post(event) == 200
+        sub.assert_not_called()
+        invoice.assert_not_called()
+    school.refresh_from_db()
+    assert school.is_active and school.stripe_subscription_status == "active"
+    assert not BillingInvoice.objects.exists() and not PaymentNotification.objects.exists()
+
+
+def test_signed_first_invoice_waits_for_checkout(platform_post):
+    school = SchoolFactory(plan="trial")
+    sub = {"id": "sub_school", "customer": "cus_school",
+           "metadata": {"school_slug": school.slug, "school_id": str(school.pk)},
+           "livemode": True, "status": "incomplete"}
+    failure = invoice_event(when=timezone.now() - timedelta(days=8))
+    paid = invoice_event("invoice.paid")
+    for event in (failure, paid):
+        event["data"]["object"]["billing_reason"] = "subscription_create"
+    checkout = {"object": "event", "id": "evt_checkout", "type": "checkout.session.completed",
+                "livemode": True, "data": {"object": {"metadata": sub["metadata"],
+                "customer": "cus_school", "subscription": "sub_school", "mode": "subscription"}}}
+    with patch("stripe.Subscription.retrieve", return_value=sub), patch("stripe.Invoice.retrieve") as lookup:
+        lookup.return_value = failure["data"]["object"]
+        assert platform_post(failure) == 200
+        school.refresh_from_db()
+        assert not school.stripe_subscription_id and not school.payment_grace_ends_at
+        assert BillingInvoice.objects.get(school=school).first_failed_at
+        assert PaymentNotification.objects.get(school=school).sent_at is None
+        sub["status"] = "active"
+        lookup.return_value = paid["data"]["object"]
+        assert platform_post(paid) == 200
+        school.refresh_from_db()
+        assert not school.stripe_subscription_id
+        assert platform_post(checkout) == 200
+        assert platform_post(failure) == 200
+    school.refresh_from_db()
+    assert school.stripe_subscription_id == "sub_school" and not school.payment_grace_ends_at
+    assert BillingInvoice.objects.get(school=school).status == "paid"
+
+
+@pytest.mark.parametrize("reported,current", [("past_due", "active"), ("active", "past_due")])
+def test_signed_subscription_update_rechecks_current_state_after_payment(
+        school, platform_post, client, reported, current):
+    paid = invoice_event("invoice.paid")
+    with patch("stripe.Invoice.retrieve", return_value=paid["data"]["object"]):
+        assert platform_post(paid) == 200
+    stale = {"id": "sub_school", "customer": "cus_school", "livemode": True, "status": reported}
+    event = {"id": "evt_late", "type": "customer.subscription.updated", "livemode": True,
+             "data": {"object": stale}}
+    client.raise_request_exception = False
+    with patch("stripe.Subscription.retrieve", side_effect=[TimeoutError(), dict(stale, status=current)]) as read:
+        assert platform_post(event) == 500
+        school.refresh_from_db()
+        assert school.stripe_subscription_status == "active"
+        assert platform_post(event) == 200
+        assert read.call_count == 2
+    school.refresh_from_db()
+    assert school.stripe_subscription_status == current and not school.is_payment_overdue
+
+
+@pytest.mark.parametrize("status", ["incomplete", "incomplete_expired", "canceled"])
+def test_delayed_inline_first_checkout_cannot_activate(platform_post, status):
+    school = SchoolFactory(plan="trial", is_active=False)
+    session = {"customer": "cus_school", "subscription": "sub_school", "metadata": {"school_slug": school.slug},
+               "line_items": {"data": [{"price": {"id": "price_old"}}]}}
+    sub = {"id": "sub_school", "customer": "cus_school", "livemode": True, "status": status}
+    with patch("stripe.Subscription.retrieve", return_value=sub):
+        assert platform_post({"type": "checkout.session.completed", "id": "evt_late_checkout",
+                              "livemode": True, "data": {"object": session}}) == 200
+    school.refresh_from_db()
+    assert not school.stripe_subscription_id and not school.is_active and school.plan == "trial"
+
+
+def test_signed_invalid_mode_cannot_cancel_subscription(school, platform_post):
+    event = {"type": "customer.subscription.deleted", "id": "evt_cancel", "data": {"object": {"id": "sub_school"}}}
+    assert platform_post(event) == 400
+    event["livemode"] = True
+    event["data"]["object"]["livemode"] = False
+    assert platform_post(event) == 200
+    school.refresh_from_db()
+    assert school.is_active and school.stripe_subscription_status == "active"
+
+
+def test_signed_recovery_keeps_newer_debt_and_retries_mail_once(
+        school, platform_post, django_capture_on_commit_callbacks):
+    old = invoice_event(when=timezone.now() - timedelta(days=8))
+    new = invoice_event(invoice="in_new")
+    paid = invoice_event("invoice.paid")
+    with patch("stripe.Invoice.retrieve") as lookup:
+        lookup.return_value = old["data"]["object"]
+        with patch("core.services.payment_notifications.EmailMessage.send", side_effect=TimeoutError):
+            with django_capture_on_commit_callbacks(execute=True):
+                assert platform_post(old) == 200
+        failed_mail = PaymentNotification.objects.get(school=school)
+        assert failed_mail.last_error == "TimeoutError" and not failed_mail.sent_at
+        PaymentNotification.objects.filter(pk=failed_mail.pk).update(next_attempt_at=timezone.now())
+        call_command("send_payment_notifications")
+        with django_capture_on_commit_callbacks(execute=True):
+            assert platform_post(old) == 200
+        assert len(mail.outbox) == 1
+        for event in (new, paid):
+            lookup.return_value = event["data"]["object"]
+            assert platform_post(event) == 200
+        school.refresh_from_db()
+        assert school.is_payment_overdue and not school.is_payment_access_expired
+        void = invoice_event("invoice.voided", invoice="in_new")
+        lookup.return_value = dict(void["data"]["object"], status="void")
+        assert platform_post(void) == 200
+    school.refresh_from_db()
+    assert not school.is_payment_overdue
+
+
+def test_unlinked_renewal_requires_unambiguous_ownership(provider):
+    school = SchoolFactory(plan="trial")
+    metadata = {"school_slug": school.slug}
+    provider.Subscription.retrieve.return_value = {
+        "id": "sub_school", "livemode": True, "customer": "cus_school", "metadata": metadata,
+    }
+    apply(provider, invoice_event())
+    assert PaymentNotification.objects.get().school_id is None
+    metadata["school_id"] = str(SchoolFactory().pk)
+    with pytest.raises(ValidationError, match="school mismatch"):
+        apply(provider, invoice_event())
+    school.refresh_from_db()
+    assert not school.stripe_subscription_id and not school.is_payment_overdue
+    assert not BillingInvoice.objects.exists()
 
 
 def test_unrelated_parent_events_are_ignored(school):
@@ -616,7 +779,8 @@ def test_bad_email_config_does_not_lose_payment_state(school, provider, settings
 def test_subscription_metadata_must_match_customer(school, provider):
     school.stripe_customer_id = school.stripe_subscription_id = ""
     school.save(update_fields=["stripe_customer_id", "stripe_subscription_id"])
-    provider.Subscription.retrieve.return_value = {"customer": "cus_wrong", "metadata": {"school_slug": school.slug}}
+    provider.Subscription.retrieve.return_value = {"id": "sub_school", "customer": "cus_wrong", "livemode": True,
+                                                    "metadata": {"school_slug": school.slug}}
     with pytest.raises(ValidationError):
         apply(provider, invoice_event())
 
@@ -735,6 +899,7 @@ def test_replacement_checkout_can_activate_after_cancellation(school, settings, 
     settings.STRIPE_SECRET_KEY = "synthetic-platform"
     settings.STRIPE_WEBHOOK_SECRET = "synthetic-platform-hook"
     payload = json.dumps({"object": "event", "id": "evt_replacement", "type": "checkout.session.completed",
+                          "livemode": settings.STRIPE_MODE == "live",
                           "data": {"object": checkout}}).encode()
 
     def deliver():
@@ -790,6 +955,7 @@ def test_first_checkout_transient_failure_retries_without_partial_binding(settin
     settings.STRIPE_WEBHOOK_SECRET = "synthetic-platform-hook"
     checkout = {"metadata": {"school_slug": school.slug}, "customer": "cus_first", "subscription": "sub_first"}
     payload = json.dumps({"object": "event", "id": "evt_first", "type": "checkout.session.completed",
+                          "livemode": settings.STRIPE_MODE == "live",
                           "data": {"object": checkout}}).encode()
     sub = {"id": "sub_first", "customer": "cus_first", "status": "active",
            "items": {"data": [{"price": {"id": "price_starter"}}]}}

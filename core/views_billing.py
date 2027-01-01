@@ -29,6 +29,7 @@ from core.services.billing_stripe import (
     handle_checkout_completed,
     handle_subscription_deleted,
     handle_subscription_updated,
+    is_platform_event,
     is_stripe_configured,
 )
 
@@ -259,29 +260,23 @@ def stripe_webhook(request):
     if event is None:
         return HttpResponse("Webhook signature verification failed", status=400)
 
-    event_type = event.type
-    data_object = event.data.object
+    if type(event.get("livemode")) is not bool:
+        return HttpResponse("Invalid event mode", status=400)
+    if not is_platform_event(event):
+        logger.warning("Ignoring Stripe event outside platform billing scope")
+        return HttpResponse("ignored")
 
-    # Older Stripe SDK versions: StripeObject does not inherit from dict and
-    # doesn't implement .get().  Normalize to a plain dict so all handlers can
-    # use standard dict access regardless of SDK version.
-    if not isinstance(data_object, dict):
-        if hasattr(data_object, "to_dict_recursive"):
-            data_object = data_object.to_dict_recursive()
-        else:
-            import json as _json
-            data_object = _json.loads(str(data_object))
-
+    event_type = event["type"]
+    data_object = event["data"]["object"]
     logger.info("Stripe webhook received: %s", event_type)
 
     from core.services.billing_invoices import INVOICE_EVENTS, handle_invoice_event
     if event_type in INVOICE_EVENTS:
-        from core.services.billing_stripe import _stripe_object_to_dict
-        handle_invoice_event(_stripe_object_to_dict(event))
+        handle_invoice_event(event)
     elif event_type == "checkout.session.completed":
         handle_checkout_completed(data_object)
     elif event_type == "customer.subscription.updated":
-        handle_subscription_updated(data_object)
+        handle_subscription_updated(data_object, from_webhook=True)
     elif event_type == "customer.subscription.deleted":
         handle_subscription_deleted(data_object)
     else:

@@ -870,15 +870,14 @@ class TestStripeWebhook:
     @patch("core.views_billing.construct_webhook_event")
     def test_valid_checkout_completed(self, mock_construct, client):
         school = SchoolFactory(plan="trial")
-        event = MagicMock()
-        event.type = "checkout.session.completed"
-        event.data.object = {
+        session = {
             "metadata": {"school_slug": school.slug},
             "customer": "cus_wh",
             "subscription": "sub_wh",
             "line_items": {"data": []},
         }
-        mock_construct.return_value = event
+        mock_construct.return_value = {"type": "checkout.session.completed", "livemode": False,
+                                       "data": {"object": session}}
 
         with patch("core.services.billing_stripe._get_stripe") as mock_stripe:
             mock_sub = {
@@ -901,9 +900,8 @@ class TestStripeWebhook:
 
     def test_webhook_path_without_trailing_slash_also_works(self, client):
         # Reuse the same construct mock to ensure both paths accept posts
-        event = MagicMock()
-        event.type = "checkout.session.completed"
-        event.data.object = {"metadata": {"school_slug": SchoolFactory().slug}}
+        event = {"type": "checkout.session.completed", "livemode": False,
+                 "data": {"object": {"metadata": {"school_slug": SchoolFactory().slug}}}}
         with patch("core.views_billing.construct_webhook_event", return_value=event):
             resp = client.post(
                 "/stripe/webhook",
@@ -915,10 +913,7 @@ class TestStripeWebhook:
 
     @patch("core.views_billing.construct_webhook_event")
     def test_unhandled_event_returns_200(self, mock_construct, client):
-        event = MagicMock()
-        event.type = "customer.created"
-        event.data.object = {}
-        mock_construct.return_value = event
+        mock_construct.return_value = {"type": "customer.created", "livemode": False, "data": {"object": {}}}
 
         resp = client.post(
             self._url(),
@@ -935,21 +930,17 @@ class TestStripeWebhook:
             stripe_subscription_status="active",
             plan="starter",
         )
-        event = MagicMock()
-        event.type = "customer.subscription.updated"
-        event.data.object = {
+        subscription = {
             "id": "sub_wh_upd",
             "status": "past_due",
             "items": {"data": []},
         }
-        mock_construct.return_value = event
+        mock_construct.return_value = {"type": "customer.subscription.updated", "livemode": False,
+                                       "data": {"object": subscription}}
 
-        resp = client.post(
-            self._url(),
-            data=b'{}',
-            content_type="application/json",
-            HTTP_STRIPE_SIGNATURE="test_sig",
-        )
+        with patch("core.services.billing_stripe.retrieve_billing_subscription", return_value=subscription):
+            resp = client.post(self._url(), data=b'{}', content_type="application/json",
+                               HTTP_STRIPE_SIGNATURE="test_sig")
         assert resp.status_code == 200
         school.refresh_from_db()
         assert school.stripe_subscription_status == "past_due"
@@ -961,10 +952,8 @@ class TestStripeWebhook:
             stripe_subscription_status="active",
             plan="starter",
         )
-        event = MagicMock()
-        event.type = "customer.subscription.deleted"
-        event.data.object = {"id": "sub_wh_del"}
-        mock_construct.return_value = event
+        mock_construct.return_value = {"type": "customer.subscription.deleted", "livemode": False,
+                                       "data": {"object": {"id": "sub_wh_del"}}}
 
         resp = client.post(
             self._url(),

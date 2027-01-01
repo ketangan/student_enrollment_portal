@@ -2,7 +2,6 @@
 
 from datetime import datetime, timedelta, timezone as utc_timezone
 
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Min
@@ -51,7 +50,7 @@ def handle_invoice_event(event):
     invoice_id = snapshot.get("id")
     if not invoice_id or not event.get("id") or type(event.get("livemode")) is not bool:
         raise ValidationError("Invalid invoice event identity")
-    if event["livemode"] != (settings.STRIPE_MODE == "live") or event.get("account"):
+    if not gateway.is_platform_event(event):
         raise ValidationError("Invoice event belongs to a different billing environment")
     sub_id = subscription_id(snapshot)
     customer = object_id(snapshot.get("customer"))
@@ -60,12 +59,19 @@ def handle_invoice_event(event):
     school = unique_school(stripe_subscription_id=sub_id) if sub_id else None
     if school is None:
         school = unique_school(stripe_customer_id=customer)
-    if school is None and sub_id:
+    if sub_id and (school is None or not school.stripe_subscription_id):
         subscription = gateway.retrieve_billing_subscription(sub_id)
-        if object_id(subscription.get("customer")) != customer:
-            raise ValidationError("Subscription customer mismatch")
-        slug = (subscription.get("metadata") or {}).get("school_slug")
-        school = School.objects.filter(slug=slug).first() if slug else None
+        if (subscription.get("id") != sub_id or subscription.get("livemode") is not event["livemode"]
+                or object_id(subscription.get("customer")) != customer):
+            raise ValidationError("Subscription identity mismatch")
+        metadata = subscription.get("metadata") or {}
+        if school is None:
+            slug = metadata.get("school_slug")
+            if slug and metadata.get("school_id"):
+                school = School.objects.filter(slug=slug).first()
+        if school and (metadata.get("school_id") not in (None, str(school.pk))
+                       or metadata.get("school_slug") not in (None, school.slug)):
+            raise ValidationError("Subscription school mismatch")
 
     with transaction.atomic():
         if school:
@@ -75,7 +81,7 @@ def handle_invoice_event(event):
         # Read after the school lock: an old delivery cannot overwrite a newer
         # invoice state. No Stripe writes or card charges occur in this handler.
         current = gateway.retrieve_billing_invoice(invoice_id)
-        if (current.get("id") != invoice_id or current.get("livemode") != event["livemode"]
+        if (current.get("id") != invoice_id or current.get("livemode") is not event["livemode"]
                 or object_id(current.get("customer")) != customer
                 or subscription_id(current) != sub_id):
             raise ValidationError("Invoice identity mismatch")
@@ -93,9 +99,11 @@ def handle_invoice_event(event):
                 row.first_failed_at = min(row.first_failed_at, failed_at) if row.first_failed_at else failed_at
             row.status = status
             row.save(update_fields=["first_failed_at", "status", "updated_at"])
-            # Do not inherit a previous subscription's debt or let test payments
-            # suspend real users. Trial/demo activation rules remain independent.
-            if event["livemode"] and not school.is_demo and school.stripe_subscription_id in ("", sub_id):
+            # A first invoice can arrive before checkout succeeds. Keep the evidence,
+            # but let checkout bind the subscription and recompute its grace period.
+            bound = school.stripe_subscription_id == sub_id
+            renewal = not school.stripe_subscription_id and current.get("billing_reason") == "subscription_cycle"
+            if event["livemode"] and not school.is_demo and (bound or renewal):
                 if not school.stripe_subscription_id:
                     school.stripe_subscription_id, school.stripe_customer_id = sub_id, customer
                     school.save(update_fields=["stripe_subscription_id", "stripe_customer_id"])
@@ -112,6 +120,8 @@ def handle_invoice_event(event):
             key = f"platform:{event['id']}"
         amount = snapshot.get("amount_paid", 0) if event["type"] == "invoice.paid" else snapshot.get("amount_due", 0)
         detail = f"Invoice state now: {status}. Reason: {snapshot.get('billing_reason', 'one-time invoice')}."
+        if sub_id and (not school or school.stripe_subscription_id != sub_id):
+            detail += "\nSubscription not linked to the current school plan. Check checkout delivery."
         if school and school.payment_grace_ends_at:
             detail += f"\nSchool access deadline: {school.payment_grace_ends_at.isoformat()}."
         queue_payment_notice(key=key, school=school, kind=kind, reference=invoice_id,

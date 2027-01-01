@@ -76,7 +76,8 @@ def checkout(school, offer, **changes):
 
 def subscription(attempt, **changes):
     return {"id": "sub_local", "customer": "cus_local", "livemode": False, "status": "active",
-            "metadata": {"school_slug": attempt.offer.school.slug, "billing_checkout": str(attempt.pk)},
+            "metadata": {"school_slug": attempt.offer.school.slug, "school_id": str(attempt.offer.school_id),
+                         "billing_checkout": str(attempt.pk)},
             "items": {"data": [{"id": f"si_{i}", "price": {"id": line["price"]}, "quantity": line["quantity"]}
                                for i, line in enumerate(attempt.offer.line_items)]}, **changes}
 
@@ -200,6 +201,39 @@ def test_timeout_preserves_retry_key(stripe, school, offer):
     stripe.checkout.Session.create.side_effect = None
     checkout(school, offer)
     assert original == stripe.checkout.Session.create.call_args.kwargs
+
+
+@pytest.mark.parametrize("status", ["incomplete", "incomplete_expired"])
+def test_unfinished_first_subscription_does_not_consume_checkout(stripe, school, offer, status):
+    checkout(school, offer)
+    attempt = SchoolBillingCheckout.objects.get(offer=offer)
+    sub = subscription(attempt, status=status)
+    stripe.Subscription.retrieve.return_value = sub
+    handle_subscription_updated(sub)
+    school.refresh_from_db()
+    attempt.refresh_from_db()
+    assert attempt.state == "pending" and not attempt.subscription_id
+    assert not school.stripe_subscription_id and school.plan == "trial"
+    stripe.checkout.Session.retrieve.return_value = {"status": "expired"}
+    checkout(school, offer)
+    attempt.refresh_from_db()
+    assert attempt.state == "expired"
+    assert SchoolBillingCheckout.objects.filter(offer=offer, state="pending").count() == 1
+
+
+def test_unfinished_payment_then_success_uses_original_checkout(stripe, school, offer):
+    checkout(school, offer)
+    attempt = SchoolBillingCheckout.objects.get(offer=offer)
+    early = subscription(attempt, status="incomplete")
+    stripe.Subscription.retrieve.return_value = early
+    handle_subscription_updated(early)
+    stripe.Subscription.retrieve.return_value = subscription(attempt)
+    handle_subscription_updated(early)
+    handle_subscription_updated(early)
+    school.refresh_from_db()
+    assert school.stripe_subscription_id == "sub_local" and school.has_active_stripe_subscription
+    assert SchoolBillingCheckout.objects.get(offer=offer).state == "complete"
+    stripe.checkout.Session.create.assert_called_once()
 
 
 def test_expired_checkout_new_attempt_but_completed_waits(stripe, school, offer):

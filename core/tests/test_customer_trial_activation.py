@@ -268,6 +268,10 @@ def test_paid_starter_webhooks_keep_the_contract_overrides(operator, settings):
     expected = dict(school.feature_flags)
     with patch("django.utils.timezone.now", return_value=NOW+timedelta(days=61)), \
             patch("core.services.billing_stripe._get_stripe") as provider:
+        provider.return_value.Subscription.retrieve.return_value = {
+            "id": "sub_kw05", "customer": "cus_kw05", "status": "active",
+            "items": {"data": [{"price": {"id": "price_kw05_starter"}}]},
+        }
         billing_stripe.handle_checkout_completed({
             "metadata": {"school_slug": school.slug},
             "customer": "cus_kw05", "subscription": "sub_kw05",
@@ -277,7 +281,7 @@ def test_paid_starter_webhooks_keep_the_contract_overrides(operator, settings):
             "id": "sub_kw05", "status": "active",
             "items": {"data": [{"price": {"id": "price_kw05_starter"}}]},
         })
-        provider.assert_not_called()
+        provider.return_value.Subscription.retrieve.assert_called_once()
     school.refresh_from_db()
     assert school.plan == "starter" and school.has_active_stripe_subscription
     assert school.feature_flags == expected

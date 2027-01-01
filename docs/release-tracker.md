@@ -1,5 +1,18 @@
 # Release Tracker
 
+### Stripe platform billing | local changes, hosted delivery pending
+
+- 1 January 2027: [activation and recovery checklist](payment-alerts-and-recovery.md#subscription-webhooks-activation-pending-1-january-2027).
+  Corrected only the disabled subscription test destination; read back demo URL,
+  nine events and disabled status. No live, booking or application-fee settings changed.
+- Local on `d9ea557` plus this change: 708 non-browser checks passed. Four browser
+  setup errors (missing plugin in the command) resolved on rerun: 135 passed including
+  the payment-notification suite, the added inverse stale-update case and all four
+  Chromium cases (1280/390, mouse and touch). Overlapping runs, not additive.
+  No schema change. Hosted test delivery, signing setup, alert delivery
+  and retry scheduling remain unverified. Do not enable live invoice enforcement without
+  separate approval. Keep resolution events while deadlines exist.
+
 ### Ops audit log targets | [PR #67](https://github.com/ketangan/student_enrollment_portal/pull/67), demo verification pending
 
 - Display school, action and object separately. Match submission views to their

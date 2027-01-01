@@ -1,5 +1,48 @@
 # Payment alerts and subscription recovery
 
+## Subscription webhooks: activation pending (1 January 2027)
+
+Keep the platform endpoint. Checkout confirms the school's subscription, subscription
+updates synchronize access and cancellations, and invoices provide the evidence for
+payment alerts and the seven-day deadline. A subscription status alone cannot
+identify which invoice failed, when it failed or which debt was resolved.
+
+- **Sandbox:** corrected the existing disabled destination to
+  `https://demo.mypontora.com/stripe/webhook/`. Stripe readback: test mode,
+  **disabled**, API version `2026-01-28.clover`, nine events (step 3 below).
+  The separate booking test endpoint was unchanged. No delivery is proven by this.
+- **Live:** the last recorded subscription destination had only the three
+  checkout/subscription events. Recheck the live destination, version and delivery
+  history before activation. Do not replace it or change production mode.
+- **Before enabling test delivery:** deploy the reviewed build to demo and verify
+  the matching test account, test mode and endpoint-specific signing configuration
+  without exposing keys. Check version compatibility with live. Use isolated synthetic
+  records, not an existing customer. Keep external mail blocked. Confirm a signed
+  delivery updates only its intended record; a 2xx alone can mean ignored.
+  For a full checkout use an isolated non-demo test school and test forwarding
+  if hosted demo policy prevents checkout. Never relax that policy to test.
+- **Rehearse:** failed first payment, resume or replacement after expiry, successful
+  checkout, renewal decline, payment and cancellation. Check duplicate and out-of-order
+  deliveries, existing agreements and two unresolved invoices. Sandbox events cannot
+  prove live suspension: use signed simulated-live events in isolated tests for that.
+  Confirm alert recipients, approved internal delivery, retry job and existing backlog
+  before live activation. The booking maintenance job is not proof of alert retries.
+- **Recovery:** an initial invoice alone must not bind a new subscription. Pontora Ops
+  should check any unlinked payment alert against the correct Stripe account, school,
+  checkout and subscription within 15 minutes. If still unlinked, use the existing
+  checkout status check for negotiated offers or investigate the missing event.
+  An unmatched payment is not permission to relink a school or charge again.
+  After correcting the cause, request approval for targeted redelivery of a verified
+  event, then reconcile the school, invoice, deadline and one alert per deduplication
+  key. Retry failed mail via the notification command, not Stripe.
+- **Separate live decision:** review open debts and cancellation policy, then add all
+  six invoice events together only after approval. Monitor deliveries, alert failures
+  and first renewal. To pause new deadlines, stop failure/action-required deliveries
+  after approval, reconcile in-flight events and keep paid/void resolution available.
+  Do not delete evidence, drop existing deadlines or replay historical failures in bulk.
+
+## Historical rollout
+
 Status (October 10, 2026): code and migrations deployed in `31220c5`; provider setup
 and real Stripe/email verification are NOT complete. Do not describe payment alerts
 or seven-day invoice-failure recovery as operational yet.
@@ -125,7 +168,8 @@ rather than canceling them. A canceled subscription needs a new subscription, no
    school plans, passwords, feature flags, activation dates or subscriptions.
 2. Set a verified `DEFAULT_FROM_EMAIL` and production email backend. Console/dummy delivery remains queued
    instead of being falsely recorded as sent. Set `PAYMENT_ALERT_RECIPIENTS` if another alias is preferred.
-3. On the **platform** Stripe endpoint `/stripe/webhook/`, retain the existing checkout/subscription events
+3. On the **platform** Stripe endpoint `/stripe/webhook/`, retain
+   `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`
    and enable `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`,
    `invoice.finalization_failed`, `invoice.voided`, and `invoice.marked_uncollectible`.
 4. For each school collecting application fees in its own Stripe account, register
@@ -141,7 +185,7 @@ rather than canceling them. A canceled subscription needs a new subscription, no
    Successful delivery is attempted after commit; this job retries failures and recovers interrupted work.
    Invalid email configuration must never roll back a verified payment or the invoice deadline.
 7. Review existing delinquent subscriptions before enabling enforcement. Historical failures are not
-   inferred from status alone. Replay their actual signed invoice events deliberately; original event
+   inferred from status alone. Any individual replay needs review and approval; original event
    timestamps determine the deadline, so replaying an old unresolved failure can immediately suspend it.
 8. Complete a Stripe sandbox rehearsal and a verified-email delivery test before production rollout.
    No live test charge is required or authorized by this change.

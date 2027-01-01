@@ -372,6 +372,10 @@ def apply_subscription(school, subscription):
     except (SchoolBillingCheckout.DoesNotExist, ValueError, ValidationError):
         return False
     sub_id = subscription.get("id")
+    # An unfinished first payment must not consume a pending checkout. Stripe's
+    # session state still determines whether it can be resumed or replaced.
+    if not attempt.subscription_id and subscription.get("status") in ("incomplete", "incomplete_expired"):
+        return False
     if (not sub_id or not subscription.get("customer")
             or subscription.get("livemode") is not (settings.STRIPE_MODE == "live")
             or (attempt.subscription_id and attempt.subscription_id != sub_id)
