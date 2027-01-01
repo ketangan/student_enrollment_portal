@@ -649,10 +649,13 @@ def test_signed_subscription_update_rechecks_current_state_after_payment(
     assert school.stripe_subscription_status == current and not school.is_payment_overdue
 
 
-@pytest.mark.parametrize("result", ["active", "incomplete_expired"])
-def test_completed_legacy_checkout_waits_for_first_payment(platform_post, settings, result):
+@pytest.mark.parametrize("trial_active,result", [
+    (False, "active"), (False, "incomplete_expired"), (True, "incomplete_expired"),
+])
+def test_completed_legacy_checkout_waits_for_first_payment(platform_post, settings, trial_active, result):
     settings.STRIPE_PRICE_STARTER_MONTHLY = "price_starter"
-    school = SchoolFactory(plan="trial", is_active=False)
+    school = SchoolFactory(plan="trial", is_active=trial_active, trial_started_at=timezone.now())
+    trial_end = school.trial_ends_at
     metadata = {"school_slug": school.slug, "school_id": str(school.pk)}
     sub = {"id": "sub_school", "customer": "cus_school", "livemode": True, "metadata": metadata,
            "status": "incomplete", "items": {"data": [{"price": {"id": "price_starter"}}]}}
@@ -671,7 +674,7 @@ def test_completed_legacy_checkout_waits_for_first_payment(platform_post, settin
         school.refresh_from_db()
         assert school.stripe_subscription_id == "sub_school" and school.stripe_customer_id == "cus_school"
         assert school.stripe_subscription_status == "incomplete"
-        assert school.plan == "trial" and not school.is_active and not school.is_payment_overdue
+        assert school.plan == "trial" and school.is_active is trial_active and not school.is_payment_overdue
         # Only a subscription update follows: no checkout replay or paid invoice needed.
         read.return_value = dict(sub, status=result)
         update["id"] = "evt_final"
@@ -679,7 +682,9 @@ def test_completed_legacy_checkout_waits_for_first_payment(platform_post, settin
     school.refresh_from_db()
     assert school.stripe_subscription_status == result
     assert school.plan == ("starter" if result == "active" else "trial")
-    assert school.is_active is (result == "active")
+    assert school.is_active is (trial_active or result == "active")
+    if trial_active:
+        assert school.trial_ends_at == trial_end and not school.is_access_expired
     assert not school.is_payment_overdue
 
 
