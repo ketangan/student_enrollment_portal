@@ -1110,7 +1110,7 @@ def ops_audit_log_view(request):
         qs = qs.filter(extra__name="page_view")
     elif search_q:
         qs = qs.filter(
-            target_search(search_q)
+            target_search(request, search_q)
             | Q(object_repr__icontains=search_q)
             | Q(actor_username__icontains=search_q)
             | Q(changes__action__icontains=search_q)

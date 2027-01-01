@@ -98,8 +98,9 @@ without manufacturing applications or duplicating customer directories.
   regression behavior and migrations. For money, also verify retries, concurrent
   writes, immutable payment evidence and accurate totals. Inspect changed UI manually.
 - Test the meaning of displayed information against known fixture data, not just
-  its presence. For example, verify that viewing and editing the same record show
-  the correct school and identifier, and that links open that exact record.
+  its presence. Verify essential information is visible at each required viewport
+  before interacting with it. For example, verify that viewing and editing the
+  same record show the correct school and identifier, and links open that record.
 - Reuse the existing local server and database; do not create additional ports,
   databases or customer-specific implementations as an unrequested shortcut.
 - If a proposed change breaks these rules, stop and re-evaluate the design. If the

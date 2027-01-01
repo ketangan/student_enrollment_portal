@@ -115,9 +115,9 @@ def test_routine_views_and_login_history(live_server, browser_page, width, heigh
         AdminAuditLog.objects.create(actor=staff, action="action", model_label="core.school",
             object_id=str(school.pk), extra={"name": "page_view", "page": "submission_detail",
                                             "student": "Private Student", "submission_id": item.pk})
-        return item.pk
+        return item.pk, item.public_id
 
-    item_id = db_call(add_detail)
+    item_id, application_id = db_call(add_detail)
     page.locator("#audit-school").select_option(school.slug)
     with page.expect_navigation():
         page.get_by_role("button", name="Filter", exact=True).click()
@@ -127,6 +127,14 @@ def test_routine_views_and_login_history(live_server, browser_page, width, heigh
     expect(table.get_by_text("Private Student", exact=True)).not_to_be_visible()
     link = table.get_by_role("link", name="Submission #61", exact=True)
     expect(link).to_have_attribute("href", reverse("school_submission_detail", args=[school.slug, item_id]))
+    detail = table.get_by_role("row").filter(has=page.get_by_role("link", name="Submission #61", exact=True))
+    expect(detail).to_contain_text("Viewed details")
+    expect(detail).to_contain_text(school.display_name)
+    region = page.get_by_role("region", name="Audit entries")
+    assert region.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    detail.get_by_role("button").click()
+    expect(table.get_by_text(application_id, exact=True)).to_be_visible()
+    assert region.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
     assert_fits(page)
     if width == 1440:
         link.press("Enter")

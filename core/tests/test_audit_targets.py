@@ -34,14 +34,17 @@ def test_view_and_edit_match_without_rewriting_history(admin_client, school):
     other = School.objects.create(slug="second", display_name="Second")
     submission_events(other)
     before = list(AdminAuditLog.objects.order_by("pk").values())
-    for criteria in ({}, {"q": "Submission #61"}, {"q": "#61"}, {"model": "Submission"}):
+    for criteria in ({}, {"q": "Submission #61"}, {"q": "#61"}, {"model": "Submission"}, {"q": item.public_id}):
         edit, view = rows(admin_client, school=school.slug, **criteria)
         for event in (edit, view):
             assert event.school_label == str(school)
             assert event.target_label == "Submission #61"
+            assert event.application_id == item.public_id
             assert event.target_url == reverse("school_submission_detail", args=[school.slug, item.pk])
         assert (edit.verb, edit.summary) == ("Update", "Status: New → Enrolled")
         assert (view.verb, view.summary) == ("View", "Viewed details")
+    assert not rows(admin_client, q=item.public_id, school=other.slug)
+    assert len(rows(admin_client, q=item.public_id)) == 2
     assert len(rows(admin_client, action="Update")) == 2
     assert len(rows(admin_client, action="action")) == 4
     assert not rows(admin_client, school="missing")

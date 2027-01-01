@@ -79,15 +79,14 @@
       {% else %}
       <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring hide_page_views=1 page=None %}">Hide routine views</a>
       {% endif %}
-      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring action='action' q=None page=None %}">Actions only</a>
       <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring action='Failed login' q=None page=None %}">Failed logins</a>
-      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring action='Update' q=None page=None %}">Edits only</a>
+      <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{% querystring action='Update' q=None page=None %}">Updates</a>
     </div>
   </div>
 
   {% if page_obj.object_list %}
   <div class="pt-table-wrap" role="region" aria-label="Audit entries" tabindex="0">
-    <table class="pt-table" id="audit-table">
+    <table class="pt-table pt-table--stacked" id="audit-table">
       <thead>
         <tr>
           <th scope="col"><span class="pt-sr-only">Details</span></th>
@@ -99,16 +98,16 @@
         {% for entry in audit_rows %}
         <tr>
           <td><button type="button" class="pt-icon-btn" data-pt-toggle="detail-{{ entry.pk }}" aria-controls="detail-{{ entry.pk }}" aria-expanded="false" aria-label="Details for {{ entry.created_at|date:'M j, Y H:i:s' }} {{ entry.verb }} {{ entry.target_label }}">{% pt_icon "chevron-down" "sm" %}</button></td>
-          <td class="pt-num">
+          <td class="pt-num" data-label="When">
             {% with first=entry.view_requests|last %}
               {{ first.time|date:"M j, Y H:i:s" }}{% if entry.view_requests|length > 1 %} &ndash; {% if first.time|date:"Ymd" != entry.created_at|date:"Ymd" %}{{ entry.created_at|date:"M j, Y" }} {% endif %}{{ entry.created_at|date:"H:i:s" }}{% endif %}
             {% endwith %}
           </td>
-          <td>{{ entry.actor_label }}</td>
-          <td>{{ entry.school_label }}</td>
-          <td>{% include "ui/badge.html" with label=entry.verb tone=entry.verb_tone only %}</td>
-          <td>{% if entry.target_url %}<a class="pt-link" href="{{ entry.target_url }}">{{ entry.target_label }}</a>{% else %}{{ entry.target_label }}{% endif %}</td>
-          <td>{{ entry.summary|truncatechars:90 }}{% if entry.view_requests|length > 1 %} <span class="pt-badge">&times;{{ entry.view_requests|length }}</span>{% endif %}</td>
+          <td data-label="Actor">{{ entry.actor_label }}</td>
+          <td data-label="School">{{ entry.school_label }}</td>
+          <td data-label="Action">{% include "ui/badge.html" with label=entry.verb tone=entry.verb_tone only %}</td>
+          <td data-label="Object">{% if entry.target_url %}<a class="pt-link" href="{{ entry.target_url }}">{{ entry.target_label }}</a>{% else %}{{ entry.target_label }}{% endif %}</td>
+          <td data-label="What happened"><span>{{ entry.summary|truncatechars:90 }}{% if entry.view_requests|length > 1 %} <span class="pt-badge">&times;{{ entry.view_requests|length }}</span>{% endif %}</span></td>
         </tr>
         <tr class="pt-collapsible" id="detail-{{ entry.pk }}">
           <td colspan="7">
@@ -117,8 +116,11 @@
                 <h3 class="pt-overline pt-eyebrow">Context</h3>
                 <dl class="pt-dl">
                   <dt>Source</dt><dd>{{ entry.get_actor_type_display }}</dd>
+                  {% if entry.application_id %}<dt>Application ID</dt><dd class="pt-mono">{{ entry.application_id }}</dd>{% endif %}
                   <dt>Recorded action</dt><dd>{{ entry.get_action_display }}</dd>
                   {% if entry.object_repr %}<dt>Recorded object</dt><dd>{{ entry.object_repr }}</dd>{% endif %}
+                  <dt>Recorded object ID</dt><dd class="pt-mono">{{ entry.object_id|default:"—" }}</dd>
+                  <dt>Recorded model</dt><dd class="pt-mono">{{ entry.model_label }}</dd>
                   {% if entry.actor_reference %}<dt>User ID</dt><dd>{{ entry.actor_reference }}</dd>{% endif %}
                   {% for k, v in entry.extra.items %}{% if k != 'name' and k != 'changes' and k != 'changed' and k != 'before' and k != 'after' %}<dt>{{ k }}</dt><dd>{{ v|default_if_none:"(empty)" }}</dd>{% endif %}{% endfor %}
                 </dl>
@@ -149,8 +151,6 @@
                   {% endif %}
                   {% if entry.path %}<dt>Path</dt><dd class="pt-mono">{{ entry.path }}</dd>{% endif %}
                   {% if entry.ip_address and not entry.mixed_ips %}<dt>Recorded IP</dt><dd class="pt-mono">{{ entry.ip_address }}</dd>{% endif %}
-                  <dt>Object ID</dt><dd class="pt-mono">{{ entry.object_id|default:"—" }}</dd>
-                  <dt>Model</dt><dd class="pt-mono">{{ entry.model_label }}</dd>
                 </dl>
               </div>
             </div>

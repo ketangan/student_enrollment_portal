@@ -734,7 +734,16 @@
       "title": "Ops / Audit log for one school",
       "path": "/ops/audit/?school=harbor-arts-academy&model=Submission",
       "role": "operator",
-      "state": "school-filtered view and status change linking to the same numbered submission",
+      "state": "same submission viewed and updated, stacked on phones with action, object and summary visible",
+      "fixture": "ops"
+    },
+    {
+      "id": "ops-audit-application",
+      "title": "Ops / Audit application ID",
+      "path": "/ops/audit/?q=HAA9S4P6M1Z3D5",
+      "role": "operator",
+      "state": "search by application ID with recorded object details expanded",
+      "actions": [{"click": "button[aria-controls^=\"detail-\"]"}],
       "fixture": "ops"
     },
     {

@@ -106,12 +106,25 @@ def _id(value):
     return int(value) if re.fullmatch(r"[1-9][0-9]{0,17}", str(value)) else None
 
 
-def target_search(text):
+def target_search(request, text):
     """A view stores the database ID, not the school number shown in the table."""
+    for page, (label, _) in PAGES.items():
+        if text.lower() == label.lower():
+            return Q(extra__name="page_view", extra__page=page)
     typed_id = re.fullmatch(r"(lead|user|reservation) #([1-9][0-9]{0,17})", text, re.I)
     if typed_id:
         model = {"lead": "core.lead", "user": "auth.user", "reservation": "scheduling.reservation"}
         return Q(model_label__iexact=model[typed_id[1].lower()], object_id=typed_id[2])
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,16}", text):
+        # Resolve the unique application ID once, not once per historical event.
+        match = scope_schools(Submission.objects.filter(public_id=text), request, "school__").values_list(
+            "pk", "school_id", "school__is_demo").first()
+        if not match:
+            return Q()
+        pk, school_id, demo = match
+        return Q(target_school_id=school_id, environment="demo" if demo else "production") & (
+            Q(model_label__iexact="core.submission", object_id=str(pk)) |
+            Q(extra__name="page_view", extra__page="submission_detail", viewed_id=str(pk)))
     match = re.fullmatch(r"(?:submission\s*)?#([1-9][0-9]{0,9})", text, re.I)
     if match:
         number = match[1]
@@ -120,9 +133,6 @@ def target_search(text):
         ).annotate(text_id=Cast("pk", CharField())).values("text_id")
         return (Q(model_label__iexact="core.submission", object_repr__endswith=f" #{number}") |
                 Q(extra__name="page_view", extra__page="submission_detail", viewed_id__in=matching))
-    for page, (label, _) in PAGES.items():
-        if text.lower() == label.lower():
-            return Q(extra__name="page_view", extra__page=page)
     return Q()
 
 
@@ -141,7 +151,7 @@ def audit_rows(request, entries, schools):
         return {pk for model, pk in targets if model == label and pk}
 
     submissions = scope_schools(Submission.objects.all(), request, "school__").only(
-        "school_id", "school_submission_number").in_bulk(ids("core.submission"))
+        "school_id", "school_submission_number", "public_id").in_bulk(ids("core.submission"))
     leads = scope_schools(Lead.objects.all(), request, "school__").only("school_id").in_bulk(ids("core.lead"))
     users = scope_users(get_user_model().objects.all(), request).only("username").in_bulk(ids("auth.user"))
 
@@ -177,6 +187,7 @@ def audit_rows(request, entries, schools):
             if item and school and item.school_id == school.pk:
                 if not number or str(item.school_submission_number) == number:
                     number = number or item.school_submission_number
+                    entry.application_id = item.public_id
                     entry.target_url = reverse("school_submission_detail", args=[school.slug, pk])
             entry.target_label = "Submission"
             if number:
