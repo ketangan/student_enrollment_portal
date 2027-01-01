@@ -1,6 +1,8 @@
 # Release Tracker
 
-### Ops routine visit grouping | local, pending CI and hosted verification
+### Ops routine visit grouping | PR #62 merged, hosted checks pending
+
+- 1 January 2027 UTC: [PR #62](https://github.com/ketangan/student_enrollment_portal/pull/62) passed all five checks. Main `160ef5a` matches the reviewed `e685801` tree. Check [main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/53077421901) and both demo services before promotion.
 
 - Ignore the recorded IP when grouping adjacent routine views on a results page. Keep the same account, school, environment, page details, path, browser identifier and 30-second window. Expand for each timestamp and, when they differ, recorded addresses. A group is a request count, not proof of a single visitor.
 - No changes to collection, stored history, login behavior, access, totals or pagination. Verify with mixed and missing addresses, explicit hide/show and individual non-routine events before release. No migration or data rollback.
@@ -14,7 +16,9 @@
 - All ten read-only production checks matched preflight: health, login, four protected redirects and standalone/embedded application and inquiry form controls. Verified the reported historical visits in the default Chrome audit list and with actor/date filters; hiding and restoring routine views preserved the filter and restored the original count. No submissions, payments or school setting changes during verification.
 - Show routine views by default, including days with only list visits. Keep the existing 30-second grouping, expandable timestamps and optional Hide routine views filter. Display only; no changes to logging, stored history, tenant settings or schema.
 
-### Request address consistency | local only, activation pending
+### Request address consistency | prepared for CI, forwarding not approved for activation
+
+- Combined with #62 on `cc1642e`: 555 targeted server checks and 51 Chromium cases passed. Migration checks run in CI. Keep the existing connection-based limit until the hosting provider confirms a dedicated public ingress boundary. Startup counts alone do not establish that boundary. No new infrastructure, configuration change or historical backfill in this release.
 
 - One address source for rate limits, audits and new waiver records. Earlier waiver addresses came from a forwarded value and are not proof of identity. With no verified ingress configured, new records use the connecting peer, which can be a proxy. No historical rewrites, permission changes or new quotas.
 - 568 local checks passed, including direct and simulated proxy requests, password and one-click flows, waiver capture, enrollment and booking. Hosted separation is unverified. Before activation, verify dedicated ingress separately on demo and production, including private traffic isolation and shared counters across workers. Do not infer trusted networks from sampled addresses. Verify on demo first. Remove the ingress setting to return to peer-only behavior.
