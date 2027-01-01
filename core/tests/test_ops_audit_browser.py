@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from core.models import AdminAuditLog, OpsError, OpsIncident, School, SchoolAdminMembership
+from core.models import AdminAuditLog, OpsError, OpsIncident, School, SchoolAdminMembership, Submission
 from testing.browser import assert_accessible, assert_fits, db_call, sign_in
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db(transaction=True),
@@ -109,6 +109,38 @@ def test_routine_views_and_login_history(live_server, browser_page, width, heigh
     expect(table).to_contain_text("One-click login failed")
     page.get_by_role("link", name="Clear filters").click()
     expect(row).to_contain_text("\u00d73")
+
+    def add_detail():
+        item = Submission.objects.create(school=school, school_submission_number=61)
+        AdminAuditLog.objects.create(actor=staff, action="action", model_label="core.school",
+            object_id=str(school.pk), extra={"name": "page_view", "page": "submission_detail",
+                                            "student": "Private Student", "submission_id": item.pk})
+        return item.pk, item.public_id
+
+    item_id, application_id = db_call(add_detail)
+    page.locator("#audit-school").select_option(school.slug)
+    with page.expect_navigation():
+        page.get_by_role("button", name="Filter", exact=True).click()
+    page.get_by_role("link", name="Page views only").click()
+    expect(page.locator("#audit-school")).to_have_value(school.slug)
+    expect(table).not_to_contain_text("One-click login")
+    expect(table.get_by_text("Private Student", exact=True)).not_to_be_visible()
+    link = table.get_by_role("link", name="Submission #61", exact=True)
+    expect(link).to_have_attribute("href", reverse("school_submission_detail", args=[school.slug, item_id]))
+    detail = table.get_by_role("row").filter(has=page.get_by_role("link", name="Submission #61", exact=True))
+    expect(detail).to_contain_text("Viewed details")
+    expect(detail).to_contain_text(school.display_name)
+    region = page.get_by_role("region", name="Audit entries")
+    assert region.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    detail.get_by_role("button").click()
+    expect(table.get_by_text(application_id, exact=True)).to_be_visible()
+    assert region.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    assert_fits(page)
+    if width == 1440:
+        link.press("Enter")
+    else:
+        link.tap()
+    expect(page).to_have_url(live_server.url + reverse("school_submission_detail", args=[school.slug, item_id]))
 
 
 @pytest.mark.parametrize("width,browser_page", [(1440, False), (390, True)], indirect=["browser_page"])

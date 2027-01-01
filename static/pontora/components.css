@@ -317,6 +317,25 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
   .pt-table--fit td:not(.is-actions) { overflow-wrap: anywhere; }
 }
 .pt-table-scroll { position: relative; overflow-x: auto; } /* positioned so it also clips .pt-sr-only text in cells */
+/* Opt-in stacked rows: keep the table headers for assistive technology. */
+@media (max-width: 900px) {
+  .pt-table--stacked, .pt-table--stacked tbody, .pt-table--stacked .pt-collapsible[data-open] { display: block; }
+  .pt-table--stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pt-table--stacked tbody tr:not(.pt-collapsible) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    padding: var(--pt-space-3) var(--pt-space-4); border-bottom: 1px solid var(--pt-row-border);
+  }
+  .pt-table--stacked td { display: block; overflow-wrap: anywhere; }
+  .pt-table--stacked td:not([colspan]) { padding: 0; border: 0; }
+  .pt-table--stacked td:first-child:not([data-label]) { grid-column: 2; grid-row: 1; }
+  .pt-table--stacked td[data-label] {
+    grid-column: 1 / -1; display: grid; grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--pt-space-2); justify-items: start; align-items: center; padding-block: var(--pt-space-1);
+  }
+  .pt-table--stacked td:not([data-label]) + td[data-label] { grid-area: 1 / 1; }
+  .pt-table--stacked td[data-label]::before { content: attr(data-label); font-size: 13px; color: var(--pt-ink-muted); }
+  .pt-table.pt-table--stacked td[data-label] > .pt-link:only-child { margin-block: 0; }
+}
 .pt-diff del { color: var(--pt-danger); }
 .pt-diff ins { color: var(--pt-success); text-decoration: none; }
 

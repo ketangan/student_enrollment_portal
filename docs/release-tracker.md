@@ -1,5 +1,15 @@
 # Release Tracker
 
+### Ops audit log targets | [PR #67](https://github.com/ketangan/student_enrollment_portal/pull/67), demo verification pending
+
+- Display school, action and object separately. Match submission views to their
+  school number when verified. Unresolved history stays visible without guessed
+  links. Filtering and grouping do not rewrite stored events. No migration.
+- Local: 226 targeted tests passed. After deployment check the default, expanded
+  and school-filtered views, grouped visits, application ID search and narrow
+  layouts on demo. Production requires separate approval. The dashboard
+  and user/school histories retain their existing action labels pending separate review.
+
 ### Read-only release verifier | operator tool, hosted metadata check pending
 
 - Run the [local checks](demo-production-separation.md#read-only-release-verification)
