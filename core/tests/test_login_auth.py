@@ -428,14 +428,18 @@ def test_rate_limited_login_is_audited_without_authentication(client, settings, 
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("source,other", [
-    ("192.0.2.21", "192.0.2.22"),
-    ("2001:db8:1::21", "2001:db8:2::21"),
+@pytest.mark.parametrize("source,other,proxied", [
+    ("192.0.2.21", "192.0.2.22", False),
+    ("2001:db8:1::21", "2001:db8:2::21", False),
+    ("1.1.1.1", "8.8.8.8", True),
+    ("2606:4700:4700::1111", "2001:4860:4860::8888", True),
 ])
-def test_password_limit_isolates_sources_and_recovers_next_window(settings, monkeypatch, school, source, other):
+def test_password_limit_isolates_sources_and_recovers_next_window(settings, monkeypatch, school, source, other, proxied):
+    from ipaddress import ip_network
     from unittest.mock import Mock
 
     settings.RATELIMIT_ENABLE = True
+    settings.TRUSTED_INGRESS_NETWORKS = (ip_network("10.0.0.0/28"),) if proxied else ()
     settings.CACHES = {"default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": f"login-window-{source}",
@@ -447,16 +451,25 @@ def test_password_limit_isolates_sources_and_recovers_next_window(settings, monk
     _membership(user, school)
     credentials = {"username": user.username, "password": "pass123"}
     login = reverse("login")
-    browser = Client(REMOTE_ADDR=source)
+
+    def visitor(address):
+        if proxied:
+            return Client(REMOTE_ADDR="10.0.0.1", HTTP_CF_CONNECTING_IP=address)
+        return Client(REMOTE_ADDR=address)
+
+    browser = visitor(source)
     assert browser.get(login).status_code == 200
-    for _ in range(10):
-        assert browser.post(login, {"username": user.username, "password": "incorrect"}).status_code == 200
+    for attempt in range(10):
+        # One visitor can be served by different ingress peers within a window.
+        peer = {"REMOTE_ADDR": "10.0.0.2"} if proxied and attempt % 2 else {}
+        assert browser.post(login, {"username": user.username, "password": "incorrect"}, **peer).status_code == 200
 
     assert browser.post(login, credentials).status_code == 403
+    assert AdminAuditLog.objects.get(extra__reason="Too many attempts").ip_address == source
     assert "_auth_user_id" not in browser.session
     assert browser.get(login).status_code == 200
     assert not AdminAuditLog.objects.filter(extra__name="login_ok").exists()
-    assert Client(REMOTE_ADDR=other).post(login, credentials).url == reverse("school_dashboard", args=[school.slug])
+    assert visitor(other).post(login, credentials).url == reverse("school_dashboard", args=[school.slug])
     clock.time.return_value += 61
     assert browser.post(login, credentials).url == reverse("school_dashboard", args=[school.slug])
     assert browser.session["_auth_user_id"] == str(user.pk)

@@ -14,6 +14,11 @@
 - All ten read-only production checks matched preflight: health, login, four protected redirects and standalone/embedded application and inquiry form controls. Verified the reported historical visits in the default Chrome audit list and with actor/date filters; hiding and restoring routine views preserved the filter and restored the original count. No submissions, payments or school setting changes during verification.
 - Show routine views by default, including days with only list visits. Keep the existing 30-second grouping, expandable timestamps and optional Hide routine views filter. Display only; no changes to logging, stored history, tenant settings or schema.
 
+### Request address consistency | local only, activation pending
+
+- One address source for rate limits, audits and new waiver records. Earlier waiver addresses came from a forwarded value and are not proof of identity. With no verified ingress configured, new records use the connecting peer, which can be a proxy. No historical rewrites, permission changes or new quotas.
+- 568 local checks passed, including direct and simulated proxy requests, password and one-click flows, waiver capture, enrollment and booking. Hosted separation is unverified. Before activation, verify dedicated ingress separately on demo and production, including private traffic isolation and shared counters across workers. Do not infer trusted networks from sampled addresses. Verify on demo first. Remove the ingress setting to return to peer-only behavior.
+
 ### Ops login history and audit views | PR #60
 
 - **30 December 2026, 05:04 UTC: live.** [PR #60](https://github.com/ketangan/student_enrollment_portal/pull/60) merged as `71712c77f7a643a6d649ad6ab617b14ee2a2748a`. Its tree matched the reviewed `d72c602`. [Main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/52679330578) passed all five checks (9,029 tests, including 352 browser and 45 migration tests). 515 overlapping targeted checks passed locally. No database migration or tenant activation.
