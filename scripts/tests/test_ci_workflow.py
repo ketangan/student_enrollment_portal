@@ -1,4 +1,5 @@
-"""The faster CI must retain the required check and fail closed on either partition."""
+"""The faster CI must retain the required check and fail closed on any partition."""
+from itertools import product
 from pathlib import Path
 
 import yaml
@@ -14,19 +15,32 @@ def test_browser_runner_uses_a_playwright_supported_pinned_os():
 
 def test_python_partitions_are_complements_with_isolated_databases():
     job = workflow()["jobs"]["python-tests"]
-    assert job["strategy"]["matrix"]["include"] == [
-        {"suite": "migrations", "group": "migrations", "shard": 0, "shards": 1},
-        {"suite": "application-1", "group": "application", "shard": 0, "shards": 2},
-        {"suite": "application-2", "group": "application", "shard": 1, "shards": 2},
-        {"suite": "browser", "group": "browser", "shard": 0, "shards": 1},
-    ]
+    matrix = job["strategy"]["matrix"]
+    assert matrix == {"group": ["browser", "migrations", "application"], "shard": [0, 1]}
     assert job["services"]["postgres"]["image"] == "postgres:18"
     assert job["strategy"]["fail-fast"] is False
     command = next(s for s in job["steps"] if s.get("name") == "Test with local-only providers")
+    assert command["env"]["TEST_GROUP"] == "${{ matrix.group }}"
+    assert command["env"]["TEST_SHARD"] == "${{ matrix.shard }}"
+    assert int(command["env"]["TEST_SHARDS"]) == len(matrix["shard"])
     assert '--regression-group="$TEST_GROUP"' in command["run"]
     assert '--regression-shard="$TEST_SHARD" --regression-shards="$TEST_SHARDS"' in command["run"]
     assert '--regression-manifest=partition.json --maxfail=0' in command["run"]
     assert "--data-file=coverage-part" in command["run"]
+
+
+def test_every_browser_job_collects_separate_evidence_and_only_one_job_checks_drift():
+    steps = {s.get("name"): s for s in workflow()["jobs"]["python-tests"]["steps"]}
+    assert steps["Check migration drift"]["if"] == "matrix.group == 'migrations' && matrix.shard == 0"
+    for name in ("Set up browser dependencies", "Install real browser and accessibility checks"):
+        assert steps[name]["if"] == "matrix.group == 'browser'"
+    evidence = steps["Upload browser evidence"]
+    assert evidence["if"] == "always() && matrix.group == 'browser'"
+    assert evidence["with"]["name"] == "browser-evidence-${{ matrix.shard }}"
+    assert evidence["with"]["if-no-files-found"] == "error"
+    upload = steps["Upload coverage partition"]["with"]
+    assert upload["name"] == "coverage-${{ matrix.group }}-${{ matrix.shard }}"
+    assert upload["path"].split() == ["coverage-part", "partition.json"]
 
 
 def test_required_gate_cannot_pass_on_failed_partitions_or_partial_coverage():
@@ -36,9 +50,10 @@ def test_required_gate_cannot_pass_on_failed_partitions_or_partial_coverage():
     steps = {s.get("name"): s for s in job["steps"]}
     combine = steps["Combine every partition"]["run"]
     inventory = steps["Verify complete test inventory"]["run"]
-    for suite in ("migrations", "application-1", "application-2", "browser"):
-        assert f"coverage-parts/coverage-{suite}/coverage-part" in combine
-        assert f"coverage-parts/coverage-{suite}/partition.json" in inventory
+    matrix = workflow()["jobs"]["python-tests"]["strategy"]["matrix"]
+    paths = [f"coverage-parts/coverage-{group}-{index}" for group, index in product(matrix["group"], matrix["shard"])]
+    assert sorted(combine.split()[4:]) == sorted(f"{path}/coverage-part" for path in paths)
+    assert sorted(inventory.split()[3:]) == sorted(f"{path}/partition.json" for path in paths)
     assert "testing.coverage_scope coverage.json" in steps["Separate established gate without hiding core gaps"]["run"]
     assert "testing.coverage_gate" in steps["Check every established module"]["run"]
     assert "--test-coverage-branches=90" in steps["Test scheduling browser controls"]["run"]

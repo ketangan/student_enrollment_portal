@@ -1,4 +1,4 @@
-"""Explicit regression groups and deterministic, whole-file application shards."""
+"""Explicit regression groups and deterministic test shards."""
 from collections import defaultdict
 import json
 from pathlib import Path
@@ -44,11 +44,15 @@ def pytest_collection_modifyitems(config, items):
     if config.getoption("keyword") or config.getoption("markexpr"):
         raise pytest.UsageError("Regression groups cannot be combined with -k/-m filtering")
     count, index = config.getoption("regression_shards"), config.getoption("regression_shard")
-    if not 0 <= index < count or (group != "application" and count != 1):
+    if not 0 <= index < count:
         raise pytest.UsageError("Invalid regression shard selection")
     universe = sorted(item.nodeid for item in items)
     members = [item.nodeid for item in items if category(item) == group]
-    selected = set(shard_files(members, count)[index])
+    if group == "application":
+        selected = set(shard_files(members, count)[index])
+    else:
+        # Spread expensive cases from the same migration or browser file across runners.
+        selected = set(sorted(members)[index::count])
     kept, deselected = [], []
     for item in items:
         (kept if item.nodeid in selected else deselected).append(item)
