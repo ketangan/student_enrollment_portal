@@ -1,5 +1,14 @@
 # Release Tracker
 
+### Read-only release verifier | operator tool, hosted metadata check pending
+
+- Run the [local checks](demo-production-separation.md#read-only-release-verification)
+  outside deployment CI. No application, migration or deployment setting changes.
+- Tested offline with synthetic Render responses. Before relying on the build
+  check, confirm service IDs and compare a demo run using a dedicated Deploys
+  Read key with both live revisions in Render. Anonymous page checks alone
+  cannot verify the build or the next scheduled maintenance run.
+
 ### Ops routine visit grouping | PR #62 merged, hosted checks pending
 
 - 1 January 2027 UTC: [PR #62](https://github.com/ketangan/student_enrollment_portal/pull/62) passed all five checks. Main `160ef5a` matches the reviewed `e685801` tree. Check [main CI](https://github.com/ketangan/student_enrollment_portal/actions/runs/53077421901) and both demo services before promotion.
