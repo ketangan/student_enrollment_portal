@@ -131,6 +131,41 @@ the branch while it is in use. A build is not a request to run the job.
 Check both live revisions and the next scheduled run. Stop and notify the
 owner on any mismatch.
 
+### Read-only release verification
+
+Run [the verifier](../scripts/verify_deployment.py) locally from the repository
+root, outside GitHub CI. Render waits for CI before deploying. The verifier only
+issues GETs; it cannot approve, deploy, roll back, or trigger maintenance.
+
+Use the full 40-character merge SHA from green main CI for demo. For production
+use only the separately approved SHA, after both services have been promoted.
+Supply the following at runtime with prefix `PONTORA_DEMO_` or
+`PONTORA_PRODUCTION_`:
+
+- `WEB_ID` and `MAINTENANCE_ID`: verify the service IDs against the correct
+  Render environment first. Production also requires both demo IDs (no demo
+  key) as a local guard against reusing a demo ID. This detects duplicates,
+  not swapped sets or unrelated services: the endpoint trusts the mapping.
+- `DEPLOY_READ_KEY`: a dedicated [Deploys: Read](https://render.com/docs/api-keys)
+  key, not a deploy-capable key. Supply via a password manager or hidden
+  prompt; never commit it or put the value on the command line.
+
+```sh
+python scripts/verify_deployment.py demo --sha "$MERGE_SHA" --wait
+python scripts/verify_deployment.py production --sha "$APPROVED_SHA"
+```
+
+Demo can poll for up to ten minutes. Production checks immediately. Both
+services must have the exact live SHA and unchanged deployment IDs across the
+checks. Stop on nonzero exit; investigate mismatches, including superseding
+releases, before proceeding. No automatic retry of failed sanity checks.
+
+Without Render access, `python scripts/verify_deployment.py demo --smoke-only`
+checks database health, sign-in controls, the linked stylesheet and four
+signed-out Ops redirects. This **does not verify a revision**. Check both
+builds in Render separately. Neither mode replaces verification of the next
+scheduled run, staff access, public forms or release-specific workflows.
+
 ## Login email corrections
 
 Pontora support handles every login email change, including the user's own
