@@ -1,4 +1,4 @@
-"""Manual opt-in test only. Open the printed loopback entry, never log signed links."""
+"""Manual opt-in pytest journeys. Open the printed loopback entry, never log signed links."""
 from importlib import import_module
 import hashlib
 import hmac

@@ -62,7 +62,7 @@
 
 - Not deployed. No live activation, customer configuration changes or real charges.
   The temporary [CLI transport](../testing/stripe_transport.py) lets the local
-  [manual journeys](../testing/stripe_journey.py) use Stripe-hosted Checkout
+  [manual journeys](../core/tests/manual_stripe_journey.py) use Stripe-hosted Checkout
   without giving Django a key. It requires the dedicated test account, isolated
   test settings and loopback returns, and refuses CI. Never use this transport
   on a server. Remove the temporary browser/transport selection once the same

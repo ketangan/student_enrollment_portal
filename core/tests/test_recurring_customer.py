@@ -17,7 +17,7 @@ from core.templatetags.school_shell import payment_readiness
 from scheduling.models import SchedulingProfile
 from testing import monthly_checkout
 from .test_payment_workspace import toggle
-from .test_recurring_payments import activate, charge, data, failed
+from .test_recurring_payments import activate, charge, data, failed, setup
 from .test_recurring_workspace import url
 from .test_standalone_payments import studio
 
@@ -42,6 +42,19 @@ def authorize(client, link):
 
 def control(item):
     return reverse("monthly_manage", args=[item.school.slug, item.public_id])
+
+
+def test_simulated_checkout_cannot_report_unconfirmed_payment(studio, monkeypatch):
+    actor, school, _ = studio
+    item = setup(actor, school)
+    with monkeypatch.context() as patch:
+        patch.setattr(recurring, "confirm_setup", lambda *args, **kwargs: None)
+        assert monthly_checkout.authorize(item, item.terms) is None
+    assert not item.invoices.exists()
+    monkeypatch.setattr(recurring, "record_invoice", lambda *args, **kwargs: None)
+    with pytest.raises(ValueError, match="settlement was not confirmed"):
+        monthly_checkout.authorize(item, item.terms)
+    assert not LedgerEntry.objects.exists()
 
 
 def test_staff_and_payer_dates_match_near_utc_midnight(studio, client, monkeypatch):
