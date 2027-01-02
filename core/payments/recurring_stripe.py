@@ -11,6 +11,7 @@ from django.utils import timezone
 from stripe import StripeError
 
 from core.services import billing_stripe as gateway
+from core.services.billing_stripe import _stripe_object_to_dict as stripe_dict
 from core.services.url_builder import demo_reverse
 from .accounts import customer_merchant, hosted_collection_ready, isolated_payments, request_collection_ready
 from . import recurring, recovery, refunds
@@ -32,7 +33,7 @@ def _merchant_api(respond):
     api = gateway.recurring_api(respond)
     if respond is gateway.HOSTED_CUSTOMER_TEST:
         return api  # The dedicated client already verified its account.
-    merchant = api.accounts.retrieve_current()
+    merchant = stripe_dict(api.accounts.retrieve_current())
     _require(merchant.get("object") == "account"
              and recurring._reference(merchant.get("id"), "acct_")
              and merchant["id"] == customer_merchant())
@@ -150,6 +151,7 @@ def open_prepared(agreement, *, respond):
                 "?session={CHECKOUT_SESSION_ID}" if isolated_payments() else "?returned=1"),
             "cancel_url": target + "?cancel=1",
         }, options={"idempotency_key": f"monthly:{agreement.setup_key}"})
+    session = stripe_dict(session)
     reference = session.get("id")
     _session(agreement, session, reference)
     url = urlsplit(session.get("url") or "")
@@ -166,7 +168,7 @@ def open_prepared(agreement, *, respond):
 
 def _read_subscription(api, reference):
     _require(recurring._reference(reference, "sub_"))
-    sub = api.subscriptions.retrieve(reference)
+    sub = stripe_dict(api.subscriptions.retrieve(reference))
     _check_object(sub, "subscription", reference)
     return sub
 
@@ -208,7 +210,7 @@ def _setup(api, agreement, session, kind, created=None):
     _require(session.get("status") == "complete" and session.get("payment_status") == "paid"
              and (session.get("consent") or {}).get("terms_of_service") == "accepted")
     binding, sub = _subscription(api, agreement, session.get("subscription"), session.get("customer"))
-    customer = api.customers.retrieve(binding.customer)
+    customer = stripe_dict(api.customers.retrieve(binding.customer))
     _check_object(customer, "customer", binding.customer)
     _require(not customer.get("deleted"))
     item = _monthly_item(sub, agreement)
@@ -289,7 +291,7 @@ def _payments(api, invoice, binding):
     paid = []
     params = {"invoice": invoice["id"], "limit": 100}
     for _ in range(3):
-        page = api.invoice_payments.list(params=params)
+        page = stripe_dict(api.invoice_payments.list(params=params))
         for row in page["data"]:
             _require(row.get("invoice") == invoice["id"] and row.get("livemode") is False
                      and row.get("currency") == invoice["currency"])
@@ -309,7 +311,7 @@ def _payments(api, invoice, binding):
         _require(type(amount) is int)
         if payment.get("type") != "payment_intent" or not recurring._reference(intent, "pi_"):
             return [], False
-        verified = api.payment_intents.retrieve(intent)
+        verified = stripe_dict(api.payment_intents.retrieve(intent))
         _check_object(verified, "payment_intent", intent)
         _require(verified.get("customer") == binding.customer and verified.get("status") == "succeeded"
                  and verified.get("currency") == invoice["currency"] and verified.get("amount_received") == amount)
@@ -378,7 +380,7 @@ def _event(event):
 def _pages(resource, **params):
     # Bounded discovery only. Never silently treat a partial scan as complete.
     for _ in range(3):
-        page = resource.list(params={**params, "limit": 100})
+        page = stripe_dict(resource.list(params={**params, "limit": 100}))
         yield from page["data"]
         if page.get("has_more") is False:
             return
@@ -397,7 +399,7 @@ def _recover_setup(api, agreement, expected=None):
                                                "setup", agreement.setup_key)
         reference = match.get("id")
     _require(recurring._reference(reference, "cs_test_"))
-    session = api.checkout.sessions.retrieve(reference)
+    session = stripe_dict(api.checkout.sessions.retrieve(reference))
     _session(agreement, session, reference)
     if expected:
         _require(session.get("subscription") == expected.subscription
@@ -447,7 +449,7 @@ def process_event(kind, reference, created, *, respond):
     if kind in CHECKOUT_EVENTS:
         _require(recurring._reference(reference, "cs_test_"))
         api = _merchant_api(respond)
-        session = api.checkout.sessions.retrieve(reference)
+        session = stripe_dict(api.checkout.sessions.retrieve(reference))
         _check_object(session, "checkout.session", reference)
         return _setup(api, _resolve(session), session, kind, created)
 
@@ -455,7 +457,7 @@ def process_event(kind, reference, created, *, respond):
     if kind in INVOICE_EVENTS:
         _require(recurring._reference(reference, "in_"))
         api = _merchant_api(respond)
-        invoice = api.invoices.retrieve(reference)
+        invoice = stripe_dict(api.invoices.retrieve(reference))
         _check_object(invoice, "invoice", reference)
         sub = _read_subscription(api, _invoice_subscription(invoice))
     elif kind in SUBSCRIPTION_EVENTS:

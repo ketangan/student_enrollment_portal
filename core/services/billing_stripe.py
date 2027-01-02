@@ -58,7 +58,7 @@ def _customer_client(reference):
         raise ValidationError("Dedicated test merchant is unavailable.")
     client = stripe.StripeClient(key, stripe_version="2026-01-28.clover", max_network_retries=0,
                                  http_client=stripe.RequestsClient(timeout=10))
-    account = client.v1.accounts.retrieve_current()
+    account = _stripe_object_to_dict(client.v1.accounts.retrieve_current())
     if account.get("object") != "account" or account.get("id") != reference:
         raise ValidationError("Incorrect customer payment merchant.")
     return client
@@ -376,7 +376,7 @@ def _stripe_object_to_dict(value) -> dict:
     # An SDK ListObject with zero rows is falsy but still has data and has_more.
     if isinstance(value, dict):
         return value
-    if not value:
+    if value is None:
         return {}
     if hasattr(value, "to_dict_recursive"):
         return value.to_dict_recursive()

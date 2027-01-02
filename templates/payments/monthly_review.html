@@ -1,5 +1,5 @@
 {% extends "payments/customer_base.html" %}
-{% load tz %}
+{% load tz pontora %}
 {% block payment %}
 {% if state == "used" %}
 <h1 class="pt-title-1">This link has already been used</h1>
@@ -33,7 +33,7 @@
     <input type="hidden" name="challenge" value="{{ challenge }}">
     <label class="pt-check"><input type="checkbox" name="consent" value="yes" required> I authorize ${{ price|floatformat:2 }} monthly until canceled.</label>
     <button class="pt-btn pt-btn--primary pt-btn--block" name="action" value="authorize">Authorize monthly payment</button>
-    <button class="pt-btn pt-btn--secondary pt-btn--block" name="action" value="back" formnovalidate>Go back</button>
+    <button class="pt-btn pt-btn--secondary pt-btn--block" name="action" value="back" formnovalidate>{% pt_icon "arrow-left" "sm" %} Go back</button>
   {% else %}
     <div class="pt-body-lg">Review and authorize ${{ price|floatformat:2 }} monthly at checkout. Payments continue until you or the school cancels.</div>
     <button class="pt-btn pt-btn--primary pt-btn--block" name="action" value="continue">Continue to secure checkout</button>

@@ -293,8 +293,8 @@ fieldset.pt-form-section { min-width: 0; margin: 0; }
 
 /* ── Data display ──────────────────────────────────────────────────── */
 .pt-table-wrap { position: relative; background: var(--pt-surface); border: 1px solid var(--pt-border); border-radius: var(--pt-radius-lg); box-shadow: var(--pt-shadow-card); overflow-x: auto; }
-.pt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.pt-table th, .pt-table td { padding: 12px var(--pt-space-4); text-align: left; vertical-align: middle; border-bottom: 1px solid var(--pt-row-border); }
+.pt-table { --pt-table-cell-inset: var(--pt-space-4); width: 100%; border-collapse: collapse; font-size: 14px; }
+.pt-table th, .pt-table td { padding: 12px var(--pt-table-cell-inset); text-align: left; vertical-align: middle; border-bottom: 1px solid var(--pt-row-border); }
 .pt-table thead th { padding-top: 14px; padding-bottom: 10px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pt-ink-muted); border-bottom-color: var(--pt-border); white-space: nowrap; }
 .pt-table tbody td { color: var(--pt-ink-secondary); }
 .pt-table tbody th { font-weight: 600; color: var(--pt-ink); }

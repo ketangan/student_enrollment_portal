@@ -11,8 +11,8 @@
 .location-inline-form > .location-inline-actions { margin-top: 24px; }
 .location-inline-actions .button, .location-inline-actions button { min-height: 44px; }
 .room-editing { background: var(--pt-info-soft); }
-/* The actions track is the table's actions column (206px) less both cell paddings, so the capacity field sits under its heading. */
-.room-inline-form { display: grid; grid-template-columns: minmax(0, 1fr) 100px 158px; gap: 20px; align-items: start; }
+/* Match the actions column minus both cell insets. Legacy settings tables use 24px. */
+.room-inline-form { display: grid; grid-template-columns: minmax(0, 1fr) 100px calc(206px - 2 * var(--pt-table-cell-inset, 24px)); gap: 20px; align-items: start; }
 .room-inline-form > :is(.notice, .pt-alert) { grid-column: 1 / -1; }
 .room-inline-form :is(.notice, .pt-alert), .room-inline-form .errorlist { text-align: left; }
 .room-inline-form .errorlist { list-style: none; padding: 0; margin: 6px 0 0; }
