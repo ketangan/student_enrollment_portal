@@ -17,6 +17,7 @@ from unittest import mock
 from urllib.parse import urlsplit
 
 import pytest
+from testing.browser import inspect_design
 
 ROOT = Path(__file__).resolve().parents[2]
 INVENTORY = json.loads((ROOT / "tests/visual/inventory.json").read_text())
@@ -94,6 +95,9 @@ def selected_screens(fixture):
     wanted = {name for name in os.environ.get("PONTORA_VISUAL_SCREENS", "").split(",") if name}
     screens = [screen for screen in INVENTORY["screens"] if screen.get("fixture") == fixture
                and (not wanted or screen["id"] in wanted)]
+    if os.environ.get("PONTORA_DESIGN_GATE"):
+        assert not wanted, "Do not narrow the required design gate"
+        screens = [s for s in screens if s.get("designGate")]
     assert screens, f"No {fixture} fixture screens selected"
     return screens
 
@@ -288,12 +292,16 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
     try:
         response = page.goto(live_server.url + screen["path"].format(**placeholders), wait_until="networkidle")
         run_actions(page, screen.get("actions", []), invalid)
+        if screen["id"] == "payments-resume":
+            assert page.get_by_role("button", name="Resume checkout").is_visible()
         wait_for_render(page)
         if screen["id"].startswith(("bk-notice-", "bk-email-", "bk-guest-", "bk-calendar-cancel")):
             wait_for_email(page)
         load_script(page, ROOT / "scripts/visual/capture.cjs")
         data = page.evaluate("inspectDOM()")
         data["styleLeaks"] = page.evaluate("shellStyleLeaks()")
+        data["design"] = inspect_design(page, screen.get("designGate", []),
+                                        payments=screen["id"].startswith("payments-"))
         # Mobile emulation widens the layout viewport to fit wide content, so
         # innerWidth cannot reveal overflow; measure against the requested width.
         data["documentWidth"] = page.evaluate("document.documentElement.scrollWidth")
@@ -310,7 +318,61 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
         if initial_payment:
             # axe uses browser timers. Keep the write guard active throughout.
             context.clock.resume()
+        if touch and screen["id"] == "sch-instructor-edit":
+            # Inspect the hours at their usable scroll position. A full-page capture
+            # paints the sticky footer across the middle of a long phone form.
+            handles = page.locator(".teacher-range input:visible")
+            assert handles.count() >= 2, "Missing weekly hours"
+            handles.last.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            page.screenshot(path=str(output / f"{stem}-hours.jpg"), animations="disabled")
         violations = accessibility(page)
+        if touch and screen["id"] == "bk-reservations":
+            grid = page.locator(".reservation-table .pt-table-scroll")
+            action = grid.locator("td.is-actions a").first
+            assert grid.evaluate("el => getComputedStyle(el).overflowX") in ("auto", "scroll")
+            grid.evaluate("el => el.scrollLeft = el.scrollWidth")
+            box = action.bounding_box()
+            assert box and 0 <= box["x"] <= viewport["width"] - box["width"], box
+            assert min(box["width"], box["height"]) >= 44, box
+            action.tap(trial=True, timeout=3000)
+            grid.evaluate("el => el.scrollLeft = 0")
+        if touch and screen["id"] == "sch-instructor-edit":
+            # Verify every thumb, not just the shared track. Never submit the form.
+            for handle in handles.all():
+                point = handle.evaluate("""el => {
+                    el.scrollIntoView({block: 'center', behavior: 'instant'});
+                    const box = el.getBoundingClientRect();
+                    const y = box.y + box.height / 2;
+                    const hits = [];
+                    for (let x = box.left; x < box.right; x++)
+                        if (document.elementFromPoint(x, y) === el) hits.push(x);
+                    return hits.length >= 24 ? [hits[Math.floor(hits.length / 2)], y] : null;
+                }""")
+                assert point, "Instructor time handle obscured or too small after scrolling"
+                handle.evaluate("""el => el.addEventListener('pointerdown', event => {
+                    el.touched = event.isTrusted && event.pointerType === 'touch';
+                }, {once: true})""")
+                page.touchscreen.tap(*point)
+                assert handle.evaluate("el => el.touched"), "Tap missed the instructor time handle"
+        # Determine if a sticky action bar obscures a flagged control even after scrolling.
+        # Run only after recording the unmodified screenshot and accessibility results.
+        for violation in violations:
+            if violation["id"] == "target-size":
+                violation["reachableAfterScroll"] = page.evaluate("""targets => targets.map(selector => {
+                    const el = document.querySelector(selector);
+                    if (!el) return null;
+                    el.scrollIntoView({block: 'center', behavior: 'instant'});
+                    const box = el.getBoundingClientRect();
+                    // A range input may share its track with a second thumb.
+                    // Probe across the track, not just its (often inactive) centre.
+                    const y = box.y + box.height/2;
+                    if (el.matches('input[type=range]')) {
+                        for (let x = box.left; x < box.right; x += 4)
+                            if (document.elementFromPoint(x, y) === el) return true;
+                        return false;
+                    }
+                    return el.contains(document.elementFromPoint(box.x + box.width/2, y));
+                })""", violation["targets"])
         # A screen that expects the sign-in page (role "public" on /login/) is captured, not inaccessible.
         for destination, failed, message in failures:
             if failed not in invalid:
@@ -318,7 +380,8 @@ def capture(browser, live_server, screen, viewport_name, placeholders, output, l
         health = ("failed" if response.status >= 400 or data["errorPage"] or errors
                   else "inaccessible" if data["login"] and not screen.get("signInPage") else "captured")
         record.update(data, health=health, errors=errors, httpStatus=response.status, image=f"{stem}.jpg",
-                      url=urlsplit(page.url).path + ("?" + urlsplit(page.url).query if urlsplit(page.url).query else ""),
+                      url=screen["path"] if screen["path"].startswith("/pay/") else
+                          urlsplit(page.url).path + ("?" + urlsplit(page.url).query if urlsplit(page.url).query else ""),
                       accessibility=violations, auditorRequests=auditor, blockedHosts=sorted(blocked))
     except Exception as error:  # Recorded as a failed capture; never an invented match.
         record.update(health="failed", controls=[], reason=f"{type(error).__name__}: {error}"[:500], errors=errors)
@@ -355,4 +418,18 @@ def capture_screens(*, screens, live_server, browser_endpoint, placeholders, out
     failed = [f"{r['screen']}/{r['viewportName']}: {r.get('reason') or r.get('errors') or r['health']}"
               for r in results if r["health"] != "captured"]
     assert not failed, failed
+    expected = {(s["id"], vp) for s in screens for vp in s.get("viewports", ["desktop", "phone"])}
+    assert expected == {(r["screen"], r["viewportName"]) for r in results}
+    problems = []
+    for record in results:
+        issues = list(record["design"]["issues"])
+        if record["overflow"]:
+            issues.append("horizontal overflow")
+        if record["styleLeaks"]:
+            issues.append("frame style leak")
+        if record["accessibility"]:
+            issues.extend("accessibility: " + v["id"] for v in record["accessibility"])
+        if issues:
+            problems.append(f"{record['screen']}/{record['viewportName']}: {', '.join(issues)}")
+    assert not problems, "\n" + "\n".join(problems)
     return results

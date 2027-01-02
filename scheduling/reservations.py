@@ -354,7 +354,8 @@ def booking_account(profile, online, location=None):
             return mapping.account
         if environment == "live":
             raise ValidationError("Connect Square and map this location in Settings > Integrations first.")
-    accounts = PaymentAccount.objects.filter(school=profile.school, provider=profile.payment_provider, enabled=True, environment="test")
+    accounts = PaymentAccount.objects.filter(school=profile.school, provider=profile.payment_provider,
+        enabled=True, environment="test").exclude(scope=PaymentAccount.Scope.CUSTOMER_DEMO)
     if profile.payment_provider == "square":
         accounts = accounts.filter(scope="platform_demo")
     account = accounts.first()

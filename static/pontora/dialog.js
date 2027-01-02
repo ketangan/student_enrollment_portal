@@ -2,6 +2,9 @@
 // Native showModal() provides the backdrop, Escape, focus containment and focus return.
 // data-pt-dialog-validate="form-id" on the opener checks that form first, so a confirmation
 // never hides the browser's message about an empty required field behind the modal.
+if (document.currentScript?.dataset.ptDialogReopen) {
+  document.getElementById(document.currentScript.dataset.ptDialogReopen)?.showModal();
+}
 document.addEventListener('click', function (event) {
   var opener = event.target.closest('[data-pt-dialog-open]');
   if (opener) {

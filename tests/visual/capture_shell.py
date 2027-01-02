@@ -38,7 +38,7 @@ FLASH_MESSAGES = [
 ]
 
 
-def test_capture_shell(regression_lock, live_server, settings, browser_endpoint, tmp_path):
+def test_capture_shell(regression_lock, live_server, settings, browser_endpoint, tmp_path, monkeypatch):
     output = Path(os.environ["PONTORA_VISUAL_OUTPUT"])
     label = os.environ["PONTORA_VISUAL_LABEL"]
     screens = selected_screens("shell")
@@ -58,6 +58,9 @@ def test_capture_shell(regression_lock, live_server, settings, browser_endpoint,
         call_command("flush", interactive=False, verbosity=0)
         placeholders = seed()
         users = placeholders.pop("users")
+        if any(screen["id"].startswith("payments-") for screen in screens):
+            from shell_fixture import payment_bills
+            placeholders.update(payment_bills(settings, users, monkeypatch))
         # Sessions are written before the browser starts: Django refuses database
         # calls inside Playwright's event loop.
         flash = messages_cookie(FLASH_MESSAGES)
@@ -65,6 +68,25 @@ def test_capture_shell(regression_lock, live_server, settings, browser_endpoint,
         for screen in screens:
             states = set(screen.get("fixtureState", []))
             cookies[screen["id"]] = []
+            if screen["id"] == "payments-monthly-missing-session":
+                continue
+            if screen["id"] == "payments-monthly-checkout" or screen["path"].startswith("/pay/{school}/billing/"):
+                from django.urls import resolve
+                from django.test import Client
+                from core.payments import recurring_customer
+                from core.payments.models import RecurringAgreement
+                payer = Client()
+                if screen["id"] == "payments-monthly-checkout":
+                    response = payer.post(screen["path"].split("?")[0].format(**placeholders), {"action": "continue"})
+                    assert response.status_code == 302
+                else:
+                    match = resolve(screen["path"].format(**placeholders))
+                    item = RecurringAgreement.objects.get(public_id=match.kwargs["public_id"])
+                    session = payer.session
+                    session[recurring_customer.GRANT] = dict(scope=recurring_customer._scope(item),
+                                                              expires=(FIXED_NOW + recurring_customer.SESSION_LIFETIME).timestamp())
+                    session.save()
+                cookies[screen["id"]].append(("sessionid", payer.cookies["sessionid"].value))
             if screen.get("signedIn"):
                 key = (screen["signedIn"], "demo-session" in states)
                 if key not in sessions:
@@ -73,6 +95,12 @@ def test_capture_shell(regression_lock, live_server, settings, browser_endpoint,
             if "messages" in states:
                 cookies[screen["id"]].append(("messages", flash))
 
+        def prepare(screen):
+            if screen["id"].startswith("payments-"):
+                enabled = screen["id"] not in {"payments-recurring-paused", "payments-monthly-paused", "payments-settings-paused"}
+                settings.PAYMENT_REQUEST_FIXTURES = dict.fromkeys(settings.PAYMENT_REQUEST_FIXTURES, enabled)
+            return cookies[screen["id"]]
+
         capture_screens(screens=screens, live_server=live_server, browser_endpoint=browser_endpoint,
                         placeholders=placeholders, output=output, label=label, now=FIXED_NOW,
-                        prepare=lambda screen: cookies[screen["id"]])
+                        prepare=prepare)

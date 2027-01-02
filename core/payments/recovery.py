@@ -10,14 +10,20 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-def due_records(model, *, active):
+def due_records(model, *, active=None, keep_retrying=False):
     now = timezone.now()
-    return model.objects.filter(state__in=active, recovery_failures__lt=6).filter(
+    records = model.objects.all()
+    if active is not None:
+        records = records.filter(state__in=active)
+    if not keep_retrying:
+        records = records.filter(recovery_failures__lt=6)
+    return records.filter(
         Q(next_check_at__isnull=True) | Q(next_check_at__lte=now)
     ).filter(Q(lease_until__isnull=True) | Q(lease_until__lte=now)).order_by("next_check_at", "pk")
 
 
-def run(record, operation, *, force=False, minimum_interval=30):
+def run(record, operation, *, force=False, minimum_interval=30, retry_cap_minutes=None,
+        interval=timedelta(minutes=5)):
     """Lease commits before I/O; failed/ambiguous work remains durable and visible."""
     model = type(record)
     now = timezone.now()
@@ -28,7 +34,8 @@ def run(record, operation, *, force=False, minimum_interval=30):
             return False
         if current.checked_at and current.checked_at > now - timedelta(seconds=minimum_interval):
             return False
-        if not force and (current.recovery_failures >= 6 or (current.next_check_at and current.next_check_at > now)):
+        if not force and ((current.recovery_failures >= 6 and not retry_cap_minutes)
+                          or (current.next_check_at and current.next_check_at > now)):
             return False
         current.lease_token, current.lease_until = token, now + timedelta(minutes=5)
         current.save(update_fields=["lease_token", "lease_until"])
@@ -40,14 +47,18 @@ def run(record, operation, *, force=False, minimum_interval=30):
         logger.warning("Payment recovery failed: model=%s record=%s error_type=%s",
             model._meta.label, record.public_id, type(exc).__name__)
         failures = min(current.recovery_failures + 1, 6)
-        changes = {"recovery_failures": failures, "attention": (
-            "Verification failed. Funds and capacity remain unchanged; retry or investigate with the provider."
-            if failures < 6 else "Automatic checks paused after 6 failures. Operator investigation is required."
-        ), "next_check_at": timezone.now() + timedelta(minutes=min(2 ** failures, 60))}
+        attention = ("Verification failed. Check the provider before taking further action."
+                     if failures < 6 else "Automatic checks paused after 6 failures. Operator investigation is required.")
+        if retry_cap_minutes:
+            attention = "Verification failed. Automatic checks continue. Check the provider before taking further action."
+        if retry_cap_minutes and getattr(current, "cancel_requested_at", None) and not current.cancel_at:
+            attention = "Cancellation not confirmed. Billing may continue. Check the provider; retry is scheduled."
+        changes = {"recovery_failures": failures, "attention": attention,
+                   "next_check_at": timezone.now() + timedelta(minutes=min(2 ** failures, retry_cap_minutes or 60))}
         success = False
     else:
-        changes = {"recovery_failures": 0, "attention": "", "next_check_at": timezone.now() + timedelta(minutes=5)}
+        changes = {"recovery_failures": 0, "attention": "", "next_check_at": timezone.now() + interval}
         success = True
-    model.objects.filter(pk=record.pk, lease_token=token).update(**changes,
+    updated = model.objects.filter(pk=record.pk, lease_token=token).update(**changes,
         checked_at=timezone.now(), lease_until=None, lease_token=None)
-    return success
+    return success and bool(updated)

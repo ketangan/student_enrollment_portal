@@ -10,12 +10,13 @@ from django.utils import timezone
 from core.models import School
 from .providers import gateway
 from .checkout import validate_account
-from .models import LedgerEntry, PaymentAttempt, PaymentOrder, Refund
+from .service import totals
+from .models import LedgerEntry, PaymentAttempt, PaymentOrder, PaymentRequest, RecurringInvoice, Refund
 from . import recovery
 
 
 @transaction.atomic
-def approve(attempt, *, key, amount_cents, reason, actor, reduction_cents=0):
+def approve(attempt, *, key, amount_cents, reason, actor, reduction_cents=0, expected_net_cents=None):
     School.objects.select_for_update().get(pk=attempt.order.school_id)
     PaymentOrder.objects.select_for_update().get(pk=attempt.order_id)
     attempt = PaymentAttempt.objects.select_related("order__account").get(pk=attempt.pk)
@@ -25,8 +26,9 @@ def approve(attempt, *, key, amount_cents, reason, actor, reduction_cents=0):
         raise ValidationError("Only verified payments can be refunded.")
     if type(amount_cents) is not int or amount_cents < 1 or not reason.strip() or len(reason.strip()) > 240:
         raise ValidationError("Enter a valid refund amount and reason.")
+    standalone = attempt.order.purpose in (PaymentRequest.PURPOSE, RecurringInvoice.PURPOSE)
     if (type(reduction_cents) is not int or not 0 <= reduction_cents <= amount_cents
-            or (reduction_cents and attempt.account.provider != "square")):
+            or (not standalone and reduction_cents and attempt.account.provider != "square")):
         raise ValidationError("Invalid refund price reduction.")
     existing = Refund.objects.filter(key=key).first()
     if existing:
@@ -34,6 +36,20 @@ def approve(attempt, *, key, amount_cents, reason, actor, reduction_cents=0):
                 attempt.pk, amount_cents, reason.strip(), actor.pk, reduction_cents):
             raise ValidationError("This refund request was already used with different details.")
         return existing
+    if standalone:
+        if (attempt.order.attempts.filter(state__in=PaymentAttempt.ACTIVE).exists()
+                or Refund.objects.filter(attempt__order=attempt.order, state__in=Refund.ACTIVE).exists()):
+            raise ValidationError("Wait for the payment or refund in progress.")
+        amounts = totals(attempt.order)
+        # A second tab may still show a balance from before another partial refund.
+        if expected_net_cents is not None and amounts["net_cents"] != expected_net_cents:
+            raise ValidationError("The balance changed. Review the bill before refunding.")
+        excess = max(0, amounts["net_cents"] - amounts["total_cents"])
+        # Never silently switch between returning an overpayment and lowering a bill.
+        if excess and (reduction_cents or amount_cents > excess):
+            raise ValidationError("Return the excess payment first.")
+        if not excess and reduction_cents != amount_cents:
+            raise ValidationError("A refund of the original charge must lower the bill.")
     allocated = attempt.refunds.exclude(state__in=["failed", "canceled"]).aggregate(value=Sum("amount_cents"))["value"] or 0
     if amount_cents > attempt.amount_cents - allocated:
         raise ValidationError("Refund exceeds the payment available after completed and pending refunds.")
@@ -76,9 +92,19 @@ def apply_snapshot(refund, snapshot):
     return refund
 
 
-def process(refund, *, force=False, retry_submission=False, interactive=False):
+def claim_submission(current):
+    # A slow account lookup may outlive the worker lease. Commit uncertainty
+    # exactly once, before sending; any subsequent recovery is a lookup.
+    if not Refund.objects.filter(pk=current.pk, lease_token=current.lease_token, lease_until__gt=timezone.now(),
+                                 state="queued", submitted_at=None).update(submitted_at=timezone.now(), state="unknown"):
+        raise ValidationError("Refund submission is no longer available.")
+
+
+def process(refund, *, force=False, retry_submission=False, interactive=False, retry_cap_minutes=None):
     def operation(current):
         validate_account(current.attempt.order, new_payment=False)
+        if current.attempt.order.purpose == RecurringInvoice.PURPOSE:
+            raise ValidationError("Synthetic invoices have no refund transport.")
         if current.attempt.account_id != current.attempt.order.account_id:
             raise ValidationError("Payment account binding changed.")
         if current.state not in Refund.ACTIVE:
@@ -86,8 +112,7 @@ def process(refund, *, force=False, retry_submission=False, interactive=False):
         if retry_submission and current.attempt.account.provider != "square":
             raise ValidationError("Submission retries are only supported for Square refunds.")
         if not current.submitted_at:
-            # Commit uncertainty first; automatic recovery only reads after submission.
-            Refund.objects.filter(pk=current.pk).update(submitted_at=timezone.now(), state="unknown")
+            claim_submission(current)
             snapshot = gateway(current.attempt.account).create_order_refund(current)
         elif retry_submission and current.state == "unknown" and not current.provider_refund:
             # Replay the original approved request and UUID, never approve a second refund.
@@ -98,4 +123,5 @@ def process(refund, *, force=False, retry_submission=False, interactive=False):
     recent_booking = (interactive and refund.attempt.account.provider == "square"
         and refund.attempt.order.purpose == "booking"
         and (refund.submitted_at or refund.created_at) > timezone.now() - timedelta(minutes=2))
-    return recovery.run(refund, operation, force=force, minimum_interval=5 if recent_booking else 30)
+    return recovery.run(refund, operation, force=force, minimum_interval=5 if recent_booking else 30,
+                        retry_cap_minutes=retry_cap_minutes)

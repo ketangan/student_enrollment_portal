@@ -55,7 +55,7 @@
    "static/admin/settings.css": 133,
    "static/admin/student_tags.css": 50,
    "static/admin/tag-settings.css": 26,
-   "static/scheduling/admin-theme.css": 664,
+   "static/scheduling/admin-theme.css": 657,
    "static/scheduling/booking-dashboard.css": 22,
    "static/scheduling/booking-document.css": 22,
    "static/scheduling/calendar.css": 269,
@@ -72,7 +72,7 @@
    "static/scheduling/school-journeys.css": 95,
    "static/scheduling/school-workspace.css": 148,
    "static/scheduling/session-editor.css": 77,
-   "static/scheduling/staff-notification.css": 35,
+   "static/scheduling/staff-notification.css": 34,
    "static/scheduling/studio-preparation.css": 86,
    "static/scheduling/teacher-create.css": 68,
    "static/scheduling/teacher-removal.css": 26,
@@ -83,7 +83,7 @@
    "static/school_admin/broadcast.css": 144,
    "static/school_admin/bulk-print.css": 26,
    "static/school_admin/column-filters.css": 7,
-   "static/school_admin/home.css": 53,
+   "static/school_admin/home.css": 52,
    "static/school_admin/record.css": 78,
    "static/school_admin/records.css": 44,
    "static/school_admin/settings-panels.css": 67
@@ -104,7 +104,6 @@
  "lists": {
   "unadopted_class": [
    "pt-backdrop",
-   "pt-body-lg",
    "pt-chip--warning",
    "pt-choice--center",
    "pt-datepicker",

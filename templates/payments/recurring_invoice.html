@@ -1,0 +1,46 @@
+{% extends "payments/base.html" %}
+{% load pontora static tz %}
+{% block workspace %}
+<div><a class="pt-back" href="{% url 'recurring_detail' school.slug item.public_id %}">{% pt_icon "arrow-left" %} Recurring payment</a></div>
+<div class="pt-page-header">
+  <div class="pt-wrap-anywhere">
+    <h1 class="pt-title-1">{{ item.description }}</h1>
+    <p class="pt-page-header__sub">{{ item.student_name }} {% include "ui/badge.html" with label=row.label tone=row.tone only %}</p>
+  </div>
+  {% if row.refundable %}<button type="button" class="pt-btn pt-btn--danger-secondary" data-pt-dialog-open="payment-dialog">Refund</button>{% endif %}
+</div>
+{% if stale %}{% include "ui/alert.html" with variant="warning" message="This bill changed. Check the current balance before trying again." only %}{% endif %}
+{% if row.flagged %}{% include "ui/alert.html" with variant="warning" message="Provider records need review before a refund can be approved." only %}{% endif %}
+<section class="pt-card pt-card--flush">
+  <div class="pt-card__header"><h2 class="pt-title-3">Bill</h2></div>
+  <dl class="pt-card__body pt-dl">
+    <dt>Period start</dt><dd>{{ row.invoice.period_start|date:"M j, Y" }}</dd>
+    <dt>Amount</dt><dd>${{ row.price|floatformat:2 }}</dd>
+    <dt>Paid</dt><dd>${{ row.amounts.paid|floatformat:2 }}</dd>
+    <dt>Refunded</dt><dd>${{ row.amounts.refunded|floatformat:2 }}</dd>
+    <dt>Owed</dt><dd><strong>${{ row.amounts.outstanding|floatformat:2 }}</strong></dd>
+  </dl>
+</section>
+<section class="pt-card pt-card--flush">
+  <div class="pt-card__header"><h2 class="pt-title-3">Payment history</h2></div>
+  <dl class="pt-card__body pt-dl">
+    {% if row.invoice.failed_at %}<dt>{{ row.invoice.failed_at|utc|date:"M j, Y, g:i A" }} UTC</dt><dd>Payment failed</dd>{% endif %}
+    {% if row.invoice.paid_at %}<dt>{{ row.invoice.paid_at|utc|date:"M j, Y, g:i A" }} UTC</dt><dd>Paid ${{ row.amounts.paid|floatformat:2 }}</dd>
+    {% elif not row.invoice.failed_at %}<dt>Payment</dt><dd>Awaiting payment</dd>{% endif %}
+    {% for refund in row.refunds %}
+      <dt>{{ refund.created_at|utc|date:"M j, Y, g:i A" }} UTC</dt><dd>Refund ${{ refund.amount|floatformat:2 }}: {% if refund.state == "queued" %}pending{% else %}{{ refund.get_state_display }}{% endif %}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% if row.refundable %}
+<script defer src="{% static 'pontora/refund-amount.js' %}"></script>
+{% pt_dialog "payment-dialog" title="Refund this payment?" danger=True %}
+  <p class="pt-wrap-anywhere">{{ item.student_name }}, {{ item.description }}, {{ row.invoice.period_start|date:"M j, Y" }}</p>
+  <p>Refund up to ${{ row.amounts.net|floatformat:2 }}. This reduces the bill by the same amount and does not stop future payments.</p>
+  <form id="refund-request" method="post">{% csrf_token %}{{ form }}</form>
+{% pt_dialog_footer %}
+  <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>Keep payment</button>
+  <button form="refund-request" name="action" value="refund" class="pt-btn pt-btn--danger">Confirm refund</button>
+{% endpt_dialog %}
+{% endif %}
+{% endblock %}

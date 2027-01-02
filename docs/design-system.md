@@ -142,9 +142,10 @@ whose layout is not a shared component:
 - Bookings section tabs (`scheduling/settings/navigation.html`, `.settings-tabs`) stay as they are until
   bookings migrate: every bookings page and `reservation-workspace.js` use them.
 - The team panel and its dialogs (`shared/team/*`, school admin and bookings Access) are `pt-card`,
-  `pt-table` and `pt-dialog`. On bookings, `admin-theme.css` element rules (`.booking-admin table`,
-  `tbody td`, `h2`, `h3`) are more specific than `pt-` classes and still set table density and heading
-  type there; `admin/settings.css` neutralises only the header margins.
+  `pt-table` and `pt-dialog`. In bookings, keep legacy table density and typography scoped
+  to tables without `pt-table`. Preserve horizontal scrolling and touch targets on wide grids.
+  Use `pt-title-3` for card headings and `pt-title-2` for dialog titles. In dialogs, use a
+  `div.pt-alert` so paragraph margins do not override alert spacing.
 - `.pt-input.pt-mono` / `.pt-textarea.pt-mono` now render monospace (keys, links, snippets); the size
   stays 14px, 16px on touch.
 - Billing (`school_admin/billing.css`): plans are `pt-card.billing-plan-card` in `.billing-plan-grid`;
@@ -235,6 +236,30 @@ steps use `step_done`.
 setting from `branding.theme` / `branding.custom_css`, which style the **embedded
 enrollment and trial forms** to match each school's own website. Those forms are
 deliberately outside the design system.
+
+## Rendered review gate
+
+The browser jobs run the `designGate` inventory states on local synthetic data. Each lists
+components that must be visible. To run both groups together from the repository root:
+
+```sh
+PONTORA_BROWSER_QA=1 PONTORA_VISUAL_OUTPUT=test-results/design PONTORA_VISUAL_LABEL=review PONTORA_DESIGN_GATE=1 python -m pytest -p testing.browser --liveserver=localhost:8765 --maxfail=0 tests/visual/capture_{shell,ops,school,admin,bookings}.py
+```
+
+Run only when no other tests are using the database. For changed states outside this set,
+run the selected fixture command below too. The same checks run on every fixed-data capture.
+`scripts/visual/design.js` inspects visible shared controls, including compact and touch
+variants. Payments also checks closed dialog copy; do not remove provider safety notices.
+Add a gate scenario for a new shared pattern and a deliberate failure test for a new rule.
+
+Reference controls: Ops Submissions (filters, table), Enrollment Submissions (dense rows),
+Team (dialog), scheduling calendar (compact toolbar), workshop calendar and Studio Prep
+(touch actions), Reservations and booking-only Payments (table inheritance).
+Compare Payments to those peers and the v3 pages mapped by viewport in
+the inventory. A design gap is pending review, not approval. Keep original mockups local.
+Include full-size evidence for all required viewports and the independent review in the PR;
+list open differences explicitly. Automated style checks cannot approve wording, information
+hierarchy or design fidelity. Existing differences require review, never a silent exemption.
 
 ## Enforcement (CI)
 

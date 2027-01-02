@@ -208,6 +208,7 @@ _LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG" if DEBUG else "WARNING")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {"private_payments": {"()": "core.services.ops_errors.PaymentLogFilter"}},
     "formatters": {
         "verbose": {
             "format": "{asctime} {levelname} {name} {message}",
@@ -223,6 +224,7 @@ LOGGING = {
         "ops_errors": {"class": "core.services.ops_errors.ErrorHandler", "level": "ERROR"},
         "console": {
             "class": "logging.StreamHandler",
+            "filters": ["private_payments"],
             "formatter": "verbose",
         },
     },
@@ -244,7 +246,10 @@ LOGGING = {
             "propagate": False,
         },
         # Index application errors separately; preserve console output and test capture.
-        "django.request": {"handlers": ["ops_errors"], "level": "WARNING", "propagate": True},
+        "django.request": {"handlers": ["ops_errors"], "filters": ["private_payments"],
+                           "level": "WARNING", "propagate": True},
+        "django.server": {"handlers": ["console"], "filters": ["private_payments"],
+                          "level": "INFO", "propagate": False},
         "scheduling": {"handlers": ["ops_errors"], "level": _LOG_LEVEL, "propagate": True},
         "core": {
             "handlers": ["ops_errors"],
@@ -335,6 +340,10 @@ PAYMENTS_STRIPE_TEST_SECRET_KEY = os.getenv("PAYMENTS_STRIPE_TEST_SECRET_KEY", "
 PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET = os.getenv("PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET", "").strip()
 PAYMENTS_STRIPE_TEST_ACCOUNT_ID = os.getenv("PAYMENTS_STRIPE_TEST_ACCOUNT_ID", "").strip()
 PAYMENTS_STRIPE_TEST_METHOD_CONFIG = os.getenv("PAYMENTS_STRIPE_TEST_METHOD_CONFIG", "").strip()
+# Dedicated demo merchant, never the booking or subscription credentials.
+CUSTOMER_PAYMENTS_TEST_ACCOUNT_ID = os.getenv("CUSTOMER_PAYMENTS_TEST_ACCOUNT_ID", "").strip()
+CUSTOMER_PAYMENTS_TEST_SECRET_KEY = os.getenv("CUSTOMER_PAYMENTS_TEST_SECRET_KEY", "").strip()
+CUSTOMER_PAYMENTS_TEST_WEBHOOK_SECRET = os.getenv("CUSTOMER_PAYMENTS_TEST_WEBHOOK_SECRET", "").strip()
 PAYMENTS_SQUARE_TEST_APPLICATION_ID = os.getenv("PAYMENTS_SQUARE_TEST_APPLICATION_ID", "").strip()
 PAYMENTS_SQUARE_TEST_ACCESS_TOKEN = os.getenv("PAYMENTS_SQUARE_TEST_ACCESS_TOKEN", "").strip()
 PAYMENTS_SQUARE_TEST_LOCATION_ID = os.getenv("PAYMENTS_SQUARE_TEST_LOCATION_ID", "").strip()

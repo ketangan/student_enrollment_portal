@@ -1,6 +1,10 @@
 from django.urls import path
 from django.views.generic import RedirectView
 from . import views
+from .payments import views as payment_views
+from .payments import recurring_customer, recurring_views
+from .payments.customer import payment_entry, review_payment
+from .payments.recurring_operations import recurring_webhook
 from .views_billing import stripe_webhook
 from .views_payment_events import application_payment_webhook
 from . import views_demo
@@ -9,6 +13,14 @@ from core import views_school_email_templates
 from core import views_broadcast
 
 urlpatterns = [
+    path("pay/<slug:school_slug>/open/<slug:kind>/", payment_entry, name="payment_entry"),
+    path("pay/<slug:school_slug>/<str:token>/", review_payment, name="review_payment"),
+    path("pay/<slug:school_slug>/monthly/<str:token>/", recurring_customer.review, name="monthly_review"),
+    path("pay/<slug:school_slug>/billing/<uuid:public_id>/", recurring_customer.manage, name="monthly_manage"),
+    path("pay/<slug:school_slug>/billing/<uuid:public_id>/received/",
+         recurring_customer.received, name="monthly_received"),
+    path("pay/<slug:school_slug>/billing/<uuid:public_id>/receipt/<uuid:invoice_id>/",
+         recurring_customer.receipt, name="monthly_receipt"),
     # Demo pages (public, no auth)
     path("demo/<slug:demo_slug>/", views_demo.demo_index, name="demo_index"),
     path("demo/<slug:demo_slug>/<slug:demo_name>/", views_demo.demo_detail, name="demo_detail"),
@@ -111,6 +123,14 @@ urlpatterns = [
     path("schools/<slug:school_slug>/interest/success/", views.lead_capture_success_view, name="lead_capture_success"),
 
     # School admin: billing
+    path("schools/<slug:school_slug>/admin/payments/", payment_views.activity, name="payment_activity"),
+    path("schools/<slug:school_slug>/admin/payments/recurring/", recurring_views.index, name="recurring_list"),
+    path("schools/<slug:school_slug>/admin/payments/recurring/new/", recurring_views.create, name="recurring_create"),
+    path("schools/<slug:school_slug>/admin/payments/recurring/<uuid:public_id>/",
+         recurring_views.detail, name="recurring_detail"),
+    path("schools/<slug:school_slug>/admin/payments/recurring/<uuid:public_id>/bills/<uuid:invoice_id>/",
+         recurring_views.invoice, name="recurring_invoice"),
+    path("schools/<slug:school_slug>/admin/payments/<uuid:public_id>/", payment_views.detail, name="payment_detail"),
     path("schools/<slug:school_slug>/admin/billing/", views.school_billing_view, name="school_billing"),
     path("schools/<slug:school_slug>/admin/billing/checkout/", views.school_billing_checkout_view, name="school_billing_checkout"),
     path("schools/<slug:school_slug>/admin/billing/portal/", views.school_billing_portal_view, name="school_billing_portal"),
@@ -124,6 +144,7 @@ urlpatterns = [
 
     # Stripe webhook (outside admin — no CSRF, no admin auth)
     path("stripe/webhook/", stripe_webhook, name="stripe_webhook"),
+    path("stripe/recurring/webhook/", recurring_webhook, name="recurring_stripe_webhook"),
     path("stripe/application-fees/<slug:school_slug>/webhook/", application_payment_webhook,
          name="application_payment_webhook"),
     path("stripe/webhook", stripe_webhook),

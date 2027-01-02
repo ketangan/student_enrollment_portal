@@ -1,0 +1,13 @@
+{% extends payment_base %}
+{% load static %}
+{% block page_title %}Payments{% endblock %}
+{% block title %}Payments{% endblock %}
+{% block page_heading %}{% endblock %}
+{% block page_navigation %}{% endblock %}
+{% block content %}
+{% if billing_only %}<div class="pt-page pt-stack">{% else %}<main class="pt-page pt-main pt-stack">{% endif %}
+  {% block workspace %}{% endblock %}
+{% if billing_only %}</div>{% else %}</main>{% endif %}
+{% if billing_only %}<script defer src="{% static 'pontora/copy.js' %}"></script>{% endif %}
+<script defer src="{% static 'pontora/dialog.js' %}?v=2"{% if form.errors and not stale %} data-pt-dialog-reopen="payment-dialog"{% endif %}></script>
+{% endblock %}

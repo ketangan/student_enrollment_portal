@@ -3,7 +3,7 @@
 .cancellation-summary .session-customer-list { margin-bottom: 0; }
 .cancellation-summary .session-customer-list li:last-child { border-bottom: 0; }
 .cancellation-summary .session-customer-list li > div { min-width: 0; overflow-wrap: anywhere; }
-.staff-notification { padding:var(--pt-space-4); margin: 16px 0; min-width: 0; }
+.staff-notification { margin: 16px 0; min-width: 0; }
 .staff-notification [hidden] { display: none !important; }
 .staff-notification-toggle { display: flex !important; justify-content: space-between; min-height:44px; margin: 0 !important; }
 .staff-notification-toggle small { display: block; color: var(--pt-ink-muted); font-weight: 400; margin-top: 4px; }
@@ -30,4 +30,3 @@
 .cancellation-notice textarea { width: 100%; min-height: 96px; box-sizing: border-box; }
 .cancellation-notice select { max-width: 100%; min-height: 44px; }
 .cancellation-notice .form-field label { text-transform: none; font-size: 14px; color: var(--pt-ink); }
-@media(max-width: 600px) { .staff-notification { padding: 12px; } }

@@ -23,7 +23,7 @@
         {% if item.birthday_age != None %}<div><dt>Turning</dt><dd>{{ item.birthday_age }}</dd></div>{% endif %}
       </dl></section>
       {% include 'scheduling/reservation_participants.html' with participant_count=item.group_size %}
-      <section class="reservation-payment"><header><h2>Payment</h2><span class="payment-state payment-state-due">Not booked</span></header>
+      <section class="reservation-payment"><header><h2 class="pt-title-2">Payment</h2><span class="payment-state payment-state-due">Not booked</span></header>
         <div class="payment-columns"><div class="payment-balance"><span class="pt-small">Proposed total</span><strong class="payment-balance-value">{% if item.proposed_total != None %}${{ item.proposed_total|floatformat:2 }}{% else %}Not quoted{% endif %}</strong><dl class="payment-totals"><div><dt>Deposit</dt><dd>{% if item.proposed_deposit != None %}${{ item.proposed_deposit|floatformat:2 }}{% else %}Not set{% endif %}</dd></div></dl></div>
         <div class="payment-history"><h3>Proposed pricing</h3>{% if can_edit_sessions and not item.reservation %}<div class="party-field-pair">{% include 'ui/forms/field.html' with field=form.proposed_total|pontora_field only %}{% include 'ui/forms/field.html' with field=form.proposed_deposit|pontora_field only %}</div>{% endif %}<p class="pt-small">No payments recorded.</p></div></div>
       </section>
@@ -33,7 +33,7 @@
       <section class="reservation-section"><h2 class="pt-title-2">Materials</h2><div class="pt-table-scroll"><table class="pt-table"><thead><tr><th>Selection</th><th>Quantity</th></tr></thead><tbody>{% for row in item.materials %}<tr><td>{{ row.name }}</td><td>{{ row.quantity }}</td></tr>{% empty %}<tr><td colspan="2">No materials selected.</td></tr>{% endfor %}</tbody></table></div>
       {% if can_edit_sessions and not item.reservation %}{% include 'scheduling/party_materials.html' %}{% endif %}</section>
     </div>
-    {% if can_edit_sessions and not item.reservation %}<div class="party-review-actions">{% include 'ui/forms/field.html' with field=form.status|pontora_field only %}<button class="pt-btn pt-btn--primary" type="submit">Save review</button></div>{% endif %}
+    {% if can_edit_sessions and not item.reservation %}<div class="pt-filters party-review-actions">{% include 'ui/forms/field.html' with field=form.status|pontora_field only %}<button class="pt-btn pt-btn--primary" type="submit">Save review</button></div>{% endif %}
     </form>
   </div>
   <aside class="reservation-notes-sidebar">{% include 'scheduling/customer_notes.html' with customer_notes=item.customer_notes %}{% include 'scheduling/reservation_notes.html' %}</aside>

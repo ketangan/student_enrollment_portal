@@ -50,12 +50,35 @@ def school_event_scrubber():
     return EventScrubber(denylist=DEFAULT_DENYLIST + list(SCHOOL_CREDENTIAL_FIELDS), recursive=True)
 
 
-def _school_error_metadata(event, view):
+_PAYMENT_VIEWS = {
+    "review_payment", "monthly_review", "monthly_manage", "monthly_received", "monthly_receipt",
+    "recurring_stripe_webhook", "payment_entry",
+}
+
+
+def _private_payment_path(value):
+    return isinstance(value, str) and ("/pay/" in value or "/stripe/recurring/webhook" in value)
+
+
+class PaymentLogFilter(logging.Filter):
+    """Protect bearer links on failed requests and development-server access lines."""
+
+    def filter(self, record):
+        request = getattr(record, "request", None) or current_request.get()
+        if (_private_payment_path(getattr(request, "path", None))
+                or _private_payment_path(record.getMessage())):
+            record.pontora_reference = _reference(record, record.exc_info)
+            record.msg, record.args = "Customer payment request (private)", ()
+            record.exc_info = record.exc_text = record.stack_info = None
+        return True
+
+
+def _error_metadata(event, view, message):
     # POST filtering alone cannot protect secrets copied into stack locals or breadcrumbs.
     safe = {key: event[key] for key in ("event_id", "timestamp", "level", "release", "environment", "platform")
             if key in event}
     safe["transaction"] = view
-    safe["message"] = "School administration error"
+    safe["message"] = message
     exceptions = []
     for exc in (event.get("exception") or {}).get("values", []):
         frames = (exc.get("stacktrace") or {}).get("frames", [])
@@ -71,7 +94,11 @@ def tag_sentry_event(event, hint):
     request = getattr(hint.get("log_record"), "request", None) or current_request.get()
     view = getattr(getattr(request, "resolver_match", None), "view_name", None)
     if view in _SCHOOL_CREDENTIAL_VIEWS:
-        event = _school_error_metadata(event, view)
+        event = _error_metadata(event, view, "School administration error")
+    elif (view in _PAYMENT_VIEWS or _private_payment_path(getattr(request, "path", None))
+          or _private_payment_path((event.get("request") or {}).get("url"))
+          or _private_payment_path((event.get("logentry") or {}).get("formatted"))):
+        event = _error_metadata(event, view if view in _PAYMENT_VIEWS else "payment", "Customer payment error")
     # Django can send an exception to Sentry before it emits the request log.
     event.setdefault("tags", {})["pontora_reference"] = _reference(hint.get("log_record"), hint.get("exc_info"))
     return event

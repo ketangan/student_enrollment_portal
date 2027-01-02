@@ -1,0 +1,42 @@
+{% extends "payments/base.html" %}
+{% load pontora %}
+{% block workspace %}
+<div class="pt-page-header">
+  <div><h1 class="pt-title-1">Payments</h1><p class="pt-page-header__sub">Payment requests &amp; recurring billing</p></div>
+  {% if enabled %}<a class="pt-btn pt-btn--primary" href="{% url 'recurring_create' school.slug %}">{% pt_icon "plus" %} Set up recurring payment</a>{% endif %}
+</div>
+{% include "payments/tabs.html" with recurring=True %}
+{% if not enabled %}{% include "ui/alert.html" with message="New agreements are paused. Existing payments and renewals are unaffected." only %}{% endif %}
+<form class="pt-card pt-filters" method="get" role="search">
+  {{ filters }}
+  <button class="pt-btn pt-btn--secondary">Search</button>
+</form>
+<section class="pt-card pt-card--flush">
+  <div class="pt-card__header">
+    <h2 class="pt-title-3">Recurring billing</h2>
+    <span>Active monthly total <strong>${{ monthly|floatformat:2 }}</strong></span>
+  </div>
+  {% if page %}
+  <div class="pt-table-scroll">
+    <table class="pt-table pt-table--stacked pt-table--fit" aria-label="Agreements">
+      <thead><tr><th>Service</th><th>Student</th><th>Payer</th><th>Monthly amount</th><th>Expected next bill</th><th>Status</th><th><span class="pt-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for item in page %}
+        {% url 'recurring_detail' school.slug item.public_id as detail %}
+        <tr>
+          <td data-label="Service"><strong class="pt-wrap-anywhere">{{ item.description }}</strong></td>
+          <td data-label="Student"><a class="pt-link pt-wrap-anywhere" href="{{ detail }}">{{ item.student_name }}</a></td>
+          <td data-label="Payer"><span class="pt-wrap-anywhere">{{ item.payer_name|default:"Not recorded" }}</span></td>
+          <td data-label="Monthly amount">${{ item.price|floatformat:2 }}</td>
+          <td data-label="Expected next bill">{{ item.expected }}</td>
+          <td data-label="Status">{% include "ui/badge.html" with label=item.label tone=item.tone only %}</td>
+          <td><a class="pt-btn pt-btn--secondary" href="{{ detail }}">View details<span class="pt-sr-only"> for {{ item.student_name }}, {{ item.description }}</span></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="pt-card__body">No agreements found.</div>{% endif %}
+</section>
+{% include "payments/pagination.html" with label="Agreements" %}
+{% endblock %}

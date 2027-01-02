@@ -45,7 +45,7 @@
   {% if deliveries.has_other_pages %}<nav class="pagination" aria-label="Delivery pages">{% if deliveries.has_previous %}<a class="pt-link" href="?{% if selected_location %}location={{ selected_location.pk }}&amp;{% endif %}deliveries_page={{ deliveries.previous_page_number }}#incoming-deliveries">Previous</a>{% endif %}<span>{{ deliveries.number }} / {{ deliveries.paginator.num_pages }}</span>{% if deliveries.has_next %}<a class="pt-link" href="?{% if selected_location %}location={{ selected_location.pk }}&amp;{% endif %}deliveries_page={{ deliveries.next_page_number }}#incoming-deliveries">Next</a>{% endif %}</nav>{% endif %}
 </section>
 {% if shortages %}<section class="pt-card pt-col" id="stock-review" aria-labelledby="stock-review-title">
-  <h3 id="stock-review-title">Bookings needing stock review</h3>
+  <h3 class="pt-title-3" id="stock-review-title">Bookings needing stock review</h3>
   <div class="pt-table-wrap" tabindex="0" role="region" aria-label="Stock shortages"><table class="pt-table"><thead><tr><th>Material</th><th>Location</th><th>Needed by</th><th>Reservation</th></tr></thead><tbody>
     {% for row in shortages %}<tr><td>{{ row.level.material.name }}</td><td class="is-name">{{ row.level.location.name }}</td><td>{{ row.needed_on|date:'M j, Y' }}</td><td><a class="pt-btn pt-btn--tertiary pt-btn--sm" href="{% url 'scheduling:reservation_detail' school_slug=business.slug public_id=row.reservation.public_id %}">View reservation</a></td></tr>{% endfor %}
   </tbody></table></div>

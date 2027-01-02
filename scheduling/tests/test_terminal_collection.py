@@ -256,11 +256,19 @@ def test_terminal_outcomes_have_no_standalone_messages(item, terminal, booking_m
 def test_terminal_error_slots_are_inside_forms_not_action_rows(item, terminal, booking_member, client):
     client.force_login(booking_member.user)
     url = reverse("scheduling:reservation_detail", args=[item.profile.school.slug, item.public_id])
-    slot = '<p data-terminal-message class="pt-alert pt-alert--danger" role="alert" hidden></p>'
-    assert slot in client.get(url).content.decode()
+    def assert_slot(form):
+        attrs = dict(data_terminal_message=True, role="alert", hidden=True)
+        assert find(form, "div", **attrs) or find(form, "p", **attrs)
+        for row in find(form, "div", classes=["refund-status-actions"]):
+            assert not find(row, "div", **attrs) and not find(row, "p", **attrs)
+
+    collect, = find(client.get(url).content, "form", data_terminal_collect=True)
+    assert_slot(collect)
     prepare(booking_member, item, terminal)
     page = client.get(url).content.decode()
-    assert slot in page and 'class="actions" data-terminal-poll' not in page
+    poll, = find(page, "form", data_terminal_poll=True)
+    assert_slot(poll)
+    assert "actions" not in dict(poll.attributes).get("class", "").split()
 
 
 def test_legacy_oversized_request_cannot_be_submitted_but_can_be_recovered(item, sandbox_terminal, booking_member, monkeypatch):

@@ -19,6 +19,7 @@ from django.urls import reverse
 
 from core.models import School
 from core.services.billing_stripe import (
+    _stripe_object_to_dict,
     construct_webhook_event,
     get_founder_pricing_option,
     get_founder_pricing_options,
@@ -42,6 +43,18 @@ class FakeStripeResource:
 
     def to_dict_recursive(self):
         return self._data
+
+
+def test_empty_stripe_page_keeps_pagination_evidence():
+    class EmptyPage:
+        def __len__(self):
+            return 0
+
+        def to_dict(self):
+            return {"data": [], "has_more": False}
+
+    assert _stripe_object_to_dict(EmptyPage()) == {"data": [], "has_more": False}
+    assert _stripe_object_to_dict(None) == {}
 
 
 # ---------------------------------------------------------------------------

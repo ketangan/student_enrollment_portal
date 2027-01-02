@@ -159,6 +159,19 @@ def db_call(operation):
         return pool.submit(execute).result()
 
 
+def inspect_design(page, required=(), *, payments=False):
+    """One rendered contract for browser journeys and fixed-data screenshots."""
+    script = Path(__file__).resolve().parents[1] / "scripts/visual/design.js"
+    return page.evaluate(script.read_text(), {"required": list(required), "payments": payments})
+
+
+def assert_design(page, *required, payments=False):
+    page.wait_for_load_state("load")
+    page.evaluate("document.fonts.ready")
+    result = inspect_design(page, required, payments=payments)
+    assert not result["issues"], result["issues"]
+
+
 def assert_fits(page):
     # A POST navigation can expose its HTML before imported styles finish loading.
     page.wait_for_load_state('load')

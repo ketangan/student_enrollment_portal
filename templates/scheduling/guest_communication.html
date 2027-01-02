@@ -6,7 +6,7 @@
 <div class="pt-stack communication-settings">
 {% if demo_delivery %}<p class="pt-alert pt-alert--warning">Automatic emails only apply to new demo bookings, not copied records.</p>{% endif %}
 <section class="pt-card pt-card--flush communication-section" aria-labelledby="notification-heading">
-<div class="pt-card__header pt-row"><h2 class="pt-title-2" id="notification-heading">Booking notifications</h2></div>
+<div class="pt-card__header pt-row"><h2 class="pt-title-3" id="notification-heading">Booking notifications</h2></div>
 <nav class="pt-tabs" aria-label="Booking notification categories">
 <a class="pt-tab" href="?notification_tab=automatic#notification-heading" {% if notification_tab == 'automatic' %}aria-current="page"{% endif %}>Preferences <span class="pt-count">{{ notification_rows|length }}</span></a>
 <a class="pt-tab" href="?notification_tab=saved#notification-heading" {% if notification_tab == 'saved' %}aria-current="page"{% endif %}>Saved messages <span class="pt-count">{{ saved_templates|length }}</span></a>
@@ -39,7 +39,7 @@
 {% endif %}
 </section>
 <section class="pt-card pt-card--flush communication-section" aria-labelledby="guide-heading">
-<div class="pt-card__header pt-row"><h2 class="pt-title-2" id="guide-heading">Design guide</h2></div>
+<div class="pt-card__header pt-row"><h2 class="pt-title-3" id="guide-heading">Design guide</h2></div>
 <div class="pt-card__body">
 {% if uploads_enabled %}<form method="post" enctype="multipart/form-data" class="settings-form communication-guide" data-guide-upload>{% csrf_token %}
 {{ form.non_field_errors }}{{ form.current_version }}{{ form.current_version.errors }}
@@ -62,7 +62,7 @@
 </div>
 </section>
 <section class="pt-card pt-card--flush communication-section communication-history" aria-labelledby="recent-emails-heading" data-email-history>
-<div class="pt-card__header pt-row"><h2 class="pt-title-2" id="recent-emails-heading">Recent emails</h2>
+<div class="pt-card__header pt-row"><h2 class="pt-title-3" id="recent-emails-heading">Recent emails</h2>
 <nav class="pt-segmented pt-row" aria-label="Email status">{% for value,label,url in email_filters %}<a class="pt-segment" href="{{ url }}#recent-emails-heading" data-email-filter="{{ value }}" {% if email_status == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav></div>
 <div class="communication-email-columns" aria-hidden="true"><span>Status</span><span>Email</span><span>To</span><span>Date</span></div>
 <div data-email-list>{% include 'scheduling/email_history_page.html' %}</div>

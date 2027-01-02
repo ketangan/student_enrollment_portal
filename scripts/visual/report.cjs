@@ -27,11 +27,15 @@ function viewportsFor(screen, inventory) {
   );
 }
 function classify(screen, a, b, changes, pixels, meta = {}) {
+  if ((b || a)?.design?.issues?.length && (b || meta.candidate === null))
+    return {status: "failed", reason: "Rendered design contract failed. See the component findings."};
   if (a?.health === "failed" || b?.health === "failed")
     return {
       status: "failed",
       reason: "A page or essential request failed. This is not a visual match.",
     };
+  if (screen.fixture && b?.health === "captured" && !b.design)
+    return {status: "pending", reason: "Missing rendered design checks. Recapture this candidate."};
   const includesProduction = [
     a?.environment,
     b?.environment,
@@ -119,7 +123,7 @@ function classify(screen, a, b, changes, pixels, meta = {}) {
 }
 // Accessibility (axe, WCAG 2.2 AA tags) and tap targets under 44px, per capture.
 function quality(capture) {
-  if (!capture?.accessibility && !capture?.smallTargets) return "";
+  if (!capture?.accessibility && !capture?.smallTargets && !capture?.design) return "";
   const violations = capture.accessibility || [];
   const targets = capture.smallTargets || [];
   const inline = targets.filter((t) => t.inline).length;
@@ -127,7 +131,11 @@ function quality(capture) {
     (n, v) => ((n[v.impact || "unknown"] = (n[v.impact || "unknown"] || 0) + v.nodes), n),
     {},
   );
-  return `<ul class="quality"><li>Accessibility: ${violations.length ? escape(Object.entries(impacts).map(([k, n]) => `${n} ${k}`).join(", ")) + ` across ${violations.length} rules` : "no WCAG 2.2 AA violations detected"}</li>
+  const design = capture.design;
+  const findings = design?.issues || [];
+  return `<ul class="quality">
+<li>Rendered components: ${!design ? "not checked" : findings.length ? escape(findings.join("; ")) : "no violations detected"}</li>
+<li>Accessibility: ${!capture.accessibility ? "not checked" : violations.length ? escape(Object.entries(impacts).map(([k, n]) => `${n} ${k}`).join(", ")) + ` across ${violations.length} rules` : "no WCAG 2.2 AA violations detected"}</li>
 <li>Tap targets under 44px: ${targets.length - inline} controls${inline ? `, ${inline} links in text` : ""}</li>
 <li${capture.overflow ? ' class="failed"' : ""}>Horizontal overflow: ${capture.overflow ? `yes, page is ${escape(capture.documentWidth || "wider than the")}px wide` : "none"}</li></ul>
 ${violations.length ? `<details><summary>Accessibility details</summary><pre>${escape(violations.map((v) => `${v.impact}: ${v.id} (${v.nodes}) ${v.help}\n  ${v.targets.join("\n  ")}`).join("\n"))}</pre></details>` : ""}
@@ -195,6 +203,8 @@ function buildReport(root, inventory, meta) {
       rows.push({
         id: screen.id,
         title: screen.title,
+        designPage: screen.designPages?.[viewport],
+        designGap: screen.designGap,
         viewport,
         role: screen.role,
         state: screen.state,
@@ -236,6 +246,7 @@ function buildReport(root, inventory, meta) {
     <details id="${escape(r.id)}-${escape(r.viewport)}">
       <summary class="${escape(r.status)}">${escape(r.title)} / ${escape(r.viewport)}: ${escape(r.status)}</summary>
       <p>${escape(r.reason)} Role: ${escape(r.role)}. State: ${escape(r.state)}.</p>
+      ${r.designPage || r.designGap ? `<p>Manual comparison required: ${r.designPage ? "Payments v3, page " + escape(r.designPage) : escape(r.designGap)}.</p>` : ""}
       <div class="images">
         ${picture(r.reference, meta.reference)}${meta.candidate ? picture(r.candidate, meta.candidate) : ""}
         ${r.pixels.image ? picture({ image: r.pixels.image, health: "highlighted pixel differences" }, "Diff") : ""}

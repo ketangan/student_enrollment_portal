@@ -1,0 +1,62 @@
+{% extends "payments/base.html" %}
+{% load pontora %}
+{% block workspace %}
+<div class="pt-page-header">
+  <div><h1 class="pt-title-1">Payments</h1><p class="pt-page-header__sub">Payment requests &amp; recurring billing</p></div>
+  {% if enabled %}<button type="button" class="pt-btn pt-btn--primary" data-pt-dialog-open="payment-dialog">{% pt_icon "plus" %} Request payment</button>{% endif %}
+</div>
+{% include "payments/tabs.html" %}
+{% if not enabled %}{% include "ui/alert.html" with message="New payment requests are unavailable. You can still review existing bills." only %}{% endif %}
+<form class="pt-card pt-filters" method="get" role="search">
+  {{ filters }}
+  <button class="pt-btn pt-btn--secondary">Search</button>
+</form>
+<section class="pt-card pt-card--flush">
+  <div class="pt-card__header">
+    <h2 class="pt-title-3">Bills</h2>
+    <span>Outstanding <strong>${{ outstanding|floatformat:2 }}</strong></span>
+  </div>
+  {% if page %}
+  <div class="pt-table-scroll">
+    <table class="pt-table pt-table--stacked pt-table--fit" aria-label="Payment activity">
+      <thead><tr><th>Bill</th><th>Student</th><th>Payer</th><th>Due</th><th>Amount</th><th>Status</th><th><span class="pt-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for row in page %}
+        {% if row.invoice %}
+          {% url 'recurring_invoice' school.slug row.contact.public_id row.invoice.public_id as detail %}
+        {% else %}
+          {% url 'payment_detail' school.slug row.order.public_id as detail %}
+        {% endif %}
+        <tr>
+          <td data-label="Bill"><a class="pt-link pt-link--quiet" href="{{ detail }}"><span class="pt-wrap-anywhere">{{ row.order.description }}
+            <span class="pt-cell-sub">{% if row.invoice %}Recurring, period starts {{ row.invoice.period_start|date:"M j, Y" }}{% else %}One-time{% endif %}</span></span></a></td>
+          <td data-label="Student"><span class="pt-wrap-anywhere">{{ row.contact.student_name }}</span></td>
+          <td data-label="Payer"><span class="pt-wrap-anywhere">{{ row.contact.payer_name|default:"Not recorded" }}</span></td>
+          <td data-label="Due">{{ row.request.due_date|date:"M j, Y"|default:"No date" }}</td>
+          <td data-label="Amount">${{ row.price|floatformat:2 }}</td>
+          <td data-label="Status">{% include "ui/badge.html" with tone=row.tone label=row.label only %}</td>
+          <td><a class="pt-btn pt-btn--secondary" href="{{ detail }}">View details<span class="pt-sr-only"> for {{ row.contact.student_name }}, {{ row.order.description }}{% if row.invoice %}, {{ row.invoice.period_start }}{% endif %}</span></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="pt-card__body">No bills found.</div>{% endif %}
+</section>
+{% include "payments/pagination.html" with label="Bills" %}
+{% if enabled %}
+{% pt_dialog "payment-dialog" title="Request payment" %}
+  <form id="new-request" method="post">
+    {% csrf_token %}{{ form.key }}
+    {% if form.non_field_errors or form.key.errors %}{% include "ui/alert.html" with variant="danger" message=form.non_field_errors|join:" "|default:"Reload the page to start a new request." only %}{% endif %}
+    {{ form.student_name.as_field_group }}
+    <div class="pt-fields">{{ form.payer_name.as_field_group }}{{ form.payer_email.as_field_group }}</div>
+    {{ form.description.as_field_group }}
+    <div class="pt-fields">{{ form.amount.as_field_group }}{{ form.due_date.as_field_group }}</div>
+  </form>
+{% pt_dialog_footer %}
+  <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close>Cancel</button>
+  <button form="new-request" class="pt-btn pt-btn--primary">Create request</button>
+{% endpt_dialog %}
+{% endif %}
+{% endblock %}

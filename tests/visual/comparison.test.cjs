@@ -10,6 +10,35 @@ const {
 } = require("../../scripts/visual/report.cjs");
 const { permitted, checkLabel } = require("../../scripts/visual_compare.cjs");
 const inventory = require("./inventory.json");
+test("rendered design failures cannot pass as unchanged or as a clean baseline", () => {
+  const bad = {health: "captured", design: {issues: ["label: fontSize 10px"]}};
+  assert.equal(classify({}, bad, null, [], {}, {candidate: null}).status, "failed");
+  assert.equal(classify({}, bad, bad, [], {}).status, "failed");
+  assert.match(quality(bad), /label: fontSize 10px/);
+  assert.equal(classify({fixture: "shell"}, bad, {health: "captured"}, [], {}).status, "pending");
+});
+
+test("design reference screens and their required components cannot disappear silently", () => {
+  const gates = inventory.screens.filter(s => s.designGate);
+  for (const id of ["ops-submissions", "adm-submissions", "adm-settings-team-add",
+      "sch-schedule", "sch-instructors", "bk-calendar", "bk-studio-prep",
+      "sch-schedule-session-editor", "sch-instructor-edit", "bk-reservation-record-payment", "bk-money-cash",
+      "adm-dashboard", "adm-submission-detail", "adm-settings-email",
+      "payments-request", "payments-recurring-active", "payments-monthly-review", "payments-settings",
+      "payments-booking", "bk-reservations"]) {
+    const screen = gates.find(s => s.id === id);
+    assert.ok(screen?.designGate.length, id);
+    const devices = ["payments-", "bk-"].some(prefix => id.startsWith(prefix))
+      ? Object.keys(inventory.viewports) : ["desktop", "phone"];
+    for (const device of devices)
+      assert.ok(viewportsFor(screen, inventory).includes(device), id);
+  }
+  for (const id of ["payments-recurring-active", "payments-settings"])
+    for (const part of ["card heading", "detail label", "detail value"])
+      assert.ok(gates.find(s => s.id === id).designGate.includes(part), id);
+  for (const screen of gates)
+    assert.ok(["admin","ops","bookings","school","shell"].includes(screen.fixture), screen.id);
+});
 const control = (name = "Search", width = 80) => ({
   tag: "button",
   name,
@@ -212,6 +241,12 @@ test("every Ops fixture screen is complete and cannot sign out or post elsewhere
 test("every shell fixture screen names seeded data and cannot sign out or post elsewhere", () => {
   // Kept in step with tests/visual/shell_fixture.py seed().
   const placeholders = new Set(["enroll", "trial", "overdue", "school", "bookings", "uid", "token"]);
+  const billingRefs = new Set([
+    "offered", "monthly_token",
+    "school", "bookings", "unpaid_bill", "paid_bill", "draft", "active_agreement", "failed_agreement",
+    "stopping", "ending", "reversed_agreement", "review_agreement", "monthly_bill", "flagged_bill", "refunding_bill",
+    "waiting_token", "review_token", "declined_token", "received_token", "partial_token", "returned_token", "pending_token",
+  ]);
   const people = new Set([
     "superuser", "owner", "viewer", "trial_owner", "overdue_owner", "school_owner", "teacher", "bookings_owner",
   ]);
@@ -220,14 +255,41 @@ test("every shell fixture screen names seeded data and cannot sign out or post e
   const shell = inventory.screens.filter((s) => s.fixture === "shell");
   assert.ok(shell.length);
   for (const screen of shell) {
-    assert.match(screen.path, /^\/(schools|bookings|login|password-reset)\b/, screen.id);
+    const billing = screen.id.startsWith("payments-");
+    if (billing) {
+      const pages = Object.entries(screen.designPages || {});
+      assert.notEqual(pages.length > 0, Boolean(screen.designGap?.trim()), screen.id);
+      for (const [device, page] of pages) {
+        assert.ok(screen.viewports.includes(device), screen.id);
+        assert.ok(Number.isInteger(page) && page > 0 && page <= 41, screen.id);
+      }
+    }
+    if (billing && screen.id.startsWith("payments-settings")) {
+      assert.equal(screen.path, "/schools/{school}/admin/settings/?tab=billing");
+      assert.equal(screen.signedIn, "school_owner");
+    } else if (billing && screen.id === "payments-monthly-missing-session") {
+      assert.equal(screen.path, "/pay/{school}/billing/{active_agreement}/received/?returned=1");
+      assert.equal(screen.role, "public");
+      assert.equal(screen.signedIn, undefined);
+    } else if (billing && screen.role === "public" && screen.id.startsWith("payments-monthly-")) {
+      assert.match(screen.path, /^\/pay\/\{school\}\/(monthly\/\{monthly_token\}\/(\?checkout=1)?|billing\/\{(active_agreement|failed_agreement|ending|reversed_agreement)\}\/(received\/)?)$/, screen.id);
+      assert.equal(screen.signedIn, undefined);
+    } else if (billing && screen.role === "public") {
+      assert.match(screen.path, /^\/pay\/\{school\}\/\{\w+_token\}\/(\?resume=fixture)?$/, screen.id);
+      assert.equal(screen.signedIn, undefined);
+    } else if (billing) {
+      assert.match(screen.path, /^\/schools\/\{(school|bookings)\}\/admin\/payments\/(?:recurring\/)?(?:new\/|\{\w+\}\/(?:bills\/\{\w+\}\/)?|)$/, screen.id);
+      assert.equal(screen.signedIn, screen.path.includes("{school}") ? "school_owner" : "bookings_owner");
+    } else {
+      assert.match(screen.path, /^\/(schools|bookings|login|password-reset)\b/, screen.id);
+    }
     for (const [, name] of screen.path.matchAll(/\{(\w+)\}/g))
-      assert.ok(placeholders.has(name), `${screen.id}: unknown placeholder ${name}`);
+      assert.ok((billing ? billingRefs : placeholders).has(name), `${screen.id}: unknown placeholder ${name}`);
     if (screen.signedIn) assert.ok(people.has(screen.signedIn), `${screen.id}: unknown person`);
     if (screen.signInPage) assert.equal(screen.signedIn, undefined, screen.id);
     const viewports = viewportsFor(screen, inventory);
     for (const viewport of viewports) assert.ok(inventory.viewports[viewport], `${screen.id}: ${viewport}`);
-    if (viewports.some((v) => v.startsWith("tablet"))) assert.ok(tablets.has(screen.id), screen.id);
+    if (viewports.some((v) => v.startsWith("tablet"))) assert.ok(billing || tablets.has(screen.id), screen.id);
     for (const action of screen.actions || []) {
       const [kind, selector] = Object.entries(action)[0];
       assert.ok(["click", "submitInvalid"].includes(kind), screen.id);

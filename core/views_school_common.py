@@ -397,7 +397,7 @@ def _school_admin_base_context(request, school, active_nav: str) -> dict:
         "active_nav": active_nav,
         "is_demo_session": is_demo_session,
         "current_membership": current_membership,
-        "billing_only": active_nav == "billing" and not current_membership and not request.user.is_superuser,
+        "billing_only": active_nav in {"billing", "payments"} and not current_membership and not request.user.is_superuser,
         "current_role": current_role,
         "is_owner": current_role == "owner",
         "is_editor": current_role in ("owner", "editor"),

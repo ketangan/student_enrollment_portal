@@ -7,8 +7,8 @@
     <div class="pt-dialog__body">
       <p class="pt-small">Money you already collected. {{ item.snapshot.name }} won't be charged.</p>
       <dl class="payment-dialog-totals"><div><dt>Total</dt><dd>${{ amounts.total|floatformat:2 }}</dd></div><div><dt>Paid</dt><dd>${{ amounts.net|floatformat:2 }}</dd></div><div><dt>Balance due</dt><dd>${{ amounts.outstanding|floatformat:2 }}</dd></div></dl>
-      {% if terminal_error and terminal_form.is_bound %}<p role="alert" class="pt-alert pt-alert--danger">{{ terminal_error }}</p>{% endif %}
-      {% if checkout_pending %}<p class="pt-alert pt-alert--danger">A payment is still pending. Wait for it to finish or expire before recording another payment.</p>{% endif %}
+      {% if terminal_error and terminal_form.is_bound %}<div role="alert" class="pt-alert pt-alert--danger">{{ terminal_error }}</div>{% endif %}
+      {% if checkout_pending %}<div class="pt-alert pt-alert--danger">A payment is still pending. Wait for it to finish or expire before recording another payment.</div>{% endif %}
       {% csrf_token %}
       <input type="hidden" name="action" value="record_terminal">
       {{ terminal_form.key }}{{ terminal_form.expected_balance }}{{ terminal_form.expected_total }}
@@ -18,7 +18,7 @@
         {% include 'ui/forms/field.html' with field=terminal_form.paid_on|pontora_field only %}
       </div>
       <div data-terminal-extras>
-        <p class="pt-alert pt-alert--warning" data-extras-summary aria-live="polite"></p>
+        <div class="pt-alert pt-alert--warning" data-extras-summary aria-live="polite"></div>
         {% include 'ui/forms/field.html' with field=terminal_form.description|pontora_field only %}
       </div>
       <div data-payment-receipt>{% include 'ui/forms/field.html' with field=terminal_form.external_reference|pontora_field only %}</div>

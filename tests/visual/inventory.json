@@ -691,6 +691,7 @@
     },
     {
       "id": "ops-submissions",
+      "designGate": ["label", "field", "button", "card", "table", "table heading"],
       "title": "Ops / Submissions",
       "path": "/ops/submissions/",
       "role": "operator",
@@ -920,6 +921,495 @@
       "fixtureState": [
         "baselines-empty"
       ]
+    },
+    {
+      "id": "payments-resume",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Resume checkout",
+      "path": "/pay/{school}/{waiting_token}/?resume=fixture",
+      "role": "public",
+      "state": "Explicit return to open checkout",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-review",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Review payment",
+      "path": "/pay/{school}/{review_token}/",
+      "role": "public",
+      "state": "Review payment",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-declined",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Payment failed",
+      "path": "/pay/{school}/{declined_token}/",
+      "role": "public",
+      "state": "Payment failed",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-waiting",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Processing",
+      "path": "/pay/{school}/{waiting_token}/",
+      "role": "public",
+      "state": "Processing",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-received",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Payment received",
+      "path": "/pay/{school}/{received_token}/",
+      "role": "public",
+      "state": "Payment received",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-partial",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Partially refunded",
+      "path": "/pay/{school}/{partial_token}/",
+      "role": "public",
+      "state": "Partially refunded",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-returned",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Refunded",
+      "path": "/pay/{school}/{returned_token}/",
+      "role": "public",
+      "state": "Refunded",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-pending",
+      "designGap": "One-time payer variant; compare monthly summary pattern",
+      "title": "Payments / Payer / Refund pending",
+      "path": "/pay/{school}/{pending_token}/",
+      "role": "public",
+      "state": "Refund pending",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring",
+      "designPages": {"desktop": 3, "phone": 37},
+      "title": "Payments / Recurring billing",
+      "path": "/schools/{school}/admin/payments/recurring/",
+      "role": "staff",
+      "state": "Recurring billing",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-new",
+      "designPages": {"desktop": 4, "phone": 15},
+      "designPhonePage": 15,
+      "title": "Payments / New agreement",
+      "path": "/schools/{school}/admin/payments/recurring/new/",
+      "role": "staff",
+      "state": "New agreement",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-offered",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "title": "Payments / Awaiting authorization",
+      "path": "/schools/{school}/admin/payments/recurring/{offered}/",
+      "role": "staff",
+      "state": "Awaiting authorization",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-replace-link",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "title": "Payments / Replace authorization link",
+      "path": "/schools/{school}/admin/payments/recurring/{offered}/",
+      "role": "staff",
+      "state": "Replace authorization link",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [{"click": "[data-pt-dialog-open=\"replace-link\"]"}]
+    },
+    {
+      "id": "payments-monthly-canceled",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Cancellation confirmed",
+      "path": "/pay/{school}/billing/{ending}/",
+      "role": "public",
+      "state": "Cancellation confirmed",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-uncertain",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Renewal needs verification",
+      "path": "/pay/{school}/billing/{reversed_agreement}/",
+      "role": "public",
+      "state": "Renewal needs verification",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-settings",
+      "designPages": {"desktop": 12},
+      "designGate": ["card heading", "detail label", "detail value", "button"],
+      "title": "Payments / Payment readiness",
+      "path": "/schools/{school}/admin/settings/?tab=billing",
+      "role": "staff",
+      "state": "Payment readiness",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-settings-paused",
+      "designGap": "Paused configuration; compare active settings",
+      "title": "Payments / Collection paused in settings",
+      "path": "/schools/{school}/admin/settings/?tab=billing",
+      "role": "staff",
+      "state": "Collection paused in settings",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-review",
+      "designGate": ["summary", "total", "button"],
+      "designPages": {"phone": 16},
+      "title": "Payments / Review monthly payment",
+      "path": "/pay/{school}/monthly/{monthly_token}/",
+      "role": "public",
+      "state": "Review monthly payment",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-checkout",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Authorize monthly payments",
+      "path": "/pay/{school}/monthly/{monthly_token}/?checkout=1",
+      "role": "public",
+      "state": "Authorize monthly payments",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-paused",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Monthly payments paused",
+      "path": "/pay/{school}/monthly/{monthly_token}/",
+      "role": "public",
+      "state": "Monthly payments paused",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-missing-session",
+      "designGap": "Interrupted checkout; reuse the monthly review message layout",
+      "title": "Payments / Return without the checkout browser",
+      "path": "/pay/{school}/billing/{active_agreement}/received/?returned=1",
+      "role": "public",
+      "state": "No session, no payment details or retry",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-received",
+      "designPages": {"phone": 17},
+      "title": "Payments / Monthly payment received",
+      "path": "/pay/{school}/billing/{active_agreement}/received/",
+      "role": "public",
+      "state": "Monthly payment received",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-manage",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Manage billing",
+      "path": "/pay/{school}/billing/{active_agreement}/",
+      "role": "public",
+      "state": "Manage billing",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-recover",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Recover failed payment",
+      "path": "/pay/{school}/billing/{failed_agreement}/",
+      "role": "public",
+      "state": "Recover failed payment",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-cancel",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Cancel monthly payments",
+      "path": "/pay/{school}/billing/{active_agreement}/",
+      "role": "public",
+      "state": "Cancel monthly payments",
+      "fixture": "shell",
+      "actions": [{"click": "details summary"}],
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-draft",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "title": "Payments / Draft agreement",
+      "path": "/schools/{school}/admin/payments/recurring/{draft}/",
+      "role": "staff",
+      "state": "Draft agreement",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-active",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "designGate": ["detail label", "detail value", "card heading"],
+      "title": "Payments / Active agreement",
+      "path": "/schools/{school}/admin/payments/recurring/{active_agreement}/",
+      "role": "staff",
+      "state": "Active agreement",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-cancel",
+      "designPages": {"desktop": 5, "phone": 32},
+      "title": "Payments / Cancel recurring payment",
+      "path": "/schools/{school}/admin/payments/recurring/{active_agreement}/",
+      "role": "staff",
+      "state": "Cancel recurring payment",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [
+        {
+          "click": "[data-pt-dialog-open=\"payment-dialog\"]"
+        }
+      ]
+    },
+    {
+      "id": "payments-recurring-failed",
+      "designPages": {"desktop": 18},
+      "title": "Payments / Failed payment",
+      "path": "/schools/{school}/admin/payments/recurring/{failed_agreement}/",
+      "role": "staff",
+      "state": "Failed payment",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-pending",
+      "designPages": {"desktop": 19},
+      "title": "Payments / Pending cancellation",
+      "path": "/schools/{school}/admin/payments/recurring/{stopping}/",
+      "role": "staff",
+      "state": "Pending cancellation",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-ending",
+      "designPages": {"phone": 36},
+      "title": "Payments / Ending agreement",
+      "path": "/schools/{school}/admin/payments/recurring/{ending}/",
+      "role": "staff",
+      "state": "Ending agreement",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-review",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "title": "Payments / Agreement needs review",
+      "path": "/schools/{school}/admin/payments/recurring/{review_agreement}/",
+      "role": "staff",
+      "state": "Agreement needs review",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-flagged",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "title": "Payments / Bill needs review",
+      "path": "/schools/{school}/admin/payments/recurring/{review_agreement}/bills/{flagged_bill}/",
+      "role": "staff",
+      "state": "Bill needs review",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-bill",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "title": "Payments / Monthly bill",
+      "path": "/schools/{school}/admin/payments/recurring/{active_agreement}/bills/{monthly_bill}/",
+      "role": "staff",
+      "state": "Monthly bill",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-monthly-refund",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Refund monthly bill",
+      "path": "/schools/{school}/admin/payments/recurring/{active_agreement}/bills/{monthly_bill}/",
+      "role": "staff",
+      "state": "Refund monthly bill",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [
+        {
+          "click": "[data-pt-dialog-open=\"payment-dialog\"]"
+        }
+      ]
+    },
+    {
+      "id": "payments-monthly-pending",
+      "designGap": "Payer workflow variant; compare monthly review and receipt",
+      "title": "Payments / Pending monthly refund",
+      "path": "/schools/{school}/admin/payments/recurring/{stopping}/bills/{refunding_bill}/",
+      "role": "staff",
+      "state": "Pending monthly refund",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-recurring-paused",
+      "designGap": "Staff workflow variant; compare payment detail and recurring list",
+      "title": "Payments / Recurring billing paused",
+      "path": "/schools/{bookings}/admin/payments/recurring/",
+      "role": "staff",
+      "state": "Recurring billing paused",
+      "fixture": "shell",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-activity",
+      "designPages": {"desktop": 1, "phone": 14, "tablet-portrait": 13, "tablet-landscape": 30},
+      "designPhonePage": 14,
+      "title": "Payments / One-time bills",
+      "path": "/schools/{school}/admin/payments/",
+      "role": "staff",
+      "state": "One-time bills",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-request",
+      "designPages": {"desktop": 2, "phone": 31},
+      "designGate": ["dialog", "dialog body", "button"],
+      "title": "Payments / New payment request",
+      "path": "/schools/{school}/admin/payments/",
+      "role": "staff",
+      "state": "New payment request",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [
+        {
+          "click": "[data-pt-dialog-open=\"payment-dialog\"]"
+        }
+      ]
+    },
+    {
+      "id": "payments-unpaid",
+      "designPages": {"desktop": 22},
+      "title": "Payments / Unpaid bill",
+      "path": "/schools/{school}/admin/payments/{unpaid_bill}/",
+      "role": "staff",
+      "state": "Unpaid bill",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-cancel",
+      "designPages": {"desktop": 23},
+      "title": "Payments / Cancel request",
+      "path": "/schools/{school}/admin/payments/{unpaid_bill}/",
+      "role": "staff",
+      "state": "Cancel request",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [
+        {
+          "click": "[data-pt-dialog-open=\"payment-dialog\"]"
+        }
+      ]
+    },
+    {
+      "id": "payments-paid",
+      "designPages": {"desktop": 9},
+      "title": "Payments / Paid bill",
+      "path": "/schools/{school}/admin/payments/{paid_bill}/",
+      "role": "staff",
+      "state": "Paid bill",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
+      "id": "payments-refund",
+      "designPages": {"desktop": 10, "phone": 33},
+      "title": "Payments / Refund payment",
+      "path": "/schools/{school}/admin/payments/{paid_bill}/",
+      "role": "staff",
+      "state": "Refund payment",
+      "fixture": "shell",
+      "signedIn": "school_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"],
+      "actions": [
+        {
+          "click": "[data-pt-dialog-open=\"payment-dialog\"]"
+        }
+      ]
+    },
+    {
+      "id": "payments-booking",
+      "designGate": ["table", "table cell", "card heading", "button"],
+      "designGap": "Booking navigation; compare payment activity",
+      "title": "Payments / Booking-only owner",
+      "path": "/schools/{bookings}/admin/payments/",
+      "role": "staff",
+      "state": "Booking-only owner",
+      "fixture": "shell",
+      "signedIn": "bookings_owner",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
     },
     {
       "id": "shell-admin-dashboard",
@@ -1575,6 +2065,7 @@
     },
     {
       "id": "bk-studio-prep",
+      "designGate": ["button", "actions"],
       "title": "Bookings / Studio prep",
       "path": "/bookings/{bookings}/preparation/",
       "role": "staff",
@@ -1975,6 +2466,7 @@
     },
     {
       "id": "bk-reservations",
+      "designGate": ["table", "table heading", "table cell", "sort link"],
       "title": "Bookings / Reservations",
       "path": "/bookings/{bookings}/reservations/",
       "role": "staff",
@@ -2177,6 +2669,7 @@
     },
     {
       "id": "bk-money-cash",
+      "designGate": ["table", "table cell", "table heading"],
       "title": "Bookings / Cash payment history",
       "path": "/bookings/{bookings}/reservations/{reservation_party}/",
       "role": "staff",
@@ -2359,6 +2852,7 @@
     },
     {
       "id": "bk-reservation-record-payment",
+      "designGate": ["card heading", "dialog", "label", "button"],
       "title": "Bookings / Record payment dialog",
       "path": "/bookings/{bookings}/reservations/{reservation_paid}/",
       "role": "staff",
@@ -3666,6 +4160,7 @@
     },
     {
       "id": "bk-calendar",
+      "designGate": ["button"],
       "title": "Bookings / Calendar",
       "path": "/bookings/{bookings}/?view=calendar",
       "role": "staff",
@@ -3816,6 +4311,7 @@
     },
     {
       "id": "adm-dashboard",
+      "designGate": ["card heading", "table cell"],
       "title": "School admin / Dashboard",
       "path": "/schools/{enroll}/admin/",
       "role": "staff",
@@ -3910,6 +4406,7 @@
     },
     {
       "id": "adm-submissions",
+      "designGate": ["button", "table"],
       "title": "School admin / Submissions",
       "path": "/schools/{enroll}/admin/submissions/",
       "role": "staff",
@@ -3949,6 +4446,7 @@
     },
     {
       "id": "adm-submission-detail",
+      "designGate": ["card", "card heading", "button"],
       "title": "School admin / Submission detail",
       "path": "/schools/{enroll}/admin/submissions/{submission}/",
       "role": "staff",
@@ -4131,6 +4629,7 @@
     },
     {
       "id": "adm-settings-email",
+      "designGate": ["button"],
       "title": "School admin / Settings / Email",
       "path": "/schools/{enroll}/admin/settings/?tab=email",
       "role": "staff",
@@ -4157,6 +4656,7 @@
     },
     {
       "id": "adm-settings-team-add",
+      "designGate": ["dialog", "dialog body", "card heading"],
       "title": "School admin / Settings / Team / Add member dialog",
       "path": "/schools/{enroll}/admin/settings/?tab=team",
       "role": "staff",
@@ -4494,6 +4994,7 @@
     },
     {
       "id": "sch-schedule",
+      "designGate": ["button"],
       "title": "School layout / Schedule (calendar)",
       "path": "/bookings/{school}/school/schedule/",
       "role": "staff",
@@ -4522,6 +5023,7 @@
     },
     {
       "id": "sch-schedule-session-editor",
+      "designGate": ["button"],
       "title": "School layout / Session editor dialog",
       "path": "/bookings/{school}/school/schedule/",
       "role": "staff",
@@ -4567,6 +5069,7 @@
     },
     {
       "id": "sch-instructors",
+      "designGate": ["button"],
       "title": "School layout / Instructors",
       "path": "/bookings/{school}/lessons/setup/?section=teachers",
       "role": "staff",
@@ -4593,6 +5096,7 @@
     },
     {
       "id": "sch-instructor-edit",
+      "designGate": ["button"],
       "title": "School layout / Edit instructor",
       "path": "/bookings/{school}/lessons/setup/teachers/{instructor}/edit/",
       "role": "staff",

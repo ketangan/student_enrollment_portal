@@ -1,0 +1,4 @@
+<nav class="pt-tabs" aria-label="Payments">
+  <a class="pt-tab" href="{% url 'payment_activity' school.slug %}"{% if not recurring %} aria-current="page"{% endif %}>Activity</a>
+  <a class="pt-tab" href="{% url 'recurring_list' school.slug %}"{% if recurring %} aria-current="page"{% endif %}>Recurring billing</a>
+</nav>

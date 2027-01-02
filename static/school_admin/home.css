@@ -12,7 +12,6 @@
 .home-define p { margin: 0 0 var(--pt-space-2); line-height: 18px; }
 
 /* At a glance */
-.home-glance { padding-top: var(--pt-space-4); padding-bottom: var(--pt-space-4); }
 .home-glance-title, .home-glance .pt-overline { margin: 0 0 var(--pt-space-3); }
 .home-glance-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--pt-space-4); margin: 0; }
 .home-glance-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

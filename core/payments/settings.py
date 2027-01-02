@@ -44,7 +44,8 @@ def save_provider(*, school, provider, expected_provider, actor):
             raise ValidationError("Booking settings changed. Reload before saving.")
         if profile.payment_provider != expected_provider:
             raise ValidationError("Another operator changed the provider. Reload before saving.")
-        account = PaymentAccount.objects.filter(school=school, environment=environment, provider=provider).first()
+        account = PaymentAccount.objects.filter(school=school, environment=environment, provider=provider).exclude(
+            scope=PaymentAccount.Scope.CUSTOMER_DEMO).first()
         current = dict(connections.values_list("pk", "revision")) if provider == "square" else {}
         if current != before:
             raise ValidationError("Square connection changed. Reload before selecting a provider.")

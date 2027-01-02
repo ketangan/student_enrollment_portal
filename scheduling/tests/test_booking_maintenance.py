@@ -7,6 +7,23 @@ from django.core.management import call_command, CommandError
 from scheduling.management.commands import process_booking_maintenance as maintenance
 
 
+@pytest.mark.parametrize("environment,merchant,run_payments", [
+    ("demo", "acct_dedicated", True), ("demo", "", False),
+    ("production", "acct_dedicated", False), ("shared", "acct_dedicated", False),
+])
+def test_customer_maintenance_only_for_dedicated_demo(monkeypatch, settings, environment, merchant, run_payments):
+    settings.PORTAL_DEPLOYMENT_ENV = environment
+    settings.CUSTOMER_PAYMENTS_TEST_ACCOUNT_ID = merchant
+    run = Mock()
+    monkeypatch.setattr(maintenance, "call_command", run)
+    call_command("process_booking_maintenance", limit=5)
+    jobs = [call.args[0] for call in run.call_args_list]
+    assert jobs.count("reconcile_customer_payments") == int(run_payments)
+    assert jobs.count("reconcile_booking_payments") == 1
+    if run_payments:
+        assert jobs[-1] == "reconcile_customer_payments" and run.call_args.kwargs["limit"] == 5
+
+
 @pytest.mark.parametrize("live", [False, True])
 def test_maintenance_reuses_jobs_and_explicit_live_scope(monkeypatch, live):
     run = Mock()
