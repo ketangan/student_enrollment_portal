@@ -206,8 +206,19 @@ def test_monthly_demo_roundtrip_while_paused(hosted, settings, monkeypatch, clie
     assert RecurringEvent.objects.get().processed_at
     received = reverse("monthly_received", args=[school.slug, item.public_id])
     callback = received + "?returned=1"
-    assert Client().get(callback).status_code == 403
+    other = Client()
+    before = len(provider.calls)
+    for path in (callback, callback.replace(str(item.public_id), str(uuid4()))):
+        missing = other.get(path)
+        assert missing.status_code == 200 and b"don't pay again" in missing.content
+        assert b"Monthly lessons" not in missing.content and b"<form" not in missing.content
+        assert "no-store" in missing["Cache-Control"]
+    assert other.get(received).status_code == 403
+    assert len(provider.calls) == before
     assert client.get(callback).url == received
+    before = len(provider.calls)
+    assert client.get(callback).url == received
+    assert len(provider.calls) == before
     assert client.get(received).status_code == 200
     invoice = item.invoices.get()
     receipt = reverse("monthly_receipt", args=[school.slug, item.public_id, invoice.public_id])

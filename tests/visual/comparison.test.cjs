@@ -267,6 +267,10 @@ test("every shell fixture screen names seeded data and cannot sign out or post e
     if (billing && screen.id.startsWith("payments-settings")) {
       assert.equal(screen.path, "/schools/{school}/admin/settings/?tab=billing");
       assert.equal(screen.signedIn, "school_owner");
+    } else if (billing && screen.id === "payments-monthly-missing-session") {
+      assert.equal(screen.path, "/pay/{school}/billing/{active_agreement}/received/?returned=1");
+      assert.equal(screen.role, "public");
+      assert.equal(screen.signedIn, undefined);
     } else if (billing && screen.role === "public" && screen.id.startsWith("payments-monthly-")) {
       assert.match(screen.path, /^\/pay\/\{school\}\/(monthly\/\{monthly_token\}\/(\?checkout=1)?|billing\/\{(active_agreement|failed_agreement|ending|reversed_agreement)\}\/(received\/)?)$/, screen.id);
       assert.equal(screen.signedIn, undefined);

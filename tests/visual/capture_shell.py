@@ -68,6 +68,8 @@ def test_capture_shell(regression_lock, live_server, settings, browser_endpoint,
         for screen in screens:
             states = set(screen.get("fixtureState", []))
             cookies[screen["id"]] = []
+            if screen["id"] == "payments-monthly-missing-session":
+                continue
             if screen["id"] == "payments-monthly-checkout" or screen["path"].startswith("/pay/{school}/billing/"):
                 from django.urls import resolve
                 from django.test import Client

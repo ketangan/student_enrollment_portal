@@ -1123,6 +1123,16 @@
       "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
     },
     {
+      "id": "payments-monthly-missing-session",
+      "designGap": "Interrupted checkout; reuse the monthly review message layout",
+      "title": "Payments / Return without the checkout browser",
+      "path": "/pay/{school}/billing/{active_agreement}/received/?returned=1",
+      "role": "public",
+      "state": "No session, no payment details or retry",
+      "fixture": "shell",
+      "viewports": ["desktop", "phone", "tablet-portrait", "tablet-landscape"]
+    },
+    {
       "id": "payments-monthly-received",
       "designPages": {"phone": 17},
       "title": "Payments / Monthly payment received",

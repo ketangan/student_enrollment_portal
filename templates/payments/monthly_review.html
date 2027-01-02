@@ -4,6 +4,9 @@
 {% if state == "used" %}
 <h1 class="pt-title-1">This link has already been used</h1>
 <p>For help with billing, contact the school to verify your identity.</p>
+{% elif state == "unverified" %}
+<h1 class="pt-title-1">We couldn't verify your payment session</h1>
+<p>If you already submitted a payment, please don't pay again. Contact your school for help.</p>
 {% elif state == "reviewing" %}
 <h1 class="pt-title-1">Payment under review</h1>
 <p>Contact the school before trying again.</p>

@@ -1,4 +1,4 @@
-"""Local-only monthly checkout. An offer URL is never proof of payer access."""
+"""Monthly test checkout. An offer URL is never proof of payer access."""
 from calendar import monthrange
 from datetime import timedelta
 from decimal import Decimal
@@ -177,10 +177,24 @@ def _bills(item):
 @require_GET
 def received(request, school_slug, public_id):
     transport = customer_transport()
-    if transport and ("session" in request.GET or "cancel" in request.GET or "returned" in request.GET):
-        school = get_object_or_404(School, slug=school_slug, is_demo=True)
-        item = recurring._agreement(school, public_id, lock=False)
-        scope = [school.pk, str(public_id), str(item.setup_key)]
+    returned = request.GET.get("returned") == "1"
+    if returned or (transport and ("session" in request.GET or "cancel" in request.GET)):
+        school = _school(request, school_slug) if returned else get_object_or_404(School, slug=school_slug, is_demo=True)
+        try:
+            item = recurring._agreement(school, public_id, lock=False)
+        except PermissionDenied:
+            if not returned:
+                raise
+            item = None
+        scope = [school.pk, str(public_id), str(item.setup_key)] if item else None
+        if returned:
+            # An already verified payer can revisit the receipt. Otherwise
+            # only the initiating session may trigger a provider lookup.
+            if item and hasattr(item, "authorization") and _matches(request, GRANT, _scope(item)):
+                return _private(redirect("monthly_received", school.slug, public_id))
+            if not scope or not transport or not _matches(request, CHECKOUT, scope):
+                return _private(render(request, "payments/monthly_review.html",
+                                       {"school": school, "state": "unverified"}))
         if "cancel" in request.GET:
             if not _matches(request, CHECKOUT, scope):
                 raise PermissionDenied
@@ -188,7 +202,7 @@ def received(request, school_slug, public_id):
         if isolated_payments():
             valid_return = request.GET.get("session") == item.checkout_session
         else:
-            valid_return = request.GET.get("returned") == "1" and _matches(request, CHECKOUT, scope)
+            valid_return = returned
         if not item.setup_key or not item.checkout_session or not valid_return:
             raise PermissionDenied
         # Settle already-issued payments even when the browser or availability
