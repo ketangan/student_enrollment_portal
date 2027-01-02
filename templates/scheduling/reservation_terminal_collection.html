@@ -14,7 +14,7 @@
       <div class="pt-field"><label class="pt-label" for="collection-device">Terminal</label><select class="pt-select" name="device" id="collection-device" required><option value="" data-maximum="999999.99">Choose a Terminal</option>{% for device in collection_devices %}<option value="{{ device.pk }}" data-maximum="{{ device.collection_maximum|floatformat:'2u' }}">{{ device.name }}</option>{% endfor %}</select></div>
       {% endif %}
       <div class="pt-field"><label class="pt-label" for="collection-amount">Amount to collect (USD)</label><input class="pt-input" id="collection-amount" name="amount" type="number" inputmode="decimal" min="0.01" max="999999.99" step="0.01" value="{% if amounts.outstanding_cents %}{{ amounts.outstanding|floatformat:'2u' }}{% endif %}" placeholder="0.00" required>{% if amounts.outstanding_cents %}<span class="pt-small">Balance due: ${{ amounts.outstanding|floatformat:2 }}{% if terminal_deposit_due %} &middot; Deposit due: ${{ terminal_deposit_due|floatformat:2 }}{% endif %}</span>{% endif %}</div>
-      <p data-collection-error class="pt-alert pt-alert--danger" role="alert" hidden></p>
+      <div data-collection-error class="pt-alert pt-alert--danger" role="alert" hidden></div>
       <div data-collection-reduction hidden>
         <label class="pt-check"><input type="checkbox" name="settle_balance">Nothing more to pay after this</label>
         <fieldset data-collection-treatment hidden disabled><legend>Use the difference as</legend>
@@ -24,7 +24,7 @@
       </div>
       <div class="pt-field"><label class="pt-label" for="collection-reason">Description (optional)</label><textarea class="pt-textarea" id="collection-reason" name="reason" rows="2" maxlength="240"></textarea></div>
       <p data-collection-summary role="status"></p>
-      <p data-terminal-message class="pt-alert pt-alert--danger" role="alert" hidden></p>
+      <div data-terminal-message class="pt-alert pt-alert--danger" role="alert" hidden></div>
       <p data-payment-progress role="status" hidden></p>
     </div>
     <div class="pt-dialog__footer"><button class="pt-btn pt-btn--secondary" type="button" data-close-payment-dialog>Cancel</button><button type="submit" class="pt-btn pt-btn--primary" name="action" value="collect"><i data-lucide="credit-card" aria-hidden="true"></i>Collect payment</button></div>

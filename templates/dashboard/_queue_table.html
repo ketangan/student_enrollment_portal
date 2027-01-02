@@ -21,7 +21,7 @@
         </th>
         <td>{{ s.program }}</td>
         <td><span class="dash-badge {{ s.status_css }}">{{ s.status }}</span></td>
-        <td class="home-when">{{ s.created_at|timesince }} ago</td>
+        <td><span class="home-when">{{ s.created_at|timesince }} ago</span></td>
         <td class="is-actions">
           {% if stale %}
           <a class="pt-btn pt-btn--secondary pt-btn--sm" href="{{ s.admin_url }}">Open<span class="pt-sr-only"> {{ s.student|default:"submission" }}</span></a>

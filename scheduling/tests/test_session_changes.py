@@ -222,6 +222,8 @@ def test_cancel_review_only_shows_money_when_relevant(notifications, paid):
     booked(s) if paid else reserve(s)
     response = s.client.get(url(s, "session_cancel", pk=s.session.pk), **HEADER)
     assert response.status_code == 200
+    assert b"1 reservation &middot; 1 seat</strong>" in response.content
+    assert b"1 seat</span>" in response.content
     assert (b"Payment received" in response.content) == paid
     assert (b"Cancel without refund keeps existing payments" in response.content) == paid
     assert b'class="pt-btn pt-btn--danger"' in response.content

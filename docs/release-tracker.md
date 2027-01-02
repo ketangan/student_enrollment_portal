@@ -1,5 +1,254 @@
 # Release Tracker
 
+### Customer Payments 5 | Demo staging, disabled by default
+
+- Only synthetic hosted checks approved. No live or customer activation.
+  Claude reviewed the inactive merge and migration; hosted checks are pending.
+  Earlier local milestones below are historical, not deployment evidence.
+- Migrations 0021-0030 add request, evidence, monthly and recovery records;
+  [0031](../core/payments/migrations/0031_customer_demo_scope.py) changes
+  payment account constraints without creating accounts or changing school
+  settings. Review the shared table before production. No down migration
+  after binding: earlier constraints reject the new rows. Keep servicing code
+  compatible; never delete evidence or assume rollback ends Stripe renewals.
+- Verify main CI and web + maintenance revisions. Render demo runs
+  `process_booking_maintenance --limit 20` every five minutes. With the
+  dedicated ID set this also runs [customer recovery](../core/management/commands/reconcile_customer_payments.py)
+  last, separate from booking. Confirm runs, failure alerts and assigned
+  monitor before collection. Use `reconcile_customer_payments --status`
+  for read-only counts. Never reissue an uncertain charge or refund.
+- Use a dedicated Stripe test account separate from booking, platform and
+  application fees. Record the verified ID privately. Set
+  `CUSTOMER_PAYMENTS_TEST_ACCOUNT_ID` and `CUSTOMER_PAYMENTS_TEST_SECRET_KEY`
+  on demo web and maintenance; web additionally needs
+  `CUSTOMER_PAYMENTS_TEST_WEBHOOK_SECRET`. Never copy booking credentials.
+  Point only that account's test destination at the demo origin plus
+  `/stripe/recurring/webhook/` (2026-01-28.clover); select CHECKOUT_EVENTS,
+  INVOICE_EVENTS and SUBSCRIPTION_EVENTS in the [adapter](../core/payments/recurring_stripe.py)
+  plus `payment_intent.payment_failed`. Verify signatures and actual delivery.
+- Confirm dedicated staff access, no customer recipients, no school sends,
+  synthetic addresses only, test card only (not saved wallets), and review
+  the terms placeholder. Run `demo_customer_payments <approved-demo-slug>`
+  first without flags (no writes), then `--enable` only on the designated
+  test tenant. Verify checkout, browser/session privacy, access restoration,
+  same-invoice recovery, real test renewals and declines, refunds vs ledger,
+  cancellations, paused collection and delayed events. No pilot by inference.
+- `--pause` blocks new collection only. Keep webhook and sweep working
+  through settlement, including during a pause. Cancel synthetic renewals
+  at Stripe, confirm stops and refunds, reconcile all queues and verify no
+  pending deliveries before removing the destination or settings. Removing
+  credentials interrupts recovery; it does not cancel subscriptions.
+
+- Base `1c6013716f39`, working tree `3b9f6aafca8b` before this record:
+  1,026 targeted checks passed, five warnings, no skips (7m58s).
+  Includes account migration round trip, dedicated merchant, signing and
+  access isolation, demo maintenance selection, 16 configuration combinations,
+  desktop and mobile link handling, booking and application fee regression.
+  18 visual comparison tool checks passed separately. Simulated providers,
+  Chromium emulation, no full local regression or hosted comparison.
+
+### Customer Payments 5 | Earlier local operational checks
+- Local only, base `1c6013716f39`, working-tree fingerprint `1991de8d8560`
+  before results documentation. 998 targeted tests passed (five warnings,
+  no skips; 8m54s), including 16 Leads/Scheduling/Inventory/email combinations
+  with collection paused and restored, removed access, concurrent delivery,
+  three-hour outage, refund lease expiry, Sentry in memory, application fees,
+  booking, trials, SBMC/Plushumi profiles, Square and platform billing.
+  Payments Chromium: 1280x900, 390x844, 768x1024 and 1024x768 with simulated
+  providers. No full regression, physical device, hosted or new external
+  Stripe run. Claude's source-only re-review found no local code blocker.
+
+### Customer Payments 4B | Local app and dedicated Stripe sandbox only
+
+- Not deployed. No live activation, customer configuration changes or real charges.
+  The temporary [CLI transport](../testing/stripe_transport.py) lets the local
+  [manual journeys](../testing/stripe_journey.py) use Stripe-hosted Checkout
+  without giving Django a key. It requires the dedicated test account, isolated
+  test settings and loopback returns, and refuses CI. Never use this transport
+  on a server. Remove the temporary browser/transport selection once the same
+  hosted path is tested with an approved merchant integration. Keep simulations
+  for offline coverage, not as customer-facing alternatives.
+- Standalone requests explicitly request cards, not the booking payment-method
+  configuration. Booking, application fees and platform billing are separate.
+  Monthly Checkout and the local simulator share a locked reservation. Retry
+  uses the original setup; a verified Stripe return can settle without granting
+  billing access. Only the initiating session can obtain the 30-minute grant.
+  A collection pause still permits cancellation, receipts and authorized refunds.
+- Desktop Chrome with fictional data, base 1c601371: one-time decline and retry
+  within Stripe, payment reconciliation during pause and partial refund
+  (0322e02e0864). A monthly refund initially succeeded at Stripe but remained
+  unconfirmed locally because Stripe omitted livemode. Now uses the same
+  account, amount and identity checks as one-time refunds. Re-tested monthly
+  $50 first payment, $12.50 partial refund, both immediate and paid-through
+  cancellation (256e5b3931e1). Interrupted run (33fe88cf3e0e) dropped the first
+  successful create response, reused the offer, retried a decline with a test
+  3D Secure challenge, checked a second client could not access billing, and
+  confirmed immediate cancellation and refund. Each successful monthly run
+  replayed the actual invoice.paid event twice with a local test signature.
+  Exactly one payment and one refund per bill. Stripe check: two canceled, two
+  ending, none renewing. Local logs customer-payments-4b-real-* contain exit
+  status and working-tree fingerprints; keep provider references out of Git.
+- Final code (496c8c4074b9 before this tracker update): 856 targeted tests and
+  73 application-fee and browser checks passed, no skips, two existing UTC
+  deprecation warnings. Includes the 16 combinations of Leads, Scheduling,
+  Inventory and email for monthly servicing, collection pauses, removed access,
+  concurrency, booking and platform billing. Local Chromium: 1280x900, 390x844,
+  768x1024 and 1024x768 for Payments with simulated providers. Repeated the
+  one-time hosted Stripe card checkout, pause, duplicate reconciliation and
+  refund on this fingerprint. No full regression. Claude re-reviewed the core
+  fixes in VS Code before the final interrupted-return checks, not a release review.
+- Stripe also displayed Link and wallet choices despite an explicit card request.
+  Only cards were exercised; verify or disable those options before a pilot.
+  Simulator-only method updates and unpaid invoice recovery are not available
+  on this temporary Stripe path. No automated sweep or hosted webhook is enabled.
+- On interruption check this sandbox's Checkout sessions and subscriptions in
+  Stripe, match the synthetic agreement metadata, expire only that open session
+  or cancel only that remaining test subscription, and verify no renewal.
+  Never repeat an uncertain payment or refund to clear a local error.
+- Still unverified externally: hosted event delivery and signature, future
+  renewal and failed renewal recovery, method replacement and physical devices.
+  The sandbox uses Pontora's homepage as a placeholder, not approved terms.
+  Require actual terms, hosted returns, redacted logging, reliable event delivery
+  and scheduled reconciliation (including persistent pending stops) before a pilot.
+  Stripe retry inside Checkout does not prove app handling of failure events.
+
+### Recurring billing and staff workspace | Prior local milestones
+
+- Local staff UI fix: legacy booking tables retain their compact layout;
+  shared tables use Pontora text and spacing. Check Reservations, recorded
+  payments, instructor hours and the session editor alongside booking-only
+  Payments. Verify sortable headers, reachable actions and printed receipts.
+  No pricing, checkout, notification or permission changes in this fix.
+- Ketan approved the updated local Phase 3 Payments gallery
+  (`p3-shots/phase-3.html`). This covers the screens reviewed, not hosted Stripe
+  Checkout, live collection, physical devices or a release. Compare actual
+  checkout terms, branding and amounts with the approved summary before rollout.
+
+- Provider scope: Stripe only for new standalone one-time and recurring
+  collection. Preserve existing Square booking workflows. No new Square work
+  is required for launch. Do not add speculative provider settings.
+- Phase 4A: isolated Stripe event routing and recovery verified locally. Hosted
+  sandbox verification, Phase 5 operational readiness and a Phase 6 controlled
+  pilot with explicit live activation approval remain open. No automatic promotion.
+
+- The isolated Payments workspace now includes draft agreements, servicing,
+  invoice history, refunds and a combined Activity list. One row per bill,
+  not per attempt. The date filter uses the order's local recording date.
+  A billing period is not a verified due date. No hosted signup, automatic
+  sends, external provider calls, live collection, cancellation or refund delivery here.
+- Phase 3C/D: migration 0029 adds nullable authorization link fields. Existing
+  drafts get no link automatically. Authorized staff may issue a seven-day link
+  or invalidate it by replacement or cancellation. The isolated runner simulates
+  explicit consent on the current UTC day and a first invoice, not Stripe Checkout.
+  Collection paused blocks new starts but permits servicing. Settings readiness
+  is scoped to the same test account and permissions, not application fees.
+- Only the authorizing browser gets 30 minutes of access to the agreement,
+  receipts, simulated method replacement, unpaid bill recovery and cancellation.
+  No access from the offer link alone. A concurrent retry before session save
+  can see "already used"; never offer another charge. Lost access requires
+  identity-verified school assistance. Test method state is temporary and
+  provider-side only. Before hosting, route recovery to provider-hosted payer
+  actions, never a server-initiated charge. Require safe access to cancellation
+  if a school becomes inactive, and redact signed URLs from infrastructure logs.
+- Migration 0028 adds intended payer snapshots and an optional cancellation
+  reason. Historical offers have no recorded contact. Never infer consent from
+  a contact, an email match or a staff-attested billing link. Keep historical
+  rows and consent evidence on rollback. To close the workspace remove the
+  local fixture entry; do not reverse populated migrations.
+- Before signup, regenerate and review terms for a new authorization day.
+  The simulated provider requires a same-day UTC anchor, not a promise of a
+  charge on draft creation. No staff route may authorize on a payer's behalf.
+  Resolve unexpected activations and verify provider cancellation before
+  declaring renewals stopped. Before volume rollout, page combined activity
+  in the database and keep totals independent of page size. Compare hosted
+  screens and verify physical devices separately before release.
+
+- Not available to customers, demos or sales. Migration 0026 adds monthly USD
+  agreements, consent, scoped payer references, invoice and review evidence.
+  It also distinguishes settled invoices from checkout attempts. Roll back only
+  in empty disposable test data; reversing after settlement would lose records
+  and violate the previous checkout requirements. Keep all billing evidence.
+- Reuse the temporary one-time fixture below until a separately reviewed pilot.
+  Off blocks new starts, not renewals managed by a provider. Verified in-flight
+  activation while paused requires review. Missing fixtures and inactive schools
+  deny staff operations, but pre-bound test evidence still reconciles locally.
+  Cancellation requires confirmation and never clears unpaid invoices. A review
+  acknowledgement does not resolve money differences or restart a subscription.
+- Migration 0027 binds one Stripe Checkout session per offer. Local contract
+  tests use stripe-python 14.3.0, API 2026-01-28.clover and a simulated HTTP
+  transport. No external calls, scheduler, email or live webhook.
+  Adapter starts today only, with at least 31 minutes left before midnight UTC.
+  Offers with future dates cannot start. Early invoices require verified setup.
+  Refunds require an approved request and simulated provider evidence.
+- Phase 4A: signed events identify an object, not the school. Retrieve the
+  merchant, checkout or subscription and verify against the saved agreement.
+  Manual recovery checks one agreement, never starts a second checkout and
+  reuses authorization, invoice and ledger records for duplicate deliveries.
+  An existing authorization can still stop the same subscription for the same
+  payer if metadata changes; flag it for review, never credit on that basis.
+- Lost setup requires unique evidence. Recover consent timing only from the
+  original completion event, not a payment or retry time. Search from one
+  minute before setup through 91 minutes after, at most three pages of 100
+  per lookup. Stripe's [event history](https://docs.stripe.com/api/events/list)
+  covers 30 days. Missing, conflicting or incomplete evidence needs review,
+  not an assumption that no charge happened. An open invoice alone does not
+  prove a failed attempt.
+- Dedicated Stripe sandbox created from scratch for customer payments. Verified
+  test mode, no inherited event destinations, and subscription notification,
+  finalized invoice and credit note email options off after reload. No live
+  account settings copied. Existing booking and platform destinations unchanged.
+- Stripe CLI 1.53.1: verified the sandbox permission after reload, exactly one
+  authorized account (Pontora Customer Payments, sandbox), and a read-only
+  Stripe API response with `livemode: false`. This initial access check preceded
+  the separate Phase 4B test transactions above.
+- External checks approved only in this sandbox with synthetic data. Recheck
+  account identity before testing. Never reuse booking or platform credentials or signing
+  destinations. Before hosting, pin a compatible SDK, replace example
+  return URLs and provide durable webhook replay and scheduled recovery with
+  visible failures and bounded incremental scans. Verify consent, first invoice,
+  failed-payment events, periods, UTC boundaries and cancellations there.
+- Local verification (overlapping runs, not additive): 833 continuity tests
+  before review follow-ups; 39 focused adapter tests; 123 after the metadata
+  review fix including Chromium staff, payer, trial and workshop journeys;
+  165 recurring Stripe, platform billing and shared sandbox checks after the
+  final signing-key separation guard. Two existing UTC deprecation warnings.
+  Independent code review covered cancellation and recovery, not hosted testing.
+- Before any pilot: review consent and online cancellation, first-charge timing,
+  stable member/service identities, inactive-school support, clock precision,
+  signed provider retrieval and replay, multi-payment reconciliation, exception
+  resolution and refund transport. Require separate design and release approval.
+
+### One-time payment requests and payer checkout | Local synthetic verification only
+
+- No hosted activation, external delivery, recurring collection or real charges.
+  Staff copy a seven-day link for one synthetic bill. Checkout is simulated only.
+  Payment confirmation requires verified settlement; a retry reuses the same open
+  checkout. Migration 0023 adds the most recent retry time to the new request
+  table so a previous decline does not prompt another retry during processing.
+  Migration 0024 adds a nullable event time to receipts for out-of-order declines.
+  An explicit checkout exit can resume only the same verified, open unpaid session.
+  Retain charge, decline and refund evidence when collection is paused.
+  The temporary `PAYMENT_REQUEST_FIXTURES` map exists only in isolated tests to
+  exercise Activity, request creation, simulated checkout, cancellation and refunds.
+  A missing entry hides the workspace but Phase 5 still verifies prior obligations.
+  False pauses new
+  collection but permits existing servicing. A disabled school is not a pause.
+- Refund approval queues a request. Only simulated provider confirmation through
+  the test recovery worker or fixture updates the ledger. Never run against a real account.
+- Replace the fixture gate only after a separate pilot decision, explicit merchant
+  authorization, database-side Activity filtering/paging, link revocation, private
+  return URLs, and review of servicing access.
+  No School Admin preference or commercial entitlement is added.
+- Migration 0025 adds reversible staff-only bill associations. Billing owners can
+  explicitly group one bill at a time by payer or student through the test service.
+  Shared email never links records. No directory, UI, family access, payment consent
+  or Enrollment/Scheduling link is implied. Direct customer links to those modules
+  require a separate permissions decision. Roll back only in disposable test data:
+  reversing the new tables would remove bills and association evidence.
+- Timing limit: decline events use provider seconds, bounded by local receipt
+  time. A decline in the same second as a retry can remain processing until
+  reconciliation. Check clock differences before any hosted pilot.
+
 ### Stripe platform billing | [PR #68](https://github.com/ketangan/student_enrollment_portal/pull/68), demo verification pending
 
 - 1 January 2027: [activation and recovery checklist](payment-alerts-and-recovery.md#subscription-webhooks-activation-pending-1-january-2027).

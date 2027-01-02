@@ -9,8 +9,8 @@ from django.utils import timezone
 
 from core.models import School
 from core.services import billing_stripe as gateway
-from .models import LedgerEntry, PaymentAttempt, PaymentOrder, ProviderEventReceipt
-from .accounts import matches_event_account, validate_scope
+from .models import LedgerEntry, PaymentAttempt, PaymentOrder, PaymentRequest, ProviderEventReceipt, RecurringInvoice
+from .accounts import customer_scope, matches_event_account, request_collection_ready, request_sandbox, validate_scope
 from .service import totals
 from . import providers, square
 
@@ -25,7 +25,21 @@ def validate_account(order, *, new_payment=True):
             or (account.provider == "stripe" and not account.reference.startswith("acct_")) or order.currency != "usd"):
         raise ValidationError("This order has no valid payment account binding.")
     validate_scope(account)
-    if new_payment and (not account.enabled or not providers.ready(account)):
+    if account.scope == "customer_demo" and order.purpose not in (RecurringInvoice.PURPOSE, PaymentRequest.PURPOSE):
+        raise ValidationError("Incorrect payment account for this order.")
+    if order.purpose == RecurringInvoice.PURPOSE:
+        if (new_payment or account.scope != customer_scope()
+                or account.provider != "stripe" or not hasattr(order, "recurring_invoice")):
+            raise ValidationError("Provider invoices cannot use checkout.")
+    if order.purpose == PaymentRequest.PURPOSE:
+        if ((new_payment and request_sandbox(account.school) is None)
+                or order.environment != "test"
+                or account.provider != "stripe" or account.scope != customer_scope()
+                or not hasattr(order, "payment_request")):
+            raise ValidationError("Payment requests require a demo sandbox account and bill.")
+        if new_payment and (order.payment_request.canceled_at or not request_collection_ready(account.school, account)):
+            raise ValidationError("This request is unavailable for checkout.")
+    if new_payment and (not account.enabled or (account.scope != "customer_demo" and not providers.ready(account))):
         raise ValidationError("Online payments are not enabled for this business.")
 
 
@@ -70,6 +84,8 @@ def prepare_attempt(order, *, return_url, payment_option="due", cancel_url=None,
 
 
 def _validate_session(attempt, session):
+    if attempt.collection_method == "invoice":
+        raise ValidationError("An invoice is not a checkout session.")
     order = attempt.order
     metadata = session.get("metadata") or {}
     square_checkout = attempt.account.provider == "square"
@@ -97,6 +113,8 @@ def _validate_session(attempt, session):
 def open_checkout(attempt):
     """Timeouts keep the same attempt and capacity claim. Never invent a new payment."""
     attempt.refresh_from_db()
+    if attempt.order.purpose == PaymentRequest.PURPOSE and not transaction.get_autocommit():
+        raise ValidationError("Commit the payment request before opening checkout.")
     if attempt.collection_method == "terminal":
         raise ValidationError("A Terminal payment is in progress. Please contact the studio.")
     if attempt.state == "paid":
@@ -112,6 +130,13 @@ def open_checkout(attempt):
         return reverse("scheduling:square_checkout", kwargs={"school_slug": attempt.order.school.slug, "token": token})
     if attempt.state == "open":
         return attempt.checkout_url
+    if attempt.order.purpose == PaymentRequest.PURPOSE and not attempt.submitted_at:
+        # Mark possible contact before I/O. Recovery can safely release only an
+        # expired attempt that has never crossed this boundary.
+        marked = PaymentAttempt.objects.filter(pk=attempt.pk, state="pending", submitted_at=None,
+            expires_at__gt=timezone.now()).update(submitted_at=timezone.now())
+        if not marked:
+            raise ValidationError("Checkout changed. Check the payment request before retrying.")
     try:
         session = gateway.create_order_checkout(attempt)
         _validate_session(attempt, session)
@@ -121,6 +146,8 @@ def open_checkout(attempt):
             raise ValidationError("Checkout response could not be verified.")
     except Exception as exc:
         PaymentAttempt.objects.filter(pk=attempt.pk, state__in=["pending", "unknown"]).update(state="unknown")
+        if attempt.order.purpose == PaymentRequest.PURPOSE:
+            raise ValidationError("Checkout is unconfirmed. Retry this same payment request.") from exc
         raise ValidationError("Checkout could not be verified. Your reservation stays held; retry uses the same payment request.") from exc
     with transaction.atomic():
         current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk)
@@ -131,7 +158,7 @@ def open_checkout(attempt):
     return session["url"]
 
 
-def event_attempt(event):
+def event_attempt(event, *, customer=False):
     """Resolve only an account-bound test event, not arbitrary metadata from another account."""
     if not isinstance(event, dict):
         raise ValidationError("Invalid event payload.")
@@ -152,7 +179,8 @@ def event_attempt(event):
     except (PaymentAttempt.DoesNotExist, ValidationError, ValueError) as exc:
         raise ValidationError("Unknown payment attempt.") from exc
     validate_account(attempt.order, new_payment=False)
-    if (attempt.account.provider != "stripe" or event.get("livemode") is not False or not matches_event_account(attempt.account, event)
+    if (attempt.account.provider != "stripe" or event.get("livemode") is not False
+            or not matches_event_account(attempt.account, event, customer=customer)
             or attempt.account_id != attempt.order.account_id
             or not isinstance(event.get("id"), str) or not event["id"].startswith("evt_") or len(event["id"]) > 100):
         raise ValidationError("Event account or environment does not match this payment.")
@@ -161,9 +189,9 @@ def event_attempt(event):
 
 
 @transaction.atomic
-def apply_event(event):
+def apply_event(event, *, customer=False):
     """Caller holds its domain inventory lock. Receipt, ledger and domain update commit together."""
-    attempt = event_attempt(event)
+    attempt = event_attempt(event, customer=customer)
     if attempt is None:
         return None
     School.objects.select_for_update().get(pk=attempt.order.school_id)
@@ -212,21 +240,26 @@ def apply_snapshot(attempt, session):
                 or not isinstance(intent, str) or len(intent) > 100
                 or (attempt.account.provider == "stripe" and not intent.startswith("pi_"))):
             raise ValidationError("Payment is not verified as paid.")
-        if attempt.provider_intent and attempt.provider_intent != intent:
-            raise ValidationError("Payment identity changed.")
-        if PaymentAttempt.objects.filter(provider_intent=intent).exclude(pk=attempt.pk).exists():
-            raise ValidationError("This payment has already settled another order.")
-        if not attempt.entry_id:
-            # Record verified money even if it arrived late. Domain code decides availability.
-            attempt.entry = LedgerEntry.objects.create(order=attempt.order, school_id=attempt.order.school_id,
-                environment=attempt.order.environment, key=attempt.public_id, kind="payment", channel=attempt.account.provider,
-                amount_cents=attempt.amount_cents, reference=intent,
-                note=attempt.adjustment_reason if attempt.collection_method == "terminal" else "")
-        attempt.provider_intent, attempt.state = intent, "paid"
-        from core.services.payment_notifications import queue_payment_notice
-        queue_payment_notice(key=f"booking:{attempt.order.merchant_reference}:{intent}:paid",
-            school=attempt.order.school, kind="Booking payment received", reference=intent,
-            amount=attempt.amount_cents, currency=attempt.order.currency, livemode=attempt.order.environment == "live")
+        _record_payment(attempt, intent)
+        if attempt.order.purpose != PaymentRequest.PURPOSE:
+            from core.services.payment_notifications import queue_payment_notice
+            queue_payment_notice(key=f"booking:{attempt.order.merchant_reference}:{intent}:paid",
+                school=attempt.order.school, kind="Booking payment received", reference=intent,
+                amount=attempt.amount_cents, currency=attempt.order.currency, livemode=attempt.order.environment == "live")
     attempt.provider_session = session["id"]
     attempt.save(update_fields=["provider_intent", "provider_session", "state", "entry", "checkout_url"])
     return attempt
+
+
+def _record_payment(attempt, intent):
+    """Record verified money inside the caller's transaction, before saving the attempt."""
+    if attempt.provider_intent and attempt.provider_intent != intent:
+        raise ValidationError("Payment identity changed.")
+    if PaymentAttempt.objects.filter(provider_intent=intent).exclude(pk=attempt.pk).exists():
+        raise ValidationError("This payment has already settled another order.")
+    if not attempt.entry_id:
+        attempt.entry = LedgerEntry.objects.create(order=attempt.order, school_id=attempt.order.school_id,
+            environment=attempt.order.environment, key=attempt.public_id, kind="payment", channel=attempt.account.provider,
+            amount_cents=attempt.amount_cents, reference=intent,
+            note=attempt.adjustment_reason if attempt.collection_method == "terminal" else "")
+    attempt.provider_intent, attempt.state = intent, "paid"

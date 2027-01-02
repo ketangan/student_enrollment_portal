@@ -122,6 +122,7 @@ def customer_calendar(request, school_slug, token):
 @csrf_exempt
 @require_POST
 def stripe_test_webhook(request):
+    from core.payments.models import PaymentRequest
     if len(request.body) > 262144:
         return HttpResponseBadRequest("Payload too large.")
     try:
@@ -132,6 +133,8 @@ def stripe_test_webhook(request):
             if attempt and attempt.order.purpose == 'lesson_booking':
                 from .trial_checkout import settle_event
                 settle_event(event)
+            elif attempt and attempt.order.purpose == PaymentRequest.PURPOSE:
+                checkout.apply_event(event)
             else:
                 settle_booking_event(event)
     except ValidationError:

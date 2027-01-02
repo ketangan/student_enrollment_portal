@@ -63,13 +63,21 @@ def test_shared_composer_modes_recipient_and_touch_layout(notifications, live_se
     page.goto(live_server.url + url(s, 'session_cancel', pk=s.session.pk))
     page.locator('[name=resolution][value=without_refund]').check()
     page.locator('[name=email_customers]').check()
+    affected = page.get_by_role("region", name="Affected bookings")
+    expect(affected).to_contain_text("2 reservations \u00b7 2 seats")
+    expect(affected.get_by_text("1 seat", exact=True)).to_have_count(2)
     composer = page.locator('[data-staff-notification]')
     message = composer.locator('[name=customer_message]')
     expect(message).not_to_be_visible()
     expect(composer.locator('[data-template-message]')).to_contain_text('Hi Alex,')
     expect(composer.locator('[data-template-message]')).not_to_contain_text('Participants')
     expect(composer.locator('[data-notification-preview]')).not_to_be_visible()
-    assert page.get_by_label('Template', exact=True).bounding_box()['width'] > composer.bounding_box()['width'] - 40
+    expect(composer).to_have_css('padding-inline-start', '20px')
+    expect(composer).to_have_css('padding-inline-end', '20px')
+    fields = composer.locator('[data-notification-fields]').bounding_box()
+    selector = page.get_by_label('Template', exact=True).bounding_box()
+    assert selector['x'] == fields['x']
+    assert selector['width'] == fields['width']
     page.get_by_role('button', name='Preview email', exact=True).tap()
     recipient = page.get_by_label('Preview for', exact=True)
     assert recipient.bounding_box()['width'] <= 180

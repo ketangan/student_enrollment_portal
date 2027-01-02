@@ -87,6 +87,13 @@ without manufacturing applications or duplicating customer directories.
 - Review the rendered screen in the intended user's role. Check that each label,
   column, value and action answers the right question, and that the same record
   is identifiable across related workflows. An unchanged baseline can still be wrong.
+- UI release gate: run the affected synthetic captures and the rendered checks in
+  `docs/design-system.md`. Compare at full size for each required viewport: approved
+  design (or document the gap), existing Pontora equivalent, and current screen.
+  Request an independent visual review before sharing your conclusions. Record the
+  revision, screenshots, differences and decisions with the review. Missing evidence,
+  unexplained differences, failed checks or an unreviewed new state block sign-off.
+  Never treat a passing capture or a mockup as approval to override product instructions.
 
 ## Quality and Stop Conditions
 

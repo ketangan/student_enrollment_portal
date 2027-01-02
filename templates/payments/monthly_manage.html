@@ -1,0 +1,71 @@
+{% extends "payments/customer_base.html" %}
+{% load tz %}
+{% block payment %}
+{% if not item %}
+<h1 class="pt-title-1">Billing access unavailable</h1>
+<p>Contact the school to verify your identity and get help with this payment.</p>
+{% else %}
+<div class="pt-wrap-anywhere">
+  <h1 class="pt-title-1">Manage billing</h1>
+  <p class="pt-page-header__sub">{{ school.display_name }}</p>
+</div>
+{% if stale %}{% include "ui/alert.html" with variant="warning" message="The billing period changed. Check the date and confirm cancellation again." only %}{% endif %}
+{% if uncertain %}
+  {% include "ui/alert.html" with variant="warning" message="Renewal status needs verification. Contact the school before making another payment." only %}
+{% elif item.ended_at or item.cancel_at %}
+  {% include "ui/alert.html" with variant="success" message="Cancellation confirmed. This payment will not renew. Any unpaid bills remain due." only %}
+{% endif %}
+{% if updated %}{% include "ui/alert.html" with variant="success" message="Payment method updated. No payment was taken." only %}{% endif %}
+<div class="pt-summary pt-summary--full">
+  <dl>
+    <div><dt>Student</dt><dd class="pt-wrap-anywhere">{{ item.student_name }}</dd></div>
+    <div><dt>Service</dt><dd class="pt-wrap-anywhere">{{ item.description }}</dd></div>
+    <div><dt>Monthly amount</dt><dd>${{ price|floatformat:2 }} USD</dd></div>
+    {% if uncertain %}
+      <div><dt>Renewal</dt><dd>Not confirmed</dd></div>
+    {% elif item.status == "active" %}
+      <div><dt>Next bill</dt><dd>{{ boundary|date:"M j, Y" }} UTC</dd></div>
+    {% elif item.ended_at %}<div><dt>Ended</dt><dd>{{ item.ended_at|utc|date:"M j, Y" }} UTC</dd></div>
+    {% elif item.cancel_at %}<div><dt>Ends</dt><dd>{{ item.cancel_at|utc|date:"M j, Y" }} UTC</dd></div>
+    {% else %}<div><dt>Status</dt><dd>Cancellation pending</dd></div>{% endif %}
+  </dl>
+</div>
+{% if can_update %}
+<form method="post">{% csrf_token %}
+  <button class="pt-btn pt-btn--secondary pt-btn--block" name="action" value="method">Update payment method</button>
+</form>
+{% endif %}
+<h2 class="pt-title-2">Payment history</h2>
+{% for row in rows %}
+<section class="pt-card pt-stack">
+  <h3 class="pt-title-3">Period starting {{ row.invoice.period_start|date:"M j, Y" }}</h3>
+  {% if row.invoice.paid_at %}
+    <p>Payment received: ${{ row.amounts.paid|floatformat:2 }}{% if row.amounts.refunded %} &middot; Refunded: ${{ row.amounts.refunded|floatformat:2 }}{% endif %}</p>
+    <a class="pt-btn pt-btn--secondary" href="{% url 'monthly_receipt' school.slug item.public_id row.invoice.public_id %}">Download receipt</a>
+  {% elif row.recoverable %}
+    <p>{% if row.invoice.failed_at %}Payment failed. {% endif %}Amount due: ${{ price|floatformat:2 }}</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="invoice" value="{{ row.invoice.public_id }}">
+      <button class="pt-btn pt-btn--primary pt-btn--block" name="action" value="recover">Pay ${{ price|floatformat:2 }}</button>
+    </form>
+  {% else %}<p>Contact the school to review this payment.</p>{% endif %}
+</section>
+{% empty %}<p>No bills yet.</p>{% endfor %}
+{% if item.status == "active" %}
+<details class="pt-card">
+  <summary class="pt-btn pt-btn--danger-secondary">Cancel recurring payments</summary>
+  <form method="post" class="pt-stack">{% csrf_token %}
+    <input type="hidden" name="boundary" value="{{ boundary|date:'Y-m-d' }}">
+    <fieldset class="pt-fieldset">
+      <legend>When should billing stop?</legend>
+      <label class="pt-check"><input type="radio" name="mode" value="period_end" checked> At the end of this period ({{ boundary|date:"M j, Y" }} UTC)</label>
+      <label class="pt-check"><input type="radio" name="mode" value="immediate"> Immediately</label>
+    </fieldset>
+    <p>Unpaid bills remain due. Canceling does not issue a refund.</p>
+    <label class="pt-check"><input type="checkbox" name="confirm" value="yes" required> Stop recurring payments</label>
+    <button class="pt-btn pt-btn--danger" name="action" value="cancel">Confirm cancellation</button>
+  </form>
+</details>
+{% endif %}
+<p class="pt-note">Access expires after 30 minutes. For help, contact the school to verify your identity.</p>
+{% endif %}
+{% endblock %}

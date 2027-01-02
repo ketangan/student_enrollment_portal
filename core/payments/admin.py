@@ -23,6 +23,9 @@ class PaymentAccountForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if "school" in self.fields:
             self.fields["school"].queryset = School.objects.filter(is_demo=True)
+        if "scope" in self.fields:
+            self.fields["scope"].choices = [(k, v) for k, v in PaymentAccount.Scope.choices
+                                            if k != PaymentAccount.Scope.CUSTOMER_DEMO]
         if not self.instance.pk:
             self.initial.setdefault("scope", PaymentAccount.Scope.PLATFORM_DEMO)
         if self.instance.provider == "square":
@@ -50,7 +53,8 @@ class PaymentAccountForm(forms.ModelForm):
             self.add_error("reference", "Enter the connected test account ID.")
         if school and not school.is_demo:
             raise forms.ValidationError("Test checkout can only be configured for a demo business here.")
-        if school and PaymentAccount.objects.filter(school=school, environment="test", provider="stripe").exclude(pk=self.instance.pk).exists():
+        if school and PaymentAccount.objects.filter(school=school, environment="test", provider="stripe").exclude(
+                scope=PaymentAccount.Scope.CUSTOMER_DEMO).exclude(pk=self.instance.pk).exists():
             self.add_error("school" if "school" in self.fields else None,
                 "This business already has test checkout settings. Edit its existing payment account.")
         if values.get("enabled") and (
@@ -64,6 +68,10 @@ class PaymentAccountForm(forms.ModelForm):
 @admin.register(PaymentAccount)
 class PaymentAccountAdmin(PortalScopedAdminMixin, admin.ModelAdmin):
     form = PaymentAccountForm
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).exclude(scope=PaymentAccount.Scope.CUSTOMER_DEMO)
+
     list_display = ("school", "provider", "scope", "reference", "enabled")
     list_select_related = ("school",)
     list_filter = ("enabled",)

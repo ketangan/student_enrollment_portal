@@ -114,7 +114,8 @@ def _context(request, profile, role, active_nav):
     if context["experience_demo_available"]:
         context["customer_demo_url"] = customer_demo_url(profile)
     from .location_filters import staff_location
-    context.update(staff_location(request, profile))
+    if active_nav != "payments":
+        context.update(staff_location(request, profile))
     section = context["booking_navigation"]["section"]
     target = next((tab["url"] for tab in section["tabs"] if tab["active"]), section["url"])
     context["location_action"] = target

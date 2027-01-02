@@ -1,10 +1,12 @@
 {% if billing_only %}
+{% include "payments/link.html" %}
 <a href="{% url 'scheduling:workspace' school_slug=school.slug %}" class="pt-appbar__link">Scheduling</a>
 {% elif scheduling_entry.simplified %}
 <a href="{% url 'school_dashboard' school.slug %}" class="pt-appbar__link"{% if active_nav == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
 <a href="{% url 'school_submissions' school.slug %}" class="pt-appbar__link"{% if active_nav == 'submissions' %} aria-current="page"{% endif %}>Submissions</a>
 {% if leads_enabled %}<a href="{% url 'school_leads' school.slug %}" class="pt-appbar__link"{% if active_nav == 'leads' %} aria-current="page"{% endif %}>Leads</a>{% endif %}
 <a href="{{ scheduling_entry.url }}" class="pt-appbar__link"{% if active_nav == 'scheduling' %} aria-current="page"{% endif %}>Schedule</a>
+{% include "payments/link.html" %}
 <a href="{% url 'school_reports' school.slug %}" class="pt-appbar__link"{% if active_nav == 'reports' %} aria-current="page"{% endif %}>Reports</a>
 {% if broadcast_enabled %}<a href="{% url 'school_broadcast' school.slug %}" class="pt-appbar__link"{% if active_nav == 'broadcast' %} aria-current="page"{% endif %}>Broadcast</a>{% endif %}
 {% if is_editor %}<a href="{% url 'school_settings' school.slug %}" class="pt-appbar__link"{% if active_nav == 'settings' or active_nav == 'programs' %} aria-current="page"{% endif %}>Settings</a>{% endif %}
@@ -12,6 +14,7 @@
 <a href="{% url 'school_dashboard' school.slug %}" class="pt-appbar__link"{% if active_nav == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
 <a href="{% url 'school_submissions' school.slug %}" class="pt-appbar__link"{% if active_nav == 'submissions' %} aria-current="page"{% endif %}>Submissions</a>
 {% if leads_enabled %}<a href="{% url 'school_leads' school.slug %}" class="pt-appbar__link"{% if active_nav == 'leads' %} aria-current="page"{% endif %}>Leads</a>{% endif %}
+{% include "payments/link.html" %}
 <a href="{% url 'school_reports' school.slug %}" class="pt-appbar__link"{% if active_nav == 'reports' %} aria-current="page"{% endif %}>Reports</a>
 {% if broadcast_enabled %}<a href="{% url 'school_broadcast' school.slug %}" class="pt-appbar__link"{% if active_nav == 'broadcast' %} aria-current="page"{% endif %}>Broadcast</a>{% endif %}
 {% if is_editor %}<a href="{% url 'school_settings' school.slug %}" class="pt-appbar__link"{% if active_nav == 'settings' or active_nav == 'programs' %} aria-current="page"{% endif %}>Settings</a>{% endif %}

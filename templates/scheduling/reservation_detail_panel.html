@@ -5,14 +5,14 @@
 <div data-reservation-shared-target="details">{% if reservation_tab != 'preparation' %}{% include 'scheduling/reservation_shared_details.html' %}{% endif %}</div>
 <section class="pt-card pt-card--flush reservation-payment" aria-labelledby="money-title">
 {% if item.order.import_restricted %}
-<header class="pt-card__header"><h2 class="pt-title-2" id="money-title" tabindex="-1">Payment</h2></header>
+<header class="pt-card__header"><h2 class="pt-title-3" id="money-title" tabindex="-1">Payment</h2></header>
 <div class="payment-history">
 <p><strong>Payment amounts unavailable</strong></p>
 <p>Wix payment status: {{ item.snapshot.source_import.payment_status|default:'Unavailable' }}</p>
 <p class="pt-small">{% if item.order.import_source %}Imported booking awaiting reconciliation.{% else %}Imported for demo review.{% endif %} {% if email_form %}Payment actions are disabled{% else %}Emails and payment actions are disabled{% endif %} for this reservation.</p>
 </div>
 {% else %}
-<header class="pt-card__header"><div class="payment-heading"><h2 class="pt-title-2" id="money-title" tabindex="-1">Payment</h2><span class="pt-badge {% if item.state == 'canceled' %}pt-badge--danger{% elif amounts.outstanding_cents %}pt-badge--warning{% else %}pt-badge--success{% endif %}">{% if item.state == 'canceled' %}Canceled{% elif amounts.outstanding_cents %}Balance due{% elif amounts.refunded_cents and not amounts.net_cents %}Refunded{% else %}Paid in full{% endif %}</span></div>
+<header class="pt-card__header"><div class="payment-heading"><h2 class="pt-title-3" id="money-title" tabindex="-1">Payment</h2><span class="pt-badge {% if item.state == 'canceled' %}pt-badge--danger{% elif amounts.outstanding_cents %}pt-badge--warning{% else %}pt-badge--success{% endif %}">{% if item.state == 'canceled' %}Canceled{% elif amounts.outstanding_cents %}Balance due{% elif amounts.refunded_cents and not amounts.net_cents %}Refunded{% else %}Paid in full{% endif %}</span></div>
 {% if item.party_request_id or item.workshop_request_id %}<div class="reservation-payment-actions" aria-label="Booking documents">
 <a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:booking_document' school_slug=business.slug public_id=item.public_id kind='statement' %}"><i data-lucide="file-text" aria-hidden="true"></i>Statement</a>
 {% if amounts.paid_cents %}<a class="pt-btn pt-btn--secondary" href="{% url 'scheduling:booking_document' school_slug=business.slug public_id=item.public_id kind='receipt' %}"><i data-lucide="receipt" aria-hidden="true"></i>Receipt</a>{% endif %}

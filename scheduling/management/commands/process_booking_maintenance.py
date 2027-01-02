@@ -1,6 +1,11 @@
 """Run the existing bounded booking jobs without one failure starving the others."""
+import logging
+
+from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
+
+from core.services.portal_environment import deployment_environment
 
 
 class Command(BaseCommand):
@@ -21,6 +26,8 @@ class Command(BaseCommand):
         ]
         if options["include_live_recovery"]:
             jobs.append(("reconcile_booking_payments", {"environment": "live", "provider": "square"}))
+        if deployment_environment() == "demo" and settings.CUSTOMER_PAYMENTS_TEST_ACCOUNT_ID:
+            jobs.append(("reconcile_customer_payments", {}))
         failures = 0
         for name, scope in jobs:
             try:
@@ -28,6 +35,8 @@ class Command(BaseCommand):
             except Exception:
                 # Never include provider errors or credentials in scheduled-job logs.
                 failures += 1
+                if name == "reconcile_customer_payments":
+                    logging.getLogger("core.payments").error("Customer payment maintenance failed")
                 self.stderr.write(f"{name} failed; review the corresponding booking status.")
         if failures:
             raise CommandError(f"{failures} booking maintenance task(s) failed.")

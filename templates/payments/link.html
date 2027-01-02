@@ -1,0 +1,2 @@
+{% load school_shell %}{% payment_workspace request.user school as show_payments %}
+{% if show_payments %}<a class="pt-appbar__link" href="{% url 'payment_activity' school.slug %}"{% if active_nav == "payments" %} aria-current="page"{% endif %}>Payments</a>{% endif %}

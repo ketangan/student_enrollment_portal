@@ -86,7 +86,7 @@
   .booking-admin .schedule-compact :is(#calendar-editor,#calendar-detail) h2 {font-size:18px;}
   .booking-admin .schedule-compact #calendar-editor-body .form-field {margin-bottom:14px;}
   .booking-admin .schedule-compact #calendar-editor-body :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select):not(.flatpickr-calendar *) {min-height:40px;font-size:13px;}
-  .booking-admin .schedule-compact :is(#calendar-editor,#calendar-detail) :is(button,.button,.dash-action-btn) {min-height:40px;}
+  .booking-admin .schedule-compact :is(#calendar-editor,#calendar-detail) :is(button,.button,.dash-action-btn):where(:not(.pt-btn, .pt-icon-btn)) {min-height:40px;}
   .booking-admin .schedule-compact .calendar-detail-line {margin:10px 0;gap:9px;}
   .booking-admin .schedule-compact .calendar-detail-metrics {margin:18px 0;gap:14px;}
   .booking-admin .schedule-compact .calendar-detail-metric {padding:14px;}

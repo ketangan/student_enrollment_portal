@@ -22,12 +22,12 @@
 /* Positioned, so absolutely placed descendants (e.g. sr-only header labels) scroll with the table instead of widening the page. */
 .settings-page .settings-group .table-wrap { position:relative; border:0; border-radius:0; padding:0; box-shadow:none; }
 .settings-page .settings-group table { width:100%; min-width:0; table-layout:fixed; }
-.settings-page .settings-group :is(td,th) { padding:12px 24px; overflow-wrap:anywhere; }
+.settings-page .settings-group :where(table:not(.pt-table)) :is(td,th) { padding:12px 24px; overflow-wrap:anywhere; }
 .settings-page .settings-group .table-wrap { overflow-x:auto; }
 .settings-page .settings-wide-form { width:100%; max-width:none; }
 .settings-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
 .settings-row-actions form { margin:0; }
-.settings-page :is(.settings-group,.section-heading) :is(button,.button), .settings-text-action { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; box-sizing:border-box; font-size:13px; }
+.settings-page :is(.settings-group,.section-heading) :is(button,.button):where(:not(.pt-btn)), .settings-text-action:where(:not(.pt-btn)) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; box-sizing:border-box; font-size:13px; }
 .settings-page :is(.settings-group,.section-heading) svg, .settings-text-action svg { width:18px; height:18px; flex-shrink:0; }
 .settings-text-action { padding:6px; min-width:44px; white-space:nowrap; text-decoration:none; }
 .settings-page .square-account-row { display:flex; justify-content:space-between; align-items:start; gap:16px; border-bottom:1px solid var(--dash-border); }
@@ -123,9 +123,9 @@ dialog.team-dialog { width:min(600px, calc(100vw - 32px)); }
 .settings-switch input:disabled + span { opacity:.5; }
 @media(max-width:600px) {
   .settings-group-header, .settings-group-body, .settings-group-footer { padding:16px; }
-  .settings-page .settings-group :is(td,th) { padding:10px 12px; }
+  .settings-page .settings-group :where(table:not(.pt-table)) :is(td,th) { padding:10px 12px; }
   .settings-page .settings-room-table th:nth-child(2) { width:100px; }
-  .settings-page .settings-room-table th:last-child { width:76px; }
+  .settings-page .settings-room-table:where(:not(.pt-table)) th:last-child { width:76px; }
   .settings-page .square-account-row { flex-wrap:wrap; }
   .settings-tabs .settings-tab { padding:10px 14px; }
   .settings-surface { padding:16px; }

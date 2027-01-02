@@ -7,7 +7,7 @@
 :where(.record-page) :where(p, ul, ol, dl, pre) { margin: 0; }
 
 /* Header: back and prev/next, then name, status and pipeline */
-.record-header { display: flex; flex-direction: column; gap: var(--pt-space-2); padding: var(--pt-space-2) var(--pt-space-5) var(--pt-space-4); }
+.record-header { display: flex; flex-direction: column; gap: var(--pt-space-2); }
 .record-header__nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pt-space-2); padding-bottom: var(--pt-space-2); border-bottom: 1px solid var(--pt-border); }
 .record-header__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-space-2) var(--pt-space-3); }
 .record-header__meta { margin: 0; font-size: 13px; color: var(--pt-ink-muted); }

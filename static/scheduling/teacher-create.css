@@ -22,7 +22,7 @@
 .teacher-formats label, .teacher-day > label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .teacher-formats label { font-size: 14px; font-weight: 400; }
 .teacher-day { display: grid; grid-template-columns: 76px minmax(0, 1fr) 130px; align-items: center; column-gap: 14px; min-height: 44px; }
-.teacher-create-body .teacher-copy { min-height: 38px; font-size: 13px; padding: 8px 12px; margin-top: 8px; white-space: normal; text-align: left; }
+.teacher-create-body .teacher-copy { margin-top: 8px; }
 .teacher-date-grid { margin-top: 18px; }
 .teacher-location p { color: var(--dash-muted, var(--pt-ink-muted)); font-size: 14px; overflow-wrap: anywhere; margin: 14px 0 0; }
 /* The sticky save bar (69px, one row) covers the bottom of the page; reserving it as scroll padding

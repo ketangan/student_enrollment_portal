@@ -11,7 +11,7 @@
 }
 .booking-admin { font-size: 13px; letter-spacing: 0; --booking-row-border: #f3f4f6; --booking-row-hover: #fafafa; --booking-action-text: #374151; }
 .booking-admin .booking-editor {font-size:13px;line-height:1.5;}
-.booking-admin .booking-editor :is(label,input,select,textarea,button,.button,:is(.muted, .pt-small)) {font-size:13px;}
+.booking-admin .booking-editor :is(label,input,select,textarea,button,.button,:is(.muted, .pt-small)):where(:not(.pt-btn, .pt-label, .pt-input, .pt-select, .pt-textarea)) {font-size:13px;}
 .booking-admin .booking-editor h3 {font-size:16px;}
 .booking-admin .booking-row-icon {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;min-height:44px;padding:10px;}
 .booking-admin .booking-row-icon svg {width:18px;height:18px;}
@@ -22,7 +22,7 @@
 /* Legacy headings only: Pontora titles (pt-title-*) keep their own size and margin. :where() keeps
    these rules at their old specificity, so page rules such as the school layout's still win. */
 .booking-admin h1:where(:not([class*="pt-title"])) { font-size: 20px; }
-.booking-admin h2:where(:not([class*="pt-title"])) { font-size: 16px; }
+.booking-admin h2:where(:not([class*="pt-title"], .pt-overline)) { font-size: 16px; }
 
 .booking-admin .booking-page-heading { margin-bottom: 20px; }
 .booking-admin .booking-page-heading h1 { margin: 0 0 4px; font-weight: 700; }
@@ -38,7 +38,7 @@
 .booking-admin .party-preparation { border-color: var(--dash-border); }
 .booking-admin .muted,
 .booking-admin .eyebrow,
-.booking-admin dt,
+.booking-admin dt:where(:not(.pt-dl dt)),
 .booking-admin .username,
 .booking-admin .empty-state { color: var(--dash-muted); }
 .booking-admin .tabs { gap: 24px; flex-wrap: nowrap; overflow-x: auto; }
@@ -101,26 +101,28 @@
 .booking-admin .reservation-row > .actions { margin-left: auto; }
 /* Shared admin components mirror enrollment, without changing public booking pages. */
 .booking-admin main { line-height: normal; }
-.booking-admin h2:where(:not([class*="pt-title"])) { margin-bottom: 18px; font-weight: 700; }
+.booking-admin h2:where(:not([class*="pt-title"], .pt-overline)) { margin-bottom: 18px; font-weight: 700; }
 .booking-admin .section-heading :is(h2, h3) { margin: 0; }
-.booking-admin h3, .booking-admin .section-heading h3 { font-size: 14px; font-weight: 600; }
+.booking-admin h3:where(:not([class*="pt-title"], .pt-overline)), .booking-admin .section-heading h3:where(:not([class*="pt-title"], .pt-overline)) { font-size: 14px; font-weight: 600; }
 .booking-admin .muted { font-size: 13px; }
 .booking-admin .table-wrap, .booking-admin .table-scroll { position: relative; background: var(--dash-card); border: 1px solid var(--dash-border); border-radius: var(--dash-radius); box-shadow: var(--dash-shadow); padding: 18px; }
 /* Keep offscreen accessible labels inside the table's scroll boundary. */
 .booking-admin .dash-table-scroll { position: relative; }
-.booking-admin table { font-size: 13px; min-width: 560px; table-layout: auto; }
-.booking-admin thead { background: var(--dash-card); }
-.booking-admin thead th { height: 28px; padding: 0 10px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0; color: var(--dash-muted); vertical-align: middle; }
-.booking-admin tbody :is(th, td) { padding: 11px 10px; font-size: 13px; vertical-align: middle; border-color: var(--booking-row-border); color: var(--dash-muted); }
-.booking-admin tbody th { font-weight: 600; }
-.booking-admin tbody th p { font-weight: 400; }
-.booking-admin tbody th > a { color: var(--dash-text); font-weight: 600; }
-.booking-admin tbody tr:hover :is(th, td) { background: var(--booking-row-hover); }
-.booking-admin tbody tr:last-child :is(th, td) { border-bottom: 0; }
+/* Keep the wide booking grids scrollable. Pontora tables own their type and cell spacing. */
+.booking-admin table { min-width: 560px; table-layout: auto; }
+.booking-admin table:where(:not(.pt-table)) { font-size: 13px; }
+.booking-admin :where(table:not(.pt-table)) > thead { background: var(--dash-card); }
+.booking-admin :where(table:not(.pt-table)) > thead th { height: 28px; padding: 0 10px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0; color: var(--dash-muted); vertical-align: middle; }
+.booking-admin :where(table:not(.pt-table)) > tbody :is(th, td) { padding: 11px 10px; font-size: 13px; vertical-align: middle; border-color: var(--booking-row-border); color: var(--dash-muted); }
+.booking-admin :where(table:not(.pt-table)) > tbody th { font-weight: 600; }
+.booking-admin :where(table:not(.pt-table)) > tbody th p { font-weight: 400; }
+.booking-admin :where(table:not(.pt-table)) > tbody th > a { color: var(--dash-text); font-weight: 600; }
+.booking-admin :where(table:not(.pt-table)) > tbody tr:hover :is(th, td) { background: var(--booking-row-hover); }
+.booking-admin :where(table:not(.pt-table)) > tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .booking-admin td a, .booking-admin th a { text-decoration: none; }
 .booking-admin td a:hover, .booking-admin th a:hover { text-decoration: underline; color: var(--dash-primary); }
-.booking-admin table p { margin: 4px 0 0; font-size: 12px; }
-.booking-admin td[colspan], .booking-admin .empty-state { padding: 32px 20px; color: var(--dash-muted); text-align: center; font-size: 13px; }
+.booking-admin table:where(:not(.pt-table)) p { margin: 4px 0 0; font-size: 12px; }
+.booking-admin :where(table:not(.pt-table)) td[colspan], .booking-admin .empty-state { padding: 32px 20px; color: var(--dash-muted); text-align: center; font-size: 13px; }
 .booking-admin .number { text-align: right; font-variant-numeric: tabular-nums; }
 .booking-admin table .button { min-height: 32px; padding: 5px 12px; font-size: 12px; }
 .booking-admin :is(.button, button):where(:not([class^="pt-"], [class*=" pt-"], [class^="pt-"] *, [class*=" pt-"] *)) { min-height: 38px; padding: 8px 14px; line-height: 1.4; font-weight: 600; }
@@ -301,14 +303,13 @@
 .booking-admin .reservation-state { width: 12%; }
 .booking-admin .reservation-prep { width: 14%; }
 .booking-admin .reservation-total { width: 8%; }
-.booking-admin .reservation-actions { width: 7%; }
+.booking-admin .reservation-actions { width: calc(var(--pt-control-height) + 2 * var(--pt-space-4)); }
 .booking-admin .reservation-table :is(th, td) { overflow-wrap: anywhere; white-space: normal; line-height: normal; }
 .booking-admin .reservation-table thead th { overflow-wrap: normal; }
 .booking-admin .reservation-table .dash-student-cell, .booking-admin .reservation-table .dash-student-name { min-width: 0; }
 .booking-admin .reservation-table .prep-badge { display: inline-grid; grid-template-columns: 16px minmax(0, 1fr); white-space: normal; max-width: 100%; }
 .booking-admin .reservation-table .status { max-width: 100%; line-height: normal; font-size: 12px; font-weight: 400; text-transform: none; border-radius: 5px; padding: 3px 6px; }
 .booking-admin .reservation-cell-primary { display: block; color: var(--dash-muted); }
-.booking-admin .reservation-table .reservation-date-cell { font-size: 12px; }
 .booking-admin .reservation-table .dash-action-btn { padding: 4px 10px; }
 .booking-admin .reservation-sort-link { display: inline-flex; align-items: center; gap: 4px; }
 .booking-admin .reservation-sort-icon { opacity: .35; flex-shrink: 0; }
@@ -342,7 +343,7 @@
 .booking-admin #terminal-collection-dialog :is(button, select) { min-height: 44px; }
 .booking-admin #booking-refund-dialog :is(button, input:not([type="hidden"])) { min-height: 44px; }
 .booking-admin .booking-refund-status { padding: 8px 22px; border-bottom: 1px solid var(--dash-border); font-size: 14px; }
-.booking-admin .booking-refund-status p { margin: 8px 0; }
+.booking-admin .booking-refund-status p:where(:not(.pt-alert)) { margin: 8px 0; }
 .booking-admin .booking-refund-status button { min-height: 44px; }
 .booking-admin .refund-status-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
 .booking-admin .refund-status-actions button, .booking-admin .payment-processing button { display:inline-flex; align-items:center; gap:8px; }
@@ -363,12 +364,8 @@
 .booking-admin .reservation-workspace .reservation-audit p { margin: 6px 0 0; font-size: inherit; line-height: inherit; overflow-wrap: anywhere; }
 .booking-admin .reservation-audit .email-audit-content summary { font-size: inherit; font-weight: 600; margin-bottom: 0; }
 .booking-admin .terminal-payments { max-width:100%; overflow-x:auto; }
-.booking-admin .terminal-payments table { width:100%; min-width:540px; table-layout:fixed; }
-.booking-admin .terminal-payments :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
-.booking-admin .terminal-payments th:first-child { width:17%; }
-.booking-admin .terminal-payments th:nth-child(2) { width:18%; }
-.booking-admin .terminal-payments th:nth-child(3) { width:25%; }
-.booking-admin .terminal-payments th:last-child { width:112px; }
+.booking-admin .terminal-payments table { width:100%; min-width:760px; table-layout:auto; }
+.booking-admin .terminal-payments td { overflow-wrap:break-word; }
 .booking-admin .terminal-payments :is(.icon-button, .pt-icon-btn) { padding:0; border:0; background:transparent; color:var(--dash-primary); }
 .booking-admin .terminal-payments :is(.icon-button, .pt-icon-btn):hover, .booking-admin .terminal-payments :is(.icon-button, .pt-icon-btn):focus-visible { background:#e7edff; }
 .booking-admin .prep-link { text-decoration: none; }
@@ -382,7 +379,7 @@
 .booking-admin .participant-table tbody th, .booking-admin .materials-table tbody th { text-transform: none; letter-spacing: 0; font-size: 14px; background: transparent; color: var(--dash-text); font-weight: 400; }
 .booking-admin .participant-table .dash-student-cell { min-width:0; }
 .booking-admin .participant-table .dash-student-cell input {min-width:0;width:100%;box-sizing:border-box;}
-.booking-admin .participant-table :is(th,td) {overflow-wrap:anywhere;white-space:normal;padding-left:10px;padding-right:10px;}
+.booking-admin .participant-table :is(th,td) {overflow-wrap:anywhere;white-space:normal;}
 .booking-admin .participant-table th:first-child {width:24%;}
 .booking-admin .participant-table :is(.icon-button, .pt-icon-btn) { padding: 0; border: 0; background: transparent; color: var(--dash-primary); }
 .booking-admin .participant-table :is(.icon-button, .pt-icon-btn):hover, .booking-admin .participant-table :is(.icon-button, .pt-icon-btn):focus-visible { background: #e7edff; }
@@ -453,10 +450,9 @@
 .booking-admin .payment-heading { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .booking-admin .reservation-payment > header .reservation-payment-actions { margin:0; gap:8px; }
 @media (max-width:600px) {
-  .booking-admin .reservation-payment > header .reservation-payment-actions :is(button, a) { padding:8px; gap:6px; font-size:13px; }
+  .booking-admin .reservation-payment > header .reservation-payment-actions :is(button, a) { padding:8px; gap:6px; }
   .booking-admin .reservation-payment > header .reservation-payment-actions svg { width:16px; height:16px; }
 }
-.booking-admin .reservation-payment h2 { margin:0; font-size:18px; }
 .booking-admin .payment-state { border-radius:12px; background:#dcfce7; color:#166534; padding:4px 10px; font-size:12px; font-weight:600; }
 .booking-admin .payment-state-due { background:#ffedd5; color:#9a3412; }
 .booking-admin .payment-columns { display:grid; grid-template-columns:minmax(220px,1fr) minmax(0,1.8fr); }
@@ -473,7 +469,6 @@
 .booking-admin .payment-totals > div { display:flex; justify-content:space-between; gap:12px; margin-top:9px; }
 .booking-admin .payment-totals dd { margin:0; font-weight:600; }
 .booking-admin .payment-history { padding:24px; min-width:0; }
-.booking-admin .payment-history h3 { font-size:14px; margin:0; }
 .booking-admin .payment-history-entry { display:flex; align-items:center; gap:12px; padding:16px 0; border-bottom:1px solid var(--dash-border); font-size:14px; }
 .booking-admin .payment-history-entry > div { flex:1; min-width:0; overflow-wrap:anywhere; }
 .booking-admin .payment-history-entry > svg { width:22px; height:22px; flex-shrink:0; color:var(--dash-primary); }
@@ -484,14 +479,14 @@
 .booking-admin .payment-dialog-totals dt { font-size:12px; color:var(--pt-ink-secondary); }
 .booking-admin .payment-dialog-totals dd { margin:4px 0 0; font-weight:600; }
 .booking-admin .payment-method { border:0; padding:0; margin:16px 0; }
-.booking-admin .payment-method legend { font-weight:500; font-size:14px; margin-bottom:8px; }
+.booking-admin .payment-method legend { margin-bottom:8px; }
 .booking-admin .payment-method > div { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .booking-admin .payment-method label { display:flex; justify-content:center; align-items:center; gap:8px; min-height:46px; padding:10px; border:1px solid var(--dash-border); border-radius:6px; font-size:14px; text-transform:none; cursor:pointer; }
 .booking-admin .payment-method label:has(input:checked) { border-color:var(--dash-primary); background:#eff6ff; color:var(--dash-primary); }
 .booking-admin .payment-method input { width:16px; height:16px; margin:0; }
 .booking-admin .column-menu-trigger { border:0; background:transparent; padding:0; min-height:0; color:inherit; font:inherit; text-transform:inherit; border-radius:0; gap:6px; }
 .booking-admin .column-menu-trigger > span[aria-hidden] { font-size:18px; line-height:1; color:var(--dash-text); }
-.booking-admin thead th { line-height:20px; vertical-align:middle; }
+.booking-admin :where(table:not(.pt-table)) > thead th { line-height:20px; vertical-align:middle; }
 .booking-admin thead th :is(.column-menu-trigger, .reservation-sort-link) { display:inline-flex; align-items:center; vertical-align:middle; line-height:20px; min-height:20px; margin:0; padding:0; }
 .booking-admin .reservation-table thead th { line-height:20px; }
 .booking-admin .booking-quick-filters { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 24px; }
@@ -544,8 +539,8 @@
 .booking-admin [data-collection-treatment] { margin:8px 0 0; padding:0 0 0 28px; border:0; }
 .booking-admin [data-collection-treatment] legend { font-size:13px; color:var(--dash-muted); }
 .booking-admin .reservation-workspace { font-size:14px; line-height:1.5; }
-.booking-admin .reservation-workspace :is(h2, .reservation-notes-sidebar h2) { font-size:18px; line-height:1.4; }
-.booking-admin .reservation-workspace h3 { font-size:16px; line-height:1.4; }
+.booking-admin .reservation-workspace :is(h2:where(:not([class*="pt-title"], .pt-overline)), .reservation-notes-sidebar h2) { font-size:18px; line-height:1.4; }
+.booking-admin .reservation-workspace h3:where(:not([class*="pt-title"], .pt-overline)) { font-size:16px; line-height:1.4; }
 .booking-admin :is(.reservation-workspace, .reservation-heading-actions, .reservation-payment-dialog) :is(button, .button) { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:14px; line-height:1.4; }
 .booking-admin :is(.reservation-workspace, .reservation-heading-actions, .reservation-payment-dialog) :is(button, .button) > svg { width:16px; height:16px; flex-shrink:0; }
 .booking-admin .back-link { display:inline-flex; align-items:center; gap:6px; font-size:14px; }
@@ -600,8 +595,7 @@
   .booking-admin .package-booking-method { width:100%; }
   .booking-admin .package-save-actions { flex-wrap:wrap; gap:8px; }
 }
-.party-review-actions { display: flex; gap: 20px; align-items: end; margin-top: 24px; flex-wrap: wrap; }
-.party-review-actions .form-field { margin: 0; min-width: 200px; }
+.party-review-actions { margin-top: 24px; }
 .party-review-form .form-field input, .party-review-form .form-field select { width: 100%; }
 .party-review-form .payment-history .form-field { margin: 16px 0; }
 @media (max-width: 800px) {
@@ -668,7 +662,7 @@
 .booking-admin .settings-tabs .settings-tab:not(.active, [aria-current=page]),
 .booking-admin .reservation-progress li,
 .booking-admin .reservation-time,
-.booking-admin dt,
+.booking-admin dt:where(:not(.pt-dl dt)),
 .booking-admin :is(.reservation-facts, .workshop-payment-summary, .workshop-materials) dt,
 .booking-admin .booking-list-toolbar :is(.muted, .pt-small),
 .booking-admin summary > :is(.muted, .pt-small),

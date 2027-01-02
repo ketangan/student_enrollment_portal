@@ -62,6 +62,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install real browser and accessibility checks
+        id: browser
         if: matrix.group == 'browser'
         run: |
           npm ci
@@ -73,6 +74,29 @@ jobs:
           TEST_SHARDS: '2'
           PONTORA_BROWSER_QA: '1'
         run: python -m coverage run --data-file=coverage-part --source=scheduling,core,testing -m pytest -p testing.browser --regression-group="$TEST_GROUP" --regression-shard="$TEST_SHARD" --regression-shards="$TEST_SHARDS" --regression-manifest=partition.json --maxfail=0
+      - name: Verify rendered Pontora controls on reference screens
+        if: "!cancelled() && matrix.group == 'browser' && steps.browser.outcome == 'success'"
+        env:
+          PONTORA_BROWSER_QA: '1'
+          PONTORA_DESIGN_GATE: '1'
+          PONTORA_VISUAL_LABEL: ci
+          PONTORA_VISUAL_OUTPUT: test-results/design
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p test-results/design
+          if [ "$SHARD" = "0" ]; then
+            fixtures="tests/visual/capture_shell.py tests/visual/capture_ops.py"
+          else
+            fixtures="tests/visual/capture_school.py tests/visual/capture_admin.py tests/visual/capture_bookings.py"
+          fi
+          python -m pytest -p testing.browser --liveserver=localhost:8765 --maxfail=0 $fixtures
+      - name: Upload synthetic design evidence
+        if: always() && matrix.group == 'browser'
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-evidence-${{ matrix.shard }}
+          path: test-results/design/*.jpg
+          if-no-files-found: warn
       - name: Upload browser evidence
         if: always() && matrix.group == 'browser'
         uses: actions/upload-artifact@v4

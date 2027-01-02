@@ -1,0 +1,18 @@
+{% load static pontora booking_policies %}{% customer_presentation school as shell %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment | {{ shell.name }}</title>
+  {% pontora_tokens %}{% pontora_components %}{% brand_style shell.brand %}
+  <script defer src="{% static 'payments/submit-once.js' %}"></script>
+</head>
+<body class="pt-page pt-page--surface">
+  {% include "ui/customer_header.html" %}
+  <main class="pt-main pt-main--form pt-stack" data-pt-submit-once>
+    {% block payment %}{% endblock %}
+  </main>
+  {% include "ui/customer_footer.html" %}
+</body>
+</html>

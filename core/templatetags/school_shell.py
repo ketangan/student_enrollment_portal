@@ -12,6 +12,27 @@ from django.utils import timezone
 register = template.Library()
 
 
+@register.simple_tag
+def payment_workspace(user, school):
+    from core.payments.requests import can_manage
+    return bool(school and can_manage(user, school))
+
+
+@register.simple_tag
+def payment_readiness(user, school):
+    from core.payments import requests
+    from core.payments.accounts import recurring_checkout_configured
+    if not payment_workspace(user, school):
+        return ""
+    if requests.request_sandbox(school) is False:
+        return {"once": "Collection paused", "monthly": "Collection paused"}
+    ready = requests.can_collect(user, school)
+    return {
+        "once": "Available" if ready else "Setup incomplete",
+        "monthly": "Available" if ready and recurring_checkout_configured() else "Setup incomplete",
+    }
+
+
 @register.simple_tag(takes_context=True)
 def school_notices(context, school, billing_url, trial=True):
     if school is None:

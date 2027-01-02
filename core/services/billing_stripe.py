@@ -16,12 +16,61 @@ from core.services import feature_flags as ff
 
 logger = logging.getLogger(__name__)
 
+HOSTED_CUSTOMER_TEST = object()
+
+
+def customer_test_key():
+    from core.payments.accounts import customer_merchant
+    from core.services.portal_environment import deployment_environment
+
+    key = settings.CUSTOMER_PAYMENTS_TEST_SECRET_KEY
+    if (deployment_environment() == "demo" and customer_merchant()
+            and key.startswith(("sk_test_", "rk_test_"))
+            and key not in (settings.PAYMENTS_STRIPE_TEST_SECRET_KEY, settings.STRIPE_SECRET_KEY)):
+        return key
+
+
+def customer_signing_secret():
+    from core.payments.accounts import customer_merchant
+    from core.services.portal_environment import deployment_environment
+
+    secret = settings.CUSTOMER_PAYMENTS_TEST_WEBHOOK_SECRET
+    if (deployment_environment() == "demo" and customer_merchant() and secret.startswith("whsec_")
+            and secret not in (settings.PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET, settings.STRIPE_WEBHOOK_SECRET,
+                               *settings.APP_FEE_WEBHOOK_SECRETS.values())):
+        return secret
+
+
+def customer_transport():
+    from core.services.portal_environment import deployment_environment
+    if deployment_environment() == "demo":
+        return HOSTED_CUSTOMER_TEST
+    return sandbox_transport()
+
+
+def _customer_client(reference):
+    import stripe
+    from django.core.exceptions import ValidationError
+    from core.payments.accounts import customer_merchant
+
+    key = customer_test_key()
+    if not key or reference != customer_merchant() or not transaction.get_autocommit():
+        raise ValidationError("Dedicated test merchant is unavailable.")
+    client = stripe.StripeClient(key, stripe_version="2026-01-28.clover", max_network_retries=0,
+                                 http_client=stripe.RequestsClient(timeout=10))
+    account = client.v1.accounts.retrieve_current()
+    if account.get("object") != "account" or account.get("id") != reference:
+        raise ValidationError("Incorrect customer payment merchant.")
+    return client
+
 
 def _merchant_test_client(account_reference, *, scope="connected"):
     """Separate credentials and explicit account scope; cannot fall back to platform live billing."""
     from django.core.exceptions import ValidationError
     import stripe
 
+    if scope == "customer_demo":
+        return _customer_client(account_reference)
     key = getattr(settings, "PAYMENTS_STRIPE_TEST_SECRET_KEY", "")
     if (not key.startswith("sk_test_") or not account_reference.startswith("acct_")
             or scope not in {"connected", "platform_demo"}):
@@ -30,6 +79,8 @@ def _merchant_test_client(account_reference, *, scope="connected"):
     if scope == "platform_demo":
         if account_reference != settings.PAYMENTS_STRIPE_TEST_ACCOUNT_ID:
             raise ValidationError("Stripe sandbox account does not match its configuration.")
+        if sandbox_transport():
+            return _transport_client(sandbox_transport())
         options = {}
     return stripe.StripeClient(key, **options, max_network_retries=0,
         http_client=stripe.RequestsClient(timeout=10))
@@ -39,14 +90,54 @@ def merchant_test_checkout_ready():
     return getattr(settings, "PAYMENTS_STRIPE_TEST_SECRET_KEY", "").startswith("sk_test_")
 
 
+def sandbox_transport():
+    """An explicit local test fixture, never a deployment or environment switch."""
+    from core.payments.accounts import isolated_payments
+    if isolated_payments():
+        return getattr(settings, "PAYMENTS_SANDBOX_TRANSPORT", None)
+
+
+def _transport_client(respond):
+    """Use the SDK serializer without handing any application credentials to tests."""
+    import stripe
+    from django.core.exceptions import PermissionDenied
+    from core.payments.accounts import isolated_payments
+
+    if not isolated_payments() or not callable(respond):
+        raise PermissionDenied
+
+    class LocalTransport(stripe.HTTPClient):
+        name = "local"
+
+        def request(self, method, url, headers, post_data=None):
+            return respond(method, url, headers, post_data)
+
+    return stripe.StripeClient("sk_test_local_fixture", stripe_version="2026-01-28.clover",
+                               max_network_retries=0, http_client=LocalTransport())
+
+
+def simulated_recurring_api(respond):
+    return _transport_client(respond).v1
+
+
+def recurring_api(respond):
+    if respond is HOSTED_CUSTOMER_TEST:
+        return _customer_client(settings.CUSTOMER_PAYMENTS_TEST_ACCOUNT_ID).v1
+    return simulated_recurring_api(respond)
+
+
 def create_order_checkout(attempt):
     """Shared one-time checkout transport; caller owns durable attempts and domain transitions."""
+    from core.payments.models import PaymentRequest
     order = attempt.order
     client = _merchant_test_client(order.merchant_reference, scope=order.account.scope)
     metadata = {"payment_order": str(order.public_id), "payment_attempt": str(attempt.public_id),
                 "purpose": order.purpose}
     method_options = {}
-    if order.account.scope == "platform_demo":
+    if order.purpose == PaymentRequest.PURPOSE:
+        # Standalone requests only settle cards. Never inherit booking methods.
+        method_options["payment_method_types"] = ["card"]
+    elif order.account.scope == "platform_demo":
         from django.core.exceptions import ValidationError
         configuration = settings.PAYMENTS_STRIPE_TEST_METHOD_CONFIG
         if not configuration.startswith("pmc_"):
@@ -99,7 +190,13 @@ def expire_order_checkout(attempt, session_id):
 
 def create_order_refund(refund):
     attempt = refund.attempt
-    result = _merchant_test_client(attempt.order.merchant_reference, scope=attempt.account.scope).v1.refunds.create(params={
+    resource = _merchant_test_client(attempt.order.merchant_reference, scope=attempt.account.scope).v1.refunds
+    return submit_order_refund(resource, refund)
+
+
+def submit_order_refund(resource, refund):
+    attempt = refund.attempt
+    result = resource.create(params={
         "payment_intent": attempt.provider_intent, "amount": refund.amount_cents,
         "metadata": {"payment_refund": str(refund.public_id), "payment_order": str(attempt.order.public_id)},
     }, options={"idempotency_key": f"payment-refund:{refund.public_id}"})
@@ -108,6 +205,10 @@ def create_order_refund(refund):
 
 def retrieve_order_refund(refund):
     resource = _merchant_test_client(refund.attempt.order.merchant_reference, scope=refund.attempt.account.scope).v1.refunds
+    return lookup_order_refund(resource, refund)
+
+
+def lookup_order_refund(resource, refund):
     if refund.provider_refund:
         return _stripe_object_to_dict(resource.retrieve(refund.provider_refund))
     return _find_payment_resource(resource, {"payment_intent": refund.attempt.provider_intent},
@@ -116,10 +217,30 @@ def retrieve_order_refund(refund):
 
 def construct_merchant_test_event(payload, signature):
     """Dedicated booking test webhook. No platform-subscription event dispatch."""
+    return _test_event(payload, signature, getattr(settings, "PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET", ""))
+
+
+def construct_recurring_test_event(payload, signature):
+    """Isolated recurring delivery, never authenticated by a booking destination."""
+    from core.payments.accounts import isolated_payments
+    from django.core.exceptions import ValidationError
+
+    if not isolated_payments():
+        return _test_event(payload, signature, customer_signing_secret() or "")
+    secret = getattr(settings, "RECURRING_STRIPE_TEST_WEBHOOK_SECRET", "")
+    if not isolated_payments() or not secret or secret in (
+        getattr(settings, "PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET", ""),
+        getattr(settings, "STRIPE_WEBHOOK_SECRET", ""),
+        *getattr(settings, "APP_FEE_WEBHOOK_SECRETS", {}).values(),
+    ):
+        raise ValidationError("Separate recurring test verification is required.")
+    return _test_event(payload, signature, secret)
+
+
+def _test_event(payload, signature, secret):
     import stripe
     from django.core.exceptions import ValidationError
 
-    secret = getattr(settings, "PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET", "")
     if not secret.startswith("whsec_"):
         raise ValidationError("Sandbox webhook is not configured.")
     try:
@@ -252,10 +373,11 @@ def price_to_plan(price_id: str) -> str | None:
 
 def _stripe_object_to_dict(value) -> dict:
     """Return a plain dict for Stripe SDK resources and test dictionaries."""
-    if not value:
-        return {}
+    # An SDK ListObject with zero rows is falsy but still has data and has_more.
     if isinstance(value, dict):
         return value
+    if not value:
+        return {}
     if hasattr(value, "to_dict_recursive"):
         return value.to_dict_recursive()
     if hasattr(value, "to_dict"):

@@ -1,0 +1,101 @@
+{% extends "payments/base.html" %}
+{% load pontora tz static %}
+{% block workspace %}
+<div><a class="pt-back" href="{% url 'recurring_list' school.slug %}">{% pt_icon "arrow-left" %} Recurring billing</a></div>
+<div class="pt-page-header">
+  <div class="pt-wrap-anywhere">
+    <h1 class="pt-title-1">{{ item.description }}</h1>
+    <p class="pt-page-header__sub">{{ item.student_name }} {% include "ui/badge.html" with label=item.label tone=item.tone only %}</p>
+  </div>
+  {% if item.link_key and item.status == "pending" %}{% firstof "Cancel request" as action %}{% elif item.status == "pending" %}{% firstof "Cancel draft" as action %}{% else %}{% firstof "Cancel recurring payments" as action %}{% endif %}
+  {% if cancelable %}<button type="button" class="pt-btn pt-btn--danger-secondary" data-pt-dialog-open="payment-dialog">{{ action }}</button>{% endif %}
+</div>
+{% if stale %}{% include "ui/alert.html" with variant="warning" message="This agreement changed. Check its current status before trying again." only %}{% endif %}
+{% if item.state == "needs_review" %}
+  {% include "ui/alert.html" with variant="warning" message="Provider records need review. Do not assume billing has stopped." only %}
+{% elif item.state == "cancel_pending" %}
+  {% include "ui/alert.html" with message="Cancellation requested. Renewals continue until confirmed. Outstanding bills remain due." only %}
+{% elif item.state == "draft" %}
+  {% include "ui/alert.html" with message="Not sent. No payment has been authorized." only %}
+{% endif %}
+{% if can_issue %}
+<section class="pt-card pt-stack">
+  <h2 class="pt-title-3">Payer authorization</h2>
+  {% if authorization_url %}
+    <p>Verify the recipient before sharing. Expires {{ link_expires|utc|date:"M j, Y, g:i A" }} UTC.</p>
+    <input type="hidden" id="authorization-url" value="{{ authorization_url }}">
+    <div><button type="button" class="pt-btn pt-btn--primary" data-pt-copy="authorization-url">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy authorization link</span></button></div>
+  {% elif item.link_key %}<p>This link has expired.</p>{% else %}<p>The link expires in seven days. No email will be sent.</p>{% endif %}
+  <script defer src="{% static 'payments/submit-once.js' %}"></script>
+  <form method="post" id="issue-link" data-pt-submit-once>{% csrf_token %}
+    <input type="hidden" name="previous" value="{{ item.link_key|default:'' }}">
+    {% if authorization_url %}
+      <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-open="replace-link">Replace authorization link</button>
+    {% else %}
+      <button name="action" value="issue" class="pt-btn pt-btn--primary">{% if item.link_key %}Replace authorization link{% else %}Create authorization link{% endif %}</button>
+    {% endif %}
+  </form>
+  {% if authorization_url %}
+  {% pt_dialog "replace-link" title="Replace authorization link?" %}
+    <p>Anyone with the current link will need the new one. No email will be sent.</p>
+  {% pt_dialog_footer %}
+    <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>Keep current link</button>
+    <button form="issue-link" name="action" value="issue" class="pt-btn pt-btn--primary">Replace link</button>
+  {% endpt_dialog %}
+  {% endif %}
+</section>
+{% endif %}
+<section class="pt-card pt-card--flush">
+  <div class="pt-card__header"><h2 class="pt-title-3">Recurring payment</h2></div>
+  <div class="pt-card__body pt-columns">
+    <dl class="pt-dl">
+      <dt>Student</dt><dd>{{ item.student_name }}</dd>
+      <dt>Intended payer</dt><dd>{{ item.payer_name|default:"Not recorded" }}{% if item.payer_email %}<br>{{ item.payer_email }}{% endif %}</dd>
+      <dt>Service</dt><dd>{{ item.description }}</dd>
+    </dl>
+    <dl class="pt-dl">
+      <dt>Monthly amount</dt><dd>${{ item.price|floatformat:2 }}</dd>
+      <dt>Authorization</dt><dd>{% if item.authorization %}{{ item.authorization.accepted_at|utc|date:"M j, Y" }} UTC{% else %}Not confirmed{% endif %}</dd>
+      <dt>Expected next bill</dt><dd>{{ item.expected }}</dd>
+      {% if item.cancellation_reason %}<dt>Cancellation reason</dt><dd>{{ item.cancellation_reason }}</dd>{% endif %}
+    </dl>
+  </div>
+</section>
+<section class="pt-card pt-card--flush">
+  <div class="pt-card__header"><h2 class="pt-title-3">Bills</h2><span>Outstanding <strong>${{ balance|floatformat:2 }}</strong></span></div>
+  {% if bills %}
+  <div class="pt-table-scroll">
+    <table class="pt-table pt-table--stacked pt-table--fit" aria-label="Bills">
+      <thead><tr><th>Period start</th><th>Amount</th><th>Refunded</th><th>Status</th><th><span class="pt-sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for row in bills %}
+        <tr>
+          <td data-label="Period start">{{ row.invoice.period_start|date:"M j, Y" }}</td>
+          <td data-label="Amount">${{ row.price|floatformat:2 }}</td>
+          <td data-label="Refunded">${{ row.amounts.refunded|floatformat:2 }}</td>
+          <td data-label="Status">{% include "ui/badge.html" with label=row.label tone=row.tone only %}</td>
+          <td><a class="pt-btn pt-btn--secondary" href="{% url 'recurring_invoice' school.slug item.public_id row.invoice.public_id %}">View details<span class="pt-sr-only"> for {{ row.invoice.period_start }}</span></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="pt-card__body">No bills yet.</div>{% endif %}
+</section>
+{% if cancelable %}
+{% pt_dialog "payment-dialog" title=action danger=True %}
+  <p class="pt-wrap-anywhere"><strong>{{ item.student_name }}, {{ item.description }}</strong></p>
+  {% if item.status == "pending" %}
+    <p>This payment has not been authorized. No payments will be taken.</p>
+  {% else %}
+    {% if balance %}<p>${{ balance|floatformat:2 }} is still due. Payment retries may continue.</p>
+    {% elif through %}<p>Paid through {{ through|date:"M j, Y" }}. Cancel recurring payments after that?</p>{% endif %}
+    <p>Renewals continue until cancellation is confirmed. Past payments are not refunded. Classes stay the same.</p>
+  {% endif %}
+  <form id="cancel-recurring" method="post">{% csrf_token %}{{ form }}</form>
+{% pt_dialog_footer %}
+  <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>{% if item.status == "pending" and not item.link_key %}Keep draft{% elif item.status == "pending" %}Keep request{% else %}Keep payments{% endif %}</button>
+  <button form="cancel-recurring" name="action" value="cancel" class="pt-btn pt-btn--danger">{{ action }}</button>
+{% endpt_dialog %}
+{% endif %}
+{% endblock %}

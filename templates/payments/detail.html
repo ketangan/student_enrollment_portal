@@ -1,0 +1,81 @@
+{% extends "payments/base.html" %}
+{% load pontora static %}
+{% block workspace %}
+<div><a class="pt-back" href="{% url 'payment_activity' school.slug %}">{% pt_icon "arrow-left" %} Activity</a></div>
+<div class="pt-page-header">
+  <div class="pt-wrap-anywhere">
+    <h1 class="pt-title-1">{{ bill.order.description }}</h1>
+    <p class="pt-page-header__sub">{{ bill.student_name }} {% include "ui/badge.html" with tone=row.tone label=row.label only %}</p>
+  </div>
+  <div class="pt-row">
+  {% if cancelable or refundable %}
+    <button type="button" class="pt-btn pt-btn--danger-secondary" data-pt-dialog-open="payment-dialog">{% if cancelable %}Cancel payment request{% elif row.excess_cents %}Return excess payment{% else %}Refund{% endif %}</button>
+  {% endif %}
+  {% if payment_url %}
+    <input type="hidden" id="request-url" value="{{ payment_url }}">
+    <button type="button" class="pt-btn pt-btn--primary" data-pt-copy="request-url">{% pt_icon "copy" "sm" %}<span data-pt-copy-label aria-live="polite">Copy payment link</span></button>
+  {% endif %}
+  </div>
+</div>
+{% if stale %}{% include "ui/alert.html" with variant="warning" message="This bill has changed. Check its current status before trying again." only %}{% endif %}
+{% if row.status == "failed" and not cancelable %}
+  {% include "ui/alert.html" with variant="warning" message="Checkout is still open. You can cancel the request once checkout expires without payment." only %}
+{% endif %}
+<div class="pt-columns pt-columns--equal">
+  <section class="pt-card pt-card--flush">
+    <div class="pt-card__header"><h2 class="pt-title-3">Bill</h2></div>
+    <dl class="pt-card__body pt-dl">
+      <dt>Student</dt><dd>{{ bill.student_name }}</dd>
+      <dt>Payer</dt><dd>{{ bill.payer_name }}<br>{{ bill.payer_email }}</dd>
+      <dt>Created</dt><dd>{{ bill.order.created_at|date:"M j, Y" }}</dd>
+      <dt>Due</dt><dd>{{ bill.due_date|date:"M j, Y"|default:"No date" }}</dd>
+      {% if bill.canceled_at %}<dt>Canceled</dt><dd>{{ bill.canceled_at }}{% if bill.cancellation_reason %}<br>{{ bill.cancellation_reason }}{% endif %}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="pt-card pt-card--flush">
+    <div class="pt-card__header"><h2 class="pt-title-3">Payment</h2></div>
+    <dl class="pt-card__body pt-dl">
+      <dt>Amount</dt><dd>${{ row.price|floatformat:2 }}</dd>
+      <dt>Paid</dt><dd>${{ row.amounts.paid|floatformat:2 }}</dd>
+      <dt>Refunded</dt><dd>${{ row.amounts.refunded|floatformat:2 }}</dd>
+      <dt>Owed</dt><dd><strong>${{ row.amounts.outstanding|floatformat:2 }}</strong></dd>
+    </dl>
+  </section>
+</div>
+<section class="pt-card pt-card--flush">
+  <div class="pt-card__header"><h2 class="pt-title-3">Payment attempts</h2></div>
+  {% if events %}
+  <div class="pt-table-scroll">
+    <table class="pt-table pt-table--stacked" aria-label="Payment attempts">
+      <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for event in events %}
+        <tr><td data-label="Date">{{ event.date }}</td><td data-label="Type">{{ event.label }}</td>
+          <td data-label="Amount">${{ event.amount|floatformat:2 }}</td><td data-label="Result">{{ event.result }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="pt-card__body">No payment attempts.</div>{% endif %}
+</section>
+{% if cancelable %}
+{% pt_dialog "payment-dialog" title="Cancel this payment request?" danger=True %}
+  <p class="pt-wrap-anywhere"><strong>{{ bill.student_name }}, {{ bill.order.description }}</strong></p>
+  <p>The ${{ row.amounts.outstanding|floatformat:2 }} will no longer be owed.</p>
+  <form id="cancel-request" method="post">{% csrf_token %}{{ form }}</form>
+{% pt_dialog_footer %}
+  <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>Keep request</button>
+  <button form="cancel-request" name="action" value="cancel" class="pt-btn pt-btn--danger">Cancel payment request</button>
+{% endpt_dialog %}
+{% elif refundable %}
+<script defer src="{% static 'pontora/refund-amount.js' %}"></script>
+{% pt_dialog "payment-dialog" title="Refund this payment?" danger=True %}
+  <p class="pt-wrap-anywhere">{{ bill.payer_name }} paid for {{ bill.order.description }}.</p>
+  <p>{% if row.excess_cents %}Return up to ${{ refundable.amount|floatformat:2 }} in excess payments without reducing the bill.{% else %}Refund up to ${{ refundable.amount|floatformat:2 }}. This reduces the bill by the same amount.{% endif %}</p>
+  <form id="refund-request" method="post">{% csrf_token %}{{ form }}</form>
+{% pt_dialog_footer %}
+  <button type="button" class="pt-btn pt-btn--secondary" data-pt-dialog-close autofocus>Keep payment</button>
+  <button form="refund-request" name="action" value="refund" class="pt-btn pt-btn--danger">Confirm refund</button>
+{% endpt_dialog %}
+{% endif %}
+{% endblock %}

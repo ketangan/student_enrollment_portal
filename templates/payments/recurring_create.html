@@ -1,0 +1,44 @@
+{% extends "payments/base.html" %}
+{% load pontora static %}
+{% block workspace %}
+{% url 'recurring_list' school.slug as back %}
+<div><a class="pt-back" href="{{ back }}">{% pt_icon "arrow-left" %} Recurring billing</a></div>
+<div class="pt-page-header">
+  <div><h1 class="pt-title-1">Set up recurring payment</h1>
+  <p class="pt-page-header__sub">Billing starts only after the payer authorizes it.</p></div>
+</div>
+<form class="pt-card pt-stack" method="post" id="agreement">
+  {% csrf_token %}{{ offer.key }}
+  {% if offer.non_field_errors or offer.key.errors %}{% include "ui/alert.html" with variant="danger" message=offer.non_field_errors|join:" "|default:"Reload this page to create a draft." only %}{% endif %}
+  <div class="pt-columns pt-columns--aside">
+    <div class="pt-fields">
+      <div>
+        {{ offer.student.as_field_group }}
+        <div data-new="student">{{ offer.student_name.as_field_group }}</div>
+        {{ offer.payer.as_field_group }}
+        <div data-new="payer">{{ offer.payer_name.as_field_group }}{{ offer.payer_email.as_field_group }}</div>
+      </div>
+      <div>
+        {{ offer.service.as_field_group }}
+        <div data-new="service">{{ offer.description.as_field_group }}</div>
+        {{ offer.amount.as_field_group }}
+      </div>
+    </div>
+    <section class="pt-summary">
+      <h2 class="pt-title-3">Review</h2>
+      <dl aria-live="polite">
+        <div><dt>Student</dt><dd class="pt-wrap-anywhere" data-review="student"></dd></div>
+        <div><dt>Payer</dt><dd class="pt-wrap-anywhere" data-review="payer"></dd></div>
+        <div><dt>Service</dt><dd class="pt-wrap-anywhere" data-review="service"></dd></div>
+        <div><dt>First bill</dt><dd>On authorization</dd></div>
+        <div class="pt-summary__total"><dt>Each month</dt><dd data-review="amount"></dd></div>
+      </dl>
+    </section>
+  </div>
+  <div class="pt-form-actions">
+    <a class="pt-btn pt-btn--secondary" href="{{ back }}">Cancel</a>
+    <button class="pt-btn pt-btn--primary">Save draft</button>
+  </div>
+</form>
+<script defer src="{% static 'pontora/recurring-review.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "payments/customer_base.html" %}
+{% load tz %}
+{% block payment %}
+{% if state == "used" %}
+<h1 class="pt-title-1">This link has already been used</h1>
+<p>For help with billing, contact the school to verify your identity.</p>
+{% elif state == "reviewing" %}
+<h1 class="pt-title-1">Payment under review</h1>
+<p>Contact the school before trying again.</p>
+{% else %}
+<div class="pt-wrap-anywhere">
+  <h1 class="pt-title-1">{% if state == "checkout" %}Authorize monthly payments{% else %}Review your monthly payment{% endif %}</h1>
+  <p class="pt-page-header__sub">{{ school.display_name }}</p>
+</div>
+{% if state == "changed" %}{% include "ui/alert.html" with variant="warning" message="Please review the current terms and confirm again. No payment was taken." only %}{% endif %}
+<div class="pt-summary pt-summary--full">
+  <dl>
+    <div><dt>Student</dt><dd class="pt-wrap-anywhere">{{ item.student_name }}</dd></div>
+    <div><dt>Service</dt><dd class="pt-wrap-anywhere">{{ item.description }}</dd></div>
+    <div><dt>First payment</dt><dd>Today, {{ today|date:"M j, Y" }} UTC</dd></div>
+    <div><dt>Then</dt><dd>Monthly from {{ next_date|date:"M j, Y" }} UTC</dd></div>
+    <div><dt>Due today</dt><dd>${{ price|floatformat:2 }} USD</dd></div>
+    <div><dt>Authorize by</dt><dd>{{ expires|utc|date:"M j, Y, g:i A" }} UTC</dd></div>
+    <div class="pt-summary__total"><dt>Each month</dt><dd>${{ price|floatformat:2 }} USD</dd></div>
+  </dl>
+</div>
+<form method="post" class="pt-stack">{% csrf_token %}
+  {% if state == "checkout" %}
+    <p class="pt-wrap-anywhere">{{ terms }}</p>
+    <input type="hidden" name="challenge" value="{{ challenge }}">
+    <label class="pt-check"><input type="checkbox" name="consent" value="yes" required> I authorize ${{ price|floatformat:2 }} monthly until canceled.</label>
+    <button class="pt-btn pt-btn--primary pt-btn--block" name="action" value="authorize">Authorize monthly payment</button>
+    <button class="pt-btn pt-btn--secondary pt-btn--block" name="action" value="back" formnovalidate>Go back</button>
+  {% else %}
+    <div class="pt-body-lg">Review and authorize ${{ price|floatformat:2 }} monthly at checkout. Payments continue until you or the school cancels.</div>
+    <button class="pt-btn pt-btn--primary pt-btn--block" name="action" value="continue">Continue to secure checkout</button>
+  {% endif %}
+</form>
+<p class="pt-note">To cancel, use Manage billing or contact the school.</p>
+{% endif %}
+{% endblock %}

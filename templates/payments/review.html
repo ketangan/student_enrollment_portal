@@ -1,0 +1,52 @@
+{% extends "payments/customer_base.html" %}
+{% block payment %}
+    {% if state == "invalid" %}
+      <h1 class="pt-title-1">This link isn't valid</h1>
+      <p>Check the link or ask {{ school.display_name }} for a new one.</p>
+    {% elif state == "expired" %}
+      <h1 class="pt-title-1">This link has expired</h1>
+      <p>Ask the school for a new link.</p>
+    {% elif state == "canceled" %}
+      <h1 class="pt-title-1">This payment request was canceled</h1>
+      <p>No further payment is needed.</p>
+    {% elif state == "paused" %}
+      <h1 class="pt-title-1">Payments are unavailable</h1>
+      <p>Please contact the school before trying again.</p>
+    {% else %}
+      <div class="pt-wrap-anywhere">
+        <h1 class="pt-title-1">{% if state == "failed" %}Payment failed{% elif can_pay %}Review your payment{% elif state == "paid" %}Payment received{% elif state == "refunded" %}Payment refunded{% elif state == "partially_refunded" %}Partially refunded{% elif state == "processing" %}Payment processing{% elif state == "refund_pending" %}Refund pending{% else %}Payment under review{% endif %}</h1>
+        <p class="pt-page-header__sub">{{ school.display_name }}</p>
+      </div>
+      {% if state == "failed" %}<p>The last attempt didn't go through. Try again at checkout.</p>{% endif %}
+      {% if unavailable %}<p role="alert">Checkout couldn't open. Please try again later.</p>{% endif %}
+      <div class="pt-summary pt-summary--full">
+        <dl>
+          <div><dt>Payer</dt><dd>{{ payer }}</dd></div>
+          <div><dt>For</dt><dd class="pt-wrap-anywhere">{{ description }}</dd></div>
+          {% if can_pay %}
+            {% if due_date %}<div><dt>Due</dt><dd>{{ due_date|date:"M j, Y" }}</dd></div>{% endif %}
+            <div class="pt-summary__total"><dt>Amount due</dt><dd>${{ amounts.outstanding|floatformat:2 }}</dd></div>
+          {% elif state == "processing" %}
+            <div><dt>Amount</dt><dd>${{ amounts.total|floatformat:2 }}</dd></div>
+          {% else %}
+            <div class="pt-summary__total"><dt>Total paid</dt><dd>${{ amounts.paid|floatformat:2 }}</dd></div>
+            {% if amounts.refunded %}<div><dt>Refunded</dt><dd>${{ amounts.refunded|floatformat:2 }}</dd></div>{% endif %}
+          {% endif %}
+        </dl>
+      </div>
+      {% if can_pay %}
+        <form method="post"{% if not resume %} action="{{ request.path }}"{% endif %}>{% csrf_token %}
+          <button class="pt-btn pt-btn--primary pt-btn--block">{% if resume %}Resume checkout{% else %}Continue to secure checkout{% endif %}</button>
+        </form>
+      {% elif state == "processing" or state == "refund_pending" %}
+        {% if state == "refund_pending" %}
+          <p>A refund of ${{ pending_refund|floatformat:2 }} is pending.</p>
+        {% else %}
+          <p>Waiting for confirmation. Please don't pay again.</p>
+        {% endif %}
+        <a class="pt-btn pt-btn--secondary" href="{{ request.path }}">Refresh status</a>
+      {% elif state == "needs_review" or state == "refund_failed" %}
+        <p>Contact the school to check the payment. Please don't pay again.</p>
+      {% endif %}
+    {% endif %}
+{% endblock %}

@@ -13,9 +13,9 @@
 {% if new_location %}<section class="settings-group{% if not simplified_school %} pt-card pt-card--flush{% endif %} location-editing" id="new-location" aria-labelledby="new-location-heading"><header class="{% if simplified_school %}settings-group-header{% else %}pt-card__header pt-row{% endif %}"><h2{% if not simplified_school %} class="pt-title-2"{% endif %} id="new-location-heading">New location</h2></header>{% include 'scheduling/location_inline_form.html' %}</section>{% endif %}
 {% for location in locations %}
 <section class="settings-group{% if not simplified_school %} pt-card pt-card--flush{% endif %}{% if editing_location == location.pk %} location-editing{% endif %}" aria-labelledby="location-{{ location.pk }}">
-  {% if editing_location == location.pk %}<h2 class="sr-only" id="location-{{ location.pk }}">Edit {{ location.name }}</h2>{% include 'scheduling/location_inline_form.html' %}{% else %}
+  {% if editing_location == location.pk %}<h2 class="pt-sr-only" id="location-{{ location.pk }}">Edit {{ location.name }}</h2>{% include 'scheduling/location_inline_form.html' %}{% else %}
   <header class="{% if simplified_school %}settings-group-header{% else %}pt-card__header pt-row{% endif %}">
-    <div><h2{% if not simplified_school %} class="pt-title-2"{% endif %} id="location-{{ location.pk }}">{{ location.name }}</h2>
+    <div><h2{% if not simplified_school %} class="pt-title-3"{% endif %} id="location-{{ location.pk }}">{{ location.name }}</h2>
       {% if location.address %}<p class="pt-small">{{ location.address }}</p>{% endif %}
       <p class="pt-small">{{ location.timezone_name }} &middot; Sales tax {% if location.default_tax_rate != None %}{{ location.default_tax_rate|floatformat:'-3' }}%{% else %}not set{% endif %} &middot; {{ location.rooms.all|length }} room{{ location.rooms.all|length|pluralize }}</p>
     </div>

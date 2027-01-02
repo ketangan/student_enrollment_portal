@@ -8,7 +8,7 @@
 {% for field in preserved_package_fields %}{% if field.errors %}<p>{{ field.label }}: {{ field.errors }}</p>{% endif %}{% endfor %}
 {% for location in locations %}
 <section class="pt-card pt-col">
-<h2 class="pt-title-2">{{ location.name }}</h2>
+<h2 class="pt-title-3">{{ location.name }}</h2>
 {% for offering in location.offerings.all %}
 <h3 class="pt-title-3">{{ offering.name }}</h3>
 {% if not offering.is_published or not offering.accepts_party_requests %}<p class="pt-small">Packages are hidden from customers: {% if not offering.is_published %}this workshop is unpublished{% else %}party requests are disabled for this workshop{% endif %}.{% if can_edit_setup %} <a href="{% url 'scheduling:workshop_edit' school_slug=business.slug pk=offering.pk %}?return_to=parties">Edit workshop settings</a>{% endif %}</p>{% endif %}

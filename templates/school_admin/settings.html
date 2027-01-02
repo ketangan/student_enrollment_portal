@@ -1,5 +1,5 @@
 {% extends "shared/settings_base.html" %}
-{% load static pontora %}
+{% load static pontora school_shell %}
 
 {% block page_title %}Settings{% endblock %}
 {% block settings_css %}<link rel="stylesheet" href="{% static 'school_admin/settings-panels.css' %}"><link rel="stylesheet" href="{% static 'scheduling/email-settings.css' %}?v=settings-20261216">{% if school.features.student_tags_enabled %}<link rel="stylesheet" href="{% static 'admin/tag-settings.css' %}?v=6">{% endif %}{% endblock %}
@@ -216,6 +216,17 @@
   {# ── Billing (owners only): plan summary and the school's own Stripe keys ── #}
   {% if is_owner %}
   <div class="settings-panel pt-stack" data-tab="billing"{% if active_tab != 'billing' %} hidden{% endif %}>
+    {% payment_readiness request.user school as readiness %}
+    {% if readiness %}
+    <section class="pt-card pt-stack">
+      <h2 class="pt-title-3">Customer payments</h2>
+      <dl class="pt-dl">
+        <dt>One-time payments</dt><dd>{{ readiness.once }}</dd>
+        <dt>Recurring billing</dt><dd>{{ readiness.monthly }}</dd>
+      </dl>
+      <div><a class="pt-btn pt-btn--secondary" href="{% url 'payment_activity' school.slug %}">View payments</a></div>
+    </section>
+    {% endif %}
     <section class="pt-card" aria-labelledby="plan-heading">
       <h2 class="pt-title-3 st-card-title" id="plan-heading">Plan &amp; Billing</h2>
       <dl class="st-facts st-facts--plan">

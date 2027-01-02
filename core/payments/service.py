@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Sum
 
 from core.models import AdminAuditLog, School
-from .models import LedgerEntry, PaymentOrder
+from .models import LedgerEntry, PaymentOrder, PaymentRequest
 from .accounts import validate_scope
 
 
@@ -18,10 +18,39 @@ def totals(order):
     extras = sum(row["extras"] * (-1 if row["kind"] == "void" else 1) for row in rows)
     adjustments = dict(order.attempts.filter(state="paid").exclude(adjustment_cents=0)
         .values("adjustment_kind").annotate(amount=Sum("adjustment_cents")).values_list("adjustment_kind", "amount"))
+    reduction = sum(row["reductions"] or 0 for row in rows if row["kind"] == "refund")
+    canceled = order.purpose == PaymentRequest.PURPOSE and PaymentRequest.objects.filter(
+        order=order, canceled_at__isnull=False).exists()
+    return _balances(order, amounts, extras, adjustments, reduction, canceled)
+
+
+def request_totals(bill, attempts, entries):
+    return prefetched_totals(bill.order, attempts, entries, canceled=bill.canceled_at)
+
+
+def prefetched_totals(order, attempts, entries, *, canceled=False):
+    """Use the prefetched evidence on Activity, without querying each bill again."""
+    from collections import Counter
+    amounts, adjustments = Counter(), Counter()
+    extras = reduction = 0
+    for entry in entries:
+        amounts[entry.kind] += entry.amount_cents
+        extras += entry.extra_charge_cents * (-1 if entry.kind == "void" else 1)
+        if entry.kind == "refund" and hasattr(entry, "refund"):
+            reduction += entry.refund.reduction_cents
+    for attempt in attempts:
+        if attempt.state == "paid":
+            adjustments[attempt.adjustment_kind] += attempt.adjustment_cents
+    return _balances(order, amounts, extras, adjustments, reduction, canceled)
+
+
+def _balances(order, amounts, extras, adjustments, reduction, canceled):
     extras += adjustments.get("purchase", 0)
     discount, credit = -adjustments.get("discount", 0), -adjustments.get("credit", 0)
-    reduction = sum(row["reductions"] or 0 for row in rows if row["kind"] == "refund")
     total = order.total_cents + extras - discount - credit - reduction
+    if order.purpose == PaymentRequest.PURPOSE:
+        # Keep the agreed price on the order even when collection has stopped.
+        total = 0 if canceled else max(0, total)
     paid, refunded = amounts.get("payment", 0) - amounts.get("void", 0), amounts.get("refund", 0)
     net = paid - refunded
     return {"paid_cents": paid, "refunded_cents": refunded, "net_cents": net,
@@ -46,6 +75,14 @@ def create_order(*, school, purpose, source_key, total_cents, deposit_cents, des
         raise ValidationError("A payment account is not enabled for this business.")
     if account:
         validate_scope(account)
+        if account.scope == "customer_demo" and purpose != PaymentRequest.PURPOSE:
+            raise ValidationError("This account is reserved for customer payment requests.")
+    return _record_order(school=school, purpose=purpose, source_key=source_key, total_cents=total_cents,
+                         deposit_cents=deposit_cents, description=description, account=account)
+
+
+def _record_order(*, school, purpose, source_key, total_cents, deposit_cents, description, account):
+    """Caller owns the school lock and checked new collection or an existing obligation."""
     values = dict(total_cents=total_cents, deposit_cents=deposit_cents, description=description,
                   merchant_reference=account.reference if account else f"offline:{school.pk}",
                   account=account, currency="usd")

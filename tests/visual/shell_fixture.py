@@ -125,6 +125,111 @@ SUBMISSIONS = [
 ]
 
 
+def payment_bills(settings, users, monkeypatch):
+    """Standalone sample bills in a mixed school and a booking-only shell."""
+    from core.models import School, SchoolAdminMembership
+    from uuid import uuid4
+    from core.payments import checkout, customer, refunds, requests
+    from core.payments.notifications import notify_booking_failure
+    from core.tests.payment_simulator import decline, request_session
+    from core.payments.models import PaymentAccount
+    from core.tests.test_standalone_payments import event, issue, result
+
+    settings.PAYMENTS_STRIPE_TEST_SECRET_KEY = "sk_test_synthetic"
+    settings.PAYMENTS_STRIPE_TEST_ACCOUNT_ID = "acct_synthetic"
+    settings.PAYMENTS_STRIPE_TEST_METHOD_CONFIG = "pmc_synthetic"
+    settings.PAYMENTS_STRIPE_TEST_WEBHOOK_SECRET = "whsec_synthetic"
+    school = School.objects.get(slug="harbor-strings")
+    school.is_demo = True
+    school.save(update_fields=["is_demo"])
+    booking = School.objects.get(slug="stitch-story-studio")
+    settings.PAYMENT_REQUEST_FIXTURES = {school.pk: True, booking.pk: True}
+    SchoolAdminMembership.objects.create(school=booking, user=users["owner"], role="owner")
+    for studio in (school, booking):
+        PaymentAccount.objects.create(school=studio, scope="platform_demo", reference="acct_synthetic", enabled=True)
+    actor = users["school_owner"]
+    paid = issue(actor, school, description="Theory workbook", student_name="Sofia", payer_name="Ana",
+                 amount_cents=3850, due_date=FIXED_NOW.date())
+    checkout.apply_event(event(requests.prepare(actor, school, paid.order.public_id)))
+    unpaid = issue(actor, school, description="Sheet music pack", student_name="Taylor", payer_name="Jordan",
+                   amount_cents=3200, due_date=FIXED_NOW.date())
+    issue(users["bookings_owner"], booking, description="Clay workshop")
+    links = {"review": customer.payment_url(unpaid), "received": customer.payment_url(paid)}
+    for state in ("waiting", "declined", "pending", "partial", "returned"):
+        bill = issue(actor, school, description="Recital fee", payer_name="Casey")
+        links[state] = customer.payment_url(bill)
+        attempt = requests.prepare(actor, school, bill.order.public_id)
+        if state == "waiting":
+            session = request_session(attempt)
+            attempt.cancel_url = links[state] + "?resume=fixture"
+            attempt.save(update_fields=["cancel_url"])
+            checkout.apply_snapshot(attempt, session)
+            monkeypatch.setattr(checkout.gateway, "retrieve_order_checkout", request_session)
+            continue
+        if state == "declined":
+            notify_booking_failure(decline(attempt))
+            checkout.apply_event(event(attempt, expired=True))
+            continue
+        checkout.apply_event(event(attempt))
+        refund = requests.approve_refund(actor, school, bill.order.public_id, key=uuid4(),
+                                         attempt_id=attempt.public_id, amount_cents=5000 if state == "returned" else 1250)
+        if state != "pending":
+            refunds.apply_snapshot(refund, result(refund))
+    return {"unpaid_bill": str(unpaid.order.public_id), "paid_bill": str(paid.order.public_id),
+            **monthly_bills(actor, school),
+            **{f"{name}_token": url.split("/")[-2] for name, url in links.items()}}
+
+
+def monthly_bills(actor, school):
+    from uuid import uuid4
+    from core.payments import recurring, recurring_links
+    from core.tests.test_recurring_payments import charge, data, evidence, failed
+
+    ids = {}
+    services = {}
+    for state, student, name in [
+        ("draft", "Mina", "Cello lessons"), ("ending", "Nico", "Music theory"),
+        ("reversed_agreement", "Eli", "Voice lessons"),
+        ("offered", "Quinn", "Flute lessons"),
+        ("stopping", "Casey", "Piano lessons"), ("review_agreement", "Sara", "Guitar"),
+        ("active_agreement", "Theo", "Cello lessons"), ("failed_agreement", "Iris", "Violin lessons"),
+    ]:
+        fields = data()
+        fields["service_key"] = services.setdefault(name, fields["service_key"])
+        item = recurring.offer(actor, school, **{**fields, "student_name": student, "description": name},
+                               billing_payer_key=uuid4(), payer_name="Jordan " + student,
+                               payer_email=student.lower() + "@example.test")
+        ids[state] = str(item.public_id)
+        if state == "draft":
+            continue
+        if state == "offered":
+            recurring_links.issue(actor, school, item.public_id, "")
+            item.refresh_from_db()
+            ids["monthly_token"] = recurring_links.authorization_url(item).split("/")[-2]
+            continue
+        proof = evidence(recurring.prepare_setup(actor, school, item.public_id))
+        recurring.confirm_setup(school, **proof)
+        binding = proof["binding"]
+        snapshot = charge(binding)
+        bill = recurring.record_invoice(school, failed(snapshot) if state == "failed_agreement" else snapshot)
+        if state == "active_agreement":
+            ids["monthly_bill"] = str(bill.public_id)
+        elif state == "stopping":
+            ids["refunding_bill"] = str(bill.public_id)
+            recurring.request_cancel(actor, school, item.public_id)
+            recurring.approve_refund(actor, school, item.public_id, invoice_id=bill.public_id,
+                                     key=uuid4(), amount_cents=1200, expected_net_cents=5000)
+        elif state in ("ending", "reversed_agreement"):
+            recurring.confirm_cancellation(school, binding, status="ending",
+                                           effective_at=FIXED_NOW + timedelta(days=30))
+            if state == "reversed_agreement":
+                recurring.confirm_cancellation(school, binding, status="active", effective_at=None)
+        elif state == "review_agreement":
+            ids["flagged_bill"] = str(bill.public_id)
+            recurring._review(item, "second_payment", binding, snapshot=snapshot)
+    return ids
+
+
 def seed():
     """Create the fixed shell dataset. Returns path placeholders and the users screens sign in as."""
     from django.contrib.auth import get_user_model
